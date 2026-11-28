@@ -22,7 +22,6 @@ final class ProductWebController
         $filtreler = [
             'search'      => (string)($istek->sorgu('q') ?? $istek->sorgu('search') ?? ''),
             'category_id' => $istek->sorgu('kategori_id') ? (int)$istek->sorgu('kategori_id') : null,
-            'brand_id'    => $istek->sorgu('marka_id') ? (int)$istek->sorgu('marka_id') : null,
             'low_stock'   => $istek->sorgu('kritik_stok') === '1' || $istek->sorgu('low_stock') === 'true',
             'limit'       => min(100, max(1, (int)($istek->sorgu('limit') ?? 50))),
             'offset'      => max(0, (int)($istek->sorgu('offset') ?? 0))
@@ -52,21 +51,4 @@ final class ProductWebController
         ]);
     }
 
-    public function barkod(Request $istek): void
-    {
-        $barkod = (string)$istek->parametre('barkod');
-        if (empty($barkod)) {
-            $barkod = (string)($istek->sorgu('barkod') ?? '');
-        }
-
-        $urun = $this->model->findByBarcode($barkod);
-        if (!$urun) {
-            Response::hata("Bu barkoda ait ürün bulunamadı: {$barkod}", 404);
-        }
-
-        Response::json([
-            'basarili' => true,
-            'veri'     => $urun
-        ]);
-    }
 }

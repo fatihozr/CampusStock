@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Models\Product;
 use App\Models\Category;
-use App\Models\Brand;
 use App\Models\Customer;
 use App\Helpers\Auth;
 
@@ -12,7 +11,6 @@ class PosController
 {
     private Product $productModel;
     private Category $categoryModel;
-    private Brand $brandModel;
     private Customer $customerModel;
 
     public function __construct()
@@ -20,7 +18,6 @@ class PosController
         Auth::requireAuth();
         $this->productModel = new Product();
         $this->categoryModel = new Category();
-        $this->brandModel = new Brand();
         $this->customerModel = new Customer();
     }
 
@@ -29,17 +26,18 @@ class PosController
      */
     public function index(): void
     {
+        $currentUser = Auth::user();
+        $storeId = !empty($currentUser['kirtasiye_id']) ? (int)$currentUser['kirtasiye_id'] : 1;
         $categories = $this->categoryModel->getAll(true);
-        $brands = $this->brandModel->getAll(true);
         $customers = $this->customerModel->getAll();
-        $featuredProducts = $this->productModel->getAll(['status' => 'active', 'limit' => 24]);
+        $featuredProducts = $this->productModel->getAll(['store_id' => $storeId, 'limit' => 24]);
 
         view('pos.index', [
             'pageTitle'        => 'Kırtasiye Hızlı Satış (POS)',
             'categories'       => $categories,
-            'brands'           => $brands,
             'customers'        => $customers,
-            'featuredProducts' => $featuredProducts
+            'featuredProducts' => $featuredProducts,
+            'storeId'          => $storeId,
         ]);
     }
 }

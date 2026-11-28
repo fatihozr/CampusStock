@@ -14,7 +14,7 @@
 
 ## 2. Proje Adı, Amacı ve Özeti
 * **Proje Adı:** **CampusStock** — Üniversiteye Özel Kırtasiye Sipariş ve Stok Yönetim Platformu
-* **Projenin Amacı:** Üniversite öğrencilerinin yalnızca kendi üniversitelerindeki kampüs kırtasiyelerinden ürün seçip sipariş verebilmesini, kırtasiye yöneticilerinin ise barkodlu hızlı satış (POS), stok takibi, kategori/marka yönetimi, sipariş durumu ve iade süreçlerini tek bir web yönetim panelinden hatasız yönetebilmesini sağlamak.
+* **Projenin Amacı:** Üniversite öğrencilerinin yalnızca kendi üniversitelerindeki kampüs kırtasiyelerinden ürün seçip sipariş verebilmesini, kırtasiye yöneticilerinin ise hızlı satış (POS), stok takibi, kategori yönetimi, sipariş durumu ve iade süreçlerini tek bir web yönetim panelinden yönetebilmesini sağlamak.
 * **Proje Özeti:** PHP 8.2+ (MVC & RESTful API) tabanlı, çift yönlendiricili (`routes/web.php` + GitHub `config/routes.php`), session tabanlı kalıcı MOCK veri ve MySQL/SQLite hibrit altyapısına sahip, Bootstrap 5.3 + Vanilla JS arayüzlü tam kapsamlı bir kırtasiye yönetim platformudur.
 
 ---
@@ -46,8 +46,8 @@
 2. Yöneticiler yeni kırtasiye ürünü ekleyebilmeli, güncelleyebilmeli ve silebilmelidir (CRUD).
 3. Barkod okuyucu veya arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir.
-5. Hızlı Satış (POS) ekranında sepet tutarı, KDV ve müşteri iskontosu anlık hesaplanmalıdır.
-6. Satış tamamlandığında ürün stoğu atomik olarak düşmeli ve stok hareketi kaydedilmelidir.
+5. Hızlı Satış (POS) ekranında fiyat, miktar ve sepet toplamı Supabase ürün/stok kayıtlarından hesaplanmalıdır.
+6. Satış tamamlandığında ürün stoğu düşmeli ve stok hareketi kaydedilmelidir.
 7. İade talebi oluşturulduğunda ürün stoğu geri yüklenmeli ve iade durumu güncellenebilmelidir.
 8. Üniversite ve kampüs kırtasiye şubeleri yönetim panelinden eklenip listelenebilmelidir.
 9. Üye ve müşteri kayıtları adres detaylarıyla (il, ilçe, mahalle, sokak, zip) yönetilebilmelidir.
@@ -56,7 +56,7 @@
 ---
 
 ## 6. Örnek Fonksiyonlar (5 Adet)
-1. `PosService::calculateCart()` — Sepetteki ürünlerin birim fiyat, KDV oranı ve müşteri indirimine göre net toplamını hesaplar.
+1. `PosService::calculateCart()` — Sepetteki ürünlerin Supabase fiyat ve stok bilgilerine göre toplamı hesaplar.
 2. `PosService::checkout()` — Satışı tamamlar, fiş numarası üretir ve stoktan düşüm yaparak hareket kaydı açar.
 3. `PosService::processReturn()` — Satış kaleminden iade alır, iade kaydı oluşturur ve stoğu otomatik artırır.
 4. `Product::adjustStock()` — Ürün stoğunu artırır/azaltır ve `StockMovement` denetim kaydını oluşturur.
@@ -180,7 +180,7 @@ classDiagram
         -Product productModel
         -Sale saleModel
         -Customer customerModel
-        +calculateCart(array rawItems, int customerId, float customDiscountRate) array
+        +calculateCart(array rawItems, int storeId) array
         +checkout(array data, int userId) array
         +processReturn(int saleId, int saleItemId, float returnQuantity, string reason, int userId) array
     }
@@ -207,8 +207,6 @@ classDiagram
     class Product {
         +getAll(array filters) array
         +find(int id) array
-        +findByBarcode(string barcode) array
-        +findByCode(string code) array
         +getCriticalStock(int limit) array
         +getCriticalStockCount() int
         +create(array data) int
@@ -225,12 +223,6 @@ classDiagram
         +getAll() array
         +find(int id) array
         +store(array data) int
-        +create(array data) int
-    }
-
-    class Brand {
-        +getAll() array
-        +find(int id) array
         +create(array data) int
     }
 
@@ -305,7 +297,6 @@ classDiagram
 
     University "1" --> "0..*" Store : icerir
     Category "1" --> "0..*" Product : gruplar
-    Brand "1" --> "0..*" Product : markalar
     Product "1" --> "0..*" StockMovement : izler
     User "1" --> "0..*" ApiToken : yetkilendirir
     User "0..*" --> "1" Role : atanir
@@ -364,11 +355,6 @@ classDiagram
         +store() void
     }
 
-    class BrandController {
-        +index() void
-        +store() void
-    }
-
     class CustomerController {
         +index() void
         +store() void
@@ -409,7 +395,6 @@ classDiagram
     class UrunController {
         +liste(Request istek) void
         +detay(Request istek) void
-        +barkod(Request istek) void
     }
 
     class SepetController {

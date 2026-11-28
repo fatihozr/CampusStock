@@ -59,9 +59,7 @@ class Order
         } catch (Throwable) {}
     }
 
-    /**
-     * Create atomic Order with Items
-     */
+    /** Create an order with its item and payment records. */
     public function createOrder(array $orderData, array $items): array
     {
         if (SupabaseClient::isEnabled()) {
@@ -86,27 +84,13 @@ class Order
                 $qty = (int)round((float)$item['quantity']);
                 $unitPrice = (float)$item['unit_price'];
 
-                $hareket = $sb->insert('stok_hareket', [
-                    'urun_id'      => $pid,
-                    'kirtasiye_id' => $storeId,
-                    'tarih'        => date('c'),
-                    'miktar'       => $qty,
-                    'hareket_tipi' => 'cikis',
-                    'aciklama'     => "Sipariş #{$orderId}",
-                ]);
-                $hareketId = (int)(($hareket[0] ?? $hareket)['hareket_id'] ?? 0);
-
-                $detayPayload = [
+                $sb->insert('siparis_detay', [
                     'siparis_id'   => $orderId,
                     'urun_id'      => $pid,
                     'kirtasiye_id' => $storeId,
                     'adet'         => $qty,
                     'birim_fiyat'  => $unitPrice,
-                ];
-                if ($hareketId > 0) {
-                    $detayPayload['hareket_id'] = $hareketId;
-                }
-                $sb->insert('siparis_detay', $detayPayload);
+                ]);
             }
 
             $sb->insert('odeme', [

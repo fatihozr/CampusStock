@@ -5,7 +5,6 @@ namespace App\Controllers;
 use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\Category;
-use App\Models\Brand;
 use App\Models\StockMovement;
 use Exception;
 
@@ -13,14 +12,12 @@ class StockController
 {
     private Product $productModel;
     private Category $categoryModel;
-    private Brand $brandModel;
     private StockMovement $movementModel;
 
     public function __construct()
     {
         $this->productModel = new Product();
         $this->categoryModel = new Category();
-        $this->brandModel = new Brand();
         $this->movementModel = new StockMovement();
     }
 
@@ -35,7 +32,8 @@ class StockController
         $allProducts = $this->productModel->getAll();
         $totalProductCount = count($allProducts);
         $outOfStockCount = count(array_filter($allProducts, fn($p) => (float)$p['current_stock'] <= 0));
-        $criticalCount = count(array_filter($allProducts, fn($p) => (float)$p['current_stock'] <= (float)$p['min_stock']));
+        $totalQuantity = array_sum(array_map(fn($p) => (float)$p['current_stock'], $allProducts));
+        $inventoryValue = array_sum(array_map(fn($p) => (float)$p['current_stock'] * (float)$p['sale_price'], $allProducts));
 
         $filters = [];
         if ($search !== '') $filters['search'] = $search;
@@ -43,6 +41,9 @@ class StockController
         if ($statusTab === 'critical') $filters['low_stock'] = true;
 
         $products = $this->productModel->getAll($filters);
+        if ($statusTab === 'out_of_stock') {
+            $products = array_values(array_filter($products, fn($p) => (float)$p['current_stock'] <= 0));
+        }
         $categories = $this->categoryModel->getAll();
 
         view('stock.index', [
@@ -56,7 +57,8 @@ class StockController
             'statusTab'         => $statusTab,
             'totalProductCount' => $totalProductCount,
             'outOfStockCount'   => $outOfStockCount,
-            'criticalCount'     => $criticalCount,
+            'totalQuantity'     => $totalQuantity,
+            'inventoryValue'    => $inventoryValue,
             'flashSuccess'      => $_SESSION['flash_success'] ?? null,
             'flashError'        => $_SESSION['flash_error'] ?? null
         ]);
@@ -72,7 +74,6 @@ class StockController
             'pageTitle'   => 'Yeni Kırtasiye Ürünü Ekle',
             'currentUser' => Auth::user(),
             'categories'  => $this->categoryModel->getAll(),
-            'brands'      => $this->brandModel->getAll(),
             'flashError'  => $_SESSION['flash_error'] ?? null
         ]);
         unset($_SESSION['flash_error']);
@@ -95,16 +96,10 @@ class StockController
             $this->productModel->create([
                 'name'           => $name,
                 'category_id'    => (int)($_POST['category_id'] ?? 1),
-                'brand_id'       => (int)($_POST['brand_id'] ?? 1),
-                'barcode'        => trim($_POST['barcode'] ?? ''),
-                'code'           => trim($_POST['code'] ?? ''),
-                'unit'           => trim($_POST['unit'] ?? 'Adet'),
-                'purchase_price' => (float)($_POST['purchase_price'] ?? $_POST['unit_price'] ?? 0),
                 'sale_price'     => (float)($_POST['sale_price'] ?? $_POST['unit_price'] ?? 0),
                 'current_stock'  => (float)($_POST['current_stock'] ?? $_POST['quantity'] ?? 0),
-                'min_stock'      => (float)($_POST['min_stock'] ?? 5),
-                'shelf_location' => trim($_POST['shelf_location'] ?? 'Reyon A-1'),
-                'description'    => trim($_POST['description'] ?? '')
+                'description'    => trim($_POST['description'] ?? ''),
+                'image_url'      => trim($_POST['image_url'] ?? '')
             ]);
 
             $_SESSION['flash_success'] = "Kırtasiye ürünü '{$name}' başarıyla eklendi.";
@@ -133,7 +128,6 @@ class StockController
             'currentUser'  => Auth::user(),
             'product'      => $product,
             'categories'   => $this->categoryModel->getAll(),
-            'brands'       => $this->brandModel->getAll(),
             'movements'    => $movements,
             'departments'  => [],
             'flashSuccess' => $_SESSION['flash_success'] ?? null,
@@ -152,13 +146,9 @@ class StockController
             $this->productModel->update($id, [
                 'name'           => trim($_POST['name'] ?? ''),
                 'category_id'    => (int)($_POST['category_id'] ?? 1),
-                'barcode'        => trim($_POST['barcode'] ?? ''),
-                'unit'           => trim($_POST['unit'] ?? 'Adet'),
-                'purchase_price' => (float)($_POST['purchase_price'] ?? 0),
                 'sale_price'     => (float)($_POST['sale_price'] ?? $_POST['unit_price'] ?? 0),
-                'min_stock'      => (float)($_POST['min_stock'] ?? 5),
-                'shelf_location' => trim($_POST['shelf_location'] ?? ''),
-                'description'    => trim($_POST['description'] ?? '')
+                'description'    => trim($_POST['description'] ?? ''),
+                'image_url'      => trim($_POST['image_url'] ?? '')
             ]);
             $_SESSION['flash_success'] = "Ürün bilgileri güncellendi.";
         }
@@ -232,13 +222,15 @@ class StockController
     public function movements(): void
     {
         Auth::requireAuth();
-        $movements = $this->movementModel->getAll();
+        $selectedId = !empty($_GET['product_id']) ? (int)$_GET['product_id'] : null;
+        $movements = $this->movementModel->getAll($selectedId ? ['product_id' => $selectedId] : []);
 
         view('stock.movements', [
             'pageTitle'   => 'Kırtasiye Stok Hareketleri',
             'currentUser' => Auth::user(),
             'movements'   => $movements,
-            'products'    => $this->productModel->getAll()
+            'products'    => $this->productModel->getAll(),
+            'selectedId'  => $selectedId,
         ]);
     }
 }

@@ -16,7 +16,6 @@ Bu rehber, **Kırtasiye Stok ve Satış Yönetim Sistemi** içerisindeki klasör
     - `SaleController.php` : Satış geçmişi, fiş dökümü ve ürün iade kontrolcüsü.
     - `StockController.php` : Kırtasiye ürün kataloğu, stok giriş/çıkış ve sayım kontrolcüsü.
     - `CustomerController.php` : Müşteriler, öğrenciler, öğretmenler ve veresiye takibi.
-    - `BrandController.php` : Kırtasiye marka yönetimi (Faber-Castell, Rotring, Adel vb.).
     - `CategoryController.php` : Kırtasiye kategori ağacı.
     - `DashboardController.php` : Yönetim paneli ve istatistik özetleri.
     - `AuthController.php` : Güvenli giriş/çıkış işlemleri.
@@ -24,14 +23,14 @@ Bu rehber, **Kırtasiye Stok ve Satış Yönetim Sistemi** içerisindeki klasör
       - `BaseApiController.php` : Standart JSON yanıt formatı ve CORS desteği.
       - `ProductApiController.php` : Ürün listeleme, filtreleme, barkod ile bulma, stok düzenleme API'si.
       - `PosApiController.php` : Sepet hesaplama, checkout satış tamamlama, satış iade API'si.
-      - `CategoryApiController.php` & `BrandApiController.php` : Kategori ve marka API'leri.
+      - `CategoryApiController.php` : Kategori API'si.
       - `CustomerApiController.php` : Müşteri arama ve cari tahsilat API'si.
       - `ReportApiController.php` : Günlük Z raporu ve çok satanlar API'si.
   - `Models/` : Veritabanı tabloları ve veri işleme modelleri.
     - `Product.php` : Kırtasiye ürünleri, barkod, fiyat, raf ve stok metotları.
     - `Sale.php` & `SaleItem.php` : Satış ve satılan kalem modelleri.
     - `Customer.php` : Müşteri, iskonto ve veresiye bakiye modeli.
-    - `Brand.php` & `Category.php` : Marka ve kategori modelleri.
+    - `Category.php` : Kategori modeli.
     - `StockMovement.php` : Tüm stok hareketlerinin kaydı (alış, satış, iade, fire).
     - `CashMovement.php` : Kasa hareketleri (nakit, kredi kartı giriş/çıkış).
     - `User.php` & `Role.php` : Kullanıcı ve rol yönetimi (RBAC).
@@ -41,7 +40,6 @@ Bu rehber, **Kırtasiye Stok ve Satış Yönetim Sistemi** içerisindeki klasör
     - `pos/index.php` : Barkodlu hızlı satış ekranı.
     - `sales/index.php` & `detail.php` : Satış geçmişi ve termal fiş dökümü.
     - `customer/index.php` : Müşteriler ve cari tahsilat ekranı.
-    - `brand/index.php` : Markalar ekranı.
     - `stock/` : Ürün kataloğu ve hareket detayları.
     - `auth/login.php` : Modern giriş ekranı.
   - `Helpers/` : Genel yardımcı fonksiyonlar ve kimlik doğrulama (`Auth.php`, `functions.php`).

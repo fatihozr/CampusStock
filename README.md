@@ -100,10 +100,13 @@ php -S localhost:8000 router.php
 php tests/test_api_endpoints.php
 ```
 
-### 4. Giriş Bilgileri
-- **Yönetici (Admin):** Kullanıcı Adı: `admin` | Şifre: `admin123`
-- **Kasiyer:** Kullanıcı Adı: `kasiyer` | Şifre: `admin123`
-- **Öğrenci:** Kullanıcı Adı: `ogrenci_ali` | Şifre: `admin123`
+### 4. Demo Giriş Bilgileri
+
+Bu örnek hesaplar yalnızca yerel mock/veritabanı modunda kullanılabilir. Supabase modunda hesapların Supabase Authentication bölümünde oluşturulması gerekir; giriş e-posta ve şifreyle yapılır.
+
+- **Yönetici (Admin):** `admin@campusstock.local` | Şifre: `admin123`
+- **Kasiyer:** `kadmin@campusstock.local` | Şifre: `admin123`
+- **Öğrenci:** `ali.kaya@itu.edu.tr` | Şifre: `admin123`
 
 ---
 

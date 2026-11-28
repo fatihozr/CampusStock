@@ -1,9 +1,9 @@
-<?php include dirname(__DIR__, 3) . '/includes/header.php'; ?>
-<?php include dirname(__DIR__, 3) . '/includes/navbar.php'; ?>
+<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
     <!-- Sidebar Partial -->
-    <?php include dirname(__DIR__, 3) . '/includes/sidebar.php'; ?>
+    <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
 
     <!-- Main Content Area -->
     <main class="main-content">
@@ -291,7 +291,7 @@
     </div>
 </div>
 
-<?php include dirname(__DIR__, 3) . '/includes/footer.php'; ?>
+<?php include dirname(__DIR__) . '/partials/footer.php'; ?>
 
 <!-- Flash Message Toasts (Triggered by JS) -->
 <?php if (!empty($flashSuccess)): ?>

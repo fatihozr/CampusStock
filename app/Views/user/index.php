@@ -1,9 +1,9 @@
-<?php include dirname(__DIR__, 3) . '/includes/header.php'; ?>
-<?php include dirname(__DIR__, 3) . '/includes/navbar.php'; ?>
+<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
     <!-- Sidebar Partial -->
-    <?php include dirname(__DIR__, 3) . '/includes/sidebar.php'; ?>
+    <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
 
     <!-- Main Content Area -->
     <main class="main-content">
@@ -283,7 +283,8 @@
                         <!-- E-Posta -->
                         <div class="col-12 col-md-6">
                             <label for="u_email" class="form-label fw-semibold fs-7 text-secondary">E-Posta Adresi *</label>
-                            <input type="email" class="form-control" id="u_email" name="email" placeholder="isim@stationeryflow.com" required>
+                            <input type="email" class="form-control" id="u_email" name="email" placeholder="isim@universite.edu.tr" required>
+                            <div class="form-text" id="u_email_help">Bu adres Supabase Auth giriş adresi olarak da kullanılır.</div>
                         </div>
 
                         <!-- Şifre -->
@@ -379,6 +380,8 @@ function prepareAddUserForm() {
     document.getElementById('u_id').value = '';
     document.getElementById('u_username').value = '';
     document.getElementById('u_email').value = '';
+    document.getElementById('u_email').readOnly = false;
+    document.getElementById('u_email_help').classList.remove('d-none');
     document.getElementById('u_password').value = '';
     document.getElementById('u_first_name').value = '';
     document.getElementById('u_last_name').value = '';
@@ -392,6 +395,8 @@ function prepareEditUserForm(u) {
     document.getElementById('u_id').value = u.id;
     document.getElementById('u_username').value = u.username;
     document.getElementById('u_email').value = u.email;
+    document.getElementById('u_email').readOnly = <?= json_encode(\App\Services\SupabaseClient::isEnabled()) ?>;
+    document.getElementById('u_email_help').classList.toggle('d-none', <?= json_encode(\App\Services\SupabaseClient::isEnabled()) ?>);
     document.getElementById('u_password').value = '';
     document.getElementById('u_role_id').value = u.role_id;
     document.getElementById('u_first_name').value = u.first_name;
@@ -409,4 +414,4 @@ function confirmDeleteUser(id, username) {
 }
 </script>
 
-<?php include dirname(__DIR__, 3) . '/includes/footer.php'; ?>
+<?php include dirname(__DIR__) . '/partials/footer.php'; ?>

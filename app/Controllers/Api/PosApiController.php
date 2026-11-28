@@ -19,18 +19,22 @@ class PosApiController extends BaseApiController
 
     /**
      * POST /api/v1/pos/calculate
-     * Realtime cart calculation: receives items array, customer_id, discount_rate
-     * Returns computed items, tax breakdown, subtotal, discount, grand total
+     * Realtime cart calculation using current product prices and stock
      */
     public function calculate(): void
     {
         $body = $this->getJsonBody();
         $items = $body['items'] ?? [];
-        $customerId = !empty($body['customer_id']) ? (int)$body['customer_id'] : null;
-        $discountRate = (float)($body['discount_rate'] ?? 0.0);
+        if (!is_array($items) || empty($items)) {
+            $this->error('Sepette en az bir ürün bulunmalıdır.', 422);
+            return;
+        }
+        $storeId = !empty($body['store_id'])
+            ? (int)$body['store_id']
+            : (!empty($_SESSION['user']['kirtasiye_id']) ? (int)$_SESSION['user']['kirtasiye_id'] : 1);
 
         try {
-            $calculation = $this->posService->calculateCart($items, $customerId, $discountRate);
+            $calculation = $this->posService->calculateCart($items, $storeId);
             $this->success($calculation, 'Sepet başarıyla hesaplandı');
         } catch (Exception $e) {
             $this->error('Sepet hesaplama hatası: ' . $e->getMessage(), 400);
@@ -46,8 +50,9 @@ class PosApiController extends BaseApiController
         $body = $this->getJsonBody();
         $items = $body['items'] ?? [];
 
-        if (empty($items)) {
-            $this->error('Sepet boş olamaz', 422);
+        if (!is_array($items) || empty($items)) {
+            $this->error('Sepette en az bir ürün bulunmalıdır.', 422);
+            return;
         }
 
         // Active cashier ID or default to 1
@@ -78,7 +83,7 @@ class PosApiController extends BaseApiController
         ];
 
         $sales = $this->saleModel->getAll($filters);
-        $this->success($sales, 'Satışlar listelendi');
+        $this->success(array_map(fn(array $sale): array => $this->toApiSale($sale), $sales), 'Satışlar listelendi');
     }
 
     /**
@@ -97,7 +102,7 @@ class PosApiController extends BaseApiController
             $this->error('Satış fişi bulunamadı', 404);
         }
 
-        $this->success($sale, 'Satış detayları getirildi');
+        $this->success($this->toApiSale($sale), 'Satış detayları getirildi');
     }
 
     /**
@@ -124,6 +129,36 @@ class PosApiController extends BaseApiController
         } catch (Exception $e) {
             $this->error('İade işlemi yapılamadı: ' . $e->getMessage(), 400);
         }
+    }
+
+    private function toApiSale(array $sale): array
+    {
+        $result = [
+            'id'             => (int)$sale['id'],
+            'receipt_no'     => (string)($sale['receipt_no'] ?? ''),
+            'customer_id'    => $sale['customer_id'] ?? null,
+            'customer_name'  => (string)($sale['customer_name'] ?? 'Genel müşteri'),
+            'store_id'       => (int)($sale['store_id'] ?? 0),
+            'store_name'     => (string)($sale['store_name'] ?? ''),
+            'payment_method' => (string)($sale['payment_method'] ?? ''),
+            'payment_status' => (string)($sale['payment_status'] ?? ''),
+            'order_status'   => (string)($sale['order_status'] ?? ''),
+            'grand_total'    => (float)($sale['grand_total'] ?? 0),
+            'created_at'     => (string)($sale['created_at'] ?? ''),
+        ];
+
+        if (isset($sale['items']) && is_array($sale['items'])) {
+            $result['items'] = array_map(static fn(array $item): array => [
+                'id'           => (int)($item['id'] ?? $item['product_id'] ?? 0),
+                'product_id'   => (int)($item['product_id'] ?? 0),
+                'product_name' => (string)($item['product_name'] ?? ''),
+                'quantity'     => (float)($item['quantity'] ?? 0),
+                'unit_price'   => (float)($item['unit_price'] ?? 0),
+                'line_total'   => (float)($item['line_total'] ?? 0),
+            ], $sale['items']);
+        }
+
+        return $result;
     }
 }
 

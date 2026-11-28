@@ -2,12 +2,12 @@
 
 use App\Config\Router;
 use App\Controllers\AuthController;
+use App\Controllers\AccountController;
 use App\Controllers\DashboardController;
 use App\Controllers\PosController;
 use App\Controllers\SaleController;
 use App\Controllers\StockController;
 use App\Controllers\CategoryController;
-use App\Controllers\BrandController;
 use App\Controllers\CustomerController;
 use App\Controllers\ReportController;
 use App\Controllers\UserController;
@@ -17,7 +17,6 @@ use App\Controllers\ReturnController;
 // API Controllers
 use App\Controllers\Api\ProductApiController;
 use App\Controllers\Api\CategoryApiController;
-use App\Controllers\Api\BrandApiController;
 use App\Controllers\Api\PosApiController;
 use App\Controllers\Api\CustomerApiController;
 use App\Controllers\Api\ReportApiController;
@@ -32,6 +31,8 @@ use App\Controllers\Api\OrderApiController;
 Router::get('/login', [AuthController::class, 'login']);
 Router::post('/login', [AuthController::class, 'handleLogin']);
 Router::get('/logout', [AuthController::class, 'logout']);
+Router::get('/account/email', [AccountController::class, 'email']);
+Router::post('/account/email', [AccountController::class, 'requestEmailChange']);
 
 Router::get('/', function () {
     if (\App\Helpers\Auth::check()) {
@@ -69,13 +70,10 @@ Router::post('/products/stock-out', [StockController::class, 'stockOut']);
 Router::get('/products/movements', [StockController::class, 'movements']);
 
 // ==========================================================
-// 5. KATEGORİ, MARKA VE MÜŞTERİ (CARİ) ROTALARI
+// 5. KATEGORİ VE MÜŞTERİ (CARİ) ROTALARI
 // ==========================================================
 Router::get('/categories', [CategoryController::class, 'index']);
 Router::post('/categories/store', [CategoryController::class, 'store']);
-
-Router::get('/brands', [BrandController::class, 'index']);
-Router::post('/brands/store', [BrandController::class, 'store']);
 
 Router::get('/customers', [CustomerController::class, 'index']);
 Router::post('/customers/store', [CustomerController::class, 'store']);
@@ -145,18 +143,15 @@ Router::post('/api/v1/orders/{id}/status', [OrderApiController::class, 'updateSt
 // Ürün API
 Router::get('/api/v1/products', [ProductApiController::class, 'index']);
 Router::post('/api/v1/products', [ProductApiController::class, 'store']);
-Router::get('/api/v1/products/barcode/{barcode}', [ProductApiController::class, 'barcode']);
 Router::get('/api/v1/products/{id}', [ProductApiController::class, 'show']);
 Router::put('/api/v1/products/{id}', [ProductApiController::class, 'update']);
 Router::post('/api/v1/products/update', [ProductApiController::class, 'update']);
 Router::delete('/api/v1/products/{id}', [ProductApiController::class, 'destroy']);
 Router::post('/api/v1/products/adjust-stock', [ProductApiController::class, 'adjustStock']);
 
-// Kategori & Marka API
+// Kategori API
 Router::get('/api/v1/categories', [CategoryApiController::class, 'index']);
 Router::post('/api/v1/categories', [CategoryApiController::class, 'store']);
-Router::get('/api/v1/brands', [BrandApiController::class, 'index']);
-Router::post('/api/v1/brands', [BrandApiController::class, 'store']);
 
 // POS, Sepet & Satış API
 Router::post('/api/v1/pos/calculate', [PosApiController::class, 'calculate']);
@@ -174,7 +169,6 @@ Router::post('/api/v1/customers/{id}/payment', [CustomerApiController::class, 'p
 // Rapor API
 Router::get('/api/v1/reports/daily-z-report', [ReportApiController::class, 'dailyZReport']);
 Router::get('/api/v1/reports/top-selling', [ReportApiController::class, 'topSelling']);
-Router::get('/api/v1/reports/critical-stock', [ReportApiController::class, 'criticalStock']);
 Router::get('/api/v1/reports/inventory-valuation', [ReportApiController::class, 'inventoryValuation']);
 
 // Kısayol Yönlendirmeleri

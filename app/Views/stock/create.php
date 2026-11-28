@@ -1,8 +1,8 @@
-<?php include dirname(__DIR__, 3) . '/includes/header.php'; ?>
-<?php include dirname(__DIR__, 3) . '/includes/navbar.php'; ?>
+<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
-    <?php include dirname(__DIR__, 3) . '/includes/sidebar.php'; ?>
+    <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
     <main class="main-content">
         <div class="container-fluid p-0">
             <div class="d-flex align-items-center justify-content-between mb-4">
@@ -25,4 +25,4 @@
     </main>
 </div>
 
-<?php include dirname(__DIR__, 3) . '/includes/footer.php'; ?>
+<?php include dirname(__DIR__) . '/partials/footer.php'; ?>

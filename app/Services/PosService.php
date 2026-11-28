@@ -20,94 +20,69 @@ class PosService
         $this->customerModel = new Customer();
     }
 
-    /**
-     * Calculate cart totals, taxes, and customer discounts
-     */
-    public function calculateCart(array $rawItems, int|string|null $customerId = null, float $customDiscountRate = 0.0, ?int $storeId = null): array
+    public function calculateCart(array $rawItems, ?int $storeId = null): array
     {
-        $customer = $customerId ? $this->customerModel->find($customerId) : null;
-        $customerDiscountRate = $customer ? (float)($customer['discount_rate'] ?? 0.0) : 0.0;
-        $appliedDiscountRate = max($customerDiscountRate, $customDiscountRate);
+        if (empty($rawItems)) {
+            throw new Exception('Sepette ürün bulunmamaktadır.');
+        }
+
+        $requestedItems = [];
+        foreach ($rawItems as $item) {
+            if (!is_array($item) || !isset($item['product_id']) || !is_numeric($item['product_id'])) {
+                throw new Exception('Her sepet kalemi geçerli bir ürün kimliği içermelidir.');
+            }
+            if (!isset($item['quantity']) || !is_numeric($item['quantity'])) {
+                throw new Exception('Ürün miktarı pozitif bir tam sayı olmalıdır.');
+            }
+
+            $productId = (int)$item['product_id'];
+            $quantity = (float)$item['quantity'];
+            if ($productId <= 0) {
+                throw new Exception('Ürün kimliği geçersiz.');
+            }
+            if ($quantity <= 0 || floor($quantity) !== $quantity) {
+                throw new Exception('Ürün miktarı pozitif bir tam sayı olmalıdır.');
+            }
+            $requestedItems[$productId] = ($requestedItems[$productId] ?? 0) + $quantity;
+        }
 
         $computedItems = [];
         $subtotal = 0.0;
-        $taxTotal = 0.0;
-        $discountTotal = 0.0;
-        $taxBreakdown = [1 => 0.0, 10 => 0.0, 20 => 0.0];
 
-        foreach ($rawItems as $item) {
-            $product = null;
-            if (!empty($item['product_id'])) {
-                $product = $this->productModel->find((int)$item['product_id'], $storeId);
-            } elseif (!empty($item['barcode'])) {
-                $product = $this->productModel->findByBarcode((string)$item['barcode']);
-            }
-
+        foreach ($requestedItems as $productId => $qty) {
+            $product = $this->productModel->find((int)$productId, $storeId);
             if (!$product) {
-                continue;
+                throw new Exception("Ürün bulunamadı (ID: {$productId}).");
             }
 
-            $qty = max(1, (float)($item['quantity'] ?? 1));
-            $unitPrice = isset($item['unit_price']) && is_numeric($item['unit_price'])
-                ? (float)$item['unit_price']
-                : (float)$product['sale_price'];
-
-            $costPrice = (float)$product['purchase_price'];
-            $taxRate = (float)$product['tax_rate'];
-
-            $lineRawTotal = $qty * $unitPrice;
-            $lineDiscount = round($lineRawTotal * ($appliedDiscountRate / 100), 2);
-            $lineNetTotal = $lineRawTotal - $lineDiscount;
-
-            $taxRateDivisor = 1 + ($taxRate / 100);
-            $lineWithoutTax = $lineNetTotal / $taxRateDivisor;
-            $lineTax = round($lineNetTotal - $lineWithoutTax, 2);
-
-            $subtotal += $lineRawTotal;
-            $discountTotal += $lineDiscount;
-            $taxTotal += $lineTax;
-
-            $rateInt = (int)$taxRate;
-            if (isset($taxBreakdown[$rateInt])) {
-                $taxBreakdown[$rateInt] += $lineTax;
-            } else {
-                $taxBreakdown[$rateInt] = $lineTax;
+            $stock = (float)$product['current_stock'];
+            if ($qty > $stock) {
+                throw new Exception("Yetersiz stok: {$product['name']} için mevcut miktar {$stock}.");
             }
+            $unitPrice = (float)$product['sale_price'];
+            $lineTotal = round($qty * $unitPrice, 2);
+            $subtotal += $lineTotal;
 
             $computedItems[] = [
                 'product_id'      => (int)$product['id'],
-                'barcode'         => $product['barcode'],
-                'code'            => $product['code'],
                 'name'            => $product['name'],
-                'unit'            => $product['unit'],
-                'current_stock'   => (float)$product['current_stock'],
+                'current_stock'   => $stock,
                 'quantity'        => $qty,
                 'unit_price'      => $unitPrice,
-                'cost_price'      => $costPrice,
-                'tax_rate'        => $taxRate,
-                'tax_amount'      => $lineTax,
-                'discount_amount' => $lineDiscount,
-                'line_total'      => $lineNetTotal
+                'line_total'      => $lineTotal
             ];
         }
 
-        $grandTotal = round($subtotal - $discountTotal, 2);
+        $grandTotal = round($subtotal, 2);
 
         return [
-            'customer'              => $customer,
-            'applied_discount_rate' => $appliedDiscountRate,
-            'items'                 => $computedItems,
-            'subtotal'              => round($subtotal, 2),
-            'tax_total'             => round($taxTotal, 2),
-            'tax_breakdown'         => $taxBreakdown,
-            'discount_total'        => round($discountTotal, 2),
-            'grand_total'           => $grandTotal
+            'items'       => $computedItems,
+            'subtotal'    => $grandTotal,
+            'grand_total' => $grandTotal
         ];
     }
 
-    /**
-     * Complete a Sale (Mock-persisted Checkout)
-     */
+    /** Complete a sale and deduct stock. */
     public function checkout(array $data, int|string $userId): array
     {
         $rawItems = $data['items'] ?? [];
@@ -117,26 +92,22 @@ class PosService
 
         $customerId = !empty($data['customer_id']) ? $data['customer_id'] : null;
         $storeId = !empty($data['store_id']) ? (int)$data['store_id'] : (!empty($_SESSION['user']['kirtasiye_id']) ? (int)$_SESSION['user']['kirtasiye_id'] : 1);
-        $customDiscountRate = (float)($data['discount_rate'] ?? 0.0);
         $paymentMethod = $data['payment_method'] ?? 'cash';
-        $saleType = $data['sale_type'] ?? 'pos';
+        if (!in_array($paymentMethod, ['cash', 'credit_card'], true)) {
+            throw new Exception('Desteklenmeyen ödeme yöntemi.');
+        }
 
-        $cart = $this->calculateCart($rawItems, $customerId, $customDiscountRate, $storeId);
+        $cart = $this->calculateCart($rawItems, $storeId);
         if (empty($cart['items'])) {
             throw new Exception("Sepetteki ürünler geçerli değil.");
         }
 
         $grandTotal = $cart['grand_total'];
-        $paidAmount = isset($data['paid_amount']) ? (float)$data['paid_amount'] : $grandTotal;
-        $changeAmount = max(0.0, round($paidAmount - $grandTotal, 2));
-
-        if ($paymentMethod === 'open_account' && !$customerId) {
-            throw new Exception("Veresiye / Açık hesap satış yapabilmek için müşteri seçilmelidir.");
-        }
 
         $receiptNo = 'KRT-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 4));
-        $customerName = $cart['customer']
-            ? trim(($cart['customer']['first_name'] ?? '') . ' ' . ($cart['customer']['last_name'] ?? ''))
+        $customer = $customerId ? $this->customerModel->find($customerId) : null;
+        $customerName = $customer
+            ? trim(($customer['first_name'] ?? '') . ' ' . ($customer['last_name'] ?? ''))
             : 'Peşin Kasa Müşterisi';
 
         $saleItems = [];
@@ -166,26 +137,16 @@ class PosService
             'customer_id'    => $customerId,
             'customer_name'  => $customerName,
             'store_id'       => $storeId,
-            'sale_type'      => $saleType,
             'payment_method' => $paymentMethod,
             'subtotal'       => $cart['subtotal'],
-            'tax_total'      => $cart['tax_total'],
-            'discount_total' => $cart['discount_total'],
             'grand_total'    => $grandTotal
         ], $saleItems);
 
-        if ($paymentMethod === 'open_account' && $customerId) {
-            $this->customerModel->adjustBalance($customerId, $grandTotal);
-        }
-
         return [
-            'success'       => true,
-            'sale_id'       => $saleId,
-            'receipt_no'    => $receiptNo,
-            'grand_total'   => $grandTotal,
-            'paid_amount'   => $paidAmount,
-            'change_amount' => $changeAmount,
-            'receipt'       => $this->saleModel->find($saleId)
+            'success'     => true,
+            'sale_id'     => $saleId,
+            'receipt_no'  => $receiptNo,
+            'grand_total' => $grandTotal
         ];
     }
 
