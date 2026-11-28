@@ -1,114 +1,117 @@
-# 📚 CampusStock - Üniversiteye Özel Kırtasiye Sipariş ve Stok Yönetim Platformu
+# CampusStock
 
-**CampusStock**, üniversite kampüslerinde öğrencilerin kendi üniversitelerindeki kırtasiyelerden ürün seçebildiği, ders notu ve PDF baskı/fotokopi talebi oluşturabildiği, sıra beklemeden Gel-Al (Pickup) koduyla siparişlerini teslim alabildiği; kampüs kırtasiye yöneticilerinin ise stoklarını, kasalarını ve satışlarını yönetebildiği hibrit mimarili bir platformdur.
+CampusStock, üniversite kampüslerindeki kırtasiye mağazalarının ürün ve stoklarını, POS satışlarını, siparişlerini ve kullanıcılarını yönetmek için geliştirilen PHP tabanlı bir uygulamadır. Yönetim paneline ek olarak, öğrenci mağazaları, ürünleri ve Gel-Al siparişlerini kullanabilsin diye REST API uç noktaları sunar.
 
-Ayrıca harici Frontend (React, Vue, mobil) ekipleri için **kapsamlı RESTful JSON API** ve tam CORS desteği sunar.
+Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veriler ve SQLite/MySQL seçenekleri kullanılabilir; bulut verisi için Supabase REST API ve Supabase Auth entegrasyonu bulunur.
 
----
+## Özellikler
 
-## 🚀 Öne Çıkan Özellikler
+- **Ürün ve stok yönetimi:** Ürün ve kategori kayıtları, stok giriş/çıkışları, kritik stok görünümü ve stok hareketleri.
+- **POS ve satışlar:** Sepet hesaplama, satış tamamlama, satış geçmişi, fiş görünümü ve iade işlemleri.
+- **Kampüs ve mağazalar:** Üniversite ve kırtasiye şubelerini yönetme; API üzerinden mağaza ve ürün listelerine erişme.
+- **Öğrenci siparişleri:** API üzerinden sipariş oluşturma, durum güncelleme ve Gel-Al kodunu doğrulama.
+- **Müşteri ve raporlama:** Müşteri/cari işlemleri, günlük satış özeti, raporlar ve dışa aktarma.
+- **Kullanıcı ve roller:** Yönetici, kırtasiye yöneticisi ve üye profilleri.
+- **E-posta hesabı:** Supabase modunda e-posta/şifre ile giriş ve hesap sahibinin başlattığı e-posta değişikliği akışı.
+- **JSON API:** Auth, üniversite, mağaza, ürün, kategori, sipariş, POS, müşteri ve rapor uç noktaları. Ayrıntılar [API rehberinde](docs/api.md).
 
-1. **🎓 Çoklu Üniversite ve Kampüs Mağazaları:**
-   - Üniversite ve kampüs bazında mağaza ve reyon yönetimi.
-   - Her üniversitenin kendi öğrencilerine özel ürün listesi ve stok takibi.
+## Teknolojiler
 
-2. **📦 Öğrenci Online Siparişleri & "Gel-Al" (Pickup) Motoru:**
-   - Öğrenciler sepetlerini oluşturup çevrimiçi sipariş verir.
-   - Sistem anında benzersiz bir **Gel-Al Teslimat Kodu** (Örn: `CS-1310`) üretir.
-   - Kasiyer ekranından kod girilerek sipariş saniyeler içinde teslim edilir.
+- PHP 8.2+
+- MVC düzeninde PHP uygulaması
+- Supabase REST API ve Supabase Auth
+- Yerel geliştirme için SQLite veya MySQL
+- Bootstrap 5, Bootstrap Icons ve JavaScript
 
-3. **🖨️ PDF & Belge Fotokopi/Baskı Hizmeti:**
-   - Ders notları, vize özetleri ve tezler için sayfa sayısı, siyah-beyaz/renkli, önlü-arkalı ve spiral cilt seçenekleri.
-   - Anlık dinamik maliyet hesaplama motoru ve hazır Gel-Al koduyla teslim alma.
+## Dosya Düzeni
 
-4. **⚡ Barkodlu Hızlı Satış Terminali (POS):**
-   - USB / Kablosuz barkod okuyucu desteği ile saniyeler içinde ürün okutma ve sepete ekleme.
-   - Gerçek zamanlı dinamik sepet hesaplama (KDV oranları, ara toplam, iskonto).
-   - Nakit, Kredi Kartı ve Veresiye / Açık Hesap ödeme yöntemleri.
-   - Para üstü otomatik hesaplayıcı ve termal fiş yazdırma motoru.
-   - Satış iadelerini kalem bazında alma ve otomatik stok geri yükleme.
-
-5. **🔐 Bearer Token Tabanlı Güvenli API (Auth):**
-   - Frontend ve mobil uygulamalar için `POST /api/v1/auth/login`, `register`, `me` ve `logout` uç noktaları.
-   - `Authorization: Bearer <token>` standart kimlik denetimi.
-
-6. **📊 Kasa & Gün Sonu (Z Raporu):**
-   - Günlük ciro, kâr marjı, nakit/kredi kartı ayrımı.
-   - En çok satan ürünler ve kritik stok seviyesi bildirimleri.
-
-7. **💾 Hibrit Veritabanı Desteği (MySQL & SQLite):**
-   - MySQL (Production/XAMPP) ve SQLite (Sıfır konfigürasyon taşınabilir yerel DB) tam uyumu.
-   - `CampusStockDb.drawio` veritabanı şema tasarımı.
-
----
-
-## 🛠️ Teknoloji Yığını
-
-- **Backend:** PHP 8.2+ (MVC & RESTful Service Layer)
-- **Veritabanı:** MySQL (InnoDB, utf8mb4) / SQLite Fallback
-- **API Mimarisi:** RESTful JSON API (v1) & CORS Enabled
-- **Ön Yüz (Varsayılan):** Bootstrap 5.3, Bootstrap Icons, Modern JavaScript
-- **Kimlik Doğrulama:** Bearer API Token & Session Hibrit Doğrulama
-
----
-
-## 📂 Proje Dizin Yapısı
-
-```
+```text
+.
 ├── app/
-│   ├── Config/              # Veritabanı (PDO), REST Router ve Uygulama Ayarları
-│   ├── Controllers/
-│   │   ├── Api/             # Auth, Product, Pos, Store, University, Order, PrintJob, Customer
-│   │   ├── PosController.php        # Barkodlu POS Hızlı Satış Ekranı
-│   │   ├── SaleController.php       # Satış Geçmişi & Fiş Görüntüleme
-│   │   ├── StockController.php      # Kırtasiye Ürün & Stok Yönetimi
-│   │   └── AuthController.php       # Giriş / Çıkış İşlemleri
-│   ├── Models/              # Product, Order, PrintJob, Store, University, ApiToken, Sale, User
-│   ├── Services/            # PosService, OrderService, PrintJobService
-│   ├── Helpers/             # Auth, functions, view yardımcıları
-│   └── Views/               # POS terminali, Satış geçmişi, Ürünler, Cariler vb.
-├── veritabani_ve_kurulum/
-│   ├── kirtasiye_veritabani.sql      # Ana Veritabanı Şeması (MySQL)
-│   ├── kirtasiye_ornek_veriler.sql   # Zengin Örnek Kırtasiye Verileri (Seeder)
-│   └── kirtasiye_kurulum.php         # Veritabanını kurup başlatan script
-├── routes/
-│   └── web.php              # Web ve REST API Rotaları
-├── tests/
-│   └── test_api_endpoints.php        # Uçtan uca otomatik test süiti
-├── CampusStockDb.drawio      # Veritabanı mimarisi ve ER diyagramı
-├── API_DOKUMANTASYONU_FRONTEND.md   # Frontend geliştirici ekibi için tam API rehberi
-└── index.php                # Front Controller (Uygulama Giriş Noktası)
+│   ├── Config/          # Uygulama, yönlendirme ve veritabanı ayarları
+│   ├── Controllers/     # Web ve Api denetleyicileri
+│   ├── Core/            # Uygulama çekirdeği
+│   ├── Helpers/         # Auth, CSRF ve görünüm yardımcıları
+│   ├── Middleware/      # Ara katmanlar için ayrılmış klasör
+│   ├── Models/          # Kullanıcı, ürün, satış ve diğer modeller
+│   ├── Repositories/    # Veri erişim katmanı için ayrılmış klasör
+│   ├── Services/        # POS, sipariş, mock veri ve Supabase servisleri
+│   └── Views/           # Yönetim paneli ve hesap görünümleri
+├── database/
+│   ├── migrations/      # Veritabanı değişiklikleri
+│   ├── seeders/         # Başlangıç verileri
+│   ├── supabase/        # Supabase SQL betikleri
+│   ├── install.php      # Yerel kurulum aracı
+│   └── schema.sql       # Yerel veritabanı şeması
+├── docs/                # API, gereksinim ve dosya rehberleri
+├── public/assets/       # CSS, JavaScript ve görseller
+├── routes/web.php       # Web ve API rotaları
+├── tests/               # Otomatik testler
+├── .env.example         # Örnek yerel yapılandırma
+├── index.php            # Uygulama giriş noktası
+└── router.php           # PHP yerel sunucu yönlendiricisi
 ```
 
----
+## Kurulum
 
-## ⚡ Hızlı Kurulum & Çalıştırma
+### Gereksinimler
 
-### 1. Depoyu Klonlayın veya Açın
-```bash
-git clone https://github.com/fatihozr/CampusStock.git
-cd CampusStock
-```
+- PHP 8.2 veya üzeri
+- Yerel SQLite kullanımı için `pdo_sqlite`; MySQL için `pdo_mysql`
+- Proje kökünde `.env` yapılandırma dosyası
 
-### 2. Yerel Sunucuyu Başlatın
-```bash
-php -S localhost:8000 router.php
-```
+### Yerel başlatma
 
-### 3. Testleri Çalıştırın
+1. Depoyu klonlayın:
+
+   ```bash
+   git clone https://github.com/fatihozr/CampusStock.git
+   cd CampusStock
+   ```
+
+2. Örnek yapılandırmayı kopyalayın:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+3. `.env` içinde `DB_CONNECTION` değerini `sqlite` veya `mysql` olarak ayarlayın. SQLite, yerel `database.sqlite` dosyasını kullanır.
+
+4. Geliştirme sunucusunu başlatın:
+
+   ```bash
+   php -S 127.0.0.1:8000 router.php
+   ```
+
+5. Tarayıcıda `http://127.0.0.1:8000/login` adresini açın.
+
+### Supabase bağlantısı
+
+1. `.env` içinde `DB_CONNECTION=supabase` seçin.
+2. `SUPABASE_URL` alanına Supabase proje URL'sini girin; `/rest/v1/` eklemeyin.
+3. `SUPABASE_SERVICE_KEY` alanına sunucuda saklanacak secret anahtarı girin. Bu anahtarı Git'e eklemeyin veya tarayıcıya göndermeyin.
+4. Kullanıcı girişi Supabase Authentication'da oluşturulmuş e-posta ve şifreyle yapılır. Kullanıcı profil kaydının UUID'si Auth UUID'siyle eşleşmelidir.
+
+E-posta değişikliği hesabın kendisi tarafından başlatılır ve yeni adresin doğrulanmasını gerektirir. `database/supabase/001_sync_auth_profile_email.sql`, Auth e-postası değişince profil e-postasını eşitleyen trigger kurulum betiğidir.
+
+## Yerel demo hesapları
+
+Bu hesaplar yalnızca yerel mock modunda kullanılabilir. Supabase modunda Supabase Authentication'da tanımlı hesap bilgileriyle giriş yapın.
+
+| Rol | E-posta | Şifre |
+|---|---|---|
+| Yönetici | `admin@campusstock.local` | `admin123` |
+| Kırtasiye yöneticisi | `kadmin@campusstock.local` | `admin123` |
+| Öğrenci | `ali.kaya@itu.edu.tr` | `admin123` |
+
+## Testler
+
 ```bash
 php tests/test_api_endpoints.php
 ```
 
-### 4. Demo Giriş Bilgileri
+## Dokümantasyon
 
-Bu örnek hesaplar yalnızca yerel mock/veritabanı modunda kullanılabilir. Supabase modunda hesapların Supabase Authentication bölümünde oluşturulması gerekir; giriş e-posta ve şifreyle yapılır.
-
-- **Yönetici (Admin):** `admin@campusstock.local` | Şifre: `admin123`
-- **Kasiyer:** `kadmin@campusstock.local` | Şifre: `admin123`
-- **Öğrenci:** `ali.kaya@itu.edu.tr` | Şifre: `admin123`
-
----
-
-## 📖 API Dokümantasyonu
-Frontend entegrasyonu için tüm uç noktalar, parametreler ve Fetch örnekleri [API_DOKUMANTASYONU_FRONTEND.md](API_DOKUMANTASYONU_FRONTEND.md) dosyasında eksiksiz listelenmiştir.
+- [API rehberi](docs/api.md)
+- [Dosya ve klasör rehberi](docs/file-guide.md)
+- [Gereksinimler](docs/requirements.md)
