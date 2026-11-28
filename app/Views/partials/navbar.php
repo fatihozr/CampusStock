@@ -16,8 +16,9 @@ $fullName  = trim($firstName . ' ' . $lastName);
 $roleName  = $currentUser['role_name'] ?? 'Kullanıcı';
 $email     = $currentUser['email'] ?? '';
 
+$storeId = Auth::hasRole('kadmin') ? (int)($currentUser['kirtasiye_id'] ?? 0) : null;
 $productModel = new Product();
-$critCount = $productModel->getCriticalStockCount();
+$critCount = $productModel->getCriticalStockCount($storeId);
 $totalNotifs = $critCount;
 ?>
 <header class="app-header">
@@ -106,7 +107,9 @@ $totalNotifs = $critCount;
                 <?php if (\App\Services\SupabaseClient::isEnabled()): ?>
                     <li><a class="dropdown-item py-2" href="<?= base_url('account/email') ?>"><i class="bi bi-envelope me-2"></i>E-posta Ayarları</a></li>
                 <?php endif; ?>
-                <li><a class="dropdown-item py-2" href="<?= base_url('users') ?>"><i class="bi bi-people me-2"></i>Kullanıcılar</a></li>
+                <?php if (Auth::isAdmin()): ?>
+                    <li><a class="dropdown-item py-2" href="<?= base_url('users') ?>"><i class="bi bi-people me-2"></i>Kullanıcılar</a></li>
+                <?php endif; ?>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item py-2 text-danger" href="<?= base_url('logout') ?>"><i class="bi bi-box-arrow-right me-2"></i>Çıkış Yap</a></li>
             </ul>

@@ -10,9 +10,11 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
             <h4 class="fw-bold mb-1"><i class="bi bi-people-fill text-primary me-2"></i>Müşteri & Cari Hesap Yönetimi</h4>
             <p class="text-muted small mb-0">Veliler, öğrenciler, öğretmenler, okullar ve kurumsal carilerin bakiye takibi</p>
         </div>
-        <button class="btn btn-primary fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#newCustomerModal">
-            <i class="bi bi-person-plus-fill me-1"></i>Yeni Müşteri / Cari Ekle
-        </button>
+        <?php if (Auth::canWriteManagementData()): ?>
+            <button class="btn btn-primary fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#newCustomerModal">
+                <i class="bi bi-person-plus-fill me-1"></i>Yeni Müşteri / Cari Ekle
+            </button>
+        <?php endif; ?>
     </div>
 
     <?php if (!empty($_SESSION['flash_message'])): ?>
@@ -68,7 +70,7 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-center">
-                                    <?php if ($c['balance'] > 0): ?>
+                                    <?php if (Auth::canWriteManagementData() && $c['balance'] > 0): ?>
                                         <button class="btn btn-sm btn-success" 
                                                 data-bs-toggle="modal" 
                                                 data-bs-target="#paymentModal"
@@ -76,7 +78,7 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
                                             <i class="bi bi-cash me-1"></i>Tahsilat Al
                                         </button>
                                     <?php else: ?>
-                                        <span class="badge bg-light text-muted border">Bakiye Yok</span>
+                                        <span class="badge bg-light text-muted border"><?= $c['balance'] > 0 ? 'Salt okunur' : 'Bakiye Yok' ?></span>
                                     <?php endif; ?>
                                 </td>
                             </tr>
@@ -88,6 +90,7 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
     </div>
 </div>
 
+<?php if (Auth::canWriteManagementData()): ?>
 <!-- Yeni Müşteri Modalı -->
 <div class="modal fade" id="newCustomerModal" tabindex="-1">
     <div class="modal-dialog">
@@ -185,6 +188,7 @@ function preparePayment(id, name, balance) {
     document.getElementById('paymentAmountInput').value = balance.toFixed(2);
 }
 </script>
+<?php endif; ?>
 
 <?php require_once dirname(__DIR__) . '/partials/footer.php'; ?>
 

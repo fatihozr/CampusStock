@@ -14,7 +14,7 @@ class SaleController
 
     public function __construct()
     {
-        Auth::requireAuth();
+        Auth::requireRole(['admin', 'kadmin']);
         $this->saleModel = new Sale();
         $this->posService = new PosService();
     }
@@ -24,6 +24,7 @@ class SaleController
      */
     public function index(): void
     {
+        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
         $filters = [
             'status'         => $_GET['status'] ?? null,
             'payment_method' => $_GET['payment_method'] ?? null,
@@ -31,9 +32,10 @@ class SaleController
             'date_end'       => $_GET['date_end'] ?? null,
             'limit'          => 100
         ];
+        if ($storeId !== null) $filters['store_id'] = $storeId;
 
         $sales = $this->saleModel->getAll($filters);
-        $dailySummary = $this->saleModel->getDailySummary();
+        $dailySummary = $this->saleModel->getDailySummary(null, $storeId);
 
         view('sales.index', [
             'pageTitle'    => 'Satış Geçmişi & Fişler',
@@ -48,8 +50,9 @@ class SaleController
      */
     public function detail(): void
     {
+        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
         $id = (int)($_GET['id'] ?? 0);
-        $sale = $this->saleModel->find($id);
+        $sale = $this->saleModel->find($id, $storeId);
 
         if (!$sale) {
             redirect('/sales');
@@ -67,6 +70,7 @@ class SaleController
      */
     public function handleReturn(): void
     {
+        Auth::denyManagementWrite();
         $saleId = (int)($_POST['sale_id'] ?? 0);
         $saleItemId = (int)($_POST['sale_item_id'] ?? 0);
         $quantity = (float)($_POST['quantity'] ?? 0);

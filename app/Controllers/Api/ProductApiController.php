@@ -20,12 +20,18 @@ class ProductApiController extends BaseApiController
      */
     public function index(): void
     {
+        $authUser = $this->requireRoleUser(['admin', 'kadmin']);
         $filters = [
             'search'      => $_GET['q'] ?? ($_GET['search'] ?? null),
             'category_id' => !empty($_GET['category_id']) ? (int)$_GET['category_id'] : null,
             'limit'       => !empty($_GET['limit']) ? (int)$_GET['limit'] : 100,
             'offset'      => !empty($_GET['offset']) ? (int)$_GET['offset'] : 0,
         ];
+        if (($authUser['role_slug'] ?? '') === 'kadmin') {
+            $filters['store_id'] = (int)($authUser['kirtasiye_id'] ?? 0);
+        } elseif (!empty($_GET['store_id'])) {
+            $filters['store_id'] = (int)$_GET['store_id'];
+        }
 
         $products = array_map(
             fn(array $product): array => $this->toApiProduct($product),
@@ -46,12 +52,16 @@ class ProductApiController extends BaseApiController
      */
     public function show(?string $id = null): void
     {
+        $authUser = $this->requireRoleUser(['admin', 'kadmin']);
         $productId = $this->getParamInt($id, 'id');
         if (!$productId) {
             $this->error('Geçersiz ürün kimliği (ID)', 400);
         }
 
-        $product = $this->productModel->find($productId);
+        $storeId = ($authUser['role_slug'] ?? '') === 'kadmin'
+            ? (int)($authUser['kirtasiye_id'] ?? 0)
+            : null;
+        $product = $this->productModel->find($productId, $storeId);
         if (!$product) {
             $this->error('Ürün bulunamadı', 404);
         }
@@ -65,19 +75,8 @@ class ProductApiController extends BaseApiController
      */
     public function store(): void
     {
-        $body = $this->getJsonBody();
+        $this->denyManagementWrite();
 
-        if (empty($body['name'])) {
-            $this->error('Ürün adı zorunludur', 422);
-        }
-
-        try {
-            $newId = $this->productModel->create($body);
-            $product = $this->productModel->find($newId);
-            $this->success($product ? $this->toApiProduct($product) : null, 'Ürün başarıyla eklendi', 201);
-        } catch (Exception $e) {
-            $this->error('Ürün eklenemedi: ' . $e->getMessage(), 500);
-        }
     }
 
     /**
@@ -85,27 +84,7 @@ class ProductApiController extends BaseApiController
      */
     public function update(?string $id = null): void
     {
-        $body = $this->getJsonBody();
-        $productId = $this->getParamInt($id, 'id');
-        if (!$productId && !empty($body['id'])) {
-            $productId = (int)$body['id'];
-        }
-
-        if (!$productId) {
-            $this->error('Geçersiz ürün kimliği', 400);
-        }
-
-        try {
-            $success = $this->productModel->update($productId, $body);
-            if ($success) {
-                $product = $this->productModel->find($productId);
-                $this->success($product ? $this->toApiProduct($product) : null, 'Ürün başarıyla güncellendi');
-            } else {
-                $this->error('Güncellenecek alan bulunamadı veya işlem başarısız oldu', 400);
-            }
-        } catch (Exception $e) {
-            $this->error('Ürün güncellenemedi: ' . $e->getMessage(), 500);
-        }
+        $this->denyManagementWrite();
     }
 
     /**
@@ -113,17 +92,7 @@ class ProductApiController extends BaseApiController
      */
     public function destroy(?string $id = null): void
     {
-        $productId = $this->getParamInt($id, 'id');
-        if (!$productId) {
-            $this->error('Geçersiz ürün kimliği', 400);
-        }
-
-        try {
-            $this->productModel->delete($productId, true);
-            $this->success(null, 'Ürün başarıyla silindi');
-        } catch (Exception $e) {
-            $this->error('Ürün silinemedi: ' . $e->getMessage(), 500);
-        }
+        $this->denyManagementWrite();
     }
 
     /**
@@ -132,25 +101,7 @@ class ProductApiController extends BaseApiController
      */
     public function adjustStock(): void
     {
-        $body = $this->getJsonBody();
-
-        $productId = (int)($body['product_id'] ?? 0);
-        $quantity = (float)($body['quantity'] ?? 0.0);
-        $type = $body['movement_type'] ?? 'adjustment'; // purchase, sale, waste, adjustment
-        $notes = $body['notes'] ?? 'Manuel stok güncellemesi';
-        $userId = !empty($_SESSION['user']['id']) ? (int)$_SESSION['user']['id'] : null;
-
-        if (!$productId || $quantity == 0) {
-            $this->error('Ürün ID ve miktar zorunludur', 422);
-        }
-
-        try {
-            $this->productModel->adjustStock($productId, $quantity, $type, 'manual', null, $notes, $userId);
-            $updatedProduct = $this->productModel->find($productId);
-            $this->success($updatedProduct ? $this->toApiProduct($updatedProduct) : null, 'Stok başarıyla güncellendi');
-        } catch (Exception $e) {
-            $this->error('Stok güncellenemedi: ' . $e->getMessage(), 400);
-        }
+        $this->denyManagementWrite();
     }
 
     private function toApiProduct(array $product): array

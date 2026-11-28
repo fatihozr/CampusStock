@@ -139,5 +139,27 @@ class BaseApiController
         }
         return $user;
     }
+
+    protected function requireRoleUser(string|array $roles): array
+    {
+        $user = $this->requireAuthUser();
+        $role = strtolower((string)($user['role_slug'] ?? ''));
+        if (in_array($role, ['student', 'customer'], true)) {
+            $role = 'uye';
+        }
+
+        $roles = is_array($roles) ? $roles : [$roles];
+        $roles = array_map('strtolower', $roles);
+        if (!in_array($role, $roles, true)) {
+            $this->error('Bu işlem için yetkiniz bulunmamaktadır.', 403);
+        }
+        return $user;
+    }
+
+    protected function denyManagementWrite(): void
+    {
+        $this->requireAuthUser();
+        $this->error('Yönetici hesapları yalnızca görüntüleme yetkisine sahiptir.', 403);
+    }
 }
 

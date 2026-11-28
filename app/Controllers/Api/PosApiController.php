@@ -23,22 +23,7 @@ class PosApiController extends BaseApiController
      */
     public function calculate(): void
     {
-        $body = $this->getJsonBody();
-        $items = $body['items'] ?? [];
-        if (!is_array($items) || empty($items)) {
-            $this->error('Sepette en az bir ürün bulunmalıdır.', 422);
-            return;
-        }
-        $storeId = !empty($body['store_id'])
-            ? (int)$body['store_id']
-            : (!empty($_SESSION['user']['kirtasiye_id']) ? (int)$_SESSION['user']['kirtasiye_id'] : 1);
-
-        try {
-            $calculation = $this->posService->calculateCart($items, $storeId);
-            $this->success($calculation, 'Sepet başarıyla hesaplandı');
-        } catch (Exception $e) {
-            $this->error('Sepet hesaplama hatası: ' . $e->getMessage(), 400);
-        }
+        $this->denyManagementWrite();
     }
 
     /**
@@ -47,23 +32,7 @@ class PosApiController extends BaseApiController
      */
     public function checkout(): void
     {
-        $body = $this->getJsonBody();
-        $items = $body['items'] ?? [];
-
-        if (!is_array($items) || empty($items)) {
-            $this->error('Sepette en az bir ürün bulunmalıdır.', 422);
-            return;
-        }
-
-        // Active cashier ID or default to 1
-        $userId = !empty($_SESSION['user']['id']) ? (int)$_SESSION['user']['id'] : 1;
-
-        try {
-            $result = $this->posService->checkout($body, $userId);
-            $this->success($result, 'Satış başarıyla tamamlandı ve fiş oluşturuldu', 201);
-        } catch (Exception $e) {
-            $this->error('Satış tamamlanamadı: ' . $e->getMessage(), 400);
-        }
+        $this->denyManagementWrite();
     }
 
     /**
@@ -72,6 +41,7 @@ class PosApiController extends BaseApiController
      */
     public function sales(): void
     {
+        $user = $this->requireRoleUser(['admin', 'kadmin']);
         $filters = [
             'status'         => $_GET['status'] ?? null,
             'payment_method' => $_GET['payment_method'] ?? null,
@@ -81,6 +51,9 @@ class PosApiController extends BaseApiController
             'limit'          => !empty($_GET['limit']) ? (int)$_GET['limit'] : 50,
             'offset'         => !empty($_GET['offset']) ? (int)$_GET['offset'] : 0
         ];
+        if (($user['role_slug'] ?? '') === 'kadmin') {
+            $filters['store_id'] = (int)($user['kirtasiye_id'] ?? 0);
+        }
 
         $sales = $this->saleModel->getAll($filters);
         $this->success(array_map(fn(array $sale): array => $this->toApiSale($sale), $sales), 'Satışlar listelendi');
@@ -92,12 +65,16 @@ class PosApiController extends BaseApiController
      */
     public function saleDetail(?string $id = null): void
     {
+        $user = $this->requireRoleUser(['admin', 'kadmin']);
         $saleId = $this->getParamInt($id, 'id');
         if (!$saleId) {
             $this->error('Geçersiz satış ID', 400);
         }
 
-        $sale = $this->saleModel->find($saleId);
+        $storeId = ($user['role_slug'] ?? '') === 'kadmin'
+            ? (int)($user['kirtasiye_id'] ?? 0)
+            : null;
+        $sale = $this->saleModel->find($saleId, $storeId);
         if (!$sale) {
             $this->error('Satış fişi bulunamadı', 404);
         }
@@ -111,24 +88,7 @@ class PosApiController extends BaseApiController
      */
     public function returnItem(?string $id = null): void
     {
-        $saleId = $this->getParamInt($id, 'id');
-        $body = $this->getJsonBody();
-
-        $saleItemId = (int)($body['sale_item_id'] ?? 0);
-        $quantity = (float)($body['quantity'] ?? 0);
-        $reason = trim($body['reason'] ?? 'Müşteri talebi / İade');
-        $userId = !empty($_SESSION['user']['id']) ? (int)$_SESSION['user']['id'] : 1;
-
-        if (!$saleId || !$saleItemId || $quantity <= 0) {
-            $this->error('Satış ID, Satış Kalem ID ve geçerli miktar zorunludur', 422);
-        }
-
-        try {
-            $result = $this->posService->processReturn($saleId, $saleItemId, $quantity, $reason, $userId);
-            $this->success($result, 'İade işlemi başarıyla tamamlandı ve stok güncellendi');
-        } catch (Exception $e) {
-            $this->error('İade işlemi yapılamadı: ' . $e->getMessage(), 400);
-        }
+        $this->denyManagementWrite();
     }
 
     private function toApiSale(array $sale): array

@@ -4,6 +4,7 @@ namespace App\Controllers\Api;
 
 use App\Services\OrderService;
 use App\Models\Order;
+use App\Models\Store;
 use Throwable;
 
 class OrderApiController extends BaseApiController
@@ -22,7 +23,9 @@ class OrderApiController extends BaseApiController
      */
     public function index(): void
     {
-        $authUser = $this->getAuthUser();
+        $authUser = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
+        $role = strtolower((string)($authUser['role_slug'] ?? ''));
+        if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
 
         $filters = [
             'store_id'     => !empty($_GET['store_id']) ? (int)$_GET['store_id'] : null,
@@ -32,9 +35,12 @@ class OrderApiController extends BaseApiController
             'per_page'     => min(100, max(1, (int)($_GET['per_page'] ?? 30)))
         ];
 
-        // If regular student/customer, only list their own orders
-        if ($authUser && in_array($authUser['role_slug'] ?? '', ['student', 'customer', 'uye'])) {
+        if ($role === 'uye') {
             $filters['student_id'] = $authUser['id'];
+            unset($filters['store_id']);
+        } elseif ($role === 'kadmin') {
+            $filters['store_id'] = (int)($authUser['kirtasiye_id'] ?? 0);
+            unset($filters['student_id']);
         } elseif (!empty($_GET['student_id'])) {
             $filters['student_id'] = $_GET['student_id'];
         }
@@ -49,8 +55,8 @@ class OrderApiController extends BaseApiController
      */
     public function store(): void
     {
-        $authUser = $this->getAuthUser();
-        $studentId = $authUser ? $authUser['id'] : 1; // Default student ID fallback
+        $authUser = $this->requireRoleUser('uye');
+        $studentId = $authUser['id'];
 
         $body = $this->getJsonBody();
 
@@ -58,8 +64,19 @@ class OrderApiController extends BaseApiController
             $this->error('Siparişte en az bir ürün bulunmalıdır.', 422);
         }
 
+        $storeId = (int)($body['store_id'] ?? 0);
+        $universityId = (int)($authUser['universite_id'] ?? 0);
+        $store = $storeId > 0 ? (new Store())->find($storeId) : null;
+        if (!$store || $universityId <= 0 || (int)($store['university_id'] ?? 0) !== $universityId) {
+            $this->error('Yalnızca kendi üniversitendeki kırtasiyeden sipariş verebilirsin.', 403);
+        }
+
         try {
-            $order = $this->orderService->createOrder($studentId, $body);
+            $order = $this->orderService->createOrder($studentId, [
+                'store_id'       => $storeId,
+                'items'          => $body['items'],
+                'payment_method' => 'cash_pickup',
+            ]);
 
             $this->success($order, 'Siparişiniz başarıyla alındı. Kampüs kırtasiyesinden Gel-Al koduyla teslim alabilirsiniz.', 201);
         } catch (Throwable $e) {
@@ -72,6 +89,7 @@ class OrderApiController extends BaseApiController
      */
     public function show(mixed $id = null): void
     {
+        $user = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
         $orderId = $this->getParamInt($id, 'id');
         if ($orderId <= 0) {
             $this->error('Geçersiz sipariş kimliği.', 400);
@@ -79,6 +97,13 @@ class OrderApiController extends BaseApiController
 
         $order = $this->orderModel->findById($orderId);
         if (!$order) {
+            $this->error('Sipariş bulunamadı.', 404);
+        }
+        $role = strtolower((string)($user['role_slug'] ?? ''));
+        if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
+        $ownsOrder = $role === 'uye' && (string)($order['student_id'] ?? '') === (string)$user['id'];
+        $ownsStore = $role === 'kadmin' && (int)($order['store_id'] ?? 0) === (int)($user['kirtasiye_id'] ?? 0);
+        if ($role !== 'admin' && !$ownsOrder && !$ownsStore) {
             $this->error('Sipariş bulunamadı.', 404);
         }
 
@@ -90,19 +115,7 @@ class OrderApiController extends BaseApiController
      */
     public function verifyPickup(): void
     {
-        $body = $this->getJsonBody();
-        $code = trim($body['pickup_code'] ?? $_GET['code'] ?? '');
-
-        if (empty($code)) {
-            $this->error('Gel-Al teslimat kodu girilmelidir.', 422);
-        }
-
-        $result = $this->orderService->verifyPickup($code);
-        if (!$result) {
-            $this->error('Bu koda ait aktif sipariş bulunamadı.', 404);
-        }
-
-        $this->success($result, 'Sipariş doğrulandı.');
+        $this->denyManagementWrite();
     }
 
     /**
@@ -110,34 +123,6 @@ class OrderApiController extends BaseApiController
      */
     public function updateStatus(mixed $id = null): void
     {
-        $this->requireAuthUser();
-        $orderId = $this->getParamInt($id, 'id');
-        if ($orderId <= 0) {
-            $this->error('Geçersiz sipariş kimliği.', 400);
-        }
-
-        $body = $this->getJsonBody();
-        $status = $body['status'] ?? '';
-
-        $allowedStatuses = ['received', 'preparing', 'ready', 'delivered', 'cancelled'];
-        if (!in_array($status, $allowedStatuses)) {
-            $this->error("Geçersiz sipariş durumu. İzin verilenler: " . implode(', ', $allowedStatuses), 422);
-        }
-
-        try {
-            if ($status === 'delivered') {
-                $order = $this->orderService->deliverOrder($orderId, $body['payment_method'] ?? null);
-            } elseif ($status === 'cancelled') {
-                $order = $this->orderService->cancelOrder($orderId);
-            } else {
-                $paymentStatus = $body['payment_status'] ?? null;
-                $this->orderModel->updateStatus($orderId, $status, $paymentStatus);
-                $order = $this->orderModel->findById($orderId);
-            }
-
-            $this->success($order, "Sipariş durumu '{$status}' olarak güncellendi.");
-        } catch (Throwable $e) {
-            $this->error($e->getMessage(), 400);
-        }
+        $this->denyManagementWrite();
     }
 }

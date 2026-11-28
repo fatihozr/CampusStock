@@ -1,4 +1,7 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+use App\Helpers\Auth;
+include dirname(__DIR__) . '/partials/header.php';
+?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -11,6 +14,7 @@
                     <h4 class="fw-bold mb-1 text-dark">Üniversiteler & Kırtasiye Şubeleri</h4>
                     <p class="text-muted mb-0 fs-7">CampusStock sistemine bağlı üniversiteler ve kampüs kırtasiyeleri</p>
                 </div>
+                <?php if (Auth::canWriteManagementData()): ?>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
                     <button class="ds-btn ds-btn-outline" data-bs-toggle="modal" data-bs-target="#addUniversityModal">
                         <i class="bi bi-building-add"></i> Üniversite Ekle
@@ -19,6 +23,7 @@
                         <i class="bi bi-shop"></i> Kırtasiye Şubesi Ekle
                     </button>
                 </div>
+                <?php endif; ?>
             </div>
 
             <?php if (!empty($_SESSION['flash_message'])): ?>
@@ -109,6 +114,7 @@
     </main>
 </div>
 
+<?php if (Auth::canWriteManagementData()): ?>
 <!-- Üniversite Ekle Modal -->
 <div class="modal fade" id="addUniversityModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -198,5 +204,6 @@
         </form>
     </div>
 </div>
+<?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

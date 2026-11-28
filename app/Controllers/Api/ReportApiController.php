@@ -19,8 +19,10 @@ class ReportApiController extends BaseApiController
 
     public function dailyZReport(): void
     {
+        $user = $this->requireRoleUser(['admin', 'kadmin']);
         $date = $_GET['date'] ?? date('Y-m-d');
-        $summary = $this->saleModel->getDailySummary($date);
+        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['kirtasiye_id'] ?? 0) : null;
+        $summary = $this->saleModel->getDailySummary($date, $storeId);
         $summary['report_date'] = $date;
 
         $this->success($summary, 'Günlük satış raporu getirildi');
@@ -28,11 +30,13 @@ class ReportApiController extends BaseApiController
 
     public function topSelling(): void
     {
+        $user = $this->requireRoleUser(['admin', 'kadmin']);
         $limit = min(100, max(1, (int)($_GET['limit'] ?? 10)));
-        $sales = $this->saleModel->getAll();
+        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['kirtasiye_id'] ?? 0) : null;
+        $sales = $this->saleModel->getAll($storeId !== null ? ['store_id' => $storeId] : []);
         $productNames = [];
 
-        foreach ($this->productModel->getAll() as $product) {
+        foreach ($this->productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []) as $product) {
             $productNames[(int)$product['id']] = $product['name'];
         }
 
@@ -96,7 +100,9 @@ class ReportApiController extends BaseApiController
 
     public function inventoryValuation(): void
     {
-        $products = $this->productModel->getAll();
+        $user = $this->requireRoleUser(['admin', 'kadmin']);
+        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['kirtasiye_id'] ?? 0) : null;
+        $products = $this->productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []);
         $data = [
             'total_product_count'  => count($products),
             'total_physical_pieces' => 0.0,

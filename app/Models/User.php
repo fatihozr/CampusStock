@@ -374,6 +374,52 @@ class User
         return true;
     }
 
+    public function updateUniversity(int|string $id, int $universityId, array $profile = []): bool
+    {
+        if ($universityId <= 0) {
+            return false;
+        }
+
+        if (!SupabaseClient::isEnabled()) {
+            $rows = MockDataService::all(self::TABLE);
+            foreach ($rows as &$row) {
+                if ((string)($row['id'] ?? '') === (string)$id && ($row['role_slug'] ?? '') === 'uye') {
+                    $row['universite_id'] = $universityId;
+                    MockDataService::saveAll(self::TABLE, $rows);
+                    return true;
+                }
+            }
+            unset($row);
+            return false;
+        }
+
+        $existing = $this->find($id);
+        if ($existing && ($existing['user_type'] ?? '') !== 'kullanici') {
+            return false;
+        }
+
+        $supabase = SupabaseClient::getInstance();
+        $uuid = (string)$id;
+        if ($existing) {
+            return $supabase->update('kullanici', ['kullanici_id' => 'eq.' . $uuid], [
+                'universite_id' => $universityId,
+            ]) !== [];
+        }
+
+        $email = trim((string)($profile['email'] ?? ''));
+        if ($email === '') {
+            throw new RuntimeException('Üniversite bilgisi kaydedilemedi: kullanıcı e-postası bulunamadı.');
+        }
+
+        return $supabase->upsert('kullanici', [
+            'kullanici_id'  => $uuid,
+            'ad'            => trim((string)($profile['first_name'] ?? '')),
+            'soyad'         => trim((string)($profile['last_name'] ?? '')),
+            'email'         => $email,
+            'universite_id' => $universityId,
+        ], 'kullanici_id') !== [];
+    }
+
     public function deleteUser(int|string $id): bool
     {
         if (!SupabaseClient::isEnabled()) {

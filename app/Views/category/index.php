@@ -1,4 +1,7 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+use App\Helpers\Auth;
+include dirname(__DIR__) . '/partials/header.php';
+?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -34,11 +37,13 @@
                     </h4>
                     <p class="text-muted mb-0 fs-7">Sistemdeki temizlik kimyasalları, kağıt grubu, ekipman ve atık torbası kategorileri</p>
                 </div>
+                <?php if (Auth::canWriteManagementData()): ?>
                 <div class="mt-3 mt-md-0">
                     <button class="btn btn-primary btn-sm rounded-2 d-flex align-items-center gap-1 shadow-sm px-3" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
                         <i class="bi bi-plus-lg"></i> Yeni Kategori Ekle
                     </button>
                 </div>
+                <?php endif; ?>
             </div>
 
             <!-- Categories Grid -->
@@ -70,6 +75,7 @@
 </div>
 
 <!-- Modal: Add Category -->
+<?php if (Auth::canWriteManagementData()): ?>
 <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
@@ -100,5 +106,6 @@
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

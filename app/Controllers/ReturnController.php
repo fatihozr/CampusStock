@@ -11,13 +11,14 @@ class ReturnController
 
     public function __construct()
     {
-        Auth::requireAuth();
+        Auth::requireRole(['admin', 'kadmin']);
         $this->returnModel = new ReturnRequest();
     }
 
     public function index(): void
     {
-        $returns = $this->returnModel->getAll();
+        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $returns = $this->returnModel->getAll($storeId);
 
         view('returns.index', [
             'pageTitle' => 'İade Talepleri & İşlemleri',
@@ -27,6 +28,7 @@ class ReturnController
 
     public function updateStatus(): void
     {
+        Auth::denyManagementWrite();
         $id = (int)($_POST['id'] ?? 0);
         $status = trim($_POST['status'] ?? 'Onaylandı');
 

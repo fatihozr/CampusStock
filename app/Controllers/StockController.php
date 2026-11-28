@@ -16,6 +16,7 @@ class StockController
 
     public function __construct()
     {
+        Auth::requireRole(['admin', 'kadmin']);
         $this->productModel = new Product();
         $this->categoryModel = new Category();
         $this->movementModel = new StockMovement();
@@ -29,7 +30,9 @@ class StockController
         $category  = trim($_GET['category'] ?? '');
         $statusTab = trim($_GET['tab'] ?? 'all');
 
-        $allProducts = $this->productModel->getAll();
+        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $storeFilters = $storeId !== null ? ['store_id' => $storeId] : [];
+        $allProducts = $this->productModel->getAll($storeFilters);
         $totalProductCount = count($allProducts);
         $outOfStockCount = count(array_filter($allProducts, fn($p) => (float)$p['current_stock'] <= 0));
         $totalQuantity = array_sum(array_map(fn($p) => (float)$p['current_stock'], $allProducts));
@@ -39,6 +42,7 @@ class StockController
         if ($search !== '') $filters['search'] = $search;
         if ($category !== '') $filters['category_id'] = (int)$category;
         if ($statusTab === 'critical') $filters['low_stock'] = true;
+        if ($storeId !== null) $filters['store_id'] = $storeId;
 
         $products = $this->productModel->getAll($filters);
         if ($statusTab === 'out_of_stock') {
@@ -68,7 +72,7 @@ class StockController
 
     public function create(): void
     {
-        Auth::requireAuth();
+        Auth::denyManagementWrite();
 
         view('stock.create', [
             'pageTitle'   => 'Yeni Kırtasiye Ürünü Ekle',
@@ -81,7 +85,7 @@ class StockController
 
     public function store(): void
     {
-        Auth::requireAuth();
+        Auth::denyManagementWrite();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect('/products');
             return;
@@ -114,14 +118,17 @@ class StockController
     {
         Auth::requireAuth();
         $id = (int)($_GET['id'] ?? 0);
-        $product = $this->productModel->find($id);
+        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $product = $this->productModel->find($id, $storeId);
 
         if (!$product) {
             redirect('/products');
             return;
         }
 
-        $movements = $this->movementModel->getAll(['product_id' => $id]);
+        $movementFilters = ['product_id' => $id];
+        if ($storeId !== null) $movementFilters['store_id'] = $storeId;
+        $movements = $this->movementModel->getAll($movementFilters);
 
         view('stock.detail', [
             'pageTitle'    => $product['name'],
@@ -139,7 +146,7 @@ class StockController
 
     public function update(): void
     {
-        Auth::requireAuth();
+        Auth::denyManagementWrite();
         $id = (int)($_POST['id'] ?? 0);
 
         if ($id > 0) {
@@ -158,7 +165,7 @@ class StockController
 
     public function delete(): void
     {
-        Auth::requireAuth();
+        Auth::denyManagementWrite();
         $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
         if ($id > 0) {
             $this->productModel->delete($id, false);
@@ -169,7 +176,7 @@ class StockController
 
     public function stockIn(): void
     {
-        Auth::requireAuth();
+        Auth::denyManagementWrite();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect('/products');
             return;
@@ -195,7 +202,7 @@ class StockController
 
     public function stockOut(): void
     {
-        Auth::requireAuth();
+        Auth::denyManagementWrite();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect('/products');
             return;
@@ -222,14 +229,17 @@ class StockController
     public function movements(): void
     {
         Auth::requireAuth();
+        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
         $selectedId = !empty($_GET['product_id']) ? (int)$_GET['product_id'] : null;
-        $movements = $this->movementModel->getAll($selectedId ? ['product_id' => $selectedId] : []);
+        $filters = $selectedId ? ['product_id' => $selectedId] : [];
+        if ($storeId !== null) $filters['store_id'] = $storeId;
+        $movements = $this->movementModel->getAll($filters);
 
         view('stock.movements', [
             'pageTitle'   => 'Kırtasiye Stok Hareketleri',
             'currentUser' => Auth::user(),
             'movements'   => $movements,
-            'products'    => $this->productModel->getAll(),
+            'products'    => $this->productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []),
             'selectedId'  => $selectedId,
         ]);
     }

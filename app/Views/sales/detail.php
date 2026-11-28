@@ -56,9 +56,9 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
                                     <td class="text-end"><?= number_format($item['unit_price'], 2, ',', '.') ?> ₺</td>
                                     <td class="text-end fw-bold text-primary"><?= number_format($item['line_total'], 2, ',', '.') ?> ₺</td>
                                     <td class="text-center">
-                                        <?php 
+                                        <?php
                                         $canReturn = $item['quantity'] - (float)($item['returned_quantity'] ?? 0);
-                                        if ($canReturn > 0): 
+                                        if ($canReturn > 0 && Auth::canWriteManagementData()):
                                         ?>
                                             <button class="btn btn-sm btn-outline-danger" 
                                                     data-bs-toggle="modal" 
@@ -67,7 +67,7 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
                                                 İade Al
                                             </button>
                                         <?php else: ?>
-                                            <span class="badge bg-light text-muted border">Tamamı İade</span>
+                                            <span class="badge bg-light text-muted border"><?= $canReturn > 0 ? 'Salt okunur' : 'Tamamı İade' ?></span>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
@@ -110,6 +110,7 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
     </div>
 </div>
 
+<?php if (Auth::canWriteManagementData()): ?>
 <!-- İade Modalı -->
 <div class="modal fade" id="returnModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -150,6 +151,7 @@ function prepareReturn(itemId, prodName, maxQty) {
     document.getElementById('modalReturnMaxMsg').innerText = `Maksimum iade edilebilir miktar: ${maxQty}`;
 }
 </script>
+<?php endif; ?>
 
 <?php require_once dirname(__DIR__) . '/partials/footer.php'; ?>
 

@@ -4,11 +4,101 @@ namespace App\Controllers;
 
 use App\Helpers\Auth;
 use App\Helpers\Csrf;
+use App\Models\Order;
+use App\Models\University;
+use App\Models\User;
 use App\Services\SupabaseClient;
 use RuntimeException;
+use Throwable;
 
 class AccountController
 {
+    public function university(): void
+    {
+        Auth::requireRole('uye');
+
+        $flashError = $_SESSION['flash_error'] ?? null;
+        $flashSuccess = $_SESSION['flash_success'] ?? null;
+        unset($_SESSION['flash_error'], $_SESSION['flash_success']);
+
+        view('account.university', [
+            'pageTitle'    => 'Üniversite Seçimi | CampusStock',
+            'currentUser'  => Auth::user(),
+            'universities' => (new University())->getAll(),
+            'flashError'   => $flashError,
+            'flashSuccess' => $flashSuccess,
+        ]);
+    }
+
+    public function updateUniversity(): void
+    {
+        Auth::requireRole('uye');
+
+        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
+            $_SESSION['flash_error'] = 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.';
+            redirect('/account/university');
+        }
+
+        $rawUniversityId = $_POST['universite_id'] ?? null;
+        $universityId = is_scalar($rawUniversityId)
+            ? filter_var((string)$rawUniversityId, FILTER_VALIDATE_INT)
+            : false;
+        if ($universityId === false || $universityId <= 0) {
+            $_SESSION['flash_error'] = 'Lütfen listeden geçerli bir üniversite seçin.';
+            redirect('/account/university');
+        }
+
+        $universities = (new University())->getAll();
+        $isAvailable = false;
+        foreach ($universities as $university) {
+            if ((int)$university['id'] === $universityId) {
+                $isAvailable = true;
+                break;
+            }
+        }
+        if (!$isAvailable) {
+            $_SESSION['flash_error'] = 'Seçilen üniversite listede bulunamadı. Lütfen tekrar seçin.';
+            redirect('/account/university');
+        }
+
+        $user = Auth::user() ?? [];
+        try {
+            $updated = (new User())->updateUniversity($user['id'] ?? '', $universityId, $user);
+        } catch (Throwable $e) {
+            error_log('Öğrenci üniversite bilgisi güncellenemedi: ' . $e->getMessage());
+            $_SESSION['flash_error'] = 'Üniversite seçimi kaydedilemedi. Lütfen daha sonra tekrar deneyin.';
+            redirect('/account/university');
+        }
+
+        if (!$updated) {
+            $_SESSION['flash_error'] = 'Üniversite seçimi kaydedilemedi. Lütfen tekrar deneyin.';
+            redirect('/account/university');
+        }
+
+        $_SESSION['user']['universite_id'] = $universityId;
+        $_SESSION['flash_success'] = 'Üniversite seçiminiz kaydedildi. Mağaza ve stok listeleri buna göre güncellendi.';
+        redirect('/dashboard');
+    }
+
+    public function orders(): void
+    {
+        Auth::requireRole('uye');
+
+        $user = Auth::user() ?? [];
+        $ordersFlash = $_SESSION['orders_flash'] ?? null;
+        unset($_SESSION['orders_flash']);
+
+        view('account.orders', [
+            'pageTitle'   => 'Siparişlerim | CampusStock',
+            'currentUser' => $user,
+            'orders'      => (new Order())->getAll([
+                'student_id' => $user['id'] ?? '',
+                'per_page'   => 100,
+            ]),
+            'ordersFlash' => $ordersFlash,
+        ]);
+    }
+
     public function email(): void
     {
         Auth::requireAuth();

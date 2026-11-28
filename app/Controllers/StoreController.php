@@ -13,7 +13,7 @@ class StoreController
 
     public function __construct()
     {
-        Auth::requireAuth();
+        Auth::requireRole('admin');
         $this->universityModel = new University();
         $this->storeModel = new Store();
     }
@@ -32,6 +32,7 @@ class StoreController
 
     public function storeUniversity(): void
     {
+        Auth::denyManagementWrite();
         if (!empty($_POST['name']) && !empty($_POST['city'])) {
             $this->universityModel->store($_POST);
             $_SESSION['flash_message'] = 'Yeni üniversite başarıyla eklendi.';
@@ -42,6 +43,7 @@ class StoreController
 
     public function storeBranch(): void
     {
+        Auth::denyManagementWrite();
         if (!empty($_POST['name']) && !empty($_POST['university_id'])) {
             $this->storeModel->store($_POST);
             $_SESSION['flash_message'] = 'Yeni kırtasiye şubesi başarıyla eklendi.';

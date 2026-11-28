@@ -33,18 +33,7 @@ class CategoryApiController extends BaseApiController
      */
     public function store(): void
     {
-        $body = $this->getJsonBody();
-        if (empty($body['name'])) {
-            $this->error('Kategori adı zorunludur', 422);
-        }
-
-        try {
-            $newId = $this->categoryModel->create($body);
-            $cat = $this->categoryModel->find($newId);
-            $this->success($cat, 'Kategori başarıyla oluşturuldu', 201);
-        } catch (Exception $e) {
-            $this->error('Kategori oluşturulamadı: ' . $e->getMessage(), 500);
-        }
+        $this->denyManagementWrite();
     }
 }
 

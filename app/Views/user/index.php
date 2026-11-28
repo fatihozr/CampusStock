@@ -1,4 +1,7 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+use App\Helpers\Auth;
+include dirname(__DIR__) . '/partials/header.php';
+?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -17,6 +20,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
             <?php endif; ?>
+            <?php if (!Auth::canWriteManagementData()): ?>
+                <span class="text-muted">Salt okunur</span>
+            <?php endif; ?>
 
             <?php if (!empty($flashError)): ?>
                 <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 p-3 mb-4 border-0 rounded-3 shadow-sm" role="alert">
@@ -32,11 +38,13 @@
                     <h4 class="fw-bold mb-1 text-dark">Kullanıcı ve Rol Yönetimi (RBAC)</h4>
                     <p class="text-muted mb-0 fs-7">Kullanıcı Hesapları, Rol Tanımları ve Modül Yetki Matrisi</p>
                 </div>
+                <?php if (Auth::canWriteManagementData()): ?>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
                     <button class="btn btn-primary btn-sm rounded-2 d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#userFormModal" onclick="prepareAddUserForm()">
                         <i class="bi bi-person-plus"></i> Yeni Kullanıcı Hesabı Ekle
                     </button>
                 </div>
+                <?php endif; ?>
             </div>
 
             <!-- Tab Navigation Bar -->
@@ -51,11 +59,6 @@
                         <li class="nav-item">
                             <button class="nav-link <?= ($activeTab === 'roles') ? 'active fw-bold' : '' ?>" id="roles-tab" data-bs-toggle="tab" data-bs-target="#roles-pane" type="button">
                                 <i class="bi bi-shield-check text-success me-1"></i> Rol ve Yetki Matrisi (<?= count($rolesList) ?> Rol)
-                            </button>
-                        </li>
-                        <li class="nav-item">
-                            <button class="nav-link <?= ($activeTab === 'smtp') ? 'active fw-bold' : '' ?>" id="smtp-tab" data-bs-toggle="tab" data-bs-target="#smtp-pane" type="button">
-                                <i class="bi bi-envelope-at text-info me-1"></i> E-Posta / SMTP Ayarları
                             </button>
                         </li>
                     </ul>
@@ -107,6 +110,7 @@
                                                     <?php endif; ?>
                                                 </td>
                                                 <td class="text-end pe-3">
+                                                    <?php if (Auth::canWriteManagementData()): ?>
                                                     <div class="btn-group btn-group-sm" role="group">
                                                         <button class="btn btn-outline-primary border-0" onclick='prepareEditUserForm(<?= json_encode($u, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' data-bs-toggle="modal" data-bs-target="#userFormModal" title="Düzenle">
                                                             <i class="bi bi-pencil fs-6"></i>
@@ -117,6 +121,7 @@
                                                             </button>
                                                         <?php endif; ?>
                                                     </div>
+                                                    <?php endif; ?>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -140,7 +145,9 @@
                                                     <h6 class="fw-bold mb-0 text-primary-emphasis"><?= e($role['name']) ?></h6>
                                                     <span class="badge bg-primary rounded-pill font-monospace"><?= e($role['slug']) ?></span>
                                                 </div>
+                                                <?php if (Auth::canWriteManagementData()): ?>
                                                 <form action="<?= base_url('roles/permissions') ?>" method="POST">
+                                                <?php endif; ?>
                                                     <input type="hidden" name="role_id" value="<?= $role['id'] ?>">
                                                     
                                                     <div class="card-body p-3">
@@ -151,7 +158,7 @@
                                                             <?php foreach ($allModules as $modKey => $modLabel): ?>
                                                                 <?php $hasPerm = in_array($modKey, $role['permissions'], true); ?>
                                                                 <div class="form-check form-switch">
-                                                                    <input class="form-check-input" type="checkbox" name="permissions[]" value="<?= $modKey ?>" id="perm_<?= $role['id'] ?>_<?= $modKey ?>" <?= $hasPerm ? 'checked' : '' ?> <?= $role['slug'] === 'admin' ? 'disabled' : '' ?>>
+                                                                    <input class="form-check-input" type="checkbox" <?= Auth::canWriteManagementData() ? 'name="permissions[]"' : '' ?> value="<?= $modKey ?>" id="perm_<?= $role['id'] ?>_<?= $modKey ?>" <?= $hasPerm ? 'checked' : '' ?> <?= !Auth::canWriteManagementData() || $role['slug'] === 'admin' ? 'disabled' : '' ?>>
                                                                     <label class="form-check-label fs-7" for="perm_<?= $role['id'] ?>_<?= $modKey ?>">
                                                                         <?= e($modLabel) ?>
                                                                     </label>
@@ -160,13 +167,15 @@
                                                         </div>
                                                     </div>
                                                     <div class="card-footer bg-white border-top-0 py-3 text-end">
-                                                        <?php if ($role['slug'] !== 'admin'): ?>
+                                                        <?php if (Auth::canWriteManagementData() && $role['slug'] !== 'admin'): ?>
                                                             <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Yetkileri Kaydet</button>
                                                         <?php else: ?>
-                                                            <small class="text-muted fs-8">Admin tüm yetkilere sahiptir.</small>
+                                                            <small class="text-muted fs-8">Yetki matrisi görüntüleme amaçlıdır.</small>
                                                         <?php endif; ?>
                                                     </div>
+                                                <?php if (Auth::canWriteManagementData()): ?>
                                                 </form>
+                                                <?php endif; ?>
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
@@ -175,6 +184,7 @@
                         </div>
 
                         <!-- TAB 3: E-POSTA / SMTP AYARLARI -->
+                        <?php if (Auth::canWriteManagementData()): ?>
                         <div class="tab-pane fade <?= ($activeTab === 'smtp') ? 'show active' : '' ?>" id="smtp-pane" role="tabpanel">
                             <div class="p-4">
                                 <div class="d-flex align-items-center justify-content-between pb-3 mb-4 border-bottom">
@@ -250,6 +260,7 @@
                                 </form>
                             </div>
                         </div>
+                        <?php endif; ?>
 
                     </div>
                 </div>
@@ -262,6 +273,7 @@
 <!-- ========================================== -->
 <!-- 1. KULLANICI EKLE / DÜZENLE MODALI         -->
 <!-- ========================================== -->
+<?php if (Auth::canWriteManagementData()): ?>
 <div class="modal fade" id="userFormModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
@@ -413,5 +425,6 @@ function confirmDeleteUser(id, username) {
     deleteModal.show();
 }
 </script>
+<?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

@@ -21,8 +21,23 @@ class StoreApiController extends BaseApiController
      */
     public function index(): void
     {
+        $user = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
         $universityId = isset($_GET['university_id']) ? (int)$_GET['university_id'] : null;
-        $stores = $this->storeModel->getAll($universityId);
+        $role = strtolower((string)($user['role_slug'] ?? ''));
+        if ($role === 'student' || $role === 'customer') $role = 'uye';
+
+        if ($role === 'kadmin') {
+            $storeId = (int)($user['kirtasiye_id'] ?? 0);
+            $store = $storeId > 0 ? $this->storeModel->find($storeId) : null;
+            $stores = $store ? [$store] : [];
+        } elseif ($role === 'uye') {
+            $studentUniversityId = (int)($user['universite_id'] ?? 0);
+            $stores = $studentUniversityId > 0
+                ? $this->storeModel->getAll($studentUniversityId)
+                : [];
+        } else {
+            $stores = $this->storeModel->getAll($universityId);
+        }
 
         $this->success($stores, 'Kampüs mağazaları başarıyla listelendi.');
     }
@@ -32,6 +47,7 @@ class StoreApiController extends BaseApiController
      */
     public function show(mixed $id = null): void
     {
+        $user = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
         $storeId = $this->getParamInt($id, 'id');
         if ($storeId <= 0) {
             $this->error('Geçersiz mağaza kimliği.', 400);
@@ -41,6 +57,7 @@ class StoreApiController extends BaseApiController
         if (!$store) {
             $this->error('Mağaza bulunamadı.', 404);
         }
+        $this->ensureStoreAccess($user, $store);
 
         $this->success($store, 'Mağaza detayları.');
     }
@@ -50,6 +67,7 @@ class StoreApiController extends BaseApiController
      */
     public function products(mixed $id = null): void
     {
+        $user = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
         $storeId = $this->getParamInt($id, 'id');
         if ($storeId <= 0) {
             $this->error('Geçersiz mağaza kimliği.', 400);
@@ -59,6 +77,7 @@ class StoreApiController extends BaseApiController
         if (!$store) {
             $this->error('Mağaza bulunamadı.', 404);
         }
+        $this->ensureStoreAccess($user, $store);
 
         $filters = [
             'search'      => $_GET['search'] ?? '',
@@ -77,5 +96,25 @@ class StoreApiController extends BaseApiController
             ],
             'products' => $products
         ], 'Mağaza ürünleri listelendi.');
+    }
+
+    private function ensureStoreAccess(array $user, array $store): void
+    {
+        $role = strtolower((string)($user['role_slug'] ?? ''));
+        if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
+
+        if ($role === 'admin') {
+            return;
+        }
+
+        if (
+            ($role === 'kadmin' && (int)($user['kirtasiye_id'] ?? 0) === (int)$store['id']) ||
+            ($role === 'uye' && (int)($user['universite_id'] ?? 0) > 0 &&
+                (int)($user['universite_id'] ?? 0) === (int)($store['university_id'] ?? 0))
+        ) {
+            return;
+        }
+
+        $this->error('Bu mağazayı görüntüleme yetkiniz bulunmamaktadır.', 404);
     }
 }
