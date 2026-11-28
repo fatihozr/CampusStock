@@ -2,101 +2,114 @@
 
 namespace App\Controllers\Api;
 
-use App\Models\Sale;
 use App\Models\Product;
-use App\Config\Database;
-use PDO;
-use Exception;
+use App\Models\Sale;
+use App\Services\SupabaseClient;
 
 class ReportApiController extends BaseApiController
 {
     private Sale $saleModel;
     private Product $productModel;
-    private PDO $db;
 
     public function __construct()
     {
         $this->saleModel = new Sale();
         $this->productModel = new Product();
-        $db = Database::getConnection();
-        if (!$db) {
-            throw new Exception("Veritabanı bağlantısı kurulamadı.");
-        }
-        $this->db = $db;
     }
 
-    /**
-     * GET /api/v1/reports/daily-z-report
-     * Returns daily sales, tax, gross profit, cash/card breakdown
-     */
     public function dailyZReport(): void
     {
         $date = $_GET['date'] ?? date('Y-m-d');
         $summary = $this->saleModel->getDailySummary($date);
         $summary['report_date'] = $date;
 
-        $this->success($summary, 'Günlük Z Raporu getirildi');
+        $this->success($summary, 'Günlük satış raporu getirildi');
     }
 
-    /**
-     * GET /api/v1/reports/top-selling
-     */
     public function topSelling(): void
     {
-        $limit = !empty($_GET['limit']) ? (int)$_GET['limit'] : 10;
+        $limit = min(100, max(1, (int)($_GET['limit'] ?? 10)));
+        $sales = $this->saleModel->getAll();
+        $productNames = [];
 
-        $sql = "
-            SELECT si.product_id, 
-                   si.product_name, 
-                   si.barcode,
-                   SUM(si.quantity) AS total_sold_qty,
-                   SUM(si.line_total) AS total_revenue
-            FROM sale_items si
-            JOIN sales s ON si.sale_id = s.id
-            WHERE s.status != 'cancelled'
-            GROUP BY si.product_id, si.product_name, si.barcode
-            ORDER BY total_sold_qty DESC
-            LIMIT {$limit}
-        ";
+        foreach ($this->productModel->getAll() as $product) {
+            $productNames[(int)$product['id']] = $product['name'];
+        }
 
-        $stmt = $this->db->query($sql);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $salesById = [];
+        foreach ($sales as $sale) {
+            $status = mb_strtolower((string)($sale['order_status'] ?? ''), 'UTF-8');
+            if (str_contains($status, 'cancel') || str_contains($status, 'iptal')) {
+                continue;
+            }
+            $salesById[(int)$sale['id']] = true;
+        }
 
-        $this->success($rows, 'En çok satan ürünler listelendi');
+        $totals = [];
+        if (SupabaseClient::isEnabled()) {
+            $details = SupabaseClient::getInstance()->select('siparis_detay', [
+                'select' => 'siparis_id,urun_id,adet,birim_fiyat',
+            ], false);
+            foreach ($details as $detail) {
+                $saleId = (int)($detail['siparis_id'] ?? 0);
+                $productId = (int)($detail['urun_id'] ?? 0);
+                if (!isset($salesById[$saleId]) || $productId <= 0) {
+                    continue;
+                }
+
+                $quantity = (float)($detail['adet'] ?? 0);
+                $unitPrice = (float)($detail['birim_fiyat'] ?? 0);
+                $totals[$productId]['total_sold_qty'] = ($totals[$productId]['total_sold_qty'] ?? 0) + $quantity;
+                $totals[$productId]['total_revenue'] = ($totals[$productId]['total_revenue'] ?? 0) + ($quantity * $unitPrice);
+            }
+        } else {
+            foreach ($sales as $sale) {
+                if (!isset($salesById[(int)$sale['id']])) {
+                    continue;
+                }
+                foreach ($sale['items'] ?? [] as $item) {
+                    $productId = (int)($item['product_id'] ?? 0);
+                    if ($productId <= 0) {
+                        continue;
+                    }
+                    $quantity = (float)($item['quantity'] ?? 0);
+                    $lineTotal = (float)($item['line_total'] ?? ($quantity * (float)($item['unit_price'] ?? 0)));
+                    $totals[$productId]['total_sold_qty'] = ($totals[$productId]['total_sold_qty'] ?? 0) + $quantity;
+                    $totals[$productId]['total_revenue'] = ($totals[$productId]['total_revenue'] ?? 0) + $lineTotal;
+                }
+            }
+        }
+
+        $rows = [];
+        foreach ($totals as $productId => $total) {
+            $rows[] = [
+                'product_id'      => (int)$productId,
+                'product_name'    => $productNames[$productId] ?? 'Ürün #' . $productId,
+                'total_sold_qty'  => (float)$total['total_sold_qty'],
+                'total_revenue'   => round((float)$total['total_revenue'], 2),
+            ];
+        }
+        usort($rows, fn(array $a, array $b): int => $b['total_sold_qty'] <=> $a['total_sold_qty']);
+
+        $this->success(array_slice($rows, 0, $limit), 'En çok satılan ürünler listelendi');
     }
 
-    /**
-     * GET /api/v1/reports/critical-stock
-     */
-    public function criticalStock(): void
-    {
-        $critical = $this->productModel->getCriticalStock(100);
-        $this->success($critical, 'Kritik stok seviyesindeki ürünler listelendi');
-    }
-
-    /**
-     * GET /api/v1/reports/inventory-valuation
-     */
     public function inventoryValuation(): void
     {
-        $sql = "
-            SELECT 
-                COUNT(*) AS total_sku_count,
-                COALESCE(SUM(current_stock), 0) AS total_physical_pieces,
-                COALESCE(SUM(current_stock * purchase_price), 0) AS total_cost_value,
-                COALESCE(SUM(current_stock * sale_price), 0) AS total_retail_value
-            FROM products
-            WHERE status = 'active'
-        ";
+        $products = $this->productModel->getAll();
+        $data = [
+            'total_product_count'  => count($products),
+            'total_physical_pieces' => 0.0,
+            'estimated_retail_value' => 0.0,
+        ];
 
-        $stmt = $this->db->query($sql);
-        $data = $stmt->fetch(PDO::FETCH_ASSOC);
+        foreach ($products as $product) {
+            $quantity = (float)$product['current_stock'];
+            $data['total_physical_pieces'] += $quantity;
+            $data['estimated_retail_value'] += $quantity * (float)$product['sale_price'];
+        }
+        $data['estimated_retail_value'] = round($data['estimated_retail_value'], 2);
 
-        $data['total_cost_value'] = (float)$data['total_cost_value'];
-        $data['total_retail_value'] = (float)$data['total_retail_value'];
-        $data['potential_profit'] = $data['total_retail_value'] - $data['total_cost_value'];
-
-        $this->success($data, 'Stok envanter ve mağaza değerleme raporu');
+        $this->success($data, 'Tahmini stok satış değeri hesaplandı');
     }
 }
-

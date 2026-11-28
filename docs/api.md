@@ -39,10 +39,8 @@ Hata durumunda:
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/products`
 - **Query Parametreleri (İsteğe Bağlı):**
-  - `q` veya `search`: İsim, barkod, marka veya ürün koduna göre arama (Örn: `?q=faber` veya `?q=8690846001015`)
+  - `q` veya `search`: Ürün adı veya açıklamasında arama (Örn: `?q=kalem`)
   - `category_id`: Belirli bir kategorideki ürünler (Örn: `?category_id=2`)
-  - `brand_id`: Belirli bir markadaki ürünler (Örn: `?brand_id=1`)
-  - `low_stock`: Kritik stok seviyesinin altına inen ürünler (`?low_stock=true`)
   - `limit`: Sayfa başı kayıt (Varsayılan: `100`)
   - `offset`: Sayfalama başlangıcı (Varsayılan: `0`)
 
@@ -55,21 +53,14 @@ Hata durumunda:
     "products": [
       {
         "id": 1,
-        "code": "KRT-FC-001",
-        "barcode": "8690846001015",
         "name": "Faber-Castell Grip 2011 0.7mm Versatil Kalem - Gece Mavisi",
+        "description": "Gece mavisi versatil kalem",
+        "category_id": 2,
         "category_name": "Mekanik & Versatil Kalemler",
-        "brand_name": "Faber-Castell",
-        "unit": "Adet",
-        "purchase_price": 95.00,
+        "image_url": "",
+        "store_id": 1,
         "sale_price": 165.00,
-        "wholesale_price": 130.00,
-        "tax_rate": 20.00,
-        "current_stock": 48.00,
-        "min_stock": 10.00,
-        "shelf_location": "Reyon A-1 / Raf 2",
-        "stock_status_label": "Yeterli",
-        "badge_class": "bg-success-subtle text-success"
+        "current_stock": 48.00
       }
     ],
     "total": 20,
@@ -81,57 +72,43 @@ Hata durumunda:
 
 ---
 
-### 2.2 Barkod ile Hızlı Ürün Getir (POS Barkod Okuyucu İçin)
-- **Metot:** `GET`
-- **Endpoint:** `/api/v1/products/barcode/{barcode}`
-- **Açıklama:** Barkod tarayıcı tetiğe bastığında okunan barkodu anında bu endpoint'e göndererek ürün nesnesini alırsınız.
-- **Örnek:** `GET /api/v1/products/barcode/8690846001015`
-
----
-
-### 2.3 Tekil Ürün Detayı
+### 2.2 Tekil Ürün Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/products/{id}`
 
 ---
 
-### 2.4 Yeni Ürün Ekle
+### 2.3 Yeni Ürün Ekle
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/products`
 - **Request Body (JSON):**
 ```json
 {
   "name": "Rotring Tikky 0.7mm Mekanik Kalem Siyah",
-  "barcode": "8690846001999",
-  "code": "KRT-ROT-099",
+  "description": "Siyah mekanik kalem",
+  "image_url": "https://example.com/rotring.jpg",
   "category_id": 12,
-  "brand_id": 2,
-  "unit": "Adet",
-  "purchase_price": 110.00,
   "sale_price": 185.00,
-  "wholesale_price": 145.00,
-  "tax_rate": 20.00,
-  "current_stock": 50.00,
-  "min_stock": 10.00,
-  "shelf_location": "Reyon A-1 / Raf 3"
+  "current_stock": 50,
+  "store_id": 1
 }
 ```
 
 ---
 
-### 2.5 Ürün Güncelle
+### 2.4 Ürün Güncelle
 - **Metot:** `PUT` (veya `POST /api/v1/products/update`)
 - **Endpoint:** `/api/v1/products/{id}`
 
 ---
 
-### 2.6 Ürünü Sil / Pasife Al
+### 2.5 Ürünü Sil
 - **Metot:** `DELETE`
 - **Endpoint:** `/api/v1/products/{id}`
 
 ---
 
-### 2.7 Hızlı Stok Artırma / Azaltma (Manuel Sayım & Giriş/Çıkış)
+### 2.6 Hızlı Stok Artırma / Azaltma (Manuel Sayım & Giriş/Çıkış)
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/products/adjust-stock`
 - **Request Body (JSON):**
@@ -147,22 +124,18 @@ Hata durumunda:
 
 ---
 
-## 🏷️ 3. Kategoriler ve Markalar API'si
+## 🏷️ 3. Kategoriler API'si
 
 ### 3.1 Kategorileri Listele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/categories` (Hiyerarşik ağaç için: `?tree=true`)
-
-### 3.2 Markaları Listele
-- **Metot:** `GET`
-- **Endpoint:** `/api/v1/brands`
 
 ---
 
 ## 🛒 4. Hızlı Satış (POS) ve Sepet Motoru API'leri
 
 ### 4.1 Sepet Hesaplama (Canlı Hesaplama)
-Frontend'de sepete ürün eklendikçe veya müşteri değiştirildikçe bu servise sepet dizisi gönderilir. Servis tüm ara toplamları, müşteri iskonto oranını, KDV dağılımını hesaplayıp döner.
+Frontend'de sepete ürün eklendikçe bu servise ürün kimliği ve miktarı gönderilir. Fiyat Supabase stok kaydından alınır; stok üstü miktar reddedilir.
 
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/pos/calculate`
@@ -170,11 +143,10 @@ Frontend'de sepete ürün eklendikçe veya müşteri değiştirildikçe bu servi
 ```json
 {
   "items": [
-    { "barcode": "8690846001015", "quantity": 2 },
+    { "product_id": 1, "quantity": 2 },
     { "product_id": 4, "quantity": 1 }
   ],
-  "customer_id": 1,
-  "discount_rate": 0
+  "store_id": 1
 }
 ```
 **Dönen Yanıt:**
@@ -182,14 +154,9 @@ Frontend'de sepete ürün eklendikçe veya müşteri değiştirildikçe bu servi
 {
   "success": true,
   "data": {
-    "customer": { "id": 1, "full_name": "Caner Yıldız", "type_label": "Öğrenci" },
-    "applied_discount_rate": 5,
     "items": [ ... ],
     "subtotal": 395.00,
-    "tax_total": 62.54,
-    "tax_breakdown": { "20": 62.54 },
-    "discount_total": 19.75,
-    "grand_total": 375.25
+    "grand_total": 395.00
   }
 }
 ```
@@ -197,7 +164,7 @@ Frontend'de sepete ürün eklendikçe veya müşteri değiştirildikçe bu servi
 ---
 
 ### 4.2 Satışı Tamamla (Checkout & Fiş Kesme)
-Satışı onaylar, stoktan atomik olarak düşer, stok hareketini kaydeder, kasa hareketini işler ve termal fiş çıktısı için JSON üretir.
+Satışı onaylar, stok miktarını günceller ve sipariş/ödeme kayıtlarını oluşturur.
 
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/pos/checkout`
@@ -209,14 +176,11 @@ Satışı onaylar, stoktan atomik olarak düşer, stok hareketini kaydeder, kasa
     { "product_id": 4, "quantity": 1 }
   ],
   "customer_id": 1,
-  "discount_rate": 5,
-  "payment_method": "cash",
-  "paid_amount": 400.00,
-  "sale_type": "pos",
-  "notes": "Öğrenci nakit satışı"
+  "store_id": 1,
+  "payment_method": "cash"
 }
 ```
-*`payment_method` seçenekleri:* `'cash'` (Nakit), `'credit_card'` (Kredi Kartı), `'open_account'` (Veresiye), `'bank_transfer'` (Havale).
+*`payment_method` seçenekleri:* `'cash'` (Nakit) veya `'credit_card'` (Kredi Kartı).
 
 **Dönen Yanıt:**
 ```json
@@ -226,16 +190,7 @@ Satışı onaylar, stoktan atomik olarak düşer, stok hareketini kaydeder, kasa
   "data": {
     "sale_id": 3,
     "receipt_no": "KRT-20261118-0003",
-    "grand_total": 375.25,
-    "paid_amount": 400.00,
-    "change_amount": 24.75,
-    "receipt": {
-      "receipt_no": "KRT-20261118-0003",
-      "customer_display": "Caner Yıldız",
-      "cashier_display": "Elif Demir",
-      "payment_label": "Nakit",
-      "items": [ ... ]
-    }
+    "grand_total": 395.00
   }
 }
 ```
@@ -302,14 +257,14 @@ Satışı onaylar, stoktan atomik olarak düşer, stok hareketini kaydeder, kasa
 
 - **Günlük Z Raporu / Ciro:** `GET /api/v1/reports/daily-z-report?date=2026-11-18`
 - **En Çok Satan Ürünler:** `GET /api/v1/reports/top-selling?limit=10`
-- **Kritik Stok Uyarısı:** `GET /api/v1/reports/critical-stock`
-- **Stok Envanter Değeri:** `GET /api/v1/reports/inventory-valuation`
+- **Tahmini Stok Satış Değeri:** `GET /api/v1/reports/inventory-valuation`
 
 ---
 
 ## 🔐 7. Kimlik Doğrulama & Kullanıcı API'si (`/auth`)
 
 Tüm kullanıcılar ve öğrenciler bu API üzerinden oturum açar. Oturum açıldığında bir `Bearer` token döndürülür. Korumalı uç noktalara istek atarken bu token `Authorization: Bearer <token>` başlığıyla iletilmelidir.
+Supabase modunda giriş e-posta ve şifreyle yapılır; kullanıcı adıyla giriş desteklenmez.
 
 ### 7.1 Giriş Yap (Login)
 - **Metot:** `POST`
@@ -317,11 +272,10 @@ Tüm kullanıcılar ve öğrenciler bu API üzerinden oturum açar. Oturum açı
 - **Request Body:**
 ```json
 {
-  "username": "kasiyer",
-  "password": "admin123"
+  "email": "kasiyer@ornek.edu.tr",
+  "password": "GucluBirSifre!"
 }
 ```
-*(veya `"email": "admin@kirtasiye.local"` kullanılabilir)*
 
 **Başarılı Yanıt Örneği (`200 OK`):**
 ```json

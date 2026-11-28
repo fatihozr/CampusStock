@@ -67,7 +67,7 @@
     <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js" defer></script>
 
     <!-- Vanilla JS Custom Application Logic -->
-    <script src="<?= asset('js/app.js') ?>?v=<?= filemtime(dirname(__DIR__) . '/public/assets/js/app.js') ?>" defer></script>
+    <script src="<?= asset('js/app.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/app.js') ?>" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof TomSelect !== 'undefined') {

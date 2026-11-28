@@ -81,12 +81,6 @@ $returnsCount = count(MockDataService::all('returns'));
                 </a>
             </li>
             <li class="nav-item">
-                <a href="<?= base_url('brands') ?>" class="nav-link <?= str_starts_with($currentPath, '/brands') ? 'active' : '' ?>">
-                    <i class="bi bi-tags"></i>
-                    <span>Markalar</span>
-                </a>
-            </li>
-            <li class="nav-item">
                 <a href="<?= base_url('products/movements') ?>" class="nav-link <?= str_starts_with($currentPath, '/products/movements') ? 'active' : '' ?>">
                     <i class="bi bi-arrow-left-right"></i>
                     <span>Stok Hareketleri</span>
@@ -165,20 +159,14 @@ $returnsCount = count(MockDataService::all('returns'));
                             <option value="">-- Ürün Seçin --</option>
                             <?php foreach ($allStocksForSidebar as $s): ?>
                                 <option value="<?= $s['id'] ?>">
-                                    ✏️ <?= e($s['name']) ?> (Mevcut: <?= $s['quantity'] ?> <?= e($s['unit']) ?>)
+                                    <?= e($s['name']) ?> (Mevcut: <?= $s['quantity'] ?>)
                                 </option>
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-6">
+                    <div class="mb-3">
                             <label class="ds-label">Miktar <span class="text-danger">*</span></label>
                             <input type="number" name="quantity" class="ds-input" min="1" value="1" required>
-                        </div>
-                        <div class="col-6">
-                            <label class="ds-label">Birim Maliyet (₺)</label>
-                            <input type="number" step="0.01" name="unit_cost" class="ds-input" min="0" placeholder="0.00">
-                        </div>
                     </div>
                     <div class="mb-0">
                         <label class="ds-label">Notlar (İsteğe Bağlı)</label>
@@ -211,7 +199,7 @@ $returnsCount = count(MockDataService::all('returns'));
                             <?php foreach ($allStocksForSidebar as $s): ?>
                                 <?php if ($s['quantity'] > 0): ?>
                                     <option value="<?= $s['id'] ?>">
-                                        ✏️ <?= e($s['name']) ?> (Mevcut: <?= $s['quantity'] ?> <?= e($s['unit']) ?>)
+                                        <?= e($s['name']) ?> (Mevcut: <?= $s['quantity'] ?>)
                                     </option>
                                 <?php endif; ?>
                             <?php endforeach; ?>

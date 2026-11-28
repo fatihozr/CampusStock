@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
+use RuntimeException;
 use Throwable;
 
 class User
@@ -21,41 +22,37 @@ class User
         }
 
         $email = trim($identifier);
-        if (!str_contains($email, '@')) {
-            $found = $this->findByUsernameOrEmail($email);
-            if (!$found || empty($found['email'])) {
-                return null;
-            }
-            $email = $found['email'];
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return null;
         }
 
         try {
             $sb = SupabaseClient::getInstance();
             $auth = $sb->authSignInWithPassword($email, $password);
             $uuid = $auth['user']['id'] ?? null;
+            $authEmail = trim((string)($auth['user']['email'] ?? $email));
             if (!$uuid) {
                 return null;
             }
 
             $profile = $this->find($uuid);
             if ($profile) {
-                $profile['supabase_access_token'] = $auth['access_token'] ?? null;
+                $profile['email'] = $authEmail;
                 return $profile;
             }
 
             // Auth'da var ama yonetici/kullanici tablosunda henüz kaydı yoksa temel profil döndür
             return [
                 'id'         => $uuid,
-                'username'   => explode('@', $email)[0],
-                'email'      => $email,
-                'first_name' => $auth['user']['user_metadata']['first_name'] ?? explode('@', $email)[0],
+                'username'   => explode('@', $authEmail)[0],
+                'email'      => $authEmail,
+                'first_name' => $auth['user']['user_metadata']['first_name'] ?? explode('@', $authEmail)[0],
                 'last_name'  => $auth['user']['user_metadata']['last_name'] ?? '',
                 'role_id'    => 3,
                 'role_slug'  => 'uye',
                 'role_name'  => 'Üye (Öğrenci / Müşteri)',
                 'title'      => 'Üye',
                 'status'     => 'active',
-                'supabase_access_token' => $auth['access_token'] ?? null,
             ];
         } catch (Throwable $e) {
             error_log('Supabase Auth giriş hatası: ' . $e->getMessage());
@@ -337,35 +334,42 @@ class User
         $uuid = (string)$id;
         $ad = trim((string)($data['first_name'] ?? $existing['first_name']));
         $soyad = trim((string)($data['last_name'] ?? $existing['last_name']));
-        $email = trim((string)($data['email'] ?? $existing['email']));
+        $existingEmail = trim((string)($existing['email'] ?? ''));
+        $submittedEmail = trim((string)($data['email'] ?? $existingEmail));
+        if ($submittedEmail !== '' && strcasecmp($submittedEmail, $existingEmail) !== 0) {
+            throw new RuntimeException('E-posta adresi hesap sahibinin e-posta ayarlarından doğrulanarak değiştirilmelidir.');
+        }
 
         if (($existing['user_type'] ?? '') === 'yonetici') {
-            $sb->update('yonetici', ['yonetici_id' => 'eq.' . $uuid], [
+            $updated = $sb->update('yonetici', ['yonetici_id' => 'eq.' . $uuid], [
                 'ad'    => $ad,
                 'soyad' => $soyad,
-                'email' => $email,
             ]);
+            if ($updated === []) {
+                return false;
+            }
             if (isset($data['kirtasiye_id']) && ($existing['role_slug'] ?? '') === 'kadmin') {
-                $sb->update('kadmin', ['yonetici_id' => 'eq.' . $uuid], [
+                $storeUpdated = $sb->update('kadmin', ['yonetici_id' => 'eq.' . $uuid], [
                     'kirtasiye_id' => (int)$data['kirtasiye_id'],
                 ]);
+                if ($storeUpdated === []) {
+                    return false;
+                }
             }
         } else {
-            $sb->update('kullanici', ['kullanici_id' => 'eq.' . $uuid], [
+            $updated = $sb->update('kullanici', ['kullanici_id' => 'eq.' . $uuid], [
                 'ad'      => $ad,
                 'soyad'   => $soyad,
-                'email'   => $email,
                 'telefon' => trim((string)($data['phone'] ?? $existing['phone'] ?? '')),
             ]);
+            if ($updated === []) {
+                return false;
+            }
         }
 
-        $authUpdate = ['email' => $email];
         if (!empty($data['password'])) {
-            $authUpdate['password'] = trim((string)$data['password']);
+            $sb->authAdminUpdateUser($uuid, ['password' => trim((string)$data['password'])]);
         }
-        try {
-            $sb->authAdminUpdateUser($uuid, $authUpdate);
-        } catch (Throwable) {}
 
         return true;
     }

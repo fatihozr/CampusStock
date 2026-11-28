@@ -23,16 +23,13 @@ class Product
                 if (!empty($filters['category_id']) && (int)($row['category_id'] ?? 0) !== (int)$filters['category_id']) {
                     continue;
                 }
-                if (!empty($filters['brand_id']) && (int)($row['brand_id'] ?? 0) !== (int)$filters['brand_id']) {
-                    continue;
-                }
                 if (!empty($filters['low_stock']) && (float)($row['current_stock'] ?? 0) > (float)($row['min_stock'] ?? 5)) {
                     continue;
                 }
                 if (!empty($filters['search'])) {
                     $q = mb_strtolower(trim($filters['search']), 'UTF-8');
                     $haystack = mb_strtolower(
-                        ($row['name'] ?? '') . ' ' . ($row['barcode'] ?? '') . ' ' . ($row['code'] ?? '') . ' ' . ($row['brand_name'] ?? '') . ' ' . ($row['category_name'] ?? ''),
+                        ($row['name'] ?? '') . ' ' . ($row['description'] ?? '') . ' ' . ($row['category_name'] ?? ''),
                         'UTF-8'
                     );
                     if (!str_contains($haystack, $q)) {
@@ -99,10 +96,8 @@ class Product
                 'urun_id'         => $uid,
                 'category_id'     => $catId,
                 'kategori_id'     => $catId,
-                'brand_id'        => 1,
                 'store_id'        => $stokInfo['kirtasiye_id'],
                 'category_name'   => $catName,
-                'brand_name'      => 'CampusStock',
                 'code'            => 'URN-' . str_pad((string)$uid, 4, '0', STR_PAD_LEFT),
                 'barcode'         => '869000' . str_pad((string)$uid, 7, '0', STR_PAD_LEFT),
                 'name'            => (string)($u['urun_adi'] ?? ''),
@@ -126,7 +121,7 @@ class Product
             if (!empty($filters['search'])) {
                 $q = mb_strtolower(trim($filters['search']), 'UTF-8');
                 $haystack = mb_strtolower(
-                    $row['name'] . ' ' . $row['description'] . ' ' . $row['code'] . ' ' . $row['barcode'] . ' ' . $row['category_name'],
+                    $row['name'] . ' ' . $row['description'] . ' ' . $row['category_name'],
                     'UTF-8'
                 );
                 if (!str_contains($haystack, $q)) {
@@ -161,23 +156,6 @@ class Product
         return null;
     }
 
-    public function findByBarcode(string $barcode): ?array
-    {
-        $barcode = trim($barcode);
-        $items = SupabaseClient::isEnabled() ? $this->getAll() : MockDataService::all(self::TABLE);
-        foreach ($items as $row) {
-            if (($row['barcode'] ?? '') === $barcode || ($row['code'] ?? '') === $barcode) {
-                return $this->formatProduct($row);
-            }
-        }
-        return null;
-    }
-
-    public function findByCode(string $code): ?array
-    {
-        return $this->findByBarcode($code);
-    }
-
     public function getCriticalStock(int $limit = 50): array
     {
         return $this->getAll(['low_stock' => true, 'limit' => $limit]);
@@ -200,20 +178,12 @@ class Product
                 if ($cat) $catName = $cat['name'];
             }
 
-            $brandName = 'Diğer';
-            if (!empty($data['brand_id'])) {
-                $brand = MockDataService::find('brands', (int)$data['brand_id']);
-                if ($brand) $brandName = $brand['name'];
-            }
-
             $stock = (float)($data['current_stock'] ?? $data['quantity'] ?? 0);
             $newRow = [
                 'id'              => $newId,
                 'category_id'     => (int)($data['category_id'] ?? 1),
-                'brand_id'        => !empty($data['brand_id']) ? (int)$data['brand_id'] : 1,
                 'store_id'        => (int)($data['store_id'] ?? 1),
                 'category_name'   => $catName,
-                'brand_name'      => $brandName,
                 'code'            => !empty($data['code']) ? $data['code'] : $this->generateCode(),
                 'barcode'         => $data['barcode'] ?? ('869084600' . rand(1000, 9999)),
                 'name'            => trim($data['name'] ?? 'Yeni Kırtasiye Ürünü'),
@@ -295,7 +265,7 @@ class Product
             $rows = MockDataService::all(self::TABLE);
             foreach ($rows as &$row) {
                 if ((int)$row['id'] === $id) {
-                    foreach (['category_id', 'brand_id', 'code', 'barcode', 'name', 'description', 'unit', 'purchase_price', 'sale_price', 'wholesale_price', 'tax_rate', 'min_stock', 'shelf_location', 'image_url', 'status'] as $f) {
+                    foreach (['category_id', 'code', 'barcode', 'name', 'description', 'unit', 'purchase_price', 'sale_price', 'wholesale_price', 'tax_rate', 'min_stock', 'shelf_location', 'image_url', 'status'] as $f) {
                         if (array_key_exists($f, $data)) {
                             $row[$f] = $data[$f];
                         }

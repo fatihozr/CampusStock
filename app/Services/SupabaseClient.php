@@ -191,6 +191,16 @@ final class SupabaseClient
         return is_array($res['body']) ? $res['body'] : [];
     }
 
+    public function authUpdateCurrentUserWithAccessToken(string $accessToken, array $attributes): array
+    {
+        if (trim($accessToken) === '') {
+            throw new RuntimeException('Supabase kullanıcı oturumu bulunamadı.');
+        }
+
+        $res = $this->request('PUT', '/auth/v1/user', $attributes, [], $accessToken);
+        return is_array($res['body']) ? $res['body'] : [];
+    }
+
     public function authAdminCreateUser(string $email, string $password, array $userMetadata = []): array
     {
         $res = $this->request('POST', '/auth/v1/admin/users', [
@@ -239,7 +249,13 @@ final class SupabaseClient
     /**
      * @return array{status: int, headers: array<string, string>, body: mixed}
      */
-    public function request(string $method, string $path, ?array $payload = null, array $extraHeaders = []): array
+    public function request(
+        string $method,
+        string $path,
+        ?array $payload = null,
+        array $extraHeaders = [],
+        ?string $bearerToken = null
+    ): array
     {
         if ($this->baseUrl === '' || $this->serviceKey === '') {
             throw new RuntimeException('Supabase yapılandırması eksik (.env içinde SUPABASE_URL ve SUPABASE_SERVICE_KEY kontrol edin).');
@@ -248,7 +264,7 @@ final class SupabaseClient
         $url = $this->baseUrl . $path;
         $headers = [
             'apikey: ' . $this->serviceKey,
-            'Authorization: Bearer ' . $this->serviceKey,
+            'Authorization: Bearer ' . ($bearerToken ?? $this->serviceKey),
             'Content-Type: application/json',
             'Accept: application/json',
         ];
@@ -293,7 +309,6 @@ final class SupabaseClient
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err = curl_error($ch);
-        curl_close($ch);
 
         if ($raw === false) {
             throw new RuntimeException('Supabase bağlantı hatası: ' . $err);
@@ -321,8 +336,11 @@ final class SupabaseClient
 
         $status = 200;
         $responseHeaders = [];
-        if (isset($http_response_header) && is_array($http_response_header)) {
-            foreach ($http_response_header as $line) {
+        $headerLines = function_exists('http_get_last_response_headers')
+            ? http_get_last_response_headers()
+            : ($http_response_header ?? []);
+        if (is_array($headerLines)) {
+            foreach ($headerLines as $line) {
                 if (preg_match('#^HTTP/\S+\s+(\d+)#', $line, $m)) {
                     $status = (int)$m[1];
                 } elseif (str_contains($line, ':')) {

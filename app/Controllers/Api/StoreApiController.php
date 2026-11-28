@@ -63,7 +63,6 @@ class StoreApiController extends BaseApiController
         $filters = [
             'search'      => $_GET['search'] ?? '',
             'category_id' => !empty($_GET['category_id']) ? (int)$_GET['category_id'] : null,
-            'brand_id'    => !empty($_GET['brand_id']) ? (int)$_GET['brand_id'] : null,
             'page'        => max(1, (int)($_GET['page'] ?? 1)),
             'per_page'    => min(100, max(1, (int)($_GET['per_page'] ?? 20)))
         ];

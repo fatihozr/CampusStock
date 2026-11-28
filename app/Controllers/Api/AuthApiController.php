@@ -24,16 +24,16 @@ class AuthApiController extends BaseApiController
     public function login(): void
     {
         $body = $this->getJsonBody();
-        $identifier = trim($body['username'] ?? $body['email'] ?? '');
+        $identifier = trim($body['email'] ?? $body['username'] ?? '');
         $password = trim($body['password'] ?? '');
 
         if (empty($identifier) || empty($password)) {
-            $this->error('Kullanıcı adı/e-posta ve şifre zorunludur.', 422);
+            $this->error('E-posta ve şifre zorunludur.', 422);
         }
 
         $user = $this->userModel->authenticate($identifier, $password);
         if (!$user) {
-            $this->error('Geçersiz kullanıcı adı veya şifre.', 401);
+            $this->error('Geçersiz e-posta veya şifre.', 401);
         }
 
         // Update last login

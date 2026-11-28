@@ -119,7 +119,7 @@ class DashboardController
             $results[] = [
                 'type'     => 'product',
                 'title'    => $p['name'],
-                'subtitle' => "Barkod: {$p['barcode']} | Stok: {$p['current_stock']} {$p['unit']} | {$p['sale_price']} ₺",
+                'subtitle' => "Stok: {$p['current_stock']} | {$p['sale_price']} ₺",
                 'url'      => base_url('products/detail?id=' . $p['id'])
             ];
         }

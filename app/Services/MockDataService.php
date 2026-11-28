@@ -148,20 +148,10 @@ final class MockDataService
                 ['id' => 4, 'name' => 'Dosyalama & Arşivleme', 'slug' => 'dosyalama', 'description' => 'Klasörler, sunum dosyaları ve ayraçlar', 'product_count' => 2],
                 ['id' => 5, 'name' => 'Ofis & Okul Gereçleri', 'slug' => 'ofis-okul', 'description' => 'Hesap makineleri, yapıştırıcı, silgi ve zımba', 'product_count' => 3]
             ],
-            'brands' => [
-                ['id' => 1, 'name' => 'Faber-Castell', 'country' => 'Almanya', 'is_active' => 1],
-                ['id' => 2, 'name' => 'Rotring', 'country' => 'Almanya', 'is_active' => 1],
-                ['id' => 3, 'name' => 'Gıpta', 'country' => 'Türkiye', 'is_active' => 1],
-                ['id' => 4, 'name' => 'Stabilo', 'country' => 'Almanya', 'is_active' => 1],
-                ['id' => 5, 'name' => 'Bic', 'country' => 'Fransa', 'is_active' => 1],
-                ['id' => 6, 'name' => 'Leitz', 'country' => 'Almanya', 'is_active' => 1],
-                ['id' => 7, 'name' => 'Mopak', 'country' => 'Türkiye', 'is_active' => 1],
-                ['id' => 8, 'name' => 'Casio', 'country' => 'Japonya', 'is_active' => 1]
-            ],
             'products' => [
                 [
-                    'id' => 1, 'category_id' => 1, 'brand_id' => 1, 'store_id' => 1,
-                    'category_name' => 'Kalem & Yazı Gereçleri', 'brand_name' => 'Faber-Castell',
+                    'id' => 1, 'category_id' => 1, 'store_id' => 1,
+                    'category_name' => 'Kalem & Yazı Gereçleri',
                     'code' => 'KRT-FC-001', 'barcode' => '8690846001015',
                     'name' => 'Faber-Castell Grip 2011 0.7mm Versatil Kalem - Gece Mavisi',
                     'description' => 'Ergonomik üçgen gövde, kaymaz grip noktaları ve gizlenebilir uç.',
@@ -171,8 +161,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 2, 'category_id' => 1, 'brand_id' => 2, 'store_id' => 1,
-                    'category_name' => 'Kalem & Yazı Gereçleri', 'brand_name' => 'Rotring',
+                    'id' => 2, 'category_id' => 1, 'store_id' => 1,
+                    'category_name' => 'Kalem & Yazı Gereçleri',
                     'code' => 'KRT-RT-002', 'barcode' => '8690846001022',
                     'name' => 'Rotring Tikky 0.7mm Mekanik Kurşun Kalem - Siyah',
                     'description' => 'Teknik çizim ve günlük notlar için hassas pirinç mekanizma.',
@@ -182,8 +172,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 3, 'category_id' => 2, 'brand_id' => 3, 'store_id' => 1,
-                    'category_name' => 'Defter & Kağıt Ürünleri', 'brand_name' => 'Gıpta',
+                    'id' => 3, 'category_id' => 2, 'store_id' => 1,
+                    'category_name' => 'Defter & Kağıt Ürünleri',
                     'code' => 'KRT-GP-003', 'barcode' => '8690846001039',
                     'name' => 'Gıpta A4 120 Yaprak PP Kapak Spiralli Kareli Defter',
                     'description' => '80 gr 1. hamur kağıt, dayanıklı polipropilen kapak.',
@@ -193,8 +183,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 4, 'category_id' => 2, 'brand_id' => 7, 'store_id' => 1,
-                    'category_name' => 'Defter & Kağıt Ürünleri', 'brand_name' => 'Mopak',
+                    'id' => 4, 'category_id' => 2, 'store_id' => 1,
+                    'category_name' => 'Defter & Kağıt Ürünleri',
                     'code' => 'KRT-MP-004', 'barcode' => '8690846001046',
                     'name' => 'Mopak A4 80gr Fotokopi Kağıdı (500 Yaprak)',
                     'description' => 'Lazer ve mürekkep püskürtmeli yazıcılar için yüksek beyazlık.',
@@ -204,8 +194,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 5, 'category_id' => 1, 'brand_id' => 4, 'store_id' => 1,
-                    'category_name' => 'Kalem & Yazı Gereçleri', 'brand_name' => 'Stabilo',
+                    'id' => 5, 'category_id' => 1, 'store_id' => 1,
+                    'category_name' => 'Kalem & Yazı Gereçleri',
                     'code' => 'KRT-ST-005', 'barcode' => '8690846001053',
                     'name' => 'Stabilo Boss Original Pastel 6\'lı Fosforlu Kalem Seti',
                     'description' => 'Kurumaya karşı 4 saat kapaksız koruma teknolojisi.',
@@ -215,8 +205,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 6, 'category_id' => 1, 'brand_id' => 5, 'store_id' => 1,
-                    'category_name' => 'Kalem & Yazı Gereçleri', 'brand_name' => 'Bic',
+                    'id' => 6, 'category_id' => 1, 'store_id' => 1,
+                    'category_name' => 'Kalem & Yazı Gereçleri',
                     'code' => 'KRT-BC-006', 'barcode' => '8690846001060',
                     'name' => 'Bic Cristal Medium 1.0mm Tükenmez Kalem - Mavi',
                     'description' => '2 km yazım uzunluğu, şeffaf altıgen gövde.',
@@ -226,8 +216,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 7, 'category_id' => 3, 'brand_id' => 1, 'store_id' => 1,
-                    'category_name' => 'Boya & Teknik Çizim', 'brand_name' => 'Faber-Castell',
+                    'id' => 7, 'category_id' => 3, 'store_id' => 1,
+                    'category_name' => 'Boya & Teknik Çizim',
                     'code' => 'KRT-FC-007', 'barcode' => '8690846001077',
                     'name' => 'Faber-Castell 24\'lü Tam Boy Metal Kutu Kuru Boya',
                     'description' => 'SV yapıştırma sistemi ile kırılmaya dirençli uç.',
@@ -237,8 +227,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 8, 'category_id' => 4, 'brand_id' => 6, 'store_id' => 1,
-                    'category_name' => 'Dosyalama & Arşivleme', 'brand_name' => 'Leitz',
+                    'id' => 8, 'category_id' => 4, 'store_id' => 1,
+                    'category_name' => 'Dosyalama & Arşivleme',
                     'code' => 'KRT-LZ-008', 'barcode' => '8690846001084',
                     'name' => 'Leitz 1010 Geniş Plastik Klasör A4 - Lacivert',
                     'description' => '180 derece açılabilen patentli mekanizma, 600 sayfa kapasite.',
@@ -248,8 +238,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 9, 'category_id' => 5, 'brand_id' => 8, 'store_id' => 1,
-                    'category_name' => 'Ofis & Okul Gereçleri', 'brand_name' => 'Casio',
+                    'id' => 9, 'category_id' => 5, 'store_id' => 1,
+                    'category_name' => 'Ofis & Okul Gereçleri',
                     'code' => 'KRT-CS-009', 'barcode' => '8690846001091',
                     'name' => 'Casio FX-82MS 240 Fonksiyonlu Bilimsel Hesap Makinesi',
                     'description' => 'Mühendislik sınavları onaylı 2 satır LCD ekranlı bilimsel hesap makinesi.',
@@ -259,8 +249,8 @@ final class MockDataService
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
-                    'id' => 10, 'category_id' => 5, 'brand_id' => 1, 'store_id' => 1,
-                    'category_name' => 'Ofis & Okul Gereçleri', 'brand_name' => 'Faber-Castell',
+                    'id' => 10, 'category_id' => 5, 'store_id' => 1,
+                    'category_name' => 'Ofis & Okul Gereçleri',
                     'code' => 'KRT-FC-010', 'barcode' => '8690846001107',
                     'name' => 'Faber-Castell Dust-Free Sınav Silgisi (Beyaz)',
                     'description' => 'İz bırakmayan, PVC içermeyen tozsuz silgi.',

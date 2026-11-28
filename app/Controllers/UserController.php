@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Helpers\Auth;
 use App\Models\Role;
 use App\Models\User;
+use RuntimeException;
 
 class UserController
 {
@@ -56,8 +57,16 @@ class UserController
     {
         $id = trim((string)($_POST['id'] ?? ''));
         if ($id !== '' && $id !== '0') {
-            $this->userModel->updateUser($id, $_POST);
-            $_SESSION['flash_success'] = 'Kullanıcı bilgileri güncellendi.';
+            try {
+                if ($this->userModel->updateUser($id, $_POST)) {
+                    $_SESSION['flash_success'] = 'Kullanıcı bilgileri güncellendi.';
+                } else {
+                    $_SESSION['flash_error'] = 'Kullanıcı bilgileri güncellenemedi; kayıt bulunamadı.';
+                }
+            } catch (RuntimeException $e) {
+                error_log('Kullanıcı güncelleme hatası: ' . $e->getMessage());
+                $_SESSION['flash_error'] = $e->getMessage();
+            }
         }
         redirect('/users');
     }
