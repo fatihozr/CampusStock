@@ -1,4 +1,7 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+use App\Helpers\Auth;
+include dirname(__DIR__) . '/partials/header.php';
+?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -68,6 +71,7 @@
                                                 <span class="badge <?= $cls ?>"><?= e($st) ?></span>
                                             </td>
                                             <td class="text-end">
+                                                <?php if (Auth::canWriteManagementData()): ?>
                                                 <form action="<?= base_url('returns/status') ?>" method="POST" class="d-inline-flex gap-1">
                                                     <input type="hidden" name="id" value="<?= $ret['id'] ?>">
                                                     <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
@@ -76,6 +80,9 @@
                                                         <option value="Reddedildi" <?= $st === 'Reddedildi' ? 'selected' : '' ?>>Reddedildi</option>
                                                     </select>
                                                 </form>
+                                                <?php else: ?>
+                                                    <span class="text-muted">Salt okunur</span>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

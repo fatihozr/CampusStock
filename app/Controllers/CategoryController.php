@@ -12,6 +12,7 @@ class CategoryController
 
     public function __construct()
     {
+        Auth::requireRole(['admin', 'kadmin']);
         $this->categoryModel = new Category();
     }
 
@@ -40,8 +41,7 @@ class CategoryController
      */
     public function store(): void
     {
-        Auth::requireAuth();
-        Auth::requirePermission('admin');
+        Auth::denyManagementWrite();
 
         try {
             $this->categoryModel->store($_POST);

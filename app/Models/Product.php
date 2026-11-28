@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 use Exception;
+use Throwable;
 
 class Product
 {
@@ -18,6 +19,9 @@ class Product
 
             foreach ($rows as $row) {
                 if (!empty($filters['status']) && ($row['status'] ?? 'active') !== $filters['status']) {
+                    continue;
+                }
+                if (array_key_exists('store_id', $filters) && (int)($row['store_id'] ?? 0) !== (int)$filters['store_id']) {
                     continue;
                 }
                 if (!empty($filters['category_id']) && (int)($row['category_id'] ?? 0) !== (int)$filters['category_id']) {
@@ -58,7 +62,7 @@ class Product
         $urunler = $sb->select('urun', $query);
         $kategoriler = $sb->select('kategori', ['select' => 'kategori_id,kategori_adi']);
         $stokQuery = ['select' => '*'];
-        $storeId = !empty($filters['store_id']) ? (int)$filters['store_id'] : null;
+        $storeId = array_key_exists('store_id', $filters) ? (int)$filters['store_id'] : null;
         if ($storeId !== null) {
             $stokQuery['kirtasiye_id'] = 'eq.' . $storeId;
         }
@@ -144,6 +148,9 @@ class Product
     {
         if (!SupabaseClient::isEnabled()) {
             $row = MockDataService::find(self::TABLE, $id);
+            if ($row && $storeId !== null && (int)($row['store_id'] ?? 0) !== $storeId) {
+                return null;
+            }
             return $row ? $this->formatProduct($row) : null;
         }
 
@@ -156,14 +163,57 @@ class Product
         return null;
     }
 
-    public function getCriticalStock(int $limit = 50): array
+    public function getStoreStockSnapshot(int $storeId): array
     {
-        return $this->getAll(['low_stock' => true, 'limit' => $limit]);
+        if ($storeId <= 0) {
+            throw new Exception('Stok görüntüsü için geçerli bir kırtasiye seçilmelidir.');
+        }
+
+        if (!SupabaseClient::isEnabled()) {
+            $snapshot = [];
+            foreach ($this->getAll(['store_id' => $storeId]) as $product) {
+                $snapshot[(int)$product['id']] = max(0, (int)$product['current_stock']);
+            }
+            return $snapshot;
+        }
+
+        $rows = SupabaseClient::getInstance()->select('stok', [
+            'select'       => 'urun_id,mevcut_miktar',
+            'kirtasiye_id' => 'eq.' . $storeId,
+        ], false);
+
+        $snapshot = [];
+        foreach ($rows as $row) {
+            $productId = (int)($row['urun_id'] ?? 0);
+            if ($productId > 0) {
+                $snapshot[$productId] = ($snapshot[$productId] ?? 0) + (int)($row['mevcut_miktar'] ?? 0);
+            }
+        }
+
+        foreach ($snapshot as &$stock) {
+            $stock = max(0, $stock);
+        }
+        unset($stock);
+
+        return $snapshot;
     }
 
-    public function getCriticalStockCount(): int
+    public function getCriticalStock(int $limit = 50, ?int $storeId = null): array
     {
-        return count($this->getAll(['low_stock' => true]));
+        $filters = ['low_stock' => true, 'limit' => $limit];
+        if ($storeId !== null) {
+            $filters['store_id'] = $storeId;
+        }
+        return $this->getAll($filters);
+    }
+
+    public function getCriticalStockCount(?int $storeId = null): int
+    {
+        $filters = ['low_stock' => true];
+        if ($storeId !== null) {
+            $filters['store_id'] = $storeId;
+        }
+        return count($this->getAll($filters));
     }
 
     public function create(array $data): int
@@ -397,21 +447,54 @@ class Product
             throw new Exception("Yetersiz stok! Mevcut: {$prev}, İstenen çıkış: " . abs($delta));
         }
 
-        $sb->upsert('stok', [
-            'urun_id'       => $productId,
-            'kirtasiye_id'  => $resolvedStoreId,
-            'fiyat'         => (float)($existing['fiyat'] ?? 0),
-            'mevcut_miktar' => max(0, $next),
-        ], 'urun_id,kirtasiye_id');
-
         $hareketTipi = $delta >= 0 ? 'giris' : 'cikis';
-        (new StockMovement())->record([
-            'product_id'    => $productId,
-            'store_id'      => $resolvedStoreId,
-            'movement_type' => $hareketTipi,
-            'quantity'      => abs($delta),
-            'notes'         => $notes ?? ($delta >= 0 ? 'Stok girişi' : 'Stok çıkışı'),
-        ]);
+        $movementId = 0;
+        try {
+            $movementId = (new StockMovement())->record([
+                'product_id'    => $productId,
+                'store_id'      => $resolvedStoreId,
+                'movement_type' => $hareketTipi,
+                'quantity'      => $delta,
+                'notes'         => $notes ?? ($delta >= 0 ? 'Stok girişi' : 'Stok çıkışı'),
+            ]);
+            if ($movementId <= 0) {
+                throw new Exception('Stok hareketi kaydı kimliği alınamadı.');
+            }
+        } catch (Throwable $e) {
+            error_log('Stok hareketi kaydedilemedi; miktar güncellemesi devam ediyor: ' . $e->getMessage());
+        }
+
+        try {
+            $stockFilters = [
+                'urun_id'       => 'eq.' . $productId,
+                'kirtasiye_id'  => 'eq.' . $resolvedStoreId,
+            ];
+            if ($existing !== null) {
+                $stockFilters['mevcut_miktar'] = 'eq.' . $prev;
+                $updated = $sb->update('stok', $stockFilters, [
+                    'mevcut_miktar' => max(0, $next),
+                ], true);
+                if ($updated === []) {
+                    throw new Exception('Stok eş zamanlı değişti; lütfen tekrar deneyin.');
+                }
+            } else {
+                $sb->insert('stok', [
+                    'urun_id'       => $productId,
+                    'kirtasiye_id'  => $resolvedStoreId,
+                    'fiyat'         => 0,
+                    'mevcut_miktar' => max(0, $next),
+                ]);
+            }
+        } catch (Throwable $e) {
+            if ($movementId > 0) {
+                try {
+                    $sb->delete('stok_hareket', ['hareket_id' => 'eq.' . $movementId]);
+                } catch (Throwable $cleanupError) {
+                    error_log('Stok güncellenemediği için hareket kaydı temizlenemedi: ' . $cleanupError->getMessage());
+                }
+            }
+            throw $e;
+        }
 
         return true;
     }

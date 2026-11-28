@@ -9,10 +9,18 @@ class ReturnRequest
 {
     private const TABLE = 'returns';
 
-    public function getAll(): array
+    public function getAll(?int $storeId = null): array
     {
         if (!SupabaseClient::isEnabled()) {
-            return array_reverse(MockDataService::all(self::TABLE));
+            $rows = array_reverse(MockDataService::all(self::TABLE));
+            if ($storeId !== null) {
+                $storeSaleIds = array_column((new Sale())->getAll(['store_id' => $storeId]), 'id');
+                $rows = array_values(array_filter(
+                    $rows,
+                    fn($row) => in_array((int)($row['sale_id'] ?? 0), $storeSaleIds, true)
+                ));
+            }
+            return $rows;
         }
 
         $sb = SupabaseClient::getInstance();
@@ -22,7 +30,19 @@ class ReturnRequest
         ], false);
 
         $urunler = $sb->select('urun', ['select' => 'urun_id,urun_adi']);
-        $siparisler = $sb->select('siparis', ['select' => 'siparis_id,kullanici_id']);
+        $siparisler = $sb->select('siparis', ['select' => 'siparis_id,kullanici_id,kirtasiye_id']);
+        if ($storeId !== null) {
+            $storeOrderIds = [];
+            foreach ($siparisler as $order) {
+                if ((int)($order['kirtasiye_id'] ?? 0) === $storeId) {
+                    $storeOrderIds[(int)$order['siparis_id']] = true;
+                }
+            }
+            $rows = array_values(array_filter(
+                $rows,
+                fn($row) => isset($storeOrderIds[(int)($row['siparis_id'] ?? 0)])
+            ));
+        }
         $kullanicilar = $sb->select('kullanici', ['select' => 'kullanici_id,ad,soyad']);
 
         $urunMap = [];

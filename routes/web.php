@@ -13,6 +13,7 @@ use App\Controllers\ReportController;
 use App\Controllers\UserController;
 use App\Controllers\StoreController;
 use App\Controllers\ReturnController;
+use App\Controllers\ShopController;
 
 // API Controllers
 use App\Controllers\Api\ProductApiController;
@@ -33,6 +34,9 @@ Router::post('/login', [AuthController::class, 'handleLogin']);
 Router::get('/logout', [AuthController::class, 'logout']);
 Router::get('/account/email', [AccountController::class, 'email']);
 Router::post('/account/email', [AccountController::class, 'requestEmailChange']);
+Router::get('/account/university', [AccountController::class, 'university']);
+Router::post('/account/university', [AccountController::class, 'updateUniversity']);
+Router::get('/account/orders', [AccountController::class, 'orders']);
 
 Router::get('/', function () {
     if (\App\Helpers\Auth::check()) {
@@ -47,6 +51,13 @@ Router::get('/', function () {
 // ==========================================================
 Router::get('/dashboard', [DashboardController::class, 'index']);
 Router::get('/api/global-search', [DashboardController::class, 'globalSearch']);
+Router::get('/shop', [ShopController::class, 'index']);
+Router::get('/shop/stock-snapshot', [ShopController::class, 'stockSnapshot']);
+Router::post('/shop/orders', [ShopController::class, 'placeOrder']);
+Router::post('/shop/cart/add', [ShopController::class, 'addToCart']);
+Router::post('/shop/cart/update', [ShopController::class, 'updateCart']);
+Router::post('/shop/cart/remove', [ShopController::class, 'removeFromCart']);
+Router::post('/shop/checkout', [ShopController::class, 'checkout']);
 
 // ==========================================================
 // 3. KIRTASİYE HIZLI SATIŞ (POS) & SATIŞ GEÇMİŞİ ROTALARI
@@ -175,5 +186,6 @@ Router::get('/api/v1/reports/inventory-valuation', [ReportApiController::class, 
 Router::get('/stock', function() { redirect('/products'); });
 Router::get('/stocks', function() { redirect('/products'); });
 Router::get('/setup', function() {
+    \App\Helpers\Auth::requireRole('admin');
     require_once dirname(__DIR__) . '/database/install.php';
 });

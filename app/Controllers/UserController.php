@@ -14,7 +14,7 @@ class UserController
 
     public function __construct()
     {
-        Auth::requireAuth();
+        Auth::requireRole('admin');
         $this->userModel = new User();
         $this->roleModel = new Role();
     }
@@ -46,6 +46,7 @@ class UserController
 
     public function storeUser(): void
     {
+        Auth::denyManagementWrite();
         if (!empty($_POST['username']) && !empty($_POST['email'])) {
             $this->userModel->storeUser($_POST);
             $_SESSION['flash_success'] = 'Yeni kullanıcı başarıyla oluşturuldu.';
@@ -55,6 +56,7 @@ class UserController
 
     public function updateUser(): void
     {
+        Auth::denyManagementWrite();
         $id = trim((string)($_POST['id'] ?? ''));
         if ($id !== '' && $id !== '0') {
             try {
@@ -73,6 +75,7 @@ class UserController
 
     public function deleteUser(): void
     {
+        Auth::denyManagementWrite();
         $id = trim((string)($_POST['id'] ?? $_GET['id'] ?? ''));
         $currentId = (string)(Auth::user()['id'] ?? '');
         if ($id !== '' && $id !== '0' && $id !== $currentId) {

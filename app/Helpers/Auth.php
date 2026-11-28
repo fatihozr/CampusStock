@@ -8,6 +8,7 @@ use App\Models\User;
 class Auth
 {
     private const REMEMBER_COOKIE_NAME = 'campusstock_remember_token';
+    private const SESSION_VERSION = 2;
 
     /**
      * Start session if not started
@@ -25,7 +26,10 @@ class Auth
     public static function check(): bool
     {
         self::init();
-        return isset($_SESSION['user']) && !empty($_SESSION['user']['id']);
+        return isset($_SESSION['user'])
+            && !empty($_SESSION['user']['id'])
+            && (int)($_SESSION['user']['auth_version'] ?? 0) === self::SESSION_VERSION
+            && in_array(strtolower((string)($_SESSION['user']['role_slug'] ?? '')), ['admin', 'kadmin', 'uye'], true);
     }
 
     /**
@@ -50,7 +54,10 @@ class Auth
         }
 
         $roleModel = new Role();
-        $role = $roleModel->findBySlug($user['role_slug'] ?? 'personnel');
+        $role = $roleModel->findBySlug(strtolower((string)($user['role_slug'] ?? '')));
+        if ($role === null) {
+            $role = $roleModel->findBySlug('uye');
+        }
 
         $_SESSION['user'] = [
             'id'           => $user['id'],
@@ -58,12 +65,14 @@ class Auth
             'email'        => $user['email'],
             'first_name'   => $user['first_name'] ?? 'Kullanıcı',
             'last_name'    => $user['last_name'] ?? '',
-            'role_id'      => $user['role_id'] ?? 1,
-            'role_slug'    => $user['role_slug'] ?? 'admin',
-            'role_name'    => $user['role_name'] ?? 'Sistem Yöneticisi',
+            'role_id'      => $role['id'],
+            'role_slug'    => $role['slug'],
+            'role_name'    => $role['name'],
             'kirtasiye_id' => $user['kirtasiye_id'] ?? null,
-            'permissions'  => $role ? ($role['permissions'] ?? ['dashboard']) : ['dashboard'],
-            'title'        => $user['title'] ?? ($user['role_name'] ?? 'Yönetici'),
+            'universite_id'=> $user['universite_id'] ?? null,
+            'auth_version' => self::SESSION_VERSION,
+            'permissions'  => $role['permissions'],
+            'title'        => $user['title'] ?? $role['name'],
             'department'   => $user['department'] ?? 'CampusStock'
         ];
 
@@ -135,16 +144,11 @@ class Auth
         $user = self::user();
         if (empty($user)) return false;
         
-        // Admin role (by slug 'admin' or role_id 1) has full access to all system modules
-        if (strtolower($user['role_slug'] ?? '') === 'admin' || (int)($user['role_id'] ?? 0) === 1) {
-            return true;
-        }
-
         // Fetch fresh permissions from role model
         $roleModel = new Role();
         $role = $roleModel->findBySlug($user['role_slug'] ?? '');
 
-        $permissions = $role ? $role['permissions'] : ($user['permissions'] ?? []);
+        $permissions = $role['permissions'] ?? [];
         return in_array($module, $permissions, true);
     }
 
@@ -156,11 +160,11 @@ class Auth
         if (!self::check()) return false;
         $user = self::user();
         if (empty($user)) return false;
-        return (strtolower($user['role_slug'] ?? '') === 'admin' || (int)($user['role_id'] ?? 0) === 1);
+        return strtolower($user['role_slug'] ?? '') === 'admin';
     }
 
     /**
-     * Check if currently logged in user is an Admin, Director, IT Staff or Warehouse Manager
+     * Check if currently logged in user is a general or stationery administrator.
      */
     public static function isManager(): bool
     {
@@ -168,7 +172,12 @@ class Auth
         $user = self::user();
         if (empty($user)) return false;
         $slug = strtolower($user['role_slug'] ?? '');
-        return in_array($slug, ['admin', 'kadmin', 'director', 'warehouse_manager'], true) || (int)($user['role_id'] ?? 0) === 1;
+        return in_array($slug, ['admin', 'kadmin'], true);
+    }
+
+    public static function canWriteManagementData(): bool
+    {
+        return self::hasPermission('manage_catalog');
     }
 
     /**
@@ -199,5 +208,30 @@ class Auth
             redirect('/dashboard');
             exit;
         }
+    }
+
+    /**
+     * Middleware: Require one of the specified roles or return HTTP 403.
+     */
+    public static function requireRole(string|array $roles): void
+    {
+        self::requireAuth();
+
+        if (!self::hasRole($roles)) {
+            http_response_code(403);
+            echo '403 - Bu sayfaya erişim yetkiniz bulunmamaktadır.';
+            exit;
+        }
+    }
+
+    /**
+     * Managers are read-only according to the requirements document.
+     */
+    public static function denyManagementWrite(): void
+    {
+        self::requireRole(['admin', 'kadmin']);
+        http_response_code(403);
+        echo '403 - Yönetici hesapları yalnızca görüntüleme yetkisine sahiptir.';
+        exit;
     }
 }

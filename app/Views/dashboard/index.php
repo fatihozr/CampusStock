@@ -1,4 +1,7 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+use App\Helpers\Auth;
+include dirname(__DIR__) . '/partials/header.php';
+?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -17,11 +20,13 @@
                     </h4>
                     <p class="text-muted mb-0 fs-7">Envanter operasyonlarına genel bakış</p>
                 </div>
+                <?php if (Auth::canWriteManagementData()): ?>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
                     <button class="ds-btn ds-btn-primary hover-lift shadow-sm" data-bs-toggle="modal" data-bs-target="#quickActionModal">
                         <i class="bi bi-lightning-charge-fill"></i> Hızlı İşlem
                     </button>
                 </div>
+                <?php endif; ?>
             </div>
 
             <!-- KPI Cards Grid -->
@@ -260,6 +265,7 @@
 <!-- ========================================== -->
 <!-- HIZLI İŞLEM POPUP MODALI                   -->
 <!-- ========================================== -->
+<?php if (Auth::canWriteManagementData()): ?>
 <div class="modal fade" id="quickActionModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
         <div class="modal-content ds-card border-0">
@@ -290,6 +296,7 @@
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>
 

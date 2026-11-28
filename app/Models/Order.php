@@ -66,41 +66,61 @@ class Order
             $sb = SupabaseClient::getInstance();
             $storeId = (int)($orderData['store_id'] ?? 1);
             $kullaniciId = $this->resolveKullaniciUuid($orderData['student_id'] ?? null);
+            $paymentMethod = (string)($orderData['payment_method'] ?? 'cash_pickup');
+            $isDemoCard = $paymentMethod === 'online_card_demo';
+            $orderId = 0;
 
-            $inserted = $sb->insert('siparis', [
-                'kullanici_id'  => $kullaniciId,
-                'kirtasiye_id'  => $storeId,
-                'tarih'         => date('c'),
-                'siparis_durum' => $orderData['order_status'] ?? 'Hazırlanıyor',
-            ]);
-            $orderRow = $inserted[0] ?? $inserted;
-            $orderId = (int)($orderRow['siparis_id'] ?? 0);
-            if ($orderId <= 0) {
-                throw new Exception("Supabase siparişi oluşturulamadı.");
-            }
-
-            foreach ($items as $item) {
-                $pid = (int)$item['product_id'];
-                $qty = (int)round((float)$item['quantity']);
-                $unitPrice = (float)$item['unit_price'];
-
-                $sb->insert('siparis_detay', [
-                    'siparis_id'   => $orderId,
-                    'urun_id'      => $pid,
-                    'kirtasiye_id' => $storeId,
-                    'adet'         => $qty,
-                    'birim_fiyat'  => $unitPrice,
+            try {
+                $inserted = $sb->insert('siparis', [
+                    'kullanici_id'  => $kullaniciId,
+                    'kirtasiye_id'  => $storeId,
+                    'tarih'         => date('c'),
+                    'siparis_durum' => $orderData['order_status'] ?? 'Hazırlanıyor',
                 ]);
+                $orderRow = $inserted[0] ?? $inserted;
+                $orderId = (int)($orderRow['siparis_id'] ?? 0);
+                if ($orderId <= 0) {
+                    throw new Exception("Supabase siparişi oluşturulamadı.");
+                }
+
+                foreach ($items as $item) {
+                    $pid = (int)$item['product_id'];
+                    $qty = (int)round((float)$item['quantity']);
+                    $unitPrice = (float)$item['unit_price'];
+
+                    $sb->insert('siparis_detay', [
+                        'siparis_id'   => $orderId,
+                        'urun_id'      => $pid,
+                        'kirtasiye_id' => $storeId,
+                        'adet'         => $qty,
+                        'birim_fiyat'  => $unitPrice,
+                    ]);
+                }
+
+                $paymentStatus = (string)($orderData['payment_status'] ?? 'pending');
+                $sb->insert('odeme', [
+                    'siparis_id'    => $orderId,
+                    'odeme_tarihi'  => date('c'),
+                    'odeme_durumu'  => $isDemoCard
+                        ? 'Simülasyon'
+                        : ($paymentStatus === 'paid' ? 'Ödendi' : 'Bekliyor'),
+                    'odeme_yontemi' => $isDemoCard ? 'Kart (Demo)' : 'Gel-Al (Teslimde)',
+                    'odeme_tutar'   => (float)($orderData['final_amount'] ?? 0),
+                ]);
+
+                return $this->findById($orderId) ?? ['id' => $orderId, 'siparis_id' => $orderId];
+            } catch (Throwable $e) {
+                if ($orderId > 0) {
+                    foreach (['odeme', 'siparis_detay', 'siparis'] as $table) {
+                        try {
+                            $sb->delete($table, ['siparis_id' => 'eq.' . $orderId]);
+                        } catch (Throwable $cleanupError) {
+                            error_log('Supabase sipariş geri alımı başarısız (' . $table . '): ' . $cleanupError->getMessage());
+                        }
+                    }
+                }
+                throw $e;
             }
-
-            $sb->insert('odeme', [
-                'siparis_id'    => $orderId,
-                'odeme_tarihi'  => date('c'),
-                'odeme_durumu'  => ($orderData['payment_status'] ?? 'pending') === 'paid' ? 'Ödendi' : 'Bekliyor',
-                'odeme_yontemi' => $orderData['payment_method'] ?? 'Nakit',
-            ]);
-
-            return $this->findById($orderId) ?? ['id' => $orderId, 'siparis_id' => $orderId];
         }
 
         $this->db->beginTransaction();

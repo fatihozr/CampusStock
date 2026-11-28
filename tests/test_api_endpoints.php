@@ -23,8 +23,11 @@ if (file_exists($autoloadPath)) {
 }
 
 use App\Helpers\Csrf;
+use App\Helpers\Auth;
+use App\Models\Cart;
 use App\Models\Product;
 use App\Models\Category;
+use App\Models\Role;
 use App\Models\University;
 use App\Models\Store;
 use App\Models\Sale;
@@ -33,6 +36,7 @@ use App\Services\PosService;
 use App\Services\MockDataService;
 
 MockDataService::reset();
+Auth::init();
 
 echo "===============================================\n";
 echo "  CAMPUSSTOCK KIRTASİYE KAPSAMLI TEST SUITE\n";
@@ -57,6 +61,17 @@ function assertTest(string $name, bool $condition, ?string $extra = null): void
 $productModel = new Product();
 $allProds = $productModel->getAll();
 assertTest("Kırtasiye Mock Ürün Listesi", count($allProds) === 10, "Toplam: " . count($allProds));
+assertTest(
+    "Ürün Stok Kapsamı Mağaza ID'sine Göre Filtrelenir",
+    count($productModel->getAll(['store_id' => 1])) === 10 &&
+    count($productModel->getAll(['store_id' => 2])) === 0 &&
+    $productModel->find(1, 2) === null
+);
+assertTest(
+    "Stok anlık görüntüsü mağaza bazında ayrılır",
+    count($productModel->getStoreStockSnapshot(1)) === 10 &&
+    $productModel->getStoreStockSnapshot(2) === []
+);
 
 // 2. Ürün CRUD (Create -> Update -> Stock Adjust -> Delete)
 $newProdId = $productModel->create(['name' => 'Test Kalem', 'category_id' => 1, 'sale_price' => 50, 'current_stock' => 10]);
@@ -139,6 +154,35 @@ try {
 }
 assertTest("Boş Sepet Checkout Engelleme", $emptyCartCaught);
 
+// 5a. Student Cart Persistence & Store Scoping
+$cartModel = new Cart();
+$cartUserId = 'cart-test-student';
+$cartModel->clearStore($cartUserId, 1);
+$cartModel->addItem($cartUserId, 1, 1, 2);
+$storedCart = (new Cart())->getForStore($cartUserId, 1);
+assertTest(
+    "Öğrenci sepeti yeniden yüklemede korunur",
+    (int)($storedCart['items'][1]['quantity'] ?? 0) === 2 &&
+    (float)$storedCart['total'] === round((float)$productOne['sale_price'] * 2, 2)
+);
+$cartModel->setQuantity($cartUserId, 1, 1, 3);
+$cartAfterUpdate = $cartModel->getForStore($cartUserId, 1);
+$cartOtherStore = $cartModel->getForStore($cartUserId, 2);
+assertTest(
+    "Sepet miktarı güncellenir ve kırtasiye bazında ayrılır",
+    (int)($cartAfterUpdate['items'][1]['quantity'] ?? 0) === 3 && empty($cartOtherStore['items'])
+);
+$cartModel->removeItem($cartUserId, 1, 1);
+assertTest("Sepetten ürün çıkarma", empty($cartModel->getForStore($cartUserId, 1)['items']));
+$overstockCartCaught = false;
+try {
+    $currentProduct = $productModel->find(1, 1);
+    $cartModel->addItem($cartUserId, 1, 1, (int)$currentProduct['current_stock'] + 1);
+} catch (Throwable $e) {
+    $overstockCartCaught = str_contains($e->getMessage(), 'Yetersiz stok');
+}
+assertTest("Sepete stok üstü miktar eklenemez", $overstockCartCaught);
+
 // 6. Üniversite & Kırtasiye Şubeleri
 $univs = (new University())->getAll();
 $stores = (new Store())->getAll();
@@ -158,6 +202,22 @@ assertTest("CSRF Token Üretme & Doğrulama", Csrf::verify($csrfToken) && !Csrf:
 $returns = MockDataService::all('returns');
 $sales = (new Sale())->getAll();
 assertTest("Mock İade & Sipariş Kayıtları", count($returns) >= 1 && count($sales) >= 3);
+
+// 10. Role Mapping & Fail-Closed Authentication
+$roleModel = new Role();
+assertTest("Bilinmeyen Rol Yetkisiz Kalır", $roleModel->findBySlug('unknown-role') === null);
+$universityUpdated = $userModel->updateUniversity(3, 1);
+assertTest(
+    "Öğrenci üniversite seçimi profilinde saklanır",
+    $universityUpdated && (int)($userModel->find(3)['universite_id'] ?? 0) === 1
+);
+Auth::login([
+    'id'        => 999,
+    'email'     => 'unknown@example.test',
+    'role_slug' => 'unknown-role',
+    'role_id'   => 1,
+]);
+assertTest("Bilinmeyen Rol Admin Yetkisi Alamaz", Auth::hasRole('uye') && !Auth::isAdmin() && !Auth::hasPermission('admin'));
 
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";

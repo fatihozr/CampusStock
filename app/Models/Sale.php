@@ -19,6 +19,9 @@ class Sale
                 if (!empty($filters['status']) && ($row['status'] ?? '') !== $filters['status']) {
                     continue;
                 }
+                if (array_key_exists('store_id', $filters) && (int)($row['store_id'] ?? 0) !== (int)$filters['store_id']) {
+                    continue;
+                }
                 if (!empty($filters['payment_method']) && ($row['payment_method'] ?? '') !== $filters['payment_method']) {
                     continue;
                 }
@@ -36,7 +39,7 @@ class Sale
             'select' => '*',
             'order'  => 'siparis_id.desc',
         ];
-        if (!empty($filters['store_id'])) {
+        if (array_key_exists('store_id', $filters)) {
             $query['kirtasiye_id'] = 'eq.' . (int)$filters['store_id'];
         }
         if (!empty($filters['limit'])) {
@@ -101,19 +104,27 @@ class Sale
         return $filtered;
     }
 
-    public function find(int $id): ?array
+    public function find(int $id, ?int $storeId = null): ?array
     {
         if (!SupabaseClient::isEnabled()) {
-            return MockDataService::find(self::TABLE, $id);
+            $sale = MockDataService::find(self::TABLE, $id);
+            if ($sale && $storeId !== null && (int)($sale['store_id'] ?? 0) !== $storeId) {
+                return null;
+            }
+            return $sale;
         }
 
         $sb = SupabaseClient::getInstance();
-        $row = $sb->findOne('siparis', ['siparis_id' => 'eq.' . $id]);
+        $query = ['siparis_id' => 'eq.' . $id];
+        if ($storeId !== null) {
+            $query['kirtasiye_id'] = 'eq.' . $storeId;
+        }
+        $row = $sb->findOne('siparis', $query);
         if (!$row) {
             return null;
         }
 
-        $all = $this->getAll();
+        $all = $this->getAll($storeId !== null ? ['store_id' => $storeId] : []);
         $found = null;
         foreach ($all as $s) {
             if ((int)$s['id'] === $id) {
@@ -151,10 +162,12 @@ class Sale
         return $found;
     }
 
-    public function getDailySummary(?string $date = null): array
+    public function getDailySummary(?string $date = null, ?int $storeId = null): array
     {
         $date = $date ?? date('Y-m-d');
-        $sales = SupabaseClient::isEnabled() ? $this->getAll() : MockDataService::all(self::TABLE);
+        $sales = $storeId !== null || SupabaseClient::isEnabled()
+            ? $this->getAll($storeId !== null ? ['store_id' => $storeId] : [])
+            : MockDataService::all(self::TABLE);
 
         $count = 0;
         $total = 0.0;

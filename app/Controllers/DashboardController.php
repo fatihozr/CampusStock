@@ -11,14 +11,44 @@ use App\Models\StockMovement;
 use App\Models\University;
 use App\Models\Store;
 use App\Models\ReturnRequest;
+use App\Models\Order;
 
 class DashboardController
 {
     public function index(): void
     {
-        Auth::requireAuth();
+        Auth::requireRole(['admin', 'kadmin', 'uye']);
 
         $currentUser   = Auth::user();
+        if (Auth::hasRole('uye')) {
+            $universityId = (int)($currentUser['universite_id'] ?? 0);
+            if ($universityId <= 0) {
+                redirect('/account/university');
+            }
+
+            $university = (new University())->find($universityId);
+            if (!$university) {
+                redirect('/account/university');
+            }
+
+            $stores = (new Store())->getAll($universityId);
+            $orders = (new Order())->getAll([
+                'student_id' => $currentUser['id'],
+                'per_page'   => 5,
+            ]);
+
+            view('dashboard.student', [
+                'pageTitle'   => 'Öğrenci Paneli | CampusStock',
+                'currentUser' => $currentUser,
+                'university'  => $university,
+                'stores'      => $stores,
+                'orders'      => $orders,
+            ]);
+            return;
+        }
+
+        $isStoreAdmin = Auth::hasRole('kadmin');
+        $storeId = $isStoreAdmin ? (int)($currentUser['kirtasiye_id'] ?? 0) : null;
         $productModel  = new Product();
         $customerModel = new Customer();
         $categoryModel = new Category();
@@ -28,19 +58,21 @@ class DashboardController
         $storeModel    = new Store();
         $returnModel   = new ReturnRequest();
 
-        $storeId            = !empty($currentUser['kirtasiye_id']) ? (int)$currentUser['kirtasiye_id'] : null;
-        $productFilters     = $storeId ? ['store_id' => $storeId] : [];
+        $productFilters     = $storeId !== null ? ['store_id' => $storeId] : [];
         $allProducts        = $productModel->getAll($productFilters);
         $totalStockCount    = count($allProducts);
-        $criticalStocks     = $productModel->getCriticalStock(10);
+        $criticalStocks     = $productModel->getCriticalStock(10, $storeId);
         $criticalStockCount = count($criticalStocks);
         $customerCount      = count($customerModel->getAll());
-        $dailySummary       = $saleModel->getDailySummary();
+        $dailySummary       = $saleModel->getDailySummary(null, $storeId);
 
-        $universities = $univModel->getAll();
-        $stores       = $storeModel->getAll();
-        $returns      = $returnModel->getAll();
-        $recentSales  = $saleModel->getAll(['limit' => 5]);
+        $universities = $isStoreAdmin ? [] : $univModel->getAll();
+        $stores       = $isStoreAdmin ? [] : $storeModel->getAll();
+        $returns      = $returnModel->getAll($storeId);
+        $recentSales  = $saleModel->getAll(array_filter([
+            'store_id' => $storeId,
+            'limit'    => 5,
+        ], fn($value) => $value !== null));
 
         $stats = [
             'total_stock_items'  => $totalStockCount,
@@ -53,7 +85,7 @@ class DashboardController
             'return_count'       => count($returns)
         ];
 
-        $rawMovements = $movementModel->getRecent(6);
+        $rawMovements = $movementModel->getRecent(6, $storeId);
         $recentActivities = [];
         foreach ($rawMovements as $m) {
             $isIncome = in_array($m['movement_type'] ?? '', ['purchase', 'sale_return', 'in']);
@@ -79,9 +111,23 @@ class DashboardController
 
         // Monthly trend mock chart
         $chartTrendLabels = json_encode([date('Y-m', strtotime('-2 months')), date('Y-m', strtotime('-1 month')), date('Y-m')]);
-        $chartTrendData   = json_encode([14, 28, count($movementModel->getAll()) + 12]);
+        $movementFilters = $storeId !== null ? ['store_id' => $storeId] : [];
+        $chartTrendData   = json_encode([14, 28, count($movementModel->getAll($movementFilters)) + 12]);
         $chartDeptLabels  = json_encode($dLabels);
         $chartDeptData    = json_encode($dData);
+
+        if ($isStoreAdmin) {
+            view('dashboard.store', [
+                'pageTitle'        => 'Kırtasiye Yönetici Paneli',
+                'currentUser'      => $currentUser,
+                'store'            => $storeId > 0 ? $storeModel->find($storeId) : null,
+                'stats'            => $stats,
+                'recentActivities' => $recentActivities,
+                'recentSales'      => $recentSales,
+                'criticalStocks'   => $criticalStocks,
+            ]);
+            return;
+        }
 
         view('dashboard.index', [
             'pageTitle'        => 'Kırtasiye Kontrol Paneli',
@@ -103,7 +149,7 @@ class DashboardController
 
     public function globalSearch(): void
     {
-        Auth::requireAuth();
+        Auth::requireRole(['admin', 'kadmin']);
         header('Content-Type: application/json; charset=utf-8');
 
         $query = trim($_GET['q'] ?? '');
@@ -113,7 +159,11 @@ class DashboardController
         }
 
         $productModel = new Product();
-        $products = $productModel->getAll(['search' => $query, 'limit' => 8]);
+        $filters = ['search' => $query, 'limit' => 8];
+        if (Auth::hasRole('kadmin')) {
+            $filters['store_id'] = (int)(Auth::user()['kirtasiye_id'] ?? 0);
+        }
+        $products = $productModel->getAll($filters);
         $results = [];
         foreach ($products as $p) {
             $results[] = [

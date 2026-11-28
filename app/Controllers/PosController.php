@@ -15,7 +15,7 @@ class PosController
 
     public function __construct()
     {
-        Auth::requireAuth();
+        Auth::requireRole(['admin', 'kadmin']);
         $this->productModel = new Product();
         $this->categoryModel = new Category();
         $this->customerModel = new Customer();
@@ -26,6 +26,7 @@ class PosController
      */
     public function index(): void
     {
+        Auth::denyManagementWrite();
         $currentUser = Auth::user();
         $storeId = !empty($currentUser['kirtasiye_id']) ? (int)$currentUser['kirtasiye_id'] : 1;
         $categories = $this->categoryModel->getAll(true);

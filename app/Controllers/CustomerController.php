@@ -13,7 +13,7 @@ class CustomerController
 
     public function __construct()
     {
-        Auth::requireAuth();
+        Auth::requireRole('admin');
         $this->customerModel = new Customer();
     }
 
@@ -36,6 +36,7 @@ class CustomerController
 
     public function store(): void
     {
+        Auth::denyManagementWrite();
         try {
             $this->customerModel->create($_POST);
             $_SESSION['flash_message'] = 'Müşteri başarıyla kaydedildi.';
@@ -49,6 +50,7 @@ class CustomerController
 
     public function handlePayment(): void
     {
+        Auth::denyManagementWrite();
         $customerId = (int)($_POST['customer_id'] ?? 0);
         $amount = (float)($_POST['amount'] ?? 0);
         $paymentMethod = $_POST['payment_method'] ?? 'cash';

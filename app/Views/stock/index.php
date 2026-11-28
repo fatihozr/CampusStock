@@ -1,4 +1,7 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+use App\Helpers\Auth;
+include dirname(__DIR__) . '/partials/header.php';
+?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -10,9 +13,11 @@
                     <h4 class="fw-bold mb-1 text-dark">Ürünler ve Stok</h4>
                     <p class="text-muted mb-0">Supabase ürün ve stok kayıtları</p>
                 </div>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
-                    <i class="bi bi-plus-lg me-1"></i> Ürün ekle
-                </button>
+                <?php if (Auth::canWriteManagementData()): ?>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                        <i class="bi bi-plus-lg me-1"></i> Ürün ekle
+                    </button>
+                <?php endif; ?>
             </div>
 
             <?php if (!empty($flashSuccess)): ?>
@@ -113,11 +118,13 @@
                                         <td class="text-end <?= (float)$product['current_stock'] <= 0 ? 'text-danger fw-bold' : '' ?>"><?= number_format((float)$product['current_stock'], 0, ',', '.') ?></td>
                                         <td class="text-end text-nowrap">
                                             <a href="<?= base_url('products/detail?id=' . (int)$product['id']) ?>" class="btn btn-sm btn-outline-primary" title="Detay"><i class="bi bi-eye"></i></a>
-                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-product="<?= e(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" onclick="editProduct(this)" title="Düzenle"><i class="bi bi-pencil"></i></button>
-                                            <form action="<?= base_url('products/delete') ?>" method="POST" class="d-inline" onsubmit="return confirm('Bu ürünü ve ilişkili stok kaydını silmek istiyor musunuz?')">
-                                                <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
-                                            </form>
+                                            <?php if (Auth::canWriteManagementData()): ?>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-product="<?= e(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" onclick="editProduct(this)" title="Düzenle"><i class="bi bi-pencil"></i></button>
+                                                <form action="<?= base_url('products/delete') ?>" method="POST" class="d-inline" onsubmit="return confirm('Bu ürünü ve ilişkili stok kaydını silmek istiyor musunuz?')">
+                                                    <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
+                                                </form>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -133,6 +140,7 @@
     </main>
 </div>
 
+<?php if (Auth::canWriteManagementData()): ?>
 <div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
@@ -195,5 +203,6 @@ function editProduct(button) {
     bootstrap.Modal.getOrCreateInstance(document.getElementById('editProductModal')).show();
 }
 </script>
+<?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

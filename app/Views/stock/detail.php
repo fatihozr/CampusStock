@@ -1,4 +1,7 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+use App\Helpers\Auth;
+include dirname(__DIR__) . '/partials/header.php';
+?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -11,11 +14,13 @@
                     <h4 class="fw-bold mb-1"><?= e($product['name']) ?></h4>
                     <div class="text-muted"><?= e($product['category_name']) ?></div>
                 </div>
-                <div class="d-flex flex-wrap gap-2">
-                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#stockInModal"><i class="bi bi-plus-lg me-1"></i>Stok girişi</button>
-                    <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#stockOutModal"><i class="bi bi-dash-lg me-1"></i>Stok çıkışı</button>
-                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editProductModal"><i class="bi bi-pencil me-1"></i>Düzenle</button>
-                </div>
+                <?php if (Auth::canWriteManagementData()): ?>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#stockInModal"><i class="bi bi-plus-lg me-1"></i>Stok girişi</button>
+                        <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#stockOutModal"><i class="bi bi-dash-lg me-1"></i>Stok çıkışı</button>
+                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editProductModal"><i class="bi bi-pencil me-1"></i>Düzenle</button>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <?php if (!empty($flashSuccess)): ?><div class="alert alert-success"><?= e($flashSuccess) ?></div><?php endif; ?>
@@ -88,6 +93,7 @@
     </main>
 </div>
 
+<?php if (Auth::canWriteManagementData()): ?>
 <?php foreach (['stockInModal' => ['title' => 'Stok girişi', 'action' => 'products/stock-in', 'button' => 'Girişi kaydet', 'color' => 'success'], 'stockOutModal' => ['title' => 'Stok çıkışı', 'action' => 'products/stock-out', 'button' => 'Çıkışı kaydet', 'color' => 'danger']] as $modalId => $modal): ?>
 <div class="modal fade" id="<?= e($modalId) ?>" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
@@ -127,5 +133,6 @@
         </form>
     </div></div>
 </div>
+<?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

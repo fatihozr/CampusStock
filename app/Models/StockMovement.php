@@ -4,19 +4,27 @@ namespace App\Models;
 
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
+use RuntimeException;
 
 class StockMovement
 {
     private const TABLE = 'stock_movements';
 
-    public function getRecent(int $limit = 10): array
+    public function getRecent(int $limit = 10, ?int $storeId = null): array
     {
         if (!SupabaseClient::isEnabled()) {
             $rows = array_reverse(MockDataService::all(self::TABLE));
+            if ($storeId !== null) {
+                $rows = array_values(array_filter($rows, fn($row) => (int)($row['store_id'] ?? 0) === $storeId));
+            }
             return array_slice($rows, 0, $limit);
         }
 
-        return $this->getAll(['limit' => $limit]);
+        $filters = ['limit' => $limit];
+        if ($storeId !== null) {
+            $filters['store_id'] = $storeId;
+        }
+        return $this->getAll($filters);
     }
 
     public function getAll(array $filters = []): array
@@ -25,6 +33,9 @@ class StockMovement
             $rows = array_reverse(MockDataService::all(self::TABLE));
             if (!empty($filters['product_id'])) {
                 $rows = array_values(array_filter($rows, fn($r) => (int)$r['product_id'] === (int)$filters['product_id']));
+            }
+            if (array_key_exists('store_id', $filters)) {
+                $rows = array_values(array_filter($rows, fn($r) => (int)($r['store_id'] ?? 0) === (int)$filters['store_id']));
             }
             return $rows;
         }
@@ -37,7 +48,7 @@ class StockMovement
         if (!empty($filters['product_id'])) {
             $query['urun_id'] = 'eq.' . (int)$filters['product_id'];
         }
-        if (!empty($filters['store_id'])) {
+        if (array_key_exists('store_id', $filters)) {
             $query['kirtasiye_id'] = 'eq.' . (int)$filters['store_id'];
         }
         if (!empty($filters['limit'])) {
@@ -117,12 +128,25 @@ class StockMovement
             $storeId = isset($stores[0]['kirtasiye_id']) ? (int)$stores[0]['kirtasiye_id'] : 1;
         }
 
+        $movementType = strtolower((string)($data['movement_type'] ?? $data['hareket_tipi'] ?? 'giris'));
+        $quantity = (int)round((float)($data['quantity'] ?? $data['miktar'] ?? 0));
+        if ($quantity === 0) {
+            throw new RuntimeException('Stok hareketi miktarı sıfır olamaz.');
+        }
+        if (in_array($movementType, ['cikis', 'sale', 'out'], true) || $quantity < 0) {
+            $movementType = 'cikis';
+            $quantity = -abs($quantity);
+        } else {
+            $movementType = 'giris';
+            $quantity = abs($quantity);
+        }
+
         $inserted = $sb->insert('stok_hareket', [
             'urun_id'      => (int)($data['product_id'] ?? $data['urun_id'] ?? 0),
             'kirtasiye_id' => $storeId,
             'tarih'        => date('c'),
-            'miktar'       => (int)round((float)($data['quantity'] ?? $data['miktar'] ?? 0)),
-            'hareket_tipi' => (string)($data['movement_type'] ?? $data['hareket_tipi'] ?? 'giris'),
+            'miktar'       => $quantity,
+            'hareket_tipi' => $movementType,
             'aciklama'     => (string)($data['notes'] ?? $data['aciklama'] ?? ''),
         ]);
 
