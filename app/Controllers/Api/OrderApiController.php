@@ -33,10 +33,10 @@ class OrderApiController extends BaseApiController
         ];
 
         // If regular student/customer, only list their own orders
-        if ($authUser && in_array($authUser['role_slug'] ?? '', ['student', 'customer'])) {
-            $filters['student_id'] = (int)$authUser['id'];
+        if ($authUser && in_array($authUser['role_slug'] ?? '', ['student', 'customer', 'uye'])) {
+            $filters['student_id'] = $authUser['id'];
         } elseif (!empty($_GET['student_id'])) {
-            $filters['student_id'] = (int)$_GET['student_id'];
+            $filters['student_id'] = $_GET['student_id'];
         }
 
         $orders = $this->orderModel->getAll($filters);
@@ -50,7 +50,7 @@ class OrderApiController extends BaseApiController
     public function store(): void
     {
         $authUser = $this->getAuthUser();
-        $studentId = $authUser ? (int)$authUser['id'] : 1; // Default student ID fallback
+        $studentId = $authUser ? $authUser['id'] : 1; // Default student ID fallback
 
         $body = $this->getJsonBody();
 

@@ -53,17 +53,18 @@ class Auth
         $role = $roleModel->findBySlug($user['role_slug'] ?? 'personnel');
 
         $_SESSION['user'] = [
-            'id'          => $user['id'],
-            'username'    => $user['username'],
-            'email'       => $user['email'],
-            'first_name'  => $user['first_name'] ?? 'Ahmet',
-            'last_name'   => $user['last_name'] ?? 'Yılmaz',
-            'role_id'     => $user['role_id'] ?? 1,
-            'role_slug'   => $user['role_slug'] ?? 'admin',
-            'role_name'   => $user['role_name'] ?? 'Sistem Yöneticisi',
-            'permissions' => $role ? ($role['permissions'] ?? ['dashboard']) : ['dashboard'],
-            'title'       => $user['title'] ?? 'Bilgi İşlem Sorumlusu',
-            'department'  => $user['department'] ?? 'Bilgi İşlem Müdürlüğü'
+            'id'           => $user['id'],
+            'username'     => $user['username'] ?? '',
+            'email'        => $user['email'],
+            'first_name'   => $user['first_name'] ?? 'Kullanıcı',
+            'last_name'    => $user['last_name'] ?? '',
+            'role_id'      => $user['role_id'] ?? 1,
+            'role_slug'    => $user['role_slug'] ?? 'admin',
+            'role_name'    => $user['role_name'] ?? 'Sistem Yöneticisi',
+            'kirtasiye_id' => $user['kirtasiye_id'] ?? null,
+            'permissions'  => $role ? ($role['permissions'] ?? ['dashboard']) : ['dashboard'],
+            'title'        => $user['title'] ?? ($user['role_name'] ?? 'Yönetici'),
+            'department'   => $user['department'] ?? 'CampusStock'
         ];
 
         if ($remember) {

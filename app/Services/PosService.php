@@ -23,7 +23,7 @@ class PosService
     /**
      * Calculate cart totals, taxes, and customer discounts
      */
-    public function calculateCart(array $rawItems, ?int $customerId = null, float $customDiscountRate = 0.0): array
+    public function calculateCart(array $rawItems, int|string|null $customerId = null, float $customDiscountRate = 0.0, ?int $storeId = null): array
     {
         $customer = $customerId ? $this->customerModel->find($customerId) : null;
         $customerDiscountRate = $customer ? (float)($customer['discount_rate'] ?? 0.0) : 0.0;
@@ -38,7 +38,7 @@ class PosService
         foreach ($rawItems as $item) {
             $product = null;
             if (!empty($item['product_id'])) {
-                $product = $this->productModel->find((int)$item['product_id']);
+                $product = $this->productModel->find((int)$item['product_id'], $storeId);
             } elseif (!empty($item['barcode'])) {
                 $product = $this->productModel->findByBarcode((string)$item['barcode']);
             }
@@ -108,19 +108,20 @@ class PosService
     /**
      * Complete a Sale (Mock-persisted Checkout)
      */
-    public function checkout(array $data, int $userId): array
+    public function checkout(array $data, int|string $userId): array
     {
         $rawItems = $data['items'] ?? [];
         if (empty($rawItems)) {
             throw new Exception("Sepette ürün bulunmamaktadır.");
         }
 
-        $customerId = !empty($data['customer_id']) ? (int)$data['customer_id'] : null;
+        $customerId = !empty($data['customer_id']) ? $data['customer_id'] : null;
+        $storeId = !empty($data['store_id']) ? (int)$data['store_id'] : (!empty($_SESSION['user']['kirtasiye_id']) ? (int)$_SESSION['user']['kirtasiye_id'] : 1);
         $customDiscountRate = (float)($data['discount_rate'] ?? 0.0);
         $paymentMethod = $data['payment_method'] ?? 'cash';
         $saleType = $data['sale_type'] ?? 'pos';
 
-        $cart = $this->calculateCart($rawItems, $customerId, $customDiscountRate);
+        $cart = $this->calculateCart($rawItems, $customerId, $customDiscountRate, $storeId);
         if (empty($cart['items'])) {
             throw new Exception("Sepetteki ürünler geçerli değil.");
         }
@@ -155,7 +156,8 @@ class PosService
                 'sale',
                 $receiptNo,
                 "Kırtasiye Satışı (Fiş No: {$receiptNo})",
-                $userId
+                is_int($userId) ? $userId : null,
+                $storeId
             );
         }
 
@@ -163,6 +165,7 @@ class PosService
             'receipt_no'     => $receiptNo,
             'customer_id'    => $customerId,
             'customer_name'  => $customerName,
+            'store_id'       => $storeId,
             'sale_type'      => $saleType,
             'payment_method' => $paymentMethod,
             'subtotal'       => $cart['subtotal'],
@@ -189,7 +192,7 @@ class PosService
     /**
      * Process return of an item
      */
-    public function processReturn(int $saleId, int $saleItemId, float $returnQuantity, string $reason, int $userId): array
+    public function processReturn(int $saleId, int $saleItemId, float $returnQuantity, string $reason, int|string $userId): array
     {
         $sale = $this->saleModel->find($saleId);
         if (!$sale) {
@@ -198,7 +201,7 @@ class PosService
 
         $saleItem = null;
         foreach ($sale['items'] as $item) {
-            if ((int)$item['id'] === $saleItemId) {
+            if ((int)$item['id'] === $saleItemId || (int)$item['product_id'] === $saleItemId) {
                 $saleItem = $item;
                 break;
             }
@@ -216,6 +219,35 @@ class PosService
         $returnNo = 'IAD-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(2)), 0, 4));
         $unitPrice = (float)$saleItem['unit_price'];
         $refundAmount = round($returnQuantity * $unitPrice, 2);
+
+        if (SupabaseClient::isEnabled()) {
+            $sb = SupabaseClient::getInstance();
+            $sb->insert('iade', [
+                'siparis_id'  => $saleId,
+                'urun_id'     => (int)$saleItem['product_id'],
+                'iade_nedeni' => $reason,
+                'iade_tarihi' => date('c'),
+                'iade_durumu' => 'Onaylandı',
+                'iade_tutari' => $refundAmount,
+            ]);
+
+            $this->productModel->adjustStock(
+                (int)$saleItem['product_id'],
+                $returnQuantity,
+                'sale_return',
+                'return',
+                $returnNo,
+                "Satış İadesi ({$returnNo}): {$reason}",
+                null,
+                (int)($sale['store_id'] ?? 1)
+            );
+
+            return [
+                'success'       => true,
+                'return_no'     => $returnNo,
+                'refund_amount' => $refundAmount
+            ];
+        }
 
         $sales = MockDataService::all('sales');
         $allReturned = true;
@@ -260,7 +292,7 @@ class PosService
             'return',
             $returnNo,
             "Satış İadesi ({$returnNo}): {$reason}",
-            $userId
+            is_int($userId) ? $userId : null
         );
 
         return [

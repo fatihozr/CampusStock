@@ -3,14 +3,85 @@
 namespace App\Models;
 
 use App\Services\MockDataService;
+use App\Services\SupabaseClient;
+use Throwable;
 
 class User
 {
     private const TABLE = 'users';
 
+    public function authenticate(string $identifier, string $password): ?array
+    {
+        if (!SupabaseClient::isEnabled()) {
+            $user = $this->findByUsernameOrEmail($identifier);
+            if ($user && $this->verifyPassword($password, $user['password_hash'] ?? '')) {
+                return $user;
+            }
+            return null;
+        }
+
+        $email = trim($identifier);
+        if (!str_contains($email, '@')) {
+            $found = $this->findByUsernameOrEmail($email);
+            if (!$found || empty($found['email'])) {
+                return null;
+            }
+            $email = $found['email'];
+        }
+
+        try {
+            $sb = SupabaseClient::getInstance();
+            $auth = $sb->authSignInWithPassword($email, $password);
+            $uuid = $auth['user']['id'] ?? null;
+            if (!$uuid) {
+                return null;
+            }
+
+            $profile = $this->find($uuid);
+            if ($profile) {
+                $profile['supabase_access_token'] = $auth['access_token'] ?? null;
+                return $profile;
+            }
+
+            // Auth'da var ama yonetici/kullanici tablosunda henüz kaydı yoksa temel profil döndür
+            return [
+                'id'         => $uuid,
+                'username'   => explode('@', $email)[0],
+                'email'      => $email,
+                'first_name' => $auth['user']['user_metadata']['first_name'] ?? explode('@', $email)[0],
+                'last_name'  => $auth['user']['user_metadata']['last_name'] ?? '',
+                'role_id'    => 3,
+                'role_slug'  => 'uye',
+                'role_name'  => 'Üye (Öğrenci / Müşteri)',
+                'title'      => 'Üye',
+                'status'     => 'active',
+                'supabase_access_token' => $auth['access_token'] ?? null,
+            ];
+        } catch (Throwable $e) {
+            error_log('Supabase Auth giriş hatası: ' . $e->getMessage());
+            return null;
+        }
+    }
+
     public function findByUsernameOrEmail(string $identifier): ?array
     {
         $identifier = mb_strtolower(trim($identifier), 'UTF-8');
+        if ($identifier === '') {
+            return null;
+        }
+
+        if (SupabaseClient::isEnabled()) {
+            foreach ($this->getAllUsers() as $user) {
+                if (
+                    mb_strtolower($user['email'] ?? '', 'UTF-8') === $identifier ||
+                    mb_strtolower($user['username'] ?? '', 'UTF-8') === $identifier
+                ) {
+                    return $user;
+                }
+            }
+            return null;
+        }
+
         foreach (MockDataService::all(self::TABLE) as $user) {
             if (
                 mb_strtolower($user['username'] ?? '', 'UTF-8') === $identifier ||
@@ -29,82 +100,309 @@ class User
 
     public function getAllUsers(): array
     {
-        return MockDataService::all(self::TABLE);
+        if (!SupabaseClient::isEnabled()) {
+            return MockDataService::all(self::TABLE);
+        }
+
+        $sb = SupabaseClient::getInstance();
+        $yoneticiler = $sb->select('yonetici', ['select' => '*']);
+        $genelAdminler = $sb->select('genel_admin', ['select' => 'yonetici_id']);
+        $kadminler = $sb->select('kadmin', ['select' => 'yonetici_id,kirtasiye_id']);
+        $kullanicilar = $sb->select('kullanici', ['select' => '*']);
+
+        $genelSet = [];
+        foreach ($genelAdminler as $ga) {
+            $genelSet[$ga['yonetici_id']] = true;
+        }
+
+        $kadminMap = [];
+        foreach ($kadminler as $ka) {
+            $kadminMap[$ka['yonetici_id']] = $ka['kirtasiye_id'] ?? null;
+        }
+
+        $result = [];
+
+        foreach ($yoneticiler as $y) {
+            $uid = $y['yonetici_id'];
+            $isGenel = isset($genelSet[$uid]);
+            $kirtasiyeId = $kadminMap[$uid] ?? null;
+
+            if ($isGenel) {
+                $roleId = 1;
+                $roleSlug = 'admin';
+                $roleName = 'Genel Admin';
+            } elseif ($kirtasiyeId !== null || array_key_exists($uid, $kadminMap)) {
+                $roleId = 2;
+                $roleSlug = 'kadmin';
+                $roleName = 'Kırtasiye Yöneticisi (KAdmin)';
+            } else {
+                $roleId = 1;
+                $roleSlug = 'admin';
+                $roleName = 'Yönetici';
+            }
+
+            $email = (string)($y['email'] ?? '');
+            $result[] = [
+                'id'           => $uid,
+                'user_type'    => 'yonetici',
+                'role_id'      => $roleId,
+                'role_slug'    => $roleSlug,
+                'role_name'    => $roleName,
+                'kirtasiye_id' => $kirtasiyeId,
+                'username'     => $email !== '' ? explode('@', $email)[0] : $uid,
+                'email'        => $email,
+                'first_name'   => $y['ad'] ?? '',
+                'last_name'    => $y['soyad'] ?? '',
+                'phone'        => '',
+                'title'        => $roleName,
+                'status'       => 'active',
+            ];
+        }
+
+        foreach ($kullanicilar as $k) {
+            $email = (string)($k['email'] ?? '');
+            $result[] = [
+                'id'            => $k['kullanici_id'],
+                'user_type'     => 'kullanici',
+                'role_id'       => 3,
+                'role_slug'     => 'uye',
+                'role_name'     => 'Üye (Öğrenci / Müşteri)',
+                'kirtasiye_id'  => null,
+                'universite_id' => $k['universite_id'] ?? null,
+                'username'      => $email !== '' ? explode('@', $email)[0] : $k['kullanici_id'],
+                'email'         => $email,
+                'first_name'    => $k['ad'] ?? '',
+                'last_name'     => $k['soyad'] ?? '',
+                'phone'         => $k['telefon'] ?? '',
+                'il'            => $k['il'] ?? '',
+                'ilce'          => $k['ilce'] ?? '',
+                'mahalle'       => $k['mahalle'] ?? '',
+                'sokak'         => $k['sokak'] ?? '',
+                'zipcode'       => $k['zipcode'] ?? '',
+                'title'         => 'Üye (Öğrenci)',
+                'status'        => 'active',
+            ];
+        }
+
+        return $result;
     }
 
-    public function find(int $id): ?array
+    public function find(int|string $id): ?array
     {
-        return MockDataService::find(self::TABLE, $id);
+        if (!SupabaseClient::isEnabled()) {
+            return MockDataService::find(self::TABLE, (int)$id);
+        }
+
+        $idStr = (string)$id;
+        foreach ($this->getAllUsers() as $user) {
+            if ((string)$user['id'] === $idStr) {
+                return $user;
+            }
+        }
+        return null;
     }
 
     public function storeUser(array $data): array
     {
-        $rows = MockDataService::all(self::TABLE);
-        $newId = MockDataService::nextId(self::TABLE);
-        $plain = !empty($data['password']) ? trim($data['password']) : 'admin123';
+        if (!SupabaseClient::isEnabled()) {
+            $rows = MockDataService::all(self::TABLE);
+            $newId = MockDataService::nextId(self::TABLE);
+            $plain = !empty($data['password']) ? trim($data['password']) : 'admin123';
 
-        $roleId = (int)($data['role_id'] ?? 3);
-        $roleName = match($roleId) {
-            1 => 'Genel Admin',
-            2 => 'Kırtasiye Yöneticisi (KAdmin)',
-            default => 'Üye (Öğrenci)'
-        };
-        $roleSlug = match($roleId) {
-            1 => 'admin',
-            2 => 'kadmin',
-            default => 'uye'
-        };
+            $roleId = (int)($data['role_id'] ?? 3);
+            $roleName = match ($roleId) {
+                1 => 'Genel Admin',
+                2 => 'Kırtasiye Yöneticisi (KAdmin)',
+                default => 'Üye (Öğrenci)'
+            };
+            $roleSlug = match ($roleId) {
+                1 => 'admin',
+                2 => 'kadmin',
+                default => 'uye'
+            };
 
-        $newUser = [
-            'id'            => $newId,
-            'role_id'       => $roleId,
-            'role_slug'     => $roleSlug,
-            'role_name'     => $roleName,
-            'username'      => trim($data['username'] ?? ''),
-            'email'         => trim($data['email'] ?? ''),
-            'password_hash' => password_hash($plain, PASSWORD_DEFAULT),
-            'first_name'    => trim($data['first_name'] ?? ''),
-            'last_name'     => trim($data['last_name'] ?? ''),
-            'phone'         => trim($data['phone'] ?? ''),
-            'title'         => trim($data['title'] ?? $roleName),
-            'status'        => $data['status'] ?? 'active'
-        ];
+            $newUser = [
+                'id'            => $newId,
+                'role_id'       => $roleId,
+                'role_slug'     => $roleSlug,
+                'role_name'     => $roleName,
+                'username'      => trim($data['username'] ?? ''),
+                'email'         => trim($data['email'] ?? ''),
+                'password_hash' => password_hash($plain, PASSWORD_DEFAULT),
+                'first_name'    => trim($data['first_name'] ?? ''),
+                'last_name'     => trim($data['last_name'] ?? ''),
+                'phone'         => trim($data['phone'] ?? ''),
+                'title'         => trim($data['title'] ?? $roleName),
+                'status'        => $data['status'] ?? 'active'
+            ];
 
-        $rows[] = $newUser;
-        MockDataService::saveAll(self::TABLE, $rows);
-        return $newUser;
-    }
-
-    public function updateUser(int $id, array $data): bool
-    {
-        $rows = MockDataService::all(self::TABLE);
-        foreach ($rows as &$row) {
-            if ((int)$row['id'] === $id) {
-                $row['first_name'] = trim($data['first_name'] ?? $row['first_name']);
-                $row['last_name']  = trim($data['last_name'] ?? $row['last_name']);
-                $row['email']      = trim($data['email'] ?? $row['email']);
-                $row['username']   = trim($data['username'] ?? $row['username']);
-                $row['title']      = trim($data['title'] ?? $row['title']);
-                $row['status']     = $data['status'] ?? $row['status'];
-                if (!empty($data['password'])) {
-                    $row['password_hash'] = password_hash(trim($data['password']), PASSWORD_DEFAULT);
-                }
-                MockDataService::saveAll(self::TABLE, $rows);
-                return true;
-            }
+            $rows[] = $newUser;
+            MockDataService::saveAll(self::TABLE, $rows);
+            return $newUser;
         }
-        return false;
+
+        $sb = SupabaseClient::getInstance();
+        $email = trim((string)($data['email'] ?? ''));
+        $password = !empty($data['password']) ? trim((string)$data['password']) : 'Campus123!';
+        $firstName = trim((string)($data['first_name'] ?? $data['ad'] ?? ''));
+        $lastName = trim((string)($data['last_name'] ?? $data['soyad'] ?? ''));
+        $roleId = (int)($data['role_id'] ?? 3);
+
+        // 1. Supabase Auth kullanıcısı oluştur (UUID üretir)
+        $authUser = $sb->authAdminCreateUser($email, $password, [
+            'first_name' => $firstName,
+            'last_name'  => $lastName,
+            'role_id'    => $roleId,
+        ]);
+        $uuid = $authUser['id'] ?? null;
+        if (!$uuid) {
+            throw new \RuntimeException('Supabase Auth kullanıcısı oluşturulamadı.');
+        }
+
+        // 2. Yönetici hiyerarşisi (yonetici -> genel_admin / kadmin) veya kullanici tablosuna ekle
+        if ($roleId === 1 || $roleId === 2) {
+            $sb->insert('yonetici', [
+                'yonetici_id' => $uuid,
+                'ad'          => $firstName,
+                'soyad'       => $lastName,
+                'email'       => $email,
+            ]);
+
+            if ($roleId === 1) {
+                $sb->insert('genel_admin', ['yonetici_id' => $uuid]);
+            } else {
+                $kirtasiyeId = !empty($data['kirtasiye_id']) ? (int)$data['kirtasiye_id'] : null;
+                if ($kirtasiyeId === null) {
+                    $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id', 'limit' => 1]);
+                    $kirtasiyeId = isset($stores[0]['kirtasiye_id']) ? (int)$stores[0]['kirtasiye_id'] : 1;
+                }
+                $sb->insert('kadmin', [
+                    'yonetici_id'  => $uuid,
+                    'kirtasiye_id' => $kirtasiyeId,
+                ]);
+            }
+        } else {
+            $sb->insert('kullanici', [
+                'kullanici_id'  => $uuid,
+                'ad'            => $firstName,
+                'soyad'         => $lastName,
+                'email'         => $email,
+                'telefon'       => trim((string)($data['phone'] ?? $data['telefon'] ?? '')),
+                'il'            => trim((string)($data['il'] ?? '')),
+                'ilce'          => trim((string)($data['ilce'] ?? '')),
+                'mahalle'       => trim((string)($data['mahalle'] ?? '')),
+                'sokak'         => trim((string)($data['sokak'] ?? '')),
+                'zipcode'       => trim((string)($data['zipcode'] ?? '')),
+                'universite_id' => !empty($data['universite_id']) ? (int)$data['universite_id'] : null,
+            ]);
+        }
+
+        return $this->find($uuid) ?? [
+            'id'         => $uuid,
+            'email'      => $email,
+            'first_name' => $firstName,
+            'last_name'  => $lastName,
+            'role_id'    => $roleId,
+        ];
     }
 
-    public function deleteUser(int $id): bool
+    public function updateUser(int|string $id, array $data): bool
     {
-        $rows = array_filter(MockDataService::all(self::TABLE), fn($u) => (int)$u['id'] !== $id);
-        MockDataService::saveAll(self::TABLE, $rows);
+        if (!SupabaseClient::isEnabled()) {
+            $rows = MockDataService::all(self::TABLE);
+            foreach ($rows as &$row) {
+                if ((int)$row['id'] === (int)$id) {
+                    $row['first_name'] = trim($data['first_name'] ?? $row['first_name']);
+                    $row['last_name']  = trim($data['last_name'] ?? $row['last_name']);
+                    $row['email']      = trim($data['email'] ?? $row['email']);
+                    $row['username']   = trim($data['username'] ?? $row['username']);
+                    $row['title']      = trim($data['title'] ?? $row['title']);
+                    $row['status']     = $data['status'] ?? $row['status'];
+                    if (!empty($data['password'])) {
+                        $row['password_hash'] = password_hash(trim($data['password']), PASSWORD_DEFAULT);
+                    }
+                    MockDataService::saveAll(self::TABLE, $rows);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        $existing = $this->find($id);
+        if (!$existing) {
+            return false;
+        }
+
+        $sb = SupabaseClient::getInstance();
+        $uuid = (string)$id;
+        $ad = trim((string)($data['first_name'] ?? $existing['first_name']));
+        $soyad = trim((string)($data['last_name'] ?? $existing['last_name']));
+        $email = trim((string)($data['email'] ?? $existing['email']));
+
+        if (($existing['user_type'] ?? '') === 'yonetici') {
+            $sb->update('yonetici', ['yonetici_id' => 'eq.' . $uuid], [
+                'ad'    => $ad,
+                'soyad' => $soyad,
+                'email' => $email,
+            ]);
+            if (isset($data['kirtasiye_id']) && ($existing['role_slug'] ?? '') === 'kadmin') {
+                $sb->update('kadmin', ['yonetici_id' => 'eq.' . $uuid], [
+                    'kirtasiye_id' => (int)$data['kirtasiye_id'],
+                ]);
+            }
+        } else {
+            $sb->update('kullanici', ['kullanici_id' => 'eq.' . $uuid], [
+                'ad'      => $ad,
+                'soyad'   => $soyad,
+                'email'   => $email,
+                'telefon' => trim((string)($data['phone'] ?? $existing['phone'] ?? '')),
+            ]);
+        }
+
+        $authUpdate = ['email' => $email];
+        if (!empty($data['password'])) {
+            $authUpdate['password'] = trim((string)$data['password']);
+        }
+        try {
+            $sb->authAdminUpdateUser($uuid, $authUpdate);
+        } catch (Throwable) {}
+
         return true;
     }
 
-    public function updateLastLogin(int $userId): void
+    public function deleteUser(int|string $id): bool
     {
-        // No-op in mock mode
+        if (!SupabaseClient::isEnabled()) {
+            $rows = array_filter(MockDataService::all(self::TABLE), fn($u) => (int)$u['id'] !== (int)$id);
+            MockDataService::saveAll(self::TABLE, $rows);
+            return true;
+        }
+
+        $existing = $this->find($id);
+        if (!$existing) {
+            return false;
+        }
+
+        $sb = SupabaseClient::getInstance();
+        $uuid = (string)$id;
+
+        if (($existing['user_type'] ?? '') === 'yonetici') {
+            $sb->delete('genel_admin', ['yonetici_id' => 'eq.' . $uuid]);
+            $sb->delete('kadmin', ['yonetici_id' => 'eq.' . $uuid]);
+            $sb->delete('yonetici', ['yonetici_id' => 'eq.' . $uuid]);
+        } else {
+            $sb->delete('kullanici', ['kullanici_id' => 'eq.' . $uuid]);
+        }
+
+        try {
+            $sb->authAdminDeleteUser($uuid);
+        } catch (Throwable) {}
+
+        return true;
+    }
+
+    public function updateLastLogin(int|string $userId): void
+    {
+        // Supabase Auth last_sign_in_at bilgisini otomatik günceller
     }
 }

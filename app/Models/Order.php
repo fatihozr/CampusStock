@@ -3,18 +3,21 @@
 namespace App\Models;
 
 use App\Config\Database;
+use App\Services\SupabaseClient;
 use PDO;
 use Throwable;
 use Exception;
 
 class Order
 {
-    private ?PDO $db;
+    private ?PDO $db = null;
 
     public function __construct()
     {
-        $this->db = Database::getConnection();
-        $this->ensureTableExists();
+        if (!SupabaseClient::isEnabled()) {
+            $this->db = Database::getConnection();
+            $this->ensureTableExists();
+        }
     }
 
     private function ensureTableExists(): void
@@ -52,39 +55,6 @@ class Order
                         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                     );
                 ");
-            } else {
-                $this->db->exec("
-                    CREATE TABLE IF NOT EXISTS orders (
-                        id INT AUTO_INCREMENT PRIMARY KEY,
-                        order_no VARCHAR(60) UNIQUE NOT NULL,
-                        student_id INT NOT NULL,
-                        store_id INT NOT NULL DEFAULT 1,
-                        total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-                        discount_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-                        final_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-                        payment_status ENUM('pending', 'paid', 'refunded', 'failed') DEFAULT 'pending',
-                        payment_method ENUM('online_card', 'cash_pickup', 'card_pickup') DEFAULT 'cash_pickup',
-                        order_status ENUM('received', 'preparing', 'ready', 'delivered', 'cancelled') DEFAULT 'received',
-                        pickup_code VARCHAR(10) NOT NULL,
-                        notes TEXT NULL,
-                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                        INDEX idx_order_student (student_id),
-                        INDEX idx_order_store (store_id),
-                        INDEX idx_order_pickup (pickup_code)
-                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-                    CREATE TABLE IF NOT EXISTS order_items (
-                        id INT AUTO_INCREMENT PRIMARY KEY,
-                        order_id INT NOT NULL,
-                        product_id INT NOT NULL,
-                        product_name VARCHAR(255) NOT NULL,
-                        quantity DECIMAL(10,2) NOT NULL,
-                        unit_price DECIMAL(10,2) NOT NULL,
-                        line_total DECIMAL(10,2) NOT NULL,
-                        INDEX idx_ord_item_ord (order_id)
-                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-                ");
             }
         } catch (Throwable) {}
     }
@@ -94,6 +64,61 @@ class Order
      */
     public function createOrder(array $orderData, array $items): array
     {
+        if (SupabaseClient::isEnabled()) {
+            $sb = SupabaseClient::getInstance();
+            $storeId = (int)($orderData['store_id'] ?? 1);
+            $kullaniciId = $this->resolveKullaniciUuid($orderData['student_id'] ?? null);
+
+            $inserted = $sb->insert('siparis', [
+                'kullanici_id'  => $kullaniciId,
+                'kirtasiye_id'  => $storeId,
+                'tarih'         => date('c'),
+                'siparis_durum' => $orderData['order_status'] ?? 'Hazırlanıyor',
+            ]);
+            $orderRow = $inserted[0] ?? $inserted;
+            $orderId = (int)($orderRow['siparis_id'] ?? 0);
+            if ($orderId <= 0) {
+                throw new Exception("Supabase siparişi oluşturulamadı.");
+            }
+
+            foreach ($items as $item) {
+                $pid = (int)$item['product_id'];
+                $qty = (int)round((float)$item['quantity']);
+                $unitPrice = (float)$item['unit_price'];
+
+                $hareket = $sb->insert('stok_hareket', [
+                    'urun_id'      => $pid,
+                    'kirtasiye_id' => $storeId,
+                    'tarih'        => date('c'),
+                    'miktar'       => $qty,
+                    'hareket_tipi' => 'cikis',
+                    'aciklama'     => "Sipariş #{$orderId}",
+                ]);
+                $hareketId = (int)(($hareket[0] ?? $hareket)['hareket_id'] ?? 0);
+
+                $detayPayload = [
+                    'siparis_id'   => $orderId,
+                    'urun_id'      => $pid,
+                    'kirtasiye_id' => $storeId,
+                    'adet'         => $qty,
+                    'birim_fiyat'  => $unitPrice,
+                ];
+                if ($hareketId > 0) {
+                    $detayPayload['hareket_id'] = $hareketId;
+                }
+                $sb->insert('siparis_detay', $detayPayload);
+            }
+
+            $sb->insert('odeme', [
+                'siparis_id'    => $orderId,
+                'odeme_tarihi'  => date('c'),
+                'odeme_durumu'  => ($orderData['payment_status'] ?? 'pending') === 'paid' ? 'Ödendi' : 'Bekliyor',
+                'odeme_yontemi' => $orderData['payment_method'] ?? 'Nakit',
+            ]);
+
+            return $this->findById($orderId) ?? ['id' => $orderId, 'siparis_id' => $orderId];
+        }
+
         $this->db->beginTransaction();
         try {
             $orderNo = 'ORD-' . date('Ymd') . '-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 5));
@@ -152,6 +177,16 @@ class Order
 
     public function findById(int $id): ?array
     {
+        if (SupabaseClient::isEnabled()) {
+            $orders = $this->getAll(['siparis_id' => $id, 'per_page' => 1]);
+            if (empty($orders)) {
+                return null;
+            }
+            $order = $orders[0];
+            $order['items'] = $this->getOrderItems($id);
+            return $order;
+        }
+
         try {
             $stmt = $this->db->prepare("
                 SELECT o.*, 
@@ -177,6 +212,13 @@ class Order
 
     public function findByOrderNo(string $orderNo): ?array
     {
+        if (SupabaseClient::isEnabled()) {
+            if (preg_match('/(\d+)$/', trim($orderNo), $m)) {
+                return $this->findById((int)$m[1]);
+            }
+            return null;
+        }
+
         try {
             $stmt = $this->db->prepare("SELECT id FROM orders WHERE order_no = :order_no LIMIT 1");
             $stmt->execute(['order_no' => trim($orderNo)]);
@@ -191,6 +233,13 @@ class Order
 
     public function findByPickupCode(string $code): ?array
     {
+        if (SupabaseClient::isEnabled()) {
+            if (preg_match('/(\d+)$/', trim($code), $m)) {
+                return $this->findById((int)$m[1]);
+            }
+            return null;
+        }
+
         try {
             $stmt = $this->db->prepare("SELECT id FROM orders WHERE pickup_code = :code ORDER BY id DESC LIMIT 1");
             $stmt->execute(['code' => trim($code)]);
@@ -205,6 +254,33 @@ class Order
 
     public function getOrderItems(int $orderId): array
     {
+        if (SupabaseClient::isEnabled()) {
+            $sb = SupabaseClient::getInstance();
+            $detaylar = $sb->select('siparis_detay', ['siparis_id' => 'eq.' . $orderId], false);
+            $urunler = $sb->select('urun', ['select' => 'urun_id,urun_adi,gorsel_url']);
+            $urunMap = [];
+            foreach ($urunler as $u) {
+                $urunMap[(int)$u['urun_id']] = $u;
+            }
+
+            return array_map(function (array $d) use ($urunMap) {
+                $pid = (int)$d['urun_id'];
+                $qty = (int)($d['adet'] ?? 1);
+                $price = (float)($d['birim_fiyat'] ?? 0);
+                return [
+                    'id'           => $pid,
+                    'order_id'     => (int)$d['siparis_id'],
+                    'product_id'   => $pid,
+                    'product_name' => $urunMap[$pid]['urun_adi'] ?? ('Ürün #' . $pid),
+                    'quantity'     => $qty,
+                    'unit_price'   => $price,
+                    'line_total'   => round($qty * $price, 2),
+                    'image_url'    => $urunMap[$pid]['gorsel_url'] ?? '',
+                    'unit'         => 'Adet',
+                ];
+            }, $detaylar);
+        }
+
         try {
             $stmt = $this->db->prepare("
                 SELECT oi.*, p.barcode, p.image_url, p.unit
@@ -221,6 +297,83 @@ class Order
 
     public function getAll(array $filters = []): array
     {
+        if (SupabaseClient::isEnabled()) {
+            $sb = SupabaseClient::getInstance();
+            $query = [
+                'select' => '*',
+                'order'  => 'siparis_id.desc',
+            ];
+            if (!empty($filters['siparis_id'])) {
+                $query['siparis_id'] = 'eq.' . (int)$filters['siparis_id'];
+            }
+            if (!empty($filters['student_id']) && str_contains((string)$filters['student_id'], '-')) {
+                $query['kullanici_id'] = 'eq.' . $filters['student_id'];
+            }
+            if (!empty($filters['store_id'])) {
+                $query['kirtasiye_id'] = 'eq.' . (int)$filters['store_id'];
+            }
+            if (!empty($filters['order_status'])) {
+                $query['siparis_durum'] = 'eq.' . $filters['order_status'];
+            }
+
+            $limit = min(100, max(1, (int)($filters['per_page'] ?? 30)));
+            $page = max(1, (int)($filters['page'] ?? 1));
+            $query['limit'] = $limit;
+            $query['offset'] = ($page - 1) * $limit;
+
+            $orders = $sb->select('siparis', $query, false);
+            $totals = $sb->select('siparis_toplam', ['select' => '*']);
+            $users = $sb->select('kullanici', ['select' => 'kullanici_id,ad,soyad,telefon,email']);
+            $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']);
+            $payments = $sb->select('odeme', ['select' => '*']);
+
+            $totalMap = [];
+            foreach ($totals as $t) {
+                $totalMap[(int)$t['siparis_id']] = (float)($t['toplam_tutar'] ?? 0);
+            }
+            $userMap = [];
+            foreach ($users as $u) {
+                $userMap[$u['kullanici_id']] = $u;
+            }
+            $storeMap = [];
+            foreach ($stores as $s) {
+                $storeMap[(int)$s['kirtasiye_id']] = $s['ad'] ?? '';
+            }
+            $payMap = [];
+            foreach ($payments as $p) {
+                $payMap[(int)$p['siparis_id']] = $p;
+            }
+
+            return array_map(function (array $o) use ($totalMap, $userMap, $storeMap, $payMap) {
+                $id = (int)$o['siparis_id'];
+                $uid = (string)($o['kullanici_id'] ?? '');
+                $sid = (int)($o['kirtasiye_id'] ?? 1);
+                $u = $userMap[$uid] ?? null;
+                $p = $payMap[$id] ?? null;
+                $total = $totalMap[$id] ?? 0.0;
+
+                return [
+                    'id'                => $id,
+                    'siparis_id'        => $id,
+                    'order_no'          => 'SIP-' . str_pad((string)$id, 5, '0', STR_PAD_LEFT),
+                    'pickup_code'       => 'CS-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT),
+                    'student_id'        => $uid,
+                    'student_full_name' => $u ? trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? '')) : 'Misafir Kullanıcı',
+                    'student_phone'     => $u['telefon'] ?? '',
+                    'student_email'     => $u['email'] ?? '',
+                    'store_id'          => $sid,
+                    'store_name'        => $storeMap[$sid] ?? ('Şube #' . $sid),
+                    'total_amount'      => $total,
+                    'discount_amount'   => 0.0,
+                    'final_amount'      => $total,
+                    'payment_status'    => $p['odeme_durumu'] ?? 'Bekliyor',
+                    'payment_method'    => $p['odeme_yontemi'] ?? 'Nakit',
+                    'order_status'      => $o['siparis_durum'] ?? 'Hazırlanıyor',
+                    'created_at'        => $o['tarih'] ?? date('Y-m-d H:i:s'),
+                ];
+            }, $orders);
+        }
+
         try {
             $sql = "
                 SELECT o.*, 
@@ -238,17 +391,14 @@ class Order
                 $sql .= " AND o.student_id = :student_id";
                 $params['student_id'] = (int)$filters['student_id'];
             }
-
             if (!empty($filters['store_id'])) {
                 $sql .= " AND o.store_id = :store_id";
                 $params['store_id'] = (int)$filters['store_id'];
             }
-
             if (!empty($filters['order_status'])) {
                 $sql .= " AND o.order_status = :order_status";
                 $params['order_status'] = $filters['order_status'];
             }
-
             if (!empty($filters['search'])) {
                 $sql .= " AND (o.order_no LIKE :search OR o.pickup_code LIKE :search2)";
                 $params['search'] = '%' . $filters['search'] . '%';
@@ -256,7 +406,7 @@ class Order
             }
 
             $sql .= " ORDER BY o.id DESC LIMIT :limit OFFSET :offset";
-            
+
             $limit = min(100, max(1, (int)($filters['per_page'] ?? 30)));
             $page = max(1, (int)($filters['page'] ?? 1));
             $offset = ($page - 1) * $limit;
@@ -277,6 +427,19 @@ class Order
 
     public function updateStatus(int $id, string $status, ?string $paymentStatus = null): bool
     {
+        if (SupabaseClient::isEnabled()) {
+            $sb = SupabaseClient::getInstance();
+            $sb->update('siparis', ['siparis_id' => 'eq.' . $id], [
+                'siparis_durum' => $status,
+            ]);
+            if ($paymentStatus !== null) {
+                $sb->update('odeme', ['siparis_id' => 'eq.' . $id], [
+                    'odeme_durumu' => $paymentStatus === 'paid' ? 'Ödendi' : $paymentStatus,
+                ]);
+            }
+            return true;
+        }
+
         try {
             $sql = "UPDATE orders SET order_status = :status";
             $params = ['id' => $id, 'status' => $status];
@@ -294,5 +457,14 @@ class Order
         } catch (Throwable) {
             return false;
         }
+    }
+
+    private function resolveKullaniciUuid(mixed $studentId): ?string
+    {
+        if (is_string($studentId) && preg_match('/^[0-9a-f\-]{36}$/i', $studentId)) {
+            return $studentId;
+        }
+        $rows = SupabaseClient::getInstance()->select('kullanici', ['select' => 'kullanici_id', 'limit' => 1]);
+        return $rows[0]['kullanici_id'] ?? null;
     }
 }

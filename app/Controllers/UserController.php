@@ -54,8 +54,8 @@ class UserController
 
     public function updateUser(): void
     {
-        $id = (int)($_POST['id'] ?? 0);
-        if ($id > 0) {
+        $id = trim((string)($_POST['id'] ?? ''));
+        if ($id !== '' && $id !== '0') {
             $this->userModel->updateUser($id, $_POST);
             $_SESSION['flash_success'] = 'Kullanıcı bilgileri güncellendi.';
         }
@@ -64,8 +64,9 @@ class UserController
 
     public function deleteUser(): void
     {
-        $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
-        if ($id > 0 && $id !== (int)(Auth::user()['id'] ?? 0)) {
+        $id = trim((string)($_POST['id'] ?? $_GET['id'] ?? ''));
+        $currentId = (string)(Auth::user()['id'] ?? '');
+        if ($id !== '' && $id !== '0' && $id !== $currentId) {
             $this->userModel->deleteUser($id);
             $_SESSION['flash_success'] = 'Kullanıcı silindi.';
         }

@@ -7,7 +7,7 @@ use App\Models\Product;
 use App\Models\Category;
 use App\Models\Sale;
 use App\Models\StockMovement;
-use App\Services\MockDataService;
+use App\Models\ReturnRequest;
 
 class ReportController
 {
@@ -22,13 +22,14 @@ class ReportController
         $categoryModel = new Category();
         $saleModel     = new Sale();
         $movementModel = new StockMovement();
+        $returnModel   = new ReturnRequest();
 
         $activeTab = $_GET['tab'] ?? 'stock';
         $allProducts = $productModel->getAll();
         $criticalStocks = $productModel->getCriticalStock();
         $sales = $saleModel->getAll(['limit' => 50]);
         $movements = $movementModel->getAll();
-        $returns = MockDataService::all('returns');
+        $returns = $returnModel->getAll();
 
         $totalInventoryValue = 0.0;
         foreach ($allProducts as $p) {

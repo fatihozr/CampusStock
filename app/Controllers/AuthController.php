@@ -56,8 +56,8 @@ class AuthController
             return;
         }
 
-        $user = $this->userModel->findByUsernameOrEmail($identifier);
-        if (!$user || !$this->userModel->verifyPassword($password, $user['password_hash'])) {
+        $user = $this->userModel->authenticate($identifier, $password);
+        if (!$user) {
             $_SESSION['flash_error'] = 'Girdiğiniz kullanıcı adı / e-posta veya şifre hatalı!';
             redirect('/login');
             return;
