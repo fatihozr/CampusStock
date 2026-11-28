@@ -61,36 +61,33 @@ class ApiToken
     /**
      * Create a new secure token for user
      */
-    public function createToken(int $userId, string $name = 'auth_token', int $lifetimeDays = 30): array
+    public function createToken(int|string $userId, string $name = 'auth_token', int $lifetimeDays = 30): array
     {
         $token = 'cs_' . bin2hex(random_bytes(32));
         $expiresAt = date('Y-m-d H:i:s', time() + ($lifetimeDays * 86400));
 
         try {
-            $stmt = $this->db->prepare("
-                INSERT INTO api_tokens (user_id, token, name, expires_at)
-                VALUES (:user_id, :token, :name, :expires_at)
-            ");
-            $stmt->execute([
-                'user_id'    => $userId,
-                'token'      => $token,
-                'name'       => $name,
-                'expires_at' => $expiresAt
-            ]);
-
-            return [
-                'token'      => $token,
-                'name'       => $name,
-                'expires_at' => $expiresAt
-            ];
+            if ($this->db) {
+                $stmt = $this->db->prepare("
+                    INSERT INTO api_tokens (user_id, token, name, expires_at)
+                    VALUES (:user_id, :token, :name, :expires_at)
+                ");
+                $stmt->execute([
+                    'user_id'    => (string)$userId,
+                    'token'      => $token,
+                    'name'       => $name,
+                    'expires_at' => $expiresAt
+                ]);
+            }
         } catch (Throwable $e) {
             // Fallback token format if DB insertion fails
-            return [
-                'token'      => $token,
-                'name'       => $name,
-                'expires_at' => $expiresAt
-            ];
         }
+
+        return [
+            'token'      => $token,
+            'name'       => $name,
+            'expires_at' => $expiresAt
+        ];
     }
 
     /**
@@ -99,11 +96,35 @@ class ApiToken
     public function findUserByToken(string $token): ?array
     {
         $token = trim($token);
-        if (empty($token)) {
+        if (empty($token) || !$this->db) {
             return null;
         }
 
         try {
+            if (\App\Services\SupabaseClient::isEnabled()) {
+                $stmt = $this->db->prepare("
+                    SELECT id as token_id, user_id, expires_at
+                    FROM api_tokens
+                    WHERE token = :token AND (expires_at IS NULL OR expires_at > :now)
+                    LIMIT 1
+                ");
+                $stmt->execute([
+                    'token' => $token,
+                    'now'   => date('Y-m-d H:i:s')
+                ]);
+                $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                if (!$row) {
+                    return null;
+                }
+                $userModel = new User();
+                $user = $userModel->find((string)$row['user_id']);
+                if ($user) {
+                    $user['token_id'] = $row['token_id'];
+                    return $user;
+                }
+                return null;
+            }
+
             $stmt = $this->db->prepare("
                 SELECT t.id as token_id, t.user_id, t.expires_at,
                        u.id, u.username, u.email, u.first_name, u.last_name, u.title, u.status, u.role_id,

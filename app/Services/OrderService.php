@@ -23,13 +23,14 @@ class OrderService
     /**
      * Create an online student order for campus pickup
      */
-    public function createOrder(int $studentId, array $data): array
+    public function createOrder(int|string $studentId, array $data): array
     {
         $items = $data['items'] ?? [];
         if (empty($items) || !is_array($items)) {
             throw new Exception("Siparişte en az bir ürün bulunmalıdır.");
         }
 
+        $storeId = (int)($data['store_id'] ?? ($_SESSION['user']['kirtasiye_id'] ?? 1));
         $validatedItems = [];
         $totalAmount = 0.0;
 
@@ -41,7 +42,7 @@ class OrderService
                 continue;
             }
 
-            $product = $this->productModel->find($productId);
+            $product = $this->productModel->find($productId, $storeId);
             if (!$product) {
                 throw new Exception("Ürün bulunamadı (ID: {$productId}).");
             }
@@ -68,7 +69,7 @@ class OrderService
 
         $orderPayload = [
             'student_id'      => $studentId,
-            'store_id'        => (int)($data['store_id'] ?? 1),
+            'store_id'        => $storeId,
             'total_amount'    => $totalAmount,
             'discount_amount' => $discountAmount,
             'final_amount'    => $finalAmount,
@@ -82,7 +83,7 @@ class OrderService
         // Deduct stock for reserved items
         foreach ($validatedItems as $item) {
             try {
-                $this->productModel->decreaseStock($item['product_id'], $item['quantity']);
+                $this->productModel->decreaseStock($item['product_id'], $item['quantity'], 'order', null, $storeId);
             } catch (Exception) {}
         }
 

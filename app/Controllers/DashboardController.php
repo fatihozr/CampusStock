@@ -8,7 +8,9 @@ use App\Models\Customer;
 use App\Models\Category;
 use App\Models\Sale;
 use App\Models\StockMovement;
-use App\Services\MockDataService;
+use App\Models\University;
+use App\Models\Store;
+use App\Models\ReturnRequest;
 
 class DashboardController
 {
@@ -22,17 +24,22 @@ class DashboardController
         $categoryModel = new Category();
         $saleModel     = new Sale();
         $movementModel = new StockMovement();
+        $univModel     = new University();
+        $storeModel    = new Store();
+        $returnModel   = new ReturnRequest();
 
-        $allProducts        = $productModel->getAll();
+        $storeId            = !empty($currentUser['kirtasiye_id']) ? (int)$currentUser['kirtasiye_id'] : null;
+        $productFilters     = $storeId ? ['store_id' => $storeId] : [];
+        $allProducts        = $productModel->getAll($productFilters);
         $totalStockCount    = count($allProducts);
         $criticalStocks     = $productModel->getCriticalStock(10);
         $criticalStockCount = count($criticalStocks);
         $customerCount      = count($customerModel->getAll());
         $dailySummary       = $saleModel->getDailySummary();
 
-        $universities = MockDataService::all('universities');
-        $stores       = MockDataService::all('stores');
-        $returns      = MockDataService::all('returns');
+        $universities = $univModel->getAll();
+        $stores       = $storeModel->getAll();
+        $returns      = $returnModel->getAll();
         $recentSales  = $saleModel->getAll(['limit' => 5]);
 
         $stats = [

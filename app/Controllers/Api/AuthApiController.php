@@ -31,12 +31,8 @@ class AuthApiController extends BaseApiController
             $this->error('Kullanıcı adı/e-posta ve şifre zorunludur.', 422);
         }
 
-        $user = $this->userModel->findByUsernameOrEmail($identifier);
+        $user = $this->userModel->authenticate($identifier, $password);
         if (!$user) {
-            $this->error('Geçersiz kullanıcı adı veya şifre.', 401);
-        }
-
-        if (!$this->userModel->verifyPassword($password, $user['password_hash'])) {
             $this->error('Geçersiz kullanıcı adı veya şifre.', 401);
         }
 
@@ -54,16 +50,17 @@ class AuthApiController extends BaseApiController
         } catch (Throwable) {}
 
         $userData = [
-            'id'         => (int)$user['id'],
-            'username'   => $user['username'],
-            'email'      => $user['email'],
-            'first_name' => $user['first_name'],
-            'last_name'  => $user['last_name'],
-            'phone'      => $user['phone'] ?? null,
-            'title'      => $user['title'] ?? 'Kullanıcı',
-            'role_id'    => (int)($user['role_id'] ?? 4),
-            'role_slug'  => $user['role_slug'] ?? 'cashier',
-            'role_name'  => $user['role_name'] ?? 'Kasiyer'
+            'id'           => $user['id'],
+            'username'     => $user['username'] ?? '',
+            'email'        => $user['email'],
+            'first_name'   => $user['first_name'],
+            'last_name'    => $user['last_name'],
+            'phone'        => $user['phone'] ?? null,
+            'title'        => $user['title'] ?? 'Kullanıcı',
+            'role_id'      => (int)($user['role_id'] ?? 3),
+            'role_slug'    => $user['role_slug'] ?? 'uye',
+            'role_name'    => $user['role_name'] ?? 'Üye',
+            'kirtasiye_id' => $user['kirtasiye_id'] ?? null,
         ];
 
         $this->success([

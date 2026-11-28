@@ -11,8 +11,8 @@ use App\Controllers\BrandController;
 use App\Controllers\CustomerController;
 use App\Controllers\ReportController;
 use App\Controllers\UserController;
-use App\Controllers\StoreWebController;
-use App\Controllers\ReturnWebController;
+use App\Controllers\StoreController;
+use App\Controllers\ReturnController;
 
 // API Controllers
 use App\Controllers\Api\ProductApiController;
@@ -87,13 +87,13 @@ Router::get('/reports/export', [ReportController::class, 'export']);
 Router::get('/reports/pdf', [ReportController::class, 'pdf']);
 
 // Üniversiteler & Kırtasiye Şubeleri
-Router::get('/stores', [StoreWebController::class, 'index']);
-Router::post('/stores/store', [StoreWebController::class, 'storeBranch']);
-Router::post('/universities/store', [StoreWebController::class, 'storeUniversity']);
+Router::get('/stores', [StoreController::class, 'index']);
+Router::post('/stores/store', [StoreController::class, 'storeBranch']);
+Router::post('/universities/store', [StoreController::class, 'storeUniversity']);
 
 // İade Talepleri
-Router::get('/returns', [ReturnWebController::class, 'index']);
-Router::post('/returns/status', [ReturnWebController::class, 'updateStatus']);
+Router::get('/returns', [ReturnController::class, 'index']);
+Router::post('/returns/status', [ReturnController::class, 'updateStatus']);
 
 // Kullanıcılar
 Router::get('/users', [UserController::class, 'index']);
@@ -106,9 +106,14 @@ Router::post('/users/delete', [UserController::class, 'deleteUser']);
 // ==========================================================
 
 // Sistem Sağlık Kontrolü (Healthcheck)
-Router::get('/api/saglik', function() {
+Router::get('/api/health', function() {
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['durum' => 'çalışıyor', 'servis' => 'CampusStock Backend', 'timestamp' => date('c')], JSON_UNESCAPED_UNICODE);
+    echo json_encode([
+        'durum'     => 'çalışıyor',
+        'service'   => 'CampusStock Backend',
+        'database'  => \App\Services\SupabaseClient::isEnabled() ? 'supabase' : \App\Config\App::get('DB_CONNECTION', 'sqlite'),
+        'timestamp' => date('c')
+    ], JSON_UNESCAPED_UNICODE);
     exit;
 });
 
@@ -175,6 +180,6 @@ Router::get('/api/v1/reports/inventory-valuation', [ReportApiController::class, 
 // Kısayol Yönlendirmeleri
 Router::get('/stock', function() { redirect('/products'); });
 Router::get('/stocks', function() { redirect('/products'); });
-Router::get('/kurulum', function() {
-    require_once dirname(__DIR__) . '/veritabani_ve_kurulum/kirtasiye_kurulum.php';
+Router::get('/setup', function() {
+    require_once dirname(__DIR__) . '/database/install.php';
 });
