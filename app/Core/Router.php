@@ -66,6 +66,9 @@ final class Router
         $sonuc = $this->eslestir($istek->metot, $istek->yol);
 
         if ($sonuc['durum'] === 404) {
+            if (!$istek->apiMi()) {
+                View::goster('errors/404', ['baslik' => 'Sayfa bulunamadı'], 404);
+            }
             Response::hata('Aradığınız sayfa bulunamadı.', 404);
         }
         if ($sonuc['durum'] === 405) {

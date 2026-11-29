@@ -72,7 +72,13 @@ final class HataYakalayici
             Response::hata(self::GENEL_MESAJ, 500);
         }
 
-        // Sayfa istekleri için geçici sade sayfa; ana yerleşim gelince errors/500.php kullanılacak
+        try {
+            View::goster('errors/500', ['baslik' => 'Hata'], 500);
+        } catch (Throwable $sablonHatasi) {
+            // Hata şablonun kendisindeyse sade sayfaya düşülür
+            error_log('[HATA] 500 sayfası gösterilemedi: ' . $sablonHatasi->getMessage());
+        }
+
         http_response_code(500);
         header('Content-Type: text/html; charset=utf-8');
         header('Cache-Control: no-store');

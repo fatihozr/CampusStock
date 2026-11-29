@@ -28,6 +28,8 @@ spl_autoload_register(static function (string $sinif): void {
     }
 });
 
+require KOK . '/app/helpers.php';
+
 App\Core\HataYakalayici::kaydet();
 App\Core\Env::yukle(KOK . '/.env');
 
