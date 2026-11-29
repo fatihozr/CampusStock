@@ -1,15 +1,21 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # 1. Güvenlik: Hassas dosyalara ve klasörlere tarayıcı üzerinden erişimi engelle
-    RewriteRule ^(\.env|database\.sqlite|composer\.json|app/|includes/|routes/|storage/|docs/|scripts/|modules/) - [F,L,NC]
+    # 1. Noktayla başlayan her yol (.env, .git/, .htaccess) hiçbir koşulda sunulmaz
+    RewriteRule (^|/)\. - [F,L]
 
-    # 2. İstenen dosya veya klasör gerçekten varsa (resim, css, js) ona izin ver
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
+    # 2. Uygulamanın giriş noktası olduğu gibi çalışır
+    RewriteRule ^index\.php$ - [L]
 
-    # 3. Kalan tüm istekleri index.php'ye yönlendir (Router REQUEST_URI üzerinden çalışır)
-    RewriteRule ^(.*)$ index.php [QSA,L]
+    # 3. Yalnızca izin listesindeki statik dosyalar doğrudan sunulur:
+    #    public/ altındaki görsel, stil, betik ve yazı tipleri; robots.txt ve sitemap.xml.
+    #    public/uploads içine .php yüklense bile uzantı listede olmadığı için çalıştırılamaz.
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteRule ^(public/.+\.(css|js|map|png|jpe?g|gif|webp|svg|ico|woff2?)|robots\.txt|sitemap\.xml)$ - [L,NC]
+
+    # 4. Geri kalan her şey (app/, database/, docs/, tests/, database.sqlite ...) uygulamaya gider;
+    #    orada rota olmadığı için 404 döner. Rotalar REQUEST_URI üzerinden çalışır.
+    RewriteRule ^ index.php [QSA,L]
 </IfModule>
 
 # Dizin listelemeyi kapat (Klasör içini göstermesin)
