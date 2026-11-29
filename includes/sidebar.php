@@ -55,6 +55,12 @@ $returnsCount = count(MockDataService::all('returns'));
                 </a>
             </li>
             <li class="nav-item">
+                <a href="<?= base_url('stationery-orders') ?>" class="nav-link <?= str_starts_with($currentPath, '/stationery-orders') ? 'active' : '' ?>">
+                    <i class="bi bi-bag-check"></i>
+                    <span>Gel-Al Siparişleri</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a href="<?= base_url('returns') ?>" class="nav-link <?= str_starts_with($currentPath, '/returns') ? 'active' : '' ?> d-flex justify-content-between">
                     <div class="d-flex align-items-center">
                         <i class="bi bi-arrow-return-left"></i>
@@ -117,13 +123,15 @@ $returnsCount = count(MockDataService::all('returns'));
             </li>
 
             <!-- KAMPÜS & ŞUBELER -->
-            <li class="nav-header">Kampüs & Şubeler</li>
-            <li class="nav-item">
-                <a href="<?= base_url('stores') ?>" class="nav-link <?= str_starts_with($currentPath, '/stores') ? 'active' : '' ?>">
-                    <i class="bi bi-shop"></i>
-                    <span>Üniversite & Kırtasiyeler</span>
-                </a>
-            </li>
+            <?php if (Auth::isAdmin()): ?>
+                <li class="nav-header">Kampüs & Şubeler</li>
+                <li class="nav-item">
+                    <a href="<?= base_url('stores') ?>" class="nav-link <?= str_starts_with($currentPath, '/stores') ? 'active' : '' ?>">
+                        <i class="bi bi-shop"></i>
+                        <span>Üniversite & Kırtasiyeler</span>
+                    </a>
+                </li>
+            <?php endif; ?>
 
             <!-- KULLANICILAR & RAPORLAR -->
             <li class="nav-header">Müşteri, Rapor & Yönetim</li>
@@ -139,12 +147,14 @@ $returnsCount = count(MockDataService::all('returns'));
                     <span>Raporlar</span>
                 </a>
             </li>
-            <li class="nav-item">
-                <a href="<?= base_url('users') ?>" class="nav-link <?= str_starts_with($currentPath, '/users') ? 'active' : '' ?>">
-                    <i class="bi bi-shield-lock"></i>
-                    <span>Yöneticiler & Roller</span>
-                </a>
-            </li>
+            <?php if (Auth::isAdmin()): ?>
+                <li class="nav-item">
+                    <a href="<?= base_url('users') ?>" class="nav-link <?= str_starts_with($currentPath, '/users') ? 'active' : '' ?>">
+                        <i class="bi bi-shield-lock"></i>
+                        <span>Yöneticiler & Roller</span>
+                    </a>
+                </li>
+            <?php endif; ?>
         </ul>
     </div>
 </aside>

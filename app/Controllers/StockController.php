@@ -229,6 +229,21 @@ class StockController
         redirect($_SERVER['HTTP_REFERER'] ?? '/products');
     }
 
+    public function ajaxCheckCode(): void
+    {
+        Auth::requireAuth();
+
+        $code = trim($_GET['code'] ?? '');
+        $product = $code !== '' ? $this->productModel->findByCode($code) : null;
+
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'exists' => $product !== null,
+            'product' => $product
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     public function movements(): void
     {
         Auth::requireAuth();

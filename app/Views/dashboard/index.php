@@ -152,7 +152,7 @@
                     <div class="ds-card h-100">
                         <div class="ds-card-header">
                             <h6 class="ds-card-title"><i class="bi bi-activity me-2 text-secondary"></i> Son Stok Hareketleri</h6>
-                            <a href="<?= base_url('stocks/movements') ?>" class="ds-btn ds-btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">
+                            <a href="<?= base_url('products/movements') ?>" class="ds-btn ds-btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">
                                 Tümünü Gör
                             </a>
                         </div>
@@ -269,22 +269,6 @@
             </div>
             <div class="modal-body p-4">
                 <div class="list-group list-group-flush fs-7 gap-2">
-                    <a href="<?= base_url('requests/create') ?>" class="list-group-item list-group-item-action d-flex align-items-center p-3 rounded-3 shadow-sm border mb-2" style="transition: var(--trans-fast);">
-                        <div class="ds-avatar me-3" style="background: var(--c-primary-subtle); color: var(--c-primary);"><i class="bi bi-cart-plus"></i></div>
-                        <div>
-                            <strong class="d-block text-dark fs-6">Malzeme Talep Et</strong>
-                            <small class="text-muted">Biriminiz için malzeme talep formu oluşturun</small>
-                        </div>
-                    </a>
-                    <?php if(\App\Helpers\Auth::hasPermission('admin')): ?>
-                        <a href="<?= base_url('procurements/create') ?>" class="list-group-item list-group-item-action d-flex align-items-center p-3 rounded-3 shadow-sm border" style="transition: var(--trans-fast);">
-                            <div class="ds-avatar me-3" style="background: var(--c-success-subtle); color: var(--c-success);"><i class="bi bi-receipt"></i></div>
-                            <div>
-                                <strong class="d-block text-dark fs-6">İhale / Satın Alma Ekle</strong>
-                                <small class="text-muted">Sisteme yeni tedarik ve ihale kaydı oluşturun</small>
-                            </div>
-                        </a>
-                    <?php endif; ?>
                 </div>
             </div>
         </div>

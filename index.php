@@ -64,6 +64,25 @@ if (empty($_SESSION['active_module'])) {
     $_SESSION['active_module'] = 'stationery';
 }
 
+// Role-based web route protection
+$requestPath = '/' . trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
+$scriptDir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+if ($scriptDir !== '/' && $scriptDir !== '.' && str_starts_with($requestPath, $scriptDir)) {
+    $requestPath = '/' . trim(substr($requestPath, strlen($scriptDir)), '/');
+}
+
+if (\App\Helpers\Auth::check() && !str_starts_with($requestPath, '/api/')) {
+    $roleSlug = strtolower((string) (\App\Helpers\Auth::user()['role_slug'] ?? ''));
+
+    if (!in_array($roleSlug, ['admin', 'kadmin'], true) && $requestPath !== '/logout' && !str_starts_with($requestPath, '/store')) {
+        redirect('/store');
+    }
+
+    if ($roleSlug === 'kadmin' && in_array($requestPath, ['/admin', '/users'], true)) {
+        redirect('/stationery-admin');
+    }
+}
+
 // Load Web Routes
 require_once __DIR__ . '/routes/web.php';
 

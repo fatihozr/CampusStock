@@ -103,7 +103,9 @@ $totalNotifs = $critCount;
                     <small class="text-muted"><?= e($email) ?></small>
                 </li>
                 <li><a class="dropdown-item py-2" href="<?= base_url('dashboard') ?>"><i class="bi bi-speedometer2 me-2"></i>Kontrol Paneli</a></li>
-                <li><a class="dropdown-item py-2" href="<?= base_url('users') ?>"><i class="bi bi-people me-2"></i>Kullanıcılar</a></li>
+                <?php if (Auth::isAdmin()): ?>
+                    <li><a class="dropdown-item py-2" href="<?= base_url('users') ?>"><i class="bi bi-people me-2"></i>Kullanıcılar</a></li>
+                <?php endif ?>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item py-2 text-danger" href="<?= base_url('logout') ?>"><i class="bi bi-box-arrow-right me-2"></i>Çıkış Yap</a></li>
             </ul>

@@ -114,12 +114,59 @@ class Auth
     }
 
     /**
+     * Require General Admin access
+     */
+    public static function requireAdmin(): void
+    {
+        self::requireAuth();
+        if (!self::isAdmin()) {
+            $_SESSION['flash_error'] = 'Bu sayfa yalnızca Genel Admin kullanıcılarına açıktır.';
+            redirect(self::homeForCurrentUser());
+            exit;
+        }
+    }
+
+    /**
+     * Require General Admin or Stationery Admin access
+     */
+    public static function requireStationeryAdmin(): void
+    {
+        self::requireAuth();
+        if (!self::isManager()) {
+            $_SESSION['flash_error'] = 'Bu sayfa yalnızca kırtasiye yöneticilerine açıktır.';
+            redirect(self::homeForCurrentUser());
+            exit;
+        }
+    }
+
+    /**
+     * Get the default page for the current role
+     */
+    public static function homeForCurrentUser(): string
+    {
+        if (!self::check()) {
+            return '/login';
+        }
+
+        if (self::isAdmin()) {
+            return '/admin';
+        }
+
+        $user = self::user();
+        if (strtolower($user['role_slug'] ?? '') === 'kadmin') {
+            return '/stationery-admin';
+        }
+
+        return '/store';
+    }
+
+    /**
      * Middleware: Require guest, redirect to dashboard if already logged in
      */
     public static function requireGuest(): void
     {
         if (self::check()) {
-            redirect('/dashboard');
+            redirect(self::homeForCurrentUser());
             exit;
         }
     }

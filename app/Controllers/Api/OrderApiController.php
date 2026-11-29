@@ -119,7 +119,7 @@ class OrderApiController extends BaseApiController
         $body = $this->getJsonBody();
         $status = $body['status'] ?? '';
 
-        $allowedStatuses = ['received', 'preparing', 'ready', 'delivered', 'cancelled'];
+        $allowedStatuses = ['received', 'approved', 'preparing', 'ready', 'delivered', 'cancelled'];
         if (!in_array($status, $allowedStatuses)) {
             $this->error("Geçersiz sipariş durumu. İzin verilenler: " . implode(', ', $allowedStatuses), 422);
         }

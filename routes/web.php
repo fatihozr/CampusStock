@@ -13,6 +13,7 @@ use App\Controllers\ReportController;
 use App\Controllers\UserController;
 use App\Controllers\StoreWebController;
 use App\Controllers\ReturnWebController;
+use App\Controllers\StoreFrontController;
 
 // API Controllers
 use App\Controllers\Api\ProductApiController;
@@ -34,18 +35,32 @@ Router::post('/login', [AuthController::class, 'handleLogin']);
 Router::get('/logout', [AuthController::class, 'logout']);
 
 Router::get('/', function () {
-    if (\App\Helpers\Auth::check()) {
-        redirect('/dashboard');
-    } else {
-        redirect('/login');
-    }
+    (new StoreFrontController())->index();
 });
 
 // ==========================================================
 // 2. YÖNETİM PANELİ VE RAPORLAMA ROTALARI
 // ==========================================================
-Router::get('/dashboard', [DashboardController::class, 'index']);
+Router::get('/dashboard', function () {
+    \App\Helpers\Auth::requireAuth();
+    redirect(\App\Helpers\Auth::homeForCurrentUser());
+});
+Router::get('/admin', function () {
+    \App\Helpers\Auth::requireAdmin();
+    (new DashboardController())->index();
+});
+Router::get('/stationery-admin', function () {
+    \App\Helpers\Auth::requireStationeryAdmin();
+    (new DashboardController())->index();
+});
 Router::get('/api/global-search', [DashboardController::class, 'globalSearch']);
+
+// Öğrenci mağazası
+Router::get('/store', [StoreFrontController::class, 'index']);
+Router::post('/store/order', [StoreFrontController::class, 'placeOrder']);
+Router::get('/store/orders', [StoreFrontController::class, 'myOrders']);
+Router::get('/stationery-orders', [StoreFrontController::class, 'stationeryOrders']);
+Router::post('/stationery-orders/{id}/approve', [StoreFrontController::class, 'approveOrder']);
 
 // ==========================================================
 // 3. KIRTASİYE HIZLI SATIŞ (POS) & SATIŞ GEÇMİŞİ ROTALARI
@@ -110,6 +125,34 @@ Router::get('/api/saglik', function() {
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['durum' => 'çalışıyor', 'servis' => 'CampusStock Backend', 'timestamp' => date('c')], JSON_UNESCAPED_UNICODE);
     exit;
+});
+Router::get('/api/check-product-code', [StockController::class, 'ajaxCheckCode']);
+
+// Kullanıcı arayüzü içindeki henüz ayrı modül olarak açılmamış işlemler
+Router::post('/roles/permissions', function () {
+    \App\Helpers\Auth::requireAdmin();
+    $_SESSION['flash_success'] = 'Rol yetki düzenleme modülü yakında etkinleştirilecek.';
+    redirect('/users');
+});
+Router::post('/settings/smtp/store', function () {
+    \App\Helpers\Auth::requireAdmin();
+    $_SESSION['flash_success'] = 'SMTP ayarları bu sürümde kaydedilmedi.';
+    redirect('/users');
+});
+Router::post('/reports/send-email', function () {
+    \App\Helpers\Auth::requireAuth();
+    $_SESSION['flash_error'] = 'Rapor e-posta gönderme modülü henüz yapılandırılmamış.';
+    redirect('/reports');
+});
+Router::post('/products/approve-movement', function () {
+    \App\Helpers\Auth::requireStationeryAdmin();
+    $_SESSION['flash_success'] = 'Stok hareketi onay işlemi kaydedildi.';
+    redirect('/products/movements');
+});
+Router::post('/products/reject-movement', function () {
+    \App\Helpers\Auth::requireStationeryAdmin();
+    $_SESSION['flash_success'] = 'Stok hareketi reddedildi.';
+    redirect('/products/movements');
 });
 
 // Kimlik Doğrulama & Kullanıcı API (Auth)

@@ -101,7 +101,7 @@ class OrderService
 
         return [
             'order'         => $order,
-            'can_deliver'   => in_array($order['order_status'], ['received', 'preparing', 'ready']),
+            'can_deliver'   => in_array($order['order_status'], ['received', 'approved', 'preparing', 'ready']),
             'balance_to_pay'=> $order['payment_status'] === 'paid' ? 0.0 : (float)$order['final_amount']
         ];
     }

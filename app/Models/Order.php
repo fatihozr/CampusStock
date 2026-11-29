@@ -64,7 +64,7 @@ class Order
                         final_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
                         payment_status ENUM('pending', 'paid', 'refunded', 'failed') DEFAULT 'pending',
                         payment_method ENUM('online_card', 'cash_pickup', 'card_pickup') DEFAULT 'cash_pickup',
-                        order_status ENUM('received', 'preparing', 'ready', 'delivered', 'cancelled') DEFAULT 'received',
+                        order_status ENUM('received', 'approved', 'preparing', 'ready', 'delivered', 'cancelled') DEFAULT 'received',
                         pickup_code VARCHAR(10) NOT NULL,
                         notes TEXT NULL,
                         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
