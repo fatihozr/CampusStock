@@ -109,3 +109,11 @@ php tests/test_api_endpoints.php
 
 ## 📖 API Dokümantasyonu
 Frontend entegrasyonu için tüm uç noktalar, parametreler ve Fetch örnekleri [API_DOKUMANTASYONU_FRONTEND.md](API_DOKUMANTASYONU_FRONTEND.md) dosyasında eksiksiz listelenmiştir.
+
+---
+
+## 🧩 Fonksiyon UML Diyagramları
+
+Stok giriş/çıkış, POS satış, iade, sipariş onayı, kullanıcı rolleri ve model ilişkilerini içeren diyagramlar:
+
+- [Fonksiyon UML Diyagramları](docs/FONKSIYON_UML_DIZAYNI.md)
