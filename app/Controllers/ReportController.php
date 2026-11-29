@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\ReturnRequest;
+use App\Models\Store;
 
 class ReportController
 {
@@ -17,7 +18,10 @@ class ReportController
 
     public function index(): void
     {
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+        $storeId = Auth::hasRole('kadmin')
+            ? Auth::requireAssignedStoreId($requestedStoreId)
+            : null;
         $productModel  = new Product();
         $saleModel     = new Sale();
         $movementModel = new StockMovement();
@@ -36,6 +40,13 @@ class ReportController
         view('report.index', [
             'pageTitle'           => 'Kırtasiye Raporları',
             'currentUser'         => Auth::user(),
+            'storeId'             => $storeId,
+            'assignedStores'      => Auth::hasRole('kadmin')
+                ? array_values(array_filter(
+                    (new Store())->getAll(),
+                    fn(array $store): bool => in_array((int)$store['id'], Auth::storeIds(), true)
+                ))
+                : [],
             'products'            => $allProducts,
             'sales'               => $sales,
             'movements'           => $movements,
@@ -47,7 +58,10 @@ class ReportController
 
     public function export(): void
     {
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+        $storeId = Auth::hasRole('kadmin')
+            ? Auth::requireAssignedStoreId($requestedStoreId)
+            : null;
         $productModel = new Product();
         $products = $productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []);
 
@@ -75,7 +89,10 @@ class ReportController
 
     public function pdf(): void
     {
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+        $storeId = Auth::hasRole('kadmin')
+            ? Auth::requireAssignedStoreId($requestedStoreId)
+            : null;
         $productModel = new Product();
         $saleModel = new Sale();
         $returnModel = new ReturnRequest();

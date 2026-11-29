@@ -30,7 +30,7 @@ class StockController
         $category  = trim($_GET['category'] ?? '');
         $statusTab = trim($_GET['tab'] ?? 'all');
 
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $storeId = $this->selectedStoreId();
         $storeFilters = $storeId !== null ? ['store_id' => $storeId] : [];
         $allProducts = $this->productModel->getAll($storeFilters);
         $totalProductCount = count($allProducts);
@@ -55,10 +55,11 @@ class StockController
             'currentUser'       => Auth::user(),
             'products'          => $products,
             'categories'        => $categories,
-            'departments'       => [],
             'search'            => $search,
             'selectedCategory'  => $category,
             'statusTab'         => $statusTab,
+            'selectedStoreId'   => $storeId,
+            'assignedStores'    => $this->assignedStores(),
             'totalProductCount' => $totalProductCount,
             'outOfStockCount'   => $outOfStockCount,
             'totalQuantity'     => $totalQuantity,
@@ -118,7 +119,7 @@ class StockController
     {
         Auth::requireAuth();
         $id = (int)($_GET['id'] ?? 0);
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $storeId = $this->selectedStoreId();
         $product = $this->productModel->find($id, $storeId);
 
         if (!$product) {
@@ -134,9 +135,9 @@ class StockController
             'pageTitle'    => $product['name'],
             'currentUser'  => Auth::user(),
             'product'      => $product,
+            'selectedStoreId' => $storeId,
             'categories'   => $this->categoryModel->getAll(),
             'movements'    => $movements,
-            'departments'  => [],
             'flashSuccess' => $_SESSION['flash_success'] ?? null,
             'flashError'   => $_SESSION['flash_error'] ?? null
         ]);
@@ -176,7 +177,8 @@ class StockController
 
     public function stockIn(): void
     {
-        Auth::denyManagementWrite();
+        Auth::requireRole('kadmin');
+        Auth::requirePermission('stocks');
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect('/products');
             return;
@@ -186,12 +188,16 @@ class StockController
             $productId = (int)($_POST['product_id'] ?? 0);
             $quantity  = (float)($_POST['quantity'] ?? 0);
             $notes     = trim($_POST['notes'] ?? $_POST['description'] ?? 'Stok Girişi');
+            $storeId = $this->selectedStoreId();
 
             if ($quantity <= 0) {
                 throw new Exception("Miktar 0'dan büyük olmalıdır.");
             }
+            if ($productId <= 0 || !$this->productModel->find($productId, $storeId)) {
+                throw new Exception('Bu ürün seçili kırtasiyede bulunamadı.');
+            }
 
-            $this->productModel->adjustStock($productId, $quantity, 'purchase', 'manual', null, $notes, Auth::user()['id'] ?? 1);
+            $this->productModel->adjustStock($productId, $quantity, 'purchase', 'manual', null, $notes, Auth::user()['id'] ?? null, $storeId);
             $_SESSION['flash_success'] = "Stok girişi başarıyla kaydedildi.";
         } catch (Exception $e) {
             $_SESSION['flash_error'] = $e->getMessage();
@@ -202,7 +208,8 @@ class StockController
 
     public function stockOut(): void
     {
-        Auth::denyManagementWrite();
+        Auth::requireRole('kadmin');
+        Auth::requirePermission('stocks');
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             redirect('/products');
             return;
@@ -212,12 +219,16 @@ class StockController
             $productId = (int)($_POST['product_id'] ?? 0);
             $quantity  = (float)($_POST['quantity'] ?? 0);
             $notes     = trim($_POST['notes'] ?? $_POST['description'] ?? 'Stok Çıkışı');
+            $storeId = $this->selectedStoreId();
 
             if ($quantity <= 0) {
                 throw new Exception("Miktar 0'dan büyük olmalıdır.");
             }
+            if ($productId <= 0 || !$this->productModel->find($productId, $storeId)) {
+                throw new Exception('Bu ürün seçili kırtasiyede bulunamadı.');
+            }
 
-            $this->productModel->adjustStock($productId, -$quantity, 'sale', 'manual', null, $notes, Auth::user()['id'] ?? 1);
+            $this->productModel->adjustStock($productId, -$quantity, 'sale', 'manual', null, $notes, Auth::user()['id'] ?? null, $storeId);
             $_SESSION['flash_success'] = "Stok çıkışı başarıyla kaydedildi.";
         } catch (Exception $e) {
             $_SESSION['flash_error'] = $e->getMessage();
@@ -229,7 +240,7 @@ class StockController
     public function movements(): void
     {
         Auth::requireAuth();
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $storeId = $this->selectedStoreId();
         $selectedId = !empty($_GET['product_id']) ? (int)$_GET['product_id'] : null;
         $filters = $selectedId ? ['product_id' => $selectedId] : [];
         if ($storeId !== null) $filters['store_id'] = $storeId;
@@ -241,6 +252,30 @@ class StockController
             'movements'   => $movements,
             'products'    => $this->productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []),
             'selectedId'  => $selectedId,
+            'selectedStoreId' => $storeId,
         ]);
+    }
+
+    private function selectedStoreId(): ?int
+    {
+        if (!Auth::hasRole('kadmin')) {
+            return null;
+        }
+
+        $rawId = $_POST['store_id'] ?? $_GET['store_id'] ?? null;
+        $requestedId = $rawId !== null ? (int)$rawId : null;
+        return Auth::requireAssignedStoreId($requestedId);
+    }
+
+    private function assignedStores(): array
+    {
+        if (!Auth::hasRole('kadmin')) {
+            return [];
+        }
+        $storeIds = Auth::storeIds();
+        return array_values(array_filter(
+            (new \App\Models\Store())->getAll(),
+            fn(array $store): bool => in_array((int)$store['id'], $storeIds, true)
+        ));
     }
 }

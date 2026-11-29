@@ -1,6 +1,5 @@
 /**
- * Belediye Destek Birimi Envanter & Stok Takip Sistemi
- * Vanilla JavaScript App Script
+ * CampusStock application scripts
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -411,51 +410,37 @@ function initGlobalHeaderSearch() {
         }
 
         debounceTimer = setTimeout(() => {
-            const apiPath = (window.location.pathname.startsWith('/envanter') ? '/envanter/api/global-search' : '/api/global-search');
-            fetch(apiPath + '?q=' + encodeURIComponent(query))
-                .then(res => res.json())
+            const baseUrl = String(window.BASE_URL || '').replace(/\/$/, '');
+            fetch(baseUrl + '/api/global-search?q=' + encodeURIComponent(query))
+                .then(res => {
+                    if (!res.ok) throw new Error('Global search request failed.');
+                    return res.json();
+                })
                 .then(data => {
-                    const totalMatches = (data.stocks?.length || 0) + 
-                                         (data.personnel?.length || 0) +
-                                         (data.users?.length || 0);
+                    const results = Array.isArray(data.results) ? data.results : [];
 
-                    if (!data.success || totalMatches === 0) {
+                    if (results.length === 0) {
                         searchDropdown.innerHTML = '<div class="p-3 text-muted fs-8 text-center"><i class="bi bi-search me-1"></i> Eşleşen kayıt bulunamadı</div>';
                         searchDropdown.classList.remove('d-none');
                         return;
                     }
 
-                    let html = '';
-
-                    if (data.stocks && data.stocks.length) {
-                        html += '<div class="px-3 py-1.5 bg-light fw-bold fs-8 text-success border-bottom"><i class="bi bi-boxes me-1"></i> STOKLAR</div>';
-                        data.stocks.forEach(item => {
-                            html += `
-                                <a href="` + (window.location.pathname.startsWith('/envanter') ? '/envanter/stocks' : '/stocks') + `?search=${encodeURIComponent(item.code)}" class="dropdown-item py-2 border-bottom">
-                                    <div class="fw-bold text-dark fs-8">${escapeHtml(item.name)}</div>
-                                    <div class="text-muted fs-8 font-monospace"><span class="badge bg-dark text-white me-1">${escapeHtml(item.code)}</span> ${item.quantity} ${escapeHtml(item.unit)} • <span class="badge bg-secondary-subtle text-dark border">Raf: ${escapeHtml(item.rack_location)}</span></div>
-                                </a>
-                            `;
-                        });
-                    }
-
-                    if (data.personnel && data.personnel.length) {
-                        html += '<div class="px-3 py-1.5 bg-light fw-bold fs-8 text-info border-bottom"><i class="bi bi-people me-1"></i> PERSONEL</div>';
-                        data.personnel.forEach(item => {
-                            html += `
-                                <a href="` + (window.location.pathname.startsWith('/envanter') ? '/envanter/personnel' : '/personnel') + `?search=${encodeURIComponent(item.sicil_no)}" class="dropdown-item py-2 border-bottom">
-                                    <div class="fw-bold text-dark fs-8">${escapeHtml(item.full_name)}</div>
-                                    <div class="text-muted fs-8 font-monospace"><span class="badge bg-info text-dark me-1">${escapeHtml(item.sicil_no)}</span> ${escapeHtml(item.department)}</div>
-                                </a>
-                            `;
-                        });
-                    }
+                    let html = '<div class="px-3 py-1.5 bg-light fw-bold fs-8 text-success border-bottom"><i class="bi bi-boxes me-1"></i> ÜRÜNLER</div>';
+                    results.forEach(item => {
+                        html += `
+                            <a href="${escapeHtml(item.url)}" class="dropdown-item py-2 border-bottom">
+                                <div class="fw-bold text-dark fs-8">${escapeHtml(item.title)}</div>
+                                <div class="text-muted fs-8">${escapeHtml(item.subtitle)}</div>
+                            </a>
+                        `;
+                    });
 
                     searchDropdown.innerHTML = html;
                     searchDropdown.classList.remove('d-none');
                 })
                 .catch(() => {
-                    searchDropdown.classList.add('d-none');
+                    searchDropdown.innerHTML = '<div class="p-3 text-danger fs-8 text-center"><i class="bi bi-exclamation-circle me-1"></i> Arama şu anda kullanılamıyor</div>';
+                    searchDropdown.classList.remove('d-none');
                 });
         }, 300);
     });
@@ -504,7 +489,7 @@ function initThemeManager() {
         }
     }
 
-    const currentTheme = localStorage.getItem('campusstock_theme') || localStorage.getItem('belediye_theme') || 'light';
+    const currentTheme = localStorage.getItem('campusstock_theme') || 'light';
     applyTheme(currentTheme);
 
     if (themeBtn) {

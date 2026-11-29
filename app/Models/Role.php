@@ -16,7 +16,7 @@ class Role
             'id'          => 2,
             'slug'        => 'kadmin',
             'name'        => 'Kırtasiye Yöneticisi (KAdmin)',
-            'description' => 'Yalnızca kendisine bağlı kırtasiyenin stok, hareket ve sipariş bilgilerini görüntüler.',
+            'description' => 'Atandığı kırtasiyelerin ürün ve sipariş bilgilerini görüntüler, stok giriş/çıkışı yapar.',
             'permissions' => ['dashboard', 'inventory', 'stocks', 'reports']
         ],
         [

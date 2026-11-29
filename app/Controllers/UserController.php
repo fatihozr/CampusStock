@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Helpers\Auth;
 use App\Models\Role;
+use App\Models\Store;
 use App\Models\User;
 use RuntimeException;
 
@@ -35,9 +36,9 @@ class UserController
             'currentUser'   => Auth::user(),
             'activeTab'     => $activeTab,
             'usersList'     => $usersList,
+            'stores'        => (new Store())->getAll(),
             'rolesList'     => $rolesList,
             'allModules'    => $allModules,
-            'personnelList' => [],
             'smtpSettings'  => [],
             'flashSuccess'  => $flashSuccess,
             'flashError'    => $flashError
@@ -46,17 +47,22 @@ class UserController
 
     public function storeUser(): void
     {
-        Auth::denyManagementWrite();
+        Auth::requireRole('admin');
         if (!empty($_POST['username']) && !empty($_POST['email'])) {
-            $this->userModel->storeUser($_POST);
-            $_SESSION['flash_success'] = 'Yeni kullanıcı başarıyla oluşturuldu.';
+            try {
+                $this->userModel->storeUser($_POST);
+                $_SESSION['flash_success'] = 'Yeni kullanıcı başarıyla oluşturuldu.';
+            } catch (RuntimeException $e) {
+                error_log('Kullanıcı oluşturma hatası: ' . $e->getMessage());
+                $_SESSION['flash_error'] = $e->getMessage();
+            }
         }
         redirect('/users');
     }
 
     public function updateUser(): void
     {
-        Auth::denyManagementWrite();
+        Auth::requireRole('admin');
         $id = trim((string)($_POST['id'] ?? ''));
         if ($id !== '' && $id !== '0') {
             try {
@@ -75,7 +81,7 @@ class UserController
 
     public function deleteUser(): void
     {
-        Auth::denyManagementWrite();
+        Auth::requireRole('admin');
         $id = trim((string)($_POST['id'] ?? $_GET['id'] ?? ''));
         $currentId = (string)(Auth::user()['id'] ?? '');
         if ($id !== '' && $id !== '0' && $id !== $currentId) {

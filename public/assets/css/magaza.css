@@ -5,25 +5,25 @@
    ========================================================================== */
 
 :root {
-    --m-birincil: #1d4ed8;          /* beyaz yazıyla 6.7:1 */
-    --m-birincil-koyu: #1e3a8a;
-    --m-birincil-acik: #2563eb;
-    --m-birincil-zemin: #eff6ff;
-    --m-metin: #0f172a;
-    --m-soluk: #475569;             /* beyaz zeminde 7.5:1 */
-    --m-cizgi: #e2e8f0;
-    --m-zemin: #f8fafc;
+    --m-birincil: #367f75;
+    --m-birincil-koyu: #28675f;
+    --m-birincil-acik: #367f75;
+    --m-birincil-zemin: #e2f1e9;
+    --m-metin: #20302b;
+    --m-soluk: #68756f;
+    --m-cizgi: #e5e9e5;
+    --m-zemin: #f7f8f6;
     --m-yuzey: #ffffff;
-    --m-basari: #15803d;            /* beyaz zeminde 5.0:1 */
-    --m-basari-zemin: #dcfce7;
-    --m-uyari: #b45309;             /* beyaz zeminde 5.0:1 */
+    --m-basari: #38836a;
+    --m-basari-zemin: #e2f1e9;
+    --m-uyari: #a85e24;
     --m-uyari-zemin: #fef3c7;
-    --m-hata: #b91c1c;              /* beyaz zeminde 6.5:1 */
+    --m-hata: #b84f45;
     --m-hata-zemin: #fee2e2;
-    --m-gri: #475569;
-    --m-gri-zemin: #f1f5f9;
-    --m-yaricap: 12px;
-    --m-golge: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 12px rgb(15 23 42 / 6%);
+    --m-gri: #68756f;
+    --m-gri-zemin: #f1f5f1;
+    --m-yaricap: 16px;
+    --m-golge: 0 2px 6px rgb(32 48 43 / 4%), 0 8px 22px rgb(32 48 43 / 5%);
 }
 
 /* ---------- Temel ---------- */
@@ -33,7 +33,7 @@
     flex-direction: column;
     background: var(--m-zemin);
     color: var(--m-metin);
-    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-family: "Nunito Sans", "Trebuchet MS", system-ui, sans-serif;
 }
 
 .magaza :focus-visible {
@@ -47,7 +47,13 @@
 
 .magaza h1 {
     font-size: 1.75rem;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+}
+
+.magaza h2,
+.magaza h3 {
+    letter-spacing: -0.02em;
 }
 
 /* Düğme görünümlü bağlantılar kendi rengini korur */
@@ -85,7 +91,7 @@
 
 .magaza .btn {
     min-height: 44px;
-    border-radius: 10px;
+    border-radius: 12px;
     font-weight: 600;
 }
 
@@ -146,7 +152,7 @@
     width: 2.25rem;
     height: 2.25rem;
     border-radius: 10px;
-    background: linear-gradient(135deg, var(--m-birincil-acik), #3b82f6);
+    background: var(--m-birincil);
     color: #fff;
     font-size: 1.125rem;
 }
@@ -286,7 +292,7 @@
 /* ---------- Seçili kırtasiye şeridi (UI 7.3) ---------- */
 .kirtasiye-seridi {
     background: var(--m-birincil-zemin);
-    border-bottom: 1px solid #bfdbfe;
+    border-bottom: 1px solid #cbded2;
     font-size: 0.9375rem;
 }
 
@@ -646,7 +652,7 @@
 .magaza .form-control,
 .magaza .form-select {
     min-height: 44px;
-    border-color: #cbd5e1;
+    border-color: var(--m-cizgi);
     border-radius: 10px;
 }
 
@@ -1728,14 +1734,14 @@
     width: 44px;
     height: 44px;
     border-radius: 10px;
-    color: #cbd5e1;
+    color: #cbd4ce;
     font-size: 2rem;
     line-height: 1;
     cursor: pointer;
 }
 
 .yildiz-secici__yildiz.secili {
-    color: #d97706;
+    color: #c47b36;
 }
 
 .yildiz-secici__radyo:focus-visible + .yildiz-secici__yildiz {

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\StockMovement;
 use Exception;
 use Throwable;
 
@@ -12,13 +11,11 @@ class OrderService
 {
     private Order $orderModel;
     private Product $productModel;
-    private StockMovement $stockMovementModel;
 
     public function __construct()
     {
         $this->orderModel = new Order();
         $this->productModel = new Product();
-        $this->stockMovementModel = new StockMovement();
     }
 
     /**
@@ -102,6 +99,10 @@ class OrderService
             'notes'           => $data['notes'] ?? null
         ];
 
+        if (SupabaseClient::isEnabled()) {
+            return $this->orderModel->createOrder($orderPayload, $validatedItems);
+        }
+
         $reservedItems = [];
         try {
             foreach ($validatedItems as $item) {
@@ -181,9 +182,16 @@ class OrderService
         }
 
         // Restore stocks
+        $storeId = (int)($order['store_id'] ?? $order['kirtasiye_id'] ?? 0);
         foreach ($order['items'] ?? [] as $item) {
             try {
-                $this->productModel->increaseStock((int)$item['product_id'], (float)$item['quantity']);
+                $this->productModel->increaseStock(
+                    (int)$item['product_id'],
+                    (float)$item['quantity'],
+                    'cancel',
+                    (string)$orderId,
+                    $storeId > 0 ? $storeId : null
+                );
             } catch (Exception) {}
         }
 

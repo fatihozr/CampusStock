@@ -72,6 +72,7 @@ class AuthApiController extends BaseApiController
             'role_slug'    => $user['role_slug'] ?? 'uye',
             'role_name'    => $user['role_name'] ?? 'Üye',
             'kirtasiye_id' => $user['kirtasiye_id'] ?? null,
+            'kirtasiye_ids'=> $user['kirtasiye_ids'] ?? (!empty($user['kirtasiye_id']) ? [(int)$user['kirtasiye_id']] : []),
         ];
 
         $this->success([

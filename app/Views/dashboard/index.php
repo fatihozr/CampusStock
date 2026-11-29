@@ -18,7 +18,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     <h4 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.5px;">
                         Günaydın 👋
                     </h4>
-                    <p class="text-muted mb-0 fs-7">Envanter operasyonlarına genel bakış</p>
+                    <p class="text-muted mb-0 fs-7">Kırtasiye stok ve satışlarına genel bakış</p>
                 </div>
                 <?php if (Auth::canWriteManagementData()): ?>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
@@ -86,7 +86,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                     </div>
                                     <div class="ds-stat-info">
                                         <p>Müşteriler & Cariler</p>
-                                        <h3 class="counter-up" data-count="<?= (int)($stats['active_departments'] ?? 0) ?>">0</h3>
+                                        <h3 class="counter-up" data-count="<?= (int)($stats['active_customers'] ?? 0) ?>">0</h3>
                                     </div>
                                 </div>
                                 <div class="ds-stat-trend text-muted mt-3">
@@ -108,7 +108,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                     </div>
                                     <div class="ds-stat-info">
                                         <p>Günlük Satışlar / Fiş</p>
-                                        <h3 class="counter-up" data-count="<?= (int)($stats['pending_requests'] ?? 0) ?>">0</h3>
+                                        <h3 class="counter-up" data-count="<?= (int)($stats['daily_sales_count'] ?? 0) ?>">0</h3>
                                     </div>
                                 </div>
                                 <div class="ds-stat-trend text-success mt-3">
@@ -126,7 +126,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <div class="col-12 col-lg-8 fade-up delay-2">
                     <div class="ds-card h-100">
                         <div class="ds-card-header">
-                            <h6 class="ds-card-title"><i class="bi bi-graph-up me-2 text-primary"></i> Aylık Stok Hareketleri (Dağıtım)</h6>
+                            <h6 class="ds-card-title"><i class="bi bi-graph-up me-2 text-primary"></i> Aylık Stok Hareketleri</h6>
                         </div>
                         <div class="ds-card-body">
                             <div style="position: relative; height:250px; width:100%">
@@ -135,7 +135,7 @@ include dirname(__DIR__) . '/partials/header.php';
                         </div>
                     </div>
                 </div>
-                <!-- Top Departments Chart -->
+                <!-- Product Categories Chart -->
                 <div class="col-12 col-lg-4 fade-up delay-3">
                     <div class="ds-card h-100">
                         <div class="ds-card-header">
@@ -143,7 +143,7 @@ include dirname(__DIR__) . '/partials/header.php';
                         </div>
                         <div class="ds-card-body d-flex align-items-center justify-content-center">
                             <div style="position: relative; height:250px; width:100%">
-                                <canvas id="deptChart"></canvas>
+                                <canvas id="categoryChart"></canvas>
                             </div>
                         </div>
                     </div>
@@ -157,7 +157,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     <div class="ds-card h-100">
                         <div class="ds-card-header">
                             <h6 class="ds-card-title"><i class="bi bi-activity me-2 text-secondary"></i> Son Stok Hareketleri</h6>
-                            <a href="<?= base_url('stocks/movements') ?>" class="ds-btn ds-btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">
+                            <a href="<?= base_url('products/movements') ?>" class="ds-btn ds-btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">
                                 Tümünü Gör
                             </a>
                         </div>
@@ -166,7 +166,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                 <thead>
                                     <tr>
                                         <th>İşlem</th>
-                                        <th>Ürün / Başkanlık</th>
+                                        <th>Ürün / Açıklama</th>
                                         <th>Miktar</th>
                                         <th>Tarih</th>
                                     </tr>
@@ -184,14 +184,14 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 </td>
                                                 <td>
                                                     <div class="fw-bold text-dark fs-7">
-                                                        <?= $_SESSION['active_module'] === 'furniture' ? '🪑' : '🧼' ?> <?= e($act['product_name']) ?>
+                                                        <i class="bi bi-journal-text text-primary me-1" aria-hidden="true"></i><?= e($act['product_name']) ?>
                                                     </div>
                                                     <div class="text-muted fs-8 mt-1">
-                                                        🏢 <?= e($act['department_name'] ?? 'Destek Hizmetleri') ?>
+                                                        <?= e($act['description'] ?? '—') ?>
                                                     </div>
                                                 </td>
                                                 <td class="fw-bold <?= $act['type'] === 'in' ? 'text-success' : 'text-danger' ?>">
-                                                    <?= $act['type'] === 'in' ? '+' : '-' ?><?= e($act['quantity']) ?>
+                                                    <?= e($act['quantity']) ?>
                                                 </td>
                                                 <td class="text-muted fs-8">
                                                     <?= date('d.m.Y', strtotime($act['created_at'])) ?><br>
@@ -229,7 +229,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                         <li class="list-group-item px-4 py-3 border-bottom border-light">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
                                                 <div class="fw-bold text-dark fs-7">
-                                                    <?= $_SESSION['active_module'] === 'furniture' ? '🪑' : '🧻' ?> <?= e($stock['name']) ?>
+                                                    <i class="bi bi-box-seam text-primary me-1" aria-hidden="true"></i><?= e($stock['name']) ?>
                                                 </div>
                                                 <span class="ds-badge ds-badge-danger">Kritik</span>
                                             </div>
@@ -275,22 +275,20 @@ include dirname(__DIR__) . '/partials/header.php';
             </div>
             <div class="modal-body p-4">
                 <div class="list-group list-group-flush fs-7 gap-2">
-                    <a href="<?= base_url('requests/create') ?>" class="list-group-item list-group-item-action d-flex align-items-center p-3 rounded-3 shadow-sm border mb-2" style="transition: var(--trans-fast);">
+                    <a href="<?= base_url('products/create') ?>" class="list-group-item list-group-item-action d-flex align-items-center p-3 rounded-3 shadow-sm border mb-2" style="transition: var(--trans-fast);">
                         <div class="ds-avatar me-3" style="background: var(--c-primary-subtle); color: var(--c-primary);"><i class="bi bi-cart-plus"></i></div>
                         <div>
-                            <strong class="d-block text-dark fs-6">Malzeme Talep Et</strong>
-                            <small class="text-muted">Biriminiz için malzeme talep formu oluşturun</small>
+                            <strong class="d-block text-dark fs-6">Yeni Ürün Ekle</strong>
+                            <small class="text-muted">Kırtasiye kataloğuna ürün ekleyin</small>
                         </div>
                     </a>
-                    <?php if(\App\Helpers\Auth::hasPermission('admin')): ?>
-                        <a href="<?= base_url('procurements/create') ?>" class="list-group-item list-group-item-action d-flex align-items-center p-3 rounded-3 shadow-sm border" style="transition: var(--trans-fast);">
-                            <div class="ds-avatar me-3" style="background: var(--c-success-subtle); color: var(--c-success);"><i class="bi bi-receipt"></i></div>
-                            <div>
-                                <strong class="d-block text-dark fs-6">İhale / Satın Alma Ekle</strong>
-                                <small class="text-muted">Sisteme yeni tedarik ve ihale kaydı oluşturun</small>
-                            </div>
-                        </a>
-                    <?php endif; ?>
+                    <a href="<?= base_url('products/movements') ?>" class="list-group-item list-group-item-action d-flex align-items-center p-3 rounded-3 shadow-sm border" style="transition: var(--trans-fast);">
+                        <div class="ds-avatar me-3" style="background: var(--c-success-subtle); color: var(--c-success);"><i class="bi bi-arrow-left-right"></i></div>
+                        <div>
+                            <strong class="d-block text-dark fs-6">Stok Hareketleri</strong>
+                            <small class="text-muted">Ürün giriş ve çıkış kayıtlarını görüntüleyin</small>
+                        </div>
+                    </a>
                 </div>
             </div>
         </div>
@@ -352,28 +350,22 @@ document.addEventListener('DOMContentLoaded', function() {
     if (typeof Chart !== 'undefined') {
         
         // Theme color setup for charts
-        const isFurniture = <?= $_SESSION['active_module'] === 'furniture' ? 'true' : 'false' ?>;
-        const primaryColor = isFurniture ? '#8B5A2B' : '#0284c7';
+        const primaryColor = '#367f75';
         
         // Gradient for Trend Chart
         const trendCtx = document.getElementById('trendChart').getContext('2d');
         const gradientPrimary = trendCtx.createLinearGradient(0, 0, 0, 400);
         
-        if (isFurniture) {
-            gradientPrimary.addColorStop(0, 'rgba(139, 90, 43, 0.4)');
-            gradientPrimary.addColorStop(1, 'rgba(139, 90, 43, 0.0)');
-        } else {
-            gradientPrimary.addColorStop(0, 'rgba(2, 132, 199, 0.4)');
-            gradientPrimary.addColorStop(1, 'rgba(2, 132, 199, 0.0)');
-        }
+        gradientPrimary.addColorStop(0, 'rgba(54, 127, 117, 0.4)');
+        gradientPrimary.addColorStop(1, 'rgba(54, 127, 117, 0.0)');
 
         const trendChart = new Chart(trendCtx, {
             type: 'line',
             data: {
                 labels: <?= $chartTrendLabels ?? '["1. Hft", "2. Hft", "3. Hft", "4. Hft"]' ?>,
                 datasets: [{
-                    label: 'Stok Hareketleri (Dağıtım)',
-                    data: <?= $chartTrendData ?? '[12, 19, 3, 5]' ?>,
+                    label: 'Hareket Sayısı',
+                    data: <?= $chartTrendData ?? '[]' ?>,
                     borderColor: primaryColor,
                     backgroundColor: gradientPrimary,
                     borderWidth: 3,
@@ -398,15 +390,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        const deptCtx = document.getElementById('deptChart');
-        if (deptCtx) {
-            new Chart(deptCtx, {
+        const categoryCtx = document.getElementById('categoryChart');
+        if (categoryCtx) {
+            new Chart(categoryCtx, {
                 type: 'bar',
                 data: {
-                    labels: <?= $chartDeptLabels ?? '["Temizlik İşleri", "Fen İşleri", "Park Bahçeler"]' ?>,
+                    labels: <?= $chartCategoryLabels ?? '[]' ?>,
                     datasets: [{
-                        label: 'Dağıtılan Miktar',
-                        data: <?= $chartDeptData ?? '[150, 90, 120]' ?>,
+                        label: 'Ürün Sayısı',
+                        data: <?= $chartCategoryData ?? '[]' ?>,
                         backgroundColor: primaryColor,
                         borderRadius: 6,
                         barPercentage: 0.6

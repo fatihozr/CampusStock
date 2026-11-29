@@ -11,10 +11,26 @@
                     <p class="text-muted mb-0">Ürün, stok, sipariş ve stok hareketi kayıtları</p>
                 </div>
                 <div class="d-flex gap-2">
-                    <a href="<?= base_url('reports/export') ?>" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>CSV indir</a>
-                    <a href="<?= base_url('reports/pdf') ?>" target="_blank" rel="noopener" class="btn btn-primary"><i class="bi bi-printer me-1"></i>Yazdır</a>
+                    <a href="<?= base_url('reports/export' . ($storeId !== null ? '?store_id=' . (int)$storeId : '')) ?>" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>CSV indir</a>
+                    <a href="<?= base_url('reports/pdf' . ($storeId !== null ? '?store_id=' . (int)$storeId : '')) ?>" target="_blank" rel="noopener" class="btn btn-primary"><i class="bi bi-printer me-1"></i>Yazdır</a>
                 </div>
             </div>
+
+            <?php if (count($assignedStores) > 1): ?>
+                <form method="GET" action="<?= base_url('reports') ?>" class="mb-4 d-flex align-items-end gap-2">
+                    <div class="flex-grow-1">
+                        <label for="store_id" class="form-label fw-semibold">Yönettiğiniz kırtasiye</label>
+                        <select class="form-select" id="store_id" name="store_id">
+                            <?php foreach ($assignedStores as $assignedStore): ?>
+                                <option value="<?= (int)$assignedStore['id'] ?>" <?= (int)$storeId === (int)$assignedStore['id'] ? 'selected' : '' ?>>
+                                    <?= e($assignedStore['name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Göster</button>
+                </form>
+            <?php endif; ?>
 
             <div class="row g-3 mb-4">
                 <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
@@ -69,7 +85,7 @@
                                     <tbody>
                                         <?php foreach ($sales as $sale): ?>
                                             <tr>
-                                                <td><a href="<?= base_url('sales/detail?id=' . (int)$sale['id']) ?>"><?= e($sale['receipt_no']) ?></a><div class="small text-muted"><?= e($sale['created_at'] ?? '') ?></div></td>
+                                                <td><a href="<?= base_url('sales/detail?id=' . (int)$sale['id'] . ($storeId !== null ? '&store_id=' . (int)$storeId : '')) ?>"><?= e($sale['receipt_no']) ?></a><div class="small text-muted"><?= e($sale['created_at'] ?? '') ?></div></td>
                                                 <td><?= e($sale['customer_name'] ?? 'Genel müşteri') ?></td>
                                                 <td><?= e(($sale['payment_method'] ?? '') === 'credit_card' ? 'Kart' : 'Nakit') ?></td>
                                                 <td class="text-end fw-semibold"><?= number_format((float)$sale['grand_total'], 2, ',', '.') ?> ₺</td>
@@ -114,13 +130,20 @@
                         <div class="card-body">
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0">
-                                    <thead class="table-light"><tr><th>Ürün</th><th>Hareket</th><th class="text-end">Miktar</th><th>Açıklama</th></tr></thead>
+                                    <thead class="table-light"><tr><th>Ürün</th><th>Yön / hareket</th><th class="text-end">Miktar</th><th>Açıklama</th></tr></thead>
                                     <tbody>
                                         <?php foreach (array_slice($movements, 0, 15) as $movement): ?>
+                                            <?php
+                                                $movementQuantity = (float)($movement['quantity'] ?? 0);
+                                                $movementIsIncome = $movementQuantity >= 0;
+                                            ?>
                                             <tr>
                                                 <td><?= e($movement['product_name'] ?? 'Ürün') ?></td>
-                                                <td><?= e($movement['movement_type'] ?? '') ?></td>
-                                                <td class="text-end"><?= number_format((float)($movement['quantity'] ?? 0), 0, ',', '.') ?></td>
+                                                <td>
+                                                    <span class="badge <?= $movementIsIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $movementIsIncome ? 'Giriş' : 'Çıkış' ?></span>
+                                                    <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? '') ?></div>
+                                                </td>
+                                                <td class="text-end"><?= number_format(abs($movementQuantity), 0, ',', '.') ?></td>
                                                 <td><?= e($movement['notes'] ?? '') ?></td>
                                             </tr>
                                         <?php endforeach; ?>

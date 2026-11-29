@@ -12,7 +12,7 @@ class CategoryController
 
     public function __construct()
     {
-        Auth::requireRole(['admin', 'kadmin']);
+        Auth::requireRole('admin');
         $this->categoryModel = new Category();
     }
 

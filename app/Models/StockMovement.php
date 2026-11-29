@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helpers\Auth;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 use RuntimeException;
@@ -100,21 +101,53 @@ class StockMovement
 
     public function record(array $data): int
     {
+        $movementType = strtolower(trim((string)($data['movement_type'] ?? $data['hareket_tipi'] ?? 'giris')));
+        $referenceType = strtolower(trim((string)($data['reference_type'] ?? '')));
+        $quantity = (int)round((float)($data['quantity'] ?? $data['miktar'] ?? 0));
+        if ($quantity === 0) {
+            throw new RuntimeException('Stok hareketi miktarı sıfır olamaz.');
+        }
+
+        if (in_array($movementType, ['sale', 'out', 'cikis', 'satış', 'satis'], true)) {
+            $movementType = 'Satış';
+            $quantity = -abs($quantity);
+        } elseif (in_array($movementType, ['sale_return', 'return', 'iade'], true)) {
+            $movementType = 'İade';
+            $quantity = abs($quantity);
+        } elseif (
+            in_array($movementType, ['cancel', 'cancellation', 'iptal'], true) ||
+            in_array($referenceType, ['cancel', 'order_rollback'], true)
+        ) {
+            $movementType = 'İptal';
+            $quantity = abs($quantity);
+        } elseif (in_array($movementType, ['adjustment', 'adjust', 'düzeltme', 'duzeltme'], true)) {
+            $movementType = 'Düzeltme';
+        } else {
+            $movementType = 'Giriş';
+            $quantity = abs($quantity);
+        }
+
+        $notes = trim((string)($data['notes'] ?? $data['aciklama'] ?? ''));
+        if ($movementType === 'Düzeltme' && $notes === '') {
+            $notes = 'Stok düzeltmesi';
+        }
+
         if (!SupabaseClient::isEnabled()) {
             $rows = MockDataService::all(self::TABLE);
             $newId = MockDataService::nextId(self::TABLE);
             $rows[] = [
                 'id'             => $newId,
                 'product_id'     => (int)($data['product_id'] ?? 0),
+                'store_id'       => (int)($data['store_id'] ?? $data['kirtasiye_id'] ?? 0),
                 'product_name'   => $data['product_name'] ?? 'Kırtasiye Ürünü',
-                'movement_type'  => $data['movement_type'] ?? 'adjustment',
-                'quantity'       => (float)($data['quantity'] ?? 0),
+                'movement_type'  => $movementType,
+                'quantity'       => $quantity,
                 'prev_stock'     => (float)($data['prev_stock'] ?? 0),
                 'next_stock'     => (float)($data['next_stock'] ?? 0),
                 'unit_cost'      => (float)($data['unit_cost'] ?? 0),
                 'reference_type' => $data['reference_type'] ?? 'manual',
                 'reference_id'   => $data['reference_id'] ?? null,
-                'notes'          => $data['notes'] ?? '',
+                'notes'          => $notes,
                 'created_at'     => date('Y-m-d H:i:s')
             ];
             MockDataService::saveAll(self::TABLE, $rows);
@@ -125,32 +158,50 @@ class StockMovement
         $storeId = !empty($data['store_id']) ? (int)$data['store_id'] : (!empty($data['kirtasiye_id']) ? (int)$data['kirtasiye_id'] : null);
         if ($storeId === null) {
             $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id', 'limit' => 1]);
-            $storeId = isset($stores[0]['kirtasiye_id']) ? (int)$stores[0]['kirtasiye_id'] : 1;
+            $storeId = isset($stores[0]['kirtasiye_id']) ? (int)$stores[0]['kirtasiye_id'] : 0;
+        }
+        if ($storeId <= 0) {
+            throw new RuntimeException('Stok hareketi için geçerli bir kırtasiye şubesi bulunamadı.');
         }
 
-        $movementType = strtolower((string)($data['movement_type'] ?? $data['hareket_tipi'] ?? 'giris'));
-        $quantity = (int)round((float)($data['quantity'] ?? $data['miktar'] ?? 0));
-        if ($quantity === 0) {
-            throw new RuntimeException('Stok hareketi miktarı sıfır olamaz.');
-        }
-        if (in_array($movementType, ['cikis', 'sale', 'out'], true) || $quantity < 0) {
-            $movementType = 'cikis';
-            $quantity = -abs($quantity);
+        $productId = (int)($data['product_id'] ?? $data['urun_id'] ?? 0);
+        $referenceId = trim((string)($data['reference_id'] ?? ''));
+        if (in_array($referenceType, ['order', 'cancel', 'order_rollback'], true)) {
+            if ($referenceId === '' || !ctype_digit($referenceId) || (int)$referenceId <= 0) {
+                throw new RuntimeException('Sipariş stok hareketi için geçerli sipariş kimliği gerekli.');
+            }
+
+            $movementResult = $sb->rpc('campusstock_record_order_stock_movement', [
+                'p_urun_id'      => $productId,
+                'p_kirtasiye_id' => $storeId,
+                'p_miktar'       => $quantity,
+                'p_hareket_tipi' => $movementType,
+                'p_aciklama'     => $notes,
+                'p_siparis_id'   => (int)$referenceId,
+            ]);
         } else {
-            $movementType = 'giris';
-            $quantity = abs($quantity);
+            $userId = $data['user_id'] ?? Auth::user()['id'] ?? null;
+            if (!is_string($userId) || trim($userId) === '') {
+                throw new RuntimeException('Yönetici stok hareketi için geçerli yönetici kimliği bulunamadı.');
+            }
+
+            $movementResult = $sb->rpc('campusstock_record_admin_stock_movement', [
+                'p_urun_id'      => $productId,
+                'p_kirtasiye_id' => $storeId,
+                'p_miktar'       => $quantity,
+                'p_hareket_tipi' => $movementType,
+                'p_aciklama'     => $notes,
+                'p_yonetici_id'  => $userId,
+            ]);
         }
 
-        $inserted = $sb->insert('stok_hareket', [
-            'urun_id'      => (int)($data['product_id'] ?? $data['urun_id'] ?? 0),
-            'kirtasiye_id' => $storeId,
-            'tarih'        => date('c'),
-            'miktar'       => $quantity,
-            'hareket_tipi' => $movementType,
-            'aciklama'     => (string)($data['notes'] ?? $data['aciklama'] ?? ''),
-        ]);
-
-        $row = $inserted[0] ?? $inserted;
-        return (int)($row['hareket_id'] ?? 0);
+        $movementId = is_numeric($movementResult) ? (int)$movementResult : 0;
+        if ($movementId <= 0) {
+            throw new RuntimeException('Supabase stok hareketi kaydı oluşturulamadı.');
+        }
+        foreach (['stok', 'stok_hareket', 'siparis_hareket', 'admin_hareket'] as $table) {
+            $sb->clearCache($table);
+        }
+        return $movementId;
     }
 }

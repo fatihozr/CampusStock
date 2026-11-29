@@ -27,6 +27,22 @@ include dirname(__DIR__) . '/partials/header.php';
                 <div class="alert alert-danger"><?= e($flashError) ?></div>
             <?php endif; ?>
 
+            <?php if (Auth::hasRole('kadmin') && count($assignedStores) > 1): ?>
+                <form method="GET" action="<?= base_url('products') ?>" class="mb-4 d-flex align-items-end gap-2">
+                    <div class="flex-grow-1">
+                        <label for="store_id" class="form-label fw-semibold">Yönettiğiniz kırtasiye</label>
+                        <select class="form-select" id="store_id" name="store_id">
+                            <?php foreach ($assignedStores as $assignedStore): ?>
+                                <option value="<?= (int)$assignedStore['id'] ?>" <?= (int)$selectedStoreId === (int)$assignedStore['id'] ? 'selected' : '' ?>>
+                                    <?= e($assignedStore['name']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Göster</button>
+                </form>
+            <?php endif; ?>
+
             <div class="row g-3 mb-4">
                 <div class="col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm h-100"><div class="card-body">
@@ -57,6 +73,7 @@ include dirname(__DIR__) . '/partials/header.php';
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
                     <form method="GET" action="<?= base_url('products') ?>" class="row g-2 align-items-center mb-3">
+                        <?php if ($selectedStoreId !== null): ?><input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>"><?php endif; ?>
                         <div class="col-md-5">
                             <input type="search" name="search" class="form-control" value="<?= e($search) ?>" placeholder="Ürün adı veya açıklama ara">
                         </div>
@@ -82,7 +99,7 @@ include dirname(__DIR__) . '/partials/header.php';
                         <?php endif; ?>
                         <div class="col-md-2 d-flex gap-2">
                             <button type="submit" class="btn btn-primary flex-grow-1">Filtrele</button>
-                            <a href="<?= base_url('products') ?>" class="btn btn-outline-secondary" aria-label="Filtreleri temizle"><i class="bi bi-x-lg"></i></a>
+                            <a href="<?= base_url('products' . ($selectedStoreId !== null ? '?store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-outline-secondary" aria-label="Filtreleri temizle"><i class="bi bi-x-lg"></i></a>
                         </div>
                     </form>
 
@@ -108,7 +125,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                                     <div class="rounded bg-light d-flex align-items-center justify-content-center" style="width:44px;height:44px"><i class="bi bi-box text-secondary"></i></div>
                                                 <?php endif; ?>
                                                 <div>
-                                                    <a class="fw-semibold text-dark text-decoration-none" href="<?= base_url('products/detail?id=' . (int)$product['id']) ?>"><?= e($product['name']) ?></a>
+                                                    <a class="fw-semibold text-dark text-decoration-none" href="<?= base_url('products/detail?id=' . (int)$product['id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>"><?= e($product['name']) ?></a>
                                                     <?php if (!empty($product['description'])): ?><div class="small text-muted"><?= e($product['description']) ?></div><?php endif; ?>
                                                 </div>
                                             </div>
@@ -117,7 +134,11 @@ include dirname(__DIR__) . '/partials/header.php';
                                         <td class="text-end"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</td>
                                         <td class="text-end <?= (float)$product['current_stock'] <= 0 ? 'text-danger fw-bold' : '' ?>"><?= number_format((float)$product['current_stock'], 0, ',', '.') ?></td>
                                         <td class="text-end text-nowrap">
-                                            <a href="<?= base_url('products/detail?id=' . (int)$product['id']) ?>" class="btn btn-sm btn-outline-primary" title="Detay"><i class="bi bi-eye"></i></a>
+                                            <a href="<?= base_url('products/detail?id=' . (int)$product['id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-sm btn-outline-primary" title="Detay"><i class="bi bi-eye"></i></a>
+                                            <?php if (Auth::canAdjustStoreStock()): ?>
+                                                <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#quickStockModal" data-direction="in" data-action="<?= e(base_url('products/stock-in')) ?>" data-product-id="<?= (int)$product['id'] ?>" data-store-id="<?= (int)$product['store_id'] ?>" data-product-name="<?= e($product['name']) ?>" data-current-stock="<?= e((string)$product['current_stock']) ?>" title="Stok girişi" aria-label="<?= e($product['name']) ?> için stok girişi"><i class="bi bi-plus-lg"></i></button>
+                                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#quickStockModal" data-direction="out" data-action="<?= e(base_url('products/stock-out')) ?>" data-product-id="<?= (int)$product['id'] ?>" data-store-id="<?= (int)$product['store_id'] ?>" data-product-name="<?= e($product['name']) ?>" data-current-stock="<?= e((string)$product['current_stock']) ?>" title="Stok çıkışı" aria-label="<?= e($product['name']) ?> için stok çıkışı"><i class="bi bi-dash-lg"></i></button>
+                                            <?php endif; ?>
                                             <?php if (Auth::canWriteManagementData()): ?>
                                                 <button type="button" class="btn btn-sm btn-outline-secondary" data-product="<?= e(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" onclick="editProduct(this)" title="Düzenle"><i class="bi bi-pencil"></i></button>
                                                 <form action="<?= base_url('products/delete') ?>" method="POST" class="d-inline" onsubmit="return confirm('Bu ürünü ve ilişkili stok kaydını silmek istiyor musunuz?')">
@@ -139,6 +160,47 @@ include dirname(__DIR__) . '/partials/header.php';
         </div>
     </main>
 </div>
+
+<?php if (Auth::canAdjustStoreStock()): ?>
+<div class="modal fade" id="quickStockModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form id="quickStockForm" method="POST">
+            <input type="hidden" name="product_id">
+            <input type="hidden" name="store_id">
+            <div class="modal-header"><h5 class="modal-title" id="quickStockTitle">Stok işlemi</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+            <div class="modal-body">
+                <p class="text-muted mb-3"><strong id="quickStockProductName"></strong> · Mevcut stok: <span id="quickStockCurrentAmount"></span></p>
+                <label for="quickStockQuantity" class="form-label">Miktar</label>
+                <input id="quickStockQuantity" type="number" name="quantity" class="form-control mb-3" min="1" step="1" required>
+                <label for="quickStockNotes" class="form-label">Açıklama</label>
+                <textarea id="quickStockNotes" name="notes" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button><button type="submit" id="quickStockSubmit" class="btn btn-success">Kaydet</button></div>
+        </form>
+    </div></div>
+</div>
+<script>
+document.getElementById('quickStockModal').addEventListener('show.bs.modal', function (event) {
+    const trigger = event.relatedTarget;
+    const direction = trigger.dataset.direction;
+    const isIn = direction === 'in';
+    const form = document.getElementById('quickStockForm');
+
+    form.action = trigger.dataset.action;
+    form.querySelector('[name="product_id"]').value = trigger.dataset.productId;
+    form.querySelector('[name="store_id"]').value = trigger.dataset.storeId;
+    document.getElementById('quickStockTitle').textContent = isIn ? 'Stok girişi' : 'Stok çıkışı';
+    document.getElementById('quickStockProductName').textContent = trigger.dataset.productName;
+    document.getElementById('quickStockCurrentAmount').textContent = trigger.dataset.currentStock;
+    document.getElementById('quickStockNotes').value = '';
+    document.getElementById('quickStockQuantity').value = '';
+
+    const submit = document.getElementById('quickStockSubmit');
+    submit.textContent = isIn ? 'Girişi kaydet' : 'Çıkışı kaydet';
+    submit.className = isIn ? 'btn btn-success' : 'btn btn-danger';
+});
+</script>
+<?php endif; ?>
 
 <?php if (Auth::canWriteManagementData()): ?>
 <div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">

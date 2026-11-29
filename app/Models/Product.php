@@ -10,6 +10,8 @@ use Throwable;
 class Product
 {
     private const TABLE = 'products';
+    private const PRODUCT_CACHE_TTL = 60;
+    private const CATEGORY_CACHE_TTL = 300;
 
     public function getAll(array $filters = []): array
     {
@@ -54,14 +56,22 @@ class Product
         }
 
         $sb = SupabaseClient::getInstance();
-        $query = ['select' => '*', 'order' => 'urun_id.desc'];
+        $query = [
+            'select' => 'urun_id,urun_adi,aciklama,gorsel_url,kategori_id',
+            'order'  => 'urun_id.desc',
+        ];
         if (!empty($filters['category_id'])) {
             $query['kategori_id'] = 'eq.' . (int)$filters['category_id'];
         }
 
-        $urunler = $sb->select('urun', $query);
-        $kategoriler = $sb->select('kategori', ['select' => 'kategori_id,kategori_adi']);
-        $stokQuery = ['select' => '*'];
+        $urunler = $sb->select('urun', $query, true, self::PRODUCT_CACHE_TTL);
+        $kategoriler = $sb->select(
+            'kategori',
+            ['select' => 'kategori_id,kategori_adi'],
+            true,
+            self::CATEGORY_CACHE_TTL
+        );
+        $stokQuery = ['select' => 'urun_id,kirtasiye_id,fiyat,mevcut_miktar'];
         $storeId = array_key_exists('store_id', $filters) ? (int)$filters['store_id'] : null;
         if ($storeId !== null) {
             $stokQuery['kirtasiye_id'] = 'eq.' . $storeId;
@@ -90,6 +100,9 @@ class Product
         $filtered = [];
         foreach ($urunler as $u) {
             $uid = (int)$u['urun_id'];
+            if ($storeId !== null && !isset($stokMap[$uid])) {
+                continue;
+            }
             // Eğer belirli bir şube istenmişse ve o şubede stok kaydı varsa şube fiyat/stoğunu göster
             $stokInfo = $stokMap[$uid] ?? ['fiyat' => 0.0, 'mevcut_miktar' => 0, 'kirtasiye_id' => $storeId ?? 1];
             $catId = (int)($u['kategori_id'] ?? 0);
@@ -228,7 +241,7 @@ class Product
                 if ($cat) $catName = $cat['name'];
             }
 
-            $stock = (float)($data['current_stock'] ?? $data['quantity'] ?? 0);
+            $stock = max(0, (int)round((float)($data['current_stock'] ?? $data['quantity'] ?? 0)));
             $newRow = [
                 'id'              => $newId,
                 'category_id'     => (int)($data['category_id'] ?? 1),
@@ -243,7 +256,7 @@ class Product
                 'sale_price'      => (float)($data['sale_price'] ?? $data['unit_price'] ?? 0),
                 'wholesale_price' => (float)($data['wholesale_price'] ?? 0),
                 'tax_rate'        => (float)($data['tax_rate'] ?? 20.0),
-                'current_stock'   => $stock,
+                'current_stock'   => 0,
                 'min_stock'       => (float)($data['min_stock'] ?? 5),
                 'shelf_location'  => $data['shelf_location'] ?? 'Reyon A-1',
                 'image_url'       => $data['image_url'] ?? '',
@@ -254,16 +267,16 @@ class Product
             MockDataService::saveAll(self::TABLE, $rows);
 
             if ($stock > 0) {
-                (new StockMovement())->record([
-                    'product_id'    => $newId,
-                    'product_name'  => $newRow['name'],
-                    'movement_type' => 'purchase',
-                    'quantity'      => $stock,
-                    'prev_stock'    => 0,
-                    'next_stock'    => $stock,
-                    'unit_cost'     => $newRow['purchase_price'],
-                    'notes'         => 'Yeni ürün açılış stoğu'
-                ]);
+                $this->adjustStock(
+                    $newId,
+                    $stock,
+                    'purchase',
+                    'manual',
+                    null,
+                    'Yeni ürün açılış stoğu',
+                    null,
+                    (int)$newRow['store_id']
+                );
             }
 
             return $newId;
@@ -284,25 +297,31 @@ class Product
         }
 
         $storeId = $this->resolveDefaultStoreId($data['store_id'] ?? $data['kirtasiye_id'] ?? null);
-        $stock = (int)round((float)($data['current_stock'] ?? $data['quantity'] ?? 0));
+        $stock = max(0, (int)round((float)($data['current_stock'] ?? $data['quantity'] ?? 0)));
         $price = (float)($data['sale_price'] ?? $data['unit_price'] ?? $data['fiyat'] ?? 0);
 
         if ($storeId > 0) {
-            $sb->upsert('stok', [
+            $stockRow = $sb->upsert('stok', [
                 'urun_id'       => $newId,
                 'kirtasiye_id'  => $storeId,
                 'fiyat'         => $price,
-                'mevcut_miktar' => max(0, $stock),
+                'mevcut_miktar' => 0,
             ], 'urun_id,kirtasiye_id');
+            if ($stockRow === []) {
+                throw new Exception('Yeni ürün için şube stok kaydı oluşturulamadı.');
+            }
 
             if ($stock > 0) {
-                (new StockMovement())->record([
-                    'product_id'    => $newId,
-                    'store_id'      => $storeId,
-                    'movement_type' => 'giris',
-                    'quantity'      => $stock,
-                    'notes'         => 'Yeni ürün açılış stoğu',
-                ]);
+                $this->adjustStock(
+                    $newId,
+                    $stock,
+                    'purchase',
+                    'manual',
+                    null,
+                    'Yeni ürün açılış stoğu',
+                    null,
+                    $storeId
+                );
             }
         }
 
@@ -313,18 +332,36 @@ class Product
     {
         if (!SupabaseClient::isEnabled()) {
             $rows = MockDataService::all(self::TABLE);
-            foreach ($rows as &$row) {
+            foreach ($rows as $index => $row) {
                 if ((int)$row['id'] === $id) {
                     foreach (['category_id', 'code', 'barcode', 'name', 'description', 'unit', 'purchase_price', 'sale_price', 'wholesale_price', 'tax_rate', 'min_stock', 'shelf_location', 'image_url', 'status'] as $f) {
                         if (array_key_exists($f, $data)) {
-                            $row[$f] = $data[$f];
+                            $rows[$index][$f] = $data[$f];
                         }
                     }
                     if (isset($data['category_id'])) {
                         $cat = MockDataService::find('categories', (int)$data['category_id']);
-                        if ($cat) $row['category_name'] = $cat['name'];
+                        if ($cat) $rows[$index]['category_name'] = $cat['name'];
                     }
                     MockDataService::saveAll(self::TABLE, $rows);
+
+                    if (array_key_exists('current_stock', $data) || array_key_exists('quantity', $data)) {
+                        $currentStock = (float)($row['current_stock'] ?? 0);
+                        $targetStock = max(0, (int)round((float)($data['current_stock'] ?? $data['quantity'])));
+                        $delta = $targetStock - $currentStock;
+                        if ($delta !== 0.0) {
+                            $this->adjustStock(
+                                $id,
+                                $delta,
+                                'adjustment',
+                                'manual',
+                                null,
+                                'Stok sayımı düzeltmesi',
+                                null,
+                                (int)($row['store_id'] ?? 1)
+                            );
+                        }
+                    }
                     return true;
                 }
             }
@@ -350,20 +387,56 @@ class Product
             $sb->update('urun', ['urun_id' => 'eq.' . $id], $payload);
         }
 
-        if (isset($data['sale_price']) || isset($data['fiyat']) || isset($data['current_stock'])) {
+        $hasStock = array_key_exists('current_stock', $data) || array_key_exists('quantity', $data);
+        $hasPrice = array_key_exists('sale_price', $data) || array_key_exists('fiyat', $data);
+        if ($hasPrice || $hasStock) {
             $storeId = $this->resolveDefaultStoreId($data['store_id'] ?? $data['kirtasiye_id'] ?? null);
-            if ($storeId > 0) {
-                $existingStok = $sb->findOne('stok', [
-                    'urun_id'      => 'eq.' . $id,
-                    'kirtasiye_id' => 'eq.' . $storeId,
-                ]);
-                $stokData = [
-                    'urun_id'       => $id,
-                    'kirtasiye_id'  => $storeId,
-                    'fiyat'         => isset($data['sale_price']) ? (float)$data['sale_price'] : (float)($data['fiyat'] ?? ($existingStok['fiyat'] ?? 0)),
-                    'mevcut_miktar' => isset($data['current_stock']) ? (int)$data['current_stock'] : (int)($existingStok['mevcut_miktar'] ?? 0),
-                ];
-                $sb->upsert('stok', $stokData, 'urun_id,kirtasiye_id');
+            if ($storeId <= 0) {
+                throw new Exception('Ürün güncellemesi için geçerli bir kırtasiye şubesi bulunamadı.');
+            }
+
+            $stockFilters = [
+                'urun_id'      => 'eq.' . $id,
+                'kirtasiye_id' => 'eq.' . $storeId,
+            ];
+            $existingStock = $sb->findOne('stok', $stockFilters);
+            $currentStock = (int)($existingStock['mevcut_miktar'] ?? 0);
+
+            if ($hasPrice) {
+                $price = (float)($data['sale_price'] ?? $data['fiyat']);
+                if ($existingStock !== null) {
+                    $updated = $sb->update('stok', $stockFilters, ['fiyat' => $price], true);
+                    if ($updated === []) {
+                        throw new Exception('Ürün fiyatı güncellenemedi; lütfen tekrar deneyin.');
+                    }
+                } else {
+                    $inserted = $sb->upsert('stok', [
+                        'urun_id'       => $id,
+                        'kirtasiye_id'  => $storeId,
+                        'fiyat'         => $price,
+                        'mevcut_miktar' => 0,
+                    ], 'urun_id,kirtasiye_id');
+                    if ($inserted === []) {
+                        throw new Exception('Ürün fiyatı kaydedilemedi.');
+                    }
+                }
+            }
+
+            if ($hasStock) {
+                $targetStock = max(0, (int)round((float)($data['current_stock'] ?? $data['quantity'])));
+                $delta = $targetStock - $currentStock;
+                if ($delta !== 0) {
+                    $this->adjustStock(
+                        $id,
+                        $delta,
+                        'adjustment',
+                        'manual',
+                        null,
+                        'Stok sayımı düzeltmesi',
+                        null,
+                        $storeId
+                    );
+                }
             }
         }
 
@@ -395,7 +468,7 @@ class Product
         return true;
     }
 
-    public function adjustStock(int $productId, float $quantityChange, string $type, string $refType = 'manual', ?string $refId = null, ?string $notes = null, ?int $userId = null, ?int $storeId = null): bool
+    public function adjustStock(int $productId, float $quantityChange, string $type, string $refType = 'manual', ?string $refId = null, ?string $notes = null, int|string|null $userId = null, ?int $storeId = null): bool
     {
         if (!SupabaseClient::isEnabled()) {
             $rows = MockDataService::all(self::TABLE);
@@ -406,11 +479,10 @@ class Product
                     if ($next < 0 && $type === 'sale') {
                         throw new Exception("Yetersiz stok! Mevcut: {$prev}, İstenen çıkış: " . abs($quantityChange));
                     }
-                    $row['current_stock'] = max(0, $next);
-                    MockDataService::saveAll(self::TABLE, $rows);
 
                     (new StockMovement())->record([
                         'product_id'     => $productId,
+                        'store_id'       => (int)($row['store_id'] ?? $storeId ?? 1),
                         'product_name'   => $row['name'],
                         'movement_type'  => $type,
                         'quantity'       => $quantityChange,
@@ -422,78 +494,31 @@ class Product
                         'notes'          => $notes ?? ($quantityChange > 0 ? 'Stok girişi' : 'Stok çıkışı'),
                         'created_by'     => $userId
                     ]);
+                    $row['current_stock'] = max(0, $next);
+                    MockDataService::saveAll(self::TABLE, $rows);
                     return true;
                 }
             }
             throw new Exception("Ürün bulunamadı (ID: {$productId})");
         }
 
-        $sb = SupabaseClient::getInstance();
         $resolvedStoreId = $this->resolveDefaultStoreId($storeId);
         if ($resolvedStoreId <= 0) {
             throw new Exception('Stok işlemi için geçerli bir kırtasiye şubesi bulunamadı.');
         }
 
-        $existing = $sb->findOne('stok', [
-            'urun_id'      => 'eq.' . $productId,
-            'kirtasiye_id' => 'eq.' . $resolvedStoreId,
+        $movementId = (new StockMovement())->record([
+            'product_id'    => $productId,
+            'store_id'      => $resolvedStoreId,
+            'movement_type' => $type,
+            'quantity'      => (int)round($quantityChange),
+            'reference_type'=> $refType,
+            'reference_id'  => $refId,
+            'user_id'       => is_string($userId) ? $userId : null,
+            'notes'         => $notes ?? ($quantityChange >= 0 ? 'Stok girişi' : 'Stok çıkışı'),
         ]);
-
-        $prev = (int)($existing['mevcut_miktar'] ?? 0);
-        $delta = (int)round($quantityChange);
-        $next = $prev + $delta;
-
-        if ($next < 0 && $type === 'sale') {
-            throw new Exception("Yetersiz stok! Mevcut: {$prev}, İstenen çıkış: " . abs($delta));
-        }
-
-        $hareketTipi = $delta >= 0 ? 'giris' : 'cikis';
-        $movementId = 0;
-        try {
-            $movementId = (new StockMovement())->record([
-                'product_id'    => $productId,
-                'store_id'      => $resolvedStoreId,
-                'movement_type' => $hareketTipi,
-                'quantity'      => $delta,
-                'notes'         => $notes ?? ($delta >= 0 ? 'Stok girişi' : 'Stok çıkışı'),
-            ]);
-            if ($movementId <= 0) {
-                throw new Exception('Stok hareketi kaydı kimliği alınamadı.');
-            }
-        } catch (Throwable $e) {
-            error_log('Stok hareketi kaydedilemedi; miktar güncellemesi devam ediyor: ' . $e->getMessage());
-        }
-
-        try {
-            $stockFilters = [
-                'urun_id'       => 'eq.' . $productId,
-                'kirtasiye_id'  => 'eq.' . $resolvedStoreId,
-            ];
-            if ($existing !== null) {
-                $stockFilters['mevcut_miktar'] = 'eq.' . $prev;
-                $updated = $sb->update('stok', $stockFilters, [
-                    'mevcut_miktar' => max(0, $next),
-                ], true);
-                if ($updated === []) {
-                    throw new Exception('Stok eş zamanlı değişti; lütfen tekrar deneyin.');
-                }
-            } else {
-                $sb->insert('stok', [
-                    'urun_id'       => $productId,
-                    'kirtasiye_id'  => $resolvedStoreId,
-                    'fiyat'         => 0,
-                    'mevcut_miktar' => max(0, $next),
-                ]);
-            }
-        } catch (Throwable $e) {
-            if ($movementId > 0) {
-                try {
-                    $sb->delete('stok_hareket', ['hareket_id' => 'eq.' . $movementId]);
-                } catch (Throwable $cleanupError) {
-                    error_log('Stok güncellenemediği için hareket kaydı temizlenemedi: ' . $cleanupError->getMessage());
-                }
-            }
-            throw $e;
+        if ($movementId <= 0) {
+            throw new Exception('Stok hareketi kaydı kimliği alınamadı.');
         }
 
         return true;

@@ -40,29 +40,596 @@
         font-weight: 700;
         line-height: 1;
     }
+    .shop-shell {
+        --shop-ink: #20302b;
+        --shop-muted: #68756f;
+        --shop-coral: #ed6a52;
+        --shop-teal: #367f75;
+        --shop-mint: #e2f1e9;
+        --shop-cream: #fff3d8;
+        --shop-lilac: #eae5ff;
+        color: var(--shop-ink);
+        font-family: "Nunito Sans", "Trebuchet MS", sans-serif;
+    }
+
+    .shop-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: .5rem 0 1.15rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid #e8ece8;
+    }
+
+    .shop-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: .7rem;
+        color: var(--shop-ink);
+        font-size: 1.1rem;
+        font-weight: 800;
+        letter-spacing: -.025em;
+        text-decoration: none;
+    }
+
+    .shop-brand-mark {
+        display: grid;
+        width: 2.45rem;
+        height: 2.45rem;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--shop-teal);
+        color: white;
+        font-size: 1.15rem;
+    }
+
+    .shop-nav-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: .55rem;
+    }
+
+    .shop-nav-actions .btn {
+        --bs-btn-border-radius: 999px;
+        font-size: .88rem;
+        font-weight: 650;
+    }
+
+    .shop-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr);
+        align-items: center;
+        gap: 2rem;
+        min-height: 360px;
+        padding: clamp(1.5rem, 4vw, 3.75rem);
+        overflow: hidden;
+        border-radius: 30px;
+        background: var(--shop-cream);
+    }
+
+    .shop-hero-copy {
+        position: relative;
+        z-index: 1;
+        max-width: 610px;
+    }
+
+    .shop-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: .45rem;
+        margin-bottom: 1rem;
+        color: var(--shop-teal);
+        font-size: .76rem;
+        font-weight: 800;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+
+    .shop-hero h1 {
+        max-width: 590px;
+        margin: 0 0 1rem;
+        font-size: clamp(2.35rem, 5vw, 4.3rem);
+        font-weight: 800;
+        letter-spacing: -.045em;
+        line-height: 1.02;
+    }
+
+    .shop-hero h1 span {
+        color: var(--shop-coral);
+    }
+
+    .shop-hero-copy > p {
+        max-width: 460px;
+        margin: 0 0 1.4rem;
+        color: #53625c;
+        font-size: 1.05rem;
+        line-height: 1.65;
+    }
+
+    .shop-hero-cta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .65rem;
+    }
+
+    .shop-hero-cta .btn {
+        padding: .75rem 1.2rem;
+        border-radius: 999px;
+        font-weight: 700;
+    }
+
+    .shop-hero-cta .btn-primary {
+        --bs-btn-bg: var(--shop-teal);
+        --bs-btn-border-color: var(--shop-teal);
+        --bs-btn-hover-bg: #28675f;
+        --bs-btn-hover-border-color: #28675f;
+    }
+
+    .shop-hero-art {
+        position: relative;
+        display: grid;
+        min-height: 285px;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 44% 56% 42% 58% / 55% 40% 60% 45%;
+        background: #d7eee3;
+    }
+
+    .shop-hero-art::before,
+    .shop-hero-art::after {
+        position: absolute;
+        content: "";
+        border-radius: 50%;
+    }
+
+    .shop-hero-art::before {
+        top: 8%;
+        right: 9%;
+        width: 5.5rem;
+        height: 5.5rem;
+        background: #f3a58e;
+    }
+
+    .shop-hero-art::after {
+        bottom: -3rem;
+        left: -1rem;
+        width: 10rem;
+        height: 10rem;
+        background: #b8a9e8;
+        opacity: .8;
+    }
+
+    .shop-notebook {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        width: 190px;
+        height: 245px;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 1.3rem;
+        transform: rotate(-8deg);
+        border: 8px solid #fffdf5;
+        border-radius: 18px 24px 24px 18px;
+        background: repeating-linear-gradient(to bottom, #fffdf5 0 27px, #dce8df 28px 29px);
+        box-shadow: 14px 18px 0 rgba(32, 48, 43, .12);
+    }
+
+    .shop-notebook::before {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 1.1rem;
+        width: 3px;
+        content: "";
+        background: #ed6a52;
+        opacity: .7;
+    }
+
+    .shop-notebook-label {
+        padding: .4rem .7rem;
+        transform: rotate(4deg);
+        border-radius: 9px;
+        background: var(--shop-teal);
+        color: white;
+        font-size: .7rem;
+        font-weight: 850;
+        letter-spacing: .12em;
+    }
+
+    .shop-pencil {
+        position: absolute;
+        z-index: 2;
+        right: 16%;
+        bottom: 14%;
+        width: 20px;
+        height: 150px;
+        transform: rotate(26deg);
+        border: 3px solid #fff8e9;
+        border-radius: 8px;
+        background: #ed6a52;
+        box-shadow: 5px 6px 0 rgba(32, 48, 43, .12);
+    }
+
+    .shop-pencil::before {
+        position: absolute;
+        top: -15px;
+        left: -3px;
+        width: 20px;
+        height: 17px;
+        content: "";
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+        background: #d7a47a;
+    }
+
+    .shop-art-star {
+        position: absolute;
+        z-index: 2;
+        top: 18%;
+        left: 16%;
+        color: #e5a323;
+        font-size: 2.3rem;
+    }
+
+    .shop-benefits {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: .8rem;
+        margin: 1.1rem 0 2.7rem;
+    }
+
+    .shop-benefit {
+        display: flex;
+        align-items: center;
+        gap: .7rem;
+        min-height: 67px;
+        padding: .8rem 1rem;
+        border: 1px solid #e9eee9;
+        border-radius: 16px;
+        background: #fff;
+        color: var(--shop-muted);
+        font-size: .88rem;
+    }
+
+    .shop-benefit i {
+        display: grid;
+        width: 2.2rem;
+        height: 2.2rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 11px;
+        background: var(--shop-mint);
+        color: var(--shop-teal);
+        font-size: 1rem;
+    }
+
+    .shop-section-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .shop-section-heading h2 {
+        margin: 0;
+        font-size: clamp(1.45rem, 2.6vw, 2rem);
+        font-weight: 800;
+        letter-spacing: -.025em;
+    }
+
+    .shop-section-heading p {
+        margin: .35rem 0 0;
+        color: var(--shop-muted);
+    }
+
+    .shop-stores {
+        margin-bottom: 2.7rem;
+    }
+
+    .shop-store-card {
+        position: relative;
+        min-height: 145px;
+        overflow: hidden;
+        border: 1px solid #e9eee9;
+        border-radius: 19px;
+        background: #fff;
+        box-shadow: 0 8px 24px rgba(32, 48, 43, .045);
+        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+
+    .shop-store-card:hover,
+    .shop-store-card:focus-visible {
+        transform: translateY(-3px);
+        border-color: #a9d2c3;
+        box-shadow: 0 14px 30px rgba(32, 48, 43, .09);
+    }
+
+    .shop-store-card.is-selected {
+        border: 2px solid var(--shop-teal);
+        background: #f1f8f3;
+    }
+
+    .shop-store-card .card-body {
+        display: flex;
+        height: 100%;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 1.2rem;
+    }
+
+    .shop-store-icon {
+        display: grid;
+        width: 3rem;
+        height: 3rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 15px;
+        background: var(--shop-lilac);
+        color: #62539b;
+        font-size: 1.25rem;
+    }
+
+    .shop-store-card h3 {
+        color: var(--shop-ink);
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    .shop-store-arrow {
+        position: absolute;
+        right: 1rem;
+        bottom: 1rem;
+        color: var(--shop-teal);
+    }
+
+    .shop-cart-section {
+        margin: 0 0 3rem;
+        padding: 1.35rem;
+        border: 1px solid #e7ece7;
+        border-radius: 22px;
+        background: #f9fbf8;
+    }
+
+    .shop-cart-section .card {
+        border-radius: 16px;
+    }
+
+    .shop-cart-section .btn-primary,
+    .shop-products .btn-primary {
+        --bs-btn-bg: var(--shop-teal);
+        --bs-btn-border-color: var(--shop-teal);
+        --bs-btn-hover-bg: #28675f;
+        --bs-btn-hover-border-color: #28675f;
+    }
+
+    .shop-products {
+        scroll-margin-top: 1.5rem;
+    }
+
+    .shop-product-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: .85rem;
+        margin: 1rem 0 1.4rem;
+    }
+
+    .shop-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .45rem;
+    }
+
+    .shop-filter {
+        padding: .48rem .85rem;
+        border: 1px solid #dfe7df;
+        border-radius: 999px;
+        background: #fff;
+        color: #52615b;
+        font-size: .85rem;
+        font-weight: 650;
+    }
+
+    .shop-filter[aria-pressed="true"] {
+        border-color: var(--shop-ink);
+        background: var(--shop-ink);
+        color: #fff;
+    }
+
+    .shop-search {
+        position: relative;
+        width: min(100%, 270px);
+    }
+
+    .shop-search i {
+        position: absolute;
+        top: 50%;
+        left: .85rem;
+        transform: translateY(-50%);
+        color: #77847c;
+    }
+
+    .shop-search input {
+        min-height: 42px;
+        padding-left: 2.4rem;
+        border: 1px solid #dfe7df;
+        border-radius: 999px;
+    }
+
+    .shop-product-image-frame {
+        height: 235px;
+        padding: 1rem;
+        background: #f4f3ed;
+    }
+
+    .shop-product-col:nth-child(4n + 2) .shop-product-image-frame { background: #eef5eb; }
+    .shop-product-col:nth-child(4n + 3) .shop-product-image-frame { background: #f7eee7; }
+    .shop-product-col:nth-child(4n + 4) .shop-product-image-frame { background: #f0eef9; }
+
+    .shop-product-card {
+        overflow: hidden;
+        border: 1px solid #e9eee9 !important;
+        border-radius: 20px;
+        box-shadow: 0 7px 22px rgba(32, 48, 43, .045) !important;
+        transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .shop-product-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 15px 34px rgba(32, 48, 43, .11) !important;
+    }
+
+    .shop-product-card .card-body {
+        padding: 1.15rem;
+    }
+
+    .shop-product-card .shop-product-name {
+        min-height: 2.7em;
+        font-size: 1rem;
+        font-weight: 750;
+        line-height: 1.35;
+    }
+
+    .shop-product-price {
+        color: var(--shop-teal);
+        font-size: 1.15rem;
+        font-weight: 800;
+    }
+
+    .shop-stock-status {
+        border-radius: 999px;
+        background: #e4f2e8 !important;
+        color: #326b4b !important;
+        font-weight: 700;
+    }
+
+    .shop-cart-fab {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 1030;
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-color: var(--shop-teal);
+        background: var(--shop-teal);
+        box-shadow: 0 8px 25px rgba(32, 48, 43, .22);
+    }
+
+    .shop-cart-fab > i {
+        font-size: 1.35rem;
+    }
+
+    .shop-cart-count {
+        position: absolute;
+        top: -0.25rem;
+        right: -0.25rem;
+        min-width: 1.35rem;
+        height: 1.35rem;
+        padding: 0 0.25rem;
+        border: 2px solid #fff;
+        border-radius: 999px;
+        background: var(--shop-coral);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    @media (max-width: 767.98px) {
+        .shop-topbar {
+            align-items: flex-start;
+        }
+
+        .shop-nav-actions .btn {
+            padding: .45rem .65rem;
+            font-size: .78rem;
+        }
+
+        .shop-hero {
+            grid-template-columns: 1fr;
+            gap: 1.2rem;
+            padding: 1.5rem;
+            border-radius: 22px;
+        }
+
+        .shop-hero-art {
+            min-height: 220px;
+        }
+
+        .shop-notebook {
+            width: 145px;
+            height: 185px;
+        }
+
+        .shop-pencil {
+            height: 115px;
+        }
+
+        .shop-benefits {
+            grid-template-columns: 1fr;
+        }
+
+        .shop-benefit {
+            min-height: 55px;
+        }
+
+        .shop-search {
+            width: 100%;
+        }
+    }
 </style>
 
-<main id="main-content" class="container py-4">
-    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <div>
-            <a class="small text-decoration-none" href="<?= base_url('dashboard') ?>">
-                <i class="bi bi-arrow-left me-1"></i> Öğrenci paneline dön
-            </a>
-            <h1 class="h3 fw-bold mt-2 mb-1">Kampüs mağazası</h1>
-            <p class="text-muted mb-0">Ürünlerini seç, siparişini ver ve kırtasiyeden teslim al.</p>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-outline-primary" href="<?= base_url('account/university') ?>">
-                <i class="bi bi-mortarboard me-1"></i> Üniversiteyi değiştir
-            </a>
-            <a class="btn btn-outline-primary" href="<?= base_url('account/orders') ?>">
-                <i class="bi bi-receipt me-1"></i> Siparişlerim
-            </a>
-            <a class="btn btn-outline-secondary" href="<?= base_url('logout') ?>">
-                <i class="bi bi-box-arrow-right me-1"></i> Çıkış
-            </a>
-        </div>
+<main id="main-content" class="container py-4 shop-shell">
+    <header class="shop-topbar">
+        <a class="shop-brand" href="<?= base_url('shop') ?>" aria-label="CampusStock kampüs mağazası">
+            <span class="shop-brand-mark"><i class="bi bi-journal-richtext" aria-hidden="true"></i></span>
+            <span>CampusStock</span>
+        </a>
+        <nav class="shop-nav-actions" aria-label="Mağaza bağlantıları">
+            <a class="btn btn-light border" href="<?= base_url('dashboard') ?>"><i class="bi bi-grid me-1"></i> Panel</a>
+            <a class="btn btn-light border" href="<?= base_url('account/university') ?>"><i class="bi bi-mortarboard me-1"></i> Üniversite</a>
+            <a class="btn btn-light border" href="<?= base_url('account/orders') ?>"><i class="bi bi-receipt me-1"></i> Siparişlerim</a>
+            <a class="btn btn-outline-secondary" href="<?= base_url('logout') ?>" aria-label="Çıkış yap"><i class="bi bi-box-arrow-right"></i></a>
+        </nav>
     </header>
+
+    <section class="shop-hero mb-3" aria-labelledby="shop-hero-title">
+        <div class="shop-hero-copy">
+            <span class="shop-eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> Kampüs hayatına hazır</span>
+            <h1 id="shop-hero-title">Fikirlerin için<br><span>iyi bir başlangıç.</span></h1>
+            <p>Notlarını, kalemlerini ve dönem boyunca işine yarayacakları kampüsündeki kırtasiyede bul.</p>
+            <div class="shop-hero-cta">
+                <a class="btn btn-primary" href="<?= $selectedStore ? '#products' : '#store-select-heading' ?>">
+                    <?= $selectedStore ? 'Ürünlere göz at' : 'Kırtasiyeni seç' ?> <i class="bi bi-arrow-down-right ms-1" aria-hidden="true"></i>
+                </a>
+                <a class="btn btn-outline-dark" href="<?= base_url('account/orders') ?>">Siparişlerim</a>
+            </div>
+        </div>
+        <div class="shop-hero-art" aria-hidden="true">
+            <span class="shop-art-star"><i class="bi bi-stars"></i></span>
+            <div class="shop-notebook"><span class="shop-notebook-label">CAMPUS NOTES</span></div>
+            <span class="shop-pencil"></span>
+        </div>
+    </section>
+
+    <section class="shop-benefits" aria-label="CampusStock alışveriş özellikleri">
+        <div class="shop-benefit"><i class="bi bi-geo-alt" aria-hidden="true"></i><span>Kampüsündeki kırtasiyeden seç</span></div>
+        <div class="shop-benefit"><i class="bi bi-box-seam" aria-hidden="true"></i><span>Stok durumunu anlık takip et</span></div>
+        <div class="shop-benefit"><i class="bi bi-bag-check" aria-hidden="true"></i><span>Siparişini gel-al olarak tamamla</span></div>
+    </section>
 
     <?php if (!empty($shopFlash)): ?>
         <div class="alert alert-<?= e($shopFlash['type'] ?? 'info') ?> alert-dismissible fade show" role="status">
@@ -80,23 +647,29 @@
             <div class="card-body text-center py-5 text-muted">Üniversitenize bağlı aktif kırtasiye bulunamadı.</div>
         </div>
     <?php else: ?>
-        <section class="mb-4" aria-labelledby="store-select-heading">
-            <h2 id="store-select-heading" class="h5 fw-bold mb-3">Üniversitenizdeki kırtasiyeler</h2>
+        <section class="shop-stores" aria-labelledby="store-select-heading">
+            <div class="shop-section-heading">
+                <div>
+                    <h2 id="store-select-heading">Kampüsündeki kırtasiyeler</h2>
+                    <p>Alışverişe başlamak için bir mağaza seç.</p>
+                </div>
+                <span class="text-muted small"><?= count($stores) ?> kampüs mağazası</span>
+            </div>
             <div class="row g-3">
                 <?php foreach ($stores as $store): ?>
                     <div class="col-12 col-md-6 col-xl-4">
-                        <a class="card h-100 text-decoration-none border-<?= $selectedStore && (int)$selectedStore['id'] === (int)$store['id'] ? 'primary' : '0' ?> shadow-sm"
+                        <a class="card shop-store-card h-100 text-decoration-none <?= $selectedStore && (int)$selectedStore['id'] === (int)$store['id'] ? 'is-selected' : '' ?>"
                            href="<?= base_url('shop?store_id=' . (int)$store['id']) ?>">
                             <div class="card-body">
-                                <div class="d-flex align-items-start gap-3">
-                                    <div class="rounded-3 bg-primary-subtle text-primary p-3">
-                                        <i class="bi bi-shop fs-4"></i>
-                                    </div>
-                                    <div>
-                                        <h3 class="h6 fw-bold text-dark mb-1"><?= e($store['name'] ?? 'Kampüs Kırtasiyesi') ?></h3>
-                                        <p class="text-muted small mb-0"><?= e($store['address'] ?? 'Adres bilgisi bulunmuyor.') ?></p>
-                                    </div>
+                                <span class="shop-store-icon"><i class="bi bi-shop-window" aria-hidden="true"></i></span>
+                                <div>
+                                    <h3 class="mb-1"><?= e($store['name'] ?? 'Kampüs Kırtasiyesi') ?></h3>
+                                    <p class="text-muted small mb-2"><?= e($store['address'] ?? 'Adres bilgisi bulunmuyor.') ?></p>
+                                    <span class="small fw-semibold text-success">
+                                        <?= $selectedStore && (int)$selectedStore['id'] === (int)$store['id'] ? 'Seçili kırtasiye' : 'Mağazayı görüntüle' ?>
+                                    </span>
                                 </div>
+                                <i class="bi bi-arrow-up-right shop-store-arrow" aria-hidden="true"></i>
                             </div>
                         </a>
                     </div>
@@ -117,13 +690,13 @@
             }
             $cartQuantity = (int)($cart['quantity'] ?? 0);
             ?>
-            <section id="cart" class="mb-5" aria-labelledby="cart-heading">
-                <div class="d-flex justify-content-between align-items-end mb-3">
+            <section id="cart" class="shop-cart-section" aria-labelledby="cart-heading">
+                <div class="shop-section-heading">
                     <div>
-                        <h2 id="cart-heading" class="h5 fw-bold mb-1">Sepetim</h2>
-                        <p class="text-muted small mb-0"><?= e($selectedStore['name']) ?> için kayıtlı sepetin</p>
+                        <h2 id="cart-heading">Sepetim</h2>
+                        <p><?= e($selectedStore['name']) ?> · Siparişini gözden geçir</p>
                     </div>
-                    <span class="badge text-bg-primary"><?= (int)($cart['quantity'] ?? 0) ?> ürün</span>
+                    <span class="badge rounded-pill text-bg-light border"><?= (int)($cart['quantity'] ?? 0) ?> ürün</span>
                 </div>
 
                 <?php if (!empty($cart['items'])): ?>
@@ -278,31 +851,58 @@
                 <?php endif; ?>
             </section>
 
+            <?php
+            $productCategories = [];
+            foreach ($products as $product) {
+                $categoryName = trim((string)($product['category_name'] ?? ''));
+                if ($categoryName !== '') {
+                    $productCategories[$categoryName] = true;
+                }
+            }
+            ?>
             <section id="products"
+                     class="shop-products"
                      aria-labelledby="products-heading"
                      data-stock-snapshot-url="<?= e(base_url('shop/stock-snapshot?store_id=' . (int)$selectedStore['id'])) ?>">
-                <div class="d-flex justify-content-between align-items-end mb-3">
+                <div class="shop-section-heading">
                     <div>
-                        <h2 id="products-heading" class="h5 fw-bold mb-1"><?= e($selectedStore['name']) ?> ürünleri</h2>
-                        <p class="text-muted small mb-0">Fiyat ve stok bilgisi seçtiğiniz kırtasiyeye aittir.</p>
+                        <h2 id="products-heading"><?= e($selectedStore['name']) ?> ürünleri</h2>
+                        <p>İhtiyacını seç, stoğu gör, kampüsten teslim al.</p>
                     </div>
                     <div class="text-end">
-                        <span class="badge text-bg-primary"><?= count($products) ?> ürün</span>
+                        <span id="shop-product-count" class="badge rounded-pill text-bg-light border"><?= count($products) ?> ürün</span>
                         <div id="stock-sync-status" class="small text-muted mt-1" role="status" aria-live="polite">
-                            Stoklar 5 saniyede bir yenilenir.
+                            Stoklar 15 saniyede bir yenilenir.
                         </div>
                     </div>
                 </div>
 
                 <?php if ($products): ?>
-                    <div class="row g-3">
+                    <div class="shop-product-toolbar">
+                        <div class="shop-filters" role="group" aria-label="Ürün kategorileri">
+                            <button class="shop-filter" type="button" data-shop-filter="*" aria-pressed="true">Tümü</button>
+                            <?php foreach (array_keys($productCategories) as $categoryName): ?>
+                                <button class="shop-filter" type="button" data-shop-filter="<?= e($categoryName) ?>" aria-pressed="false"><?= e($categoryName) ?></button>
+                            <?php endforeach; ?>
+                        </div>
+                        <label class="shop-search">
+                            <span class="visually-hidden">Ürün ara</span>
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input id="shop-search" class="form-control" type="search" placeholder="Ürünlerde ara">
+                        </label>
+                    </div>
+
+                    <div class="row g-4" id="shop-products-grid">
                         <?php foreach ($products as $product): ?>
                             <?php
                             $stock = (int)floor((float)$product['current_stock']);
                             $imageUrl = trim((string)($product['image_url'] ?? ''));
+                            $categoryName = trim((string)($product['category_name'] ?? ''));
                             ?>
-                            <div class="col-12 col-md-4">
-                                <article class="card h-100 border shadow-sm" data-stock-product="<?= (int)$product['id'] ?>">
+                            <div class="col-12 col-sm-6 col-lg-4 shop-product-col"
+                                 data-product-name="<?= e($product['name']) ?>"
+                                 data-product-category="<?= e($categoryName) ?>">
+                                <article class="card shop-product-card h-100" data-stock-product="<?= (int)$product['id'] ?>">
                                     <div class="shop-product-image-frame bg-light rounded-top overflow-hidden">
                                         <?php if ($imageUrl !== ''): ?>
                                             <img src="<?= e($imageUrl) ?>"
@@ -322,13 +922,13 @@
                                         <?php endif; ?>
                                     </div>
                                     <div class="card-body d-flex flex-column">
-                                        <?php if (!empty($product['category_name'])): ?>
-                                            <small class="text-muted mb-1"><?= e($product['category_name']) ?></small>
+                                        <?php if ($categoryName !== ''): ?>
+                                            <small class="text-uppercase fw-semibold text-muted mb-1"><?= e($categoryName) ?></small>
                                         <?php endif; ?>
-                                        <h3 class="h6 fw-bold mb-2"><?= e($product['name']) ?></h3>
+                                        <h3 class="shop-product-name mb-2"><?= e($product['name']) ?></h3>
                                         <div class="d-flex justify-content-between align-items-center mb-3">
-                                            <span class="fw-bold text-primary"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</span>
-                                            <span class="badge text-bg-light js-product-stock">Stok: <?= $stock ?></span>
+                                            <span class="shop-product-price"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</span>
+                                            <span class="badge shop-stock-status js-product-stock">Stok: <?= $stock ?></span>
                                         </div>
                                         <form action="<?= base_url('shop/cart/add') ?>" method="POST" class="mt-auto">
                                             <?= \App\Helpers\Csrf::field() ?>
@@ -354,6 +954,9 @@
                                 </article>
                             </div>
                         <?php endforeach; ?>
+                    </div>
+                    <div id="shop-filter-empty" class="alert alert-light border mt-3" role="status" hidden>
+                        Aramanla eşleşen ürün bulunamadı. Başka bir kelime veya kategori deneyebilirsin.
                     </div>
                 <?php else: ?>
                     <div class="card border-0 shadow-sm">
@@ -392,6 +995,49 @@
         const demoPaymentConfirmed = document.getElementById('demo-payment-confirmed');
         const productsSection = document.getElementById('products');
         const stockSyncStatus = document.getElementById('stock-sync-status');
+        const shopSearch = document.getElementById('shop-search');
+        const shopProductColumns = Array.from(document.querySelectorAll('.shop-product-col'));
+        const shopFilterButtons = Array.from(document.querySelectorAll('[data-shop-filter]'));
+        const shopFilterEmpty = document.getElementById('shop-filter-empty');
+        const shopProductCount = document.getElementById('shop-product-count');
+        let selectedCategory = '*';
+
+        function normalizeShopText(value) {
+            return String(value || '').toLocaleLowerCase('tr-TR').trim();
+        }
+
+        function filterShopProducts() {
+            const query = normalizeShopText(shopSearch ? shopSearch.value : '');
+            let visibleCount = 0;
+            shopProductColumns.forEach(function (column) {
+                const matchesName = normalizeShopText(column.dataset.productName).includes(query);
+                const matchesCategory = selectedCategory === '*' ||
+                    normalizeShopText(column.dataset.productCategory) === normalizeShopText(selectedCategory);
+                const visible = matchesName && matchesCategory;
+                column.hidden = !visible;
+                if (visible) visibleCount++;
+            });
+            if (shopProductCount) {
+                shopProductCount.textContent = visibleCount + ' ürün';
+            }
+            if (shopFilterEmpty) {
+                shopFilterEmpty.hidden = visibleCount > 0;
+            }
+        }
+
+        shopFilterButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                selectedCategory = button.dataset.shopFilter || '*';
+                shopFilterButtons.forEach(function (filterButton) {
+                    filterButton.setAttribute('aria-pressed', String(filterButton === button));
+                });
+                filterShopProducts();
+            });
+        });
+        if (shopSearch) {
+            shopSearch.addEventListener('input', filterShopProducts);
+        }
+        filterShopProducts();
 
         function showImageFallback(image) {
             image.classList.add('d-none');
@@ -538,7 +1184,7 @@
 
         if (productsSection) {
             refreshStockSnapshot();
-            window.setInterval(refreshStockSnapshot, 5000);
+            window.setInterval(refreshStockSnapshot, 15000);
             document.addEventListener('visibilitychange', function () {
                 if (!document.hidden) refreshStockSnapshot();
             });

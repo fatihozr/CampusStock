@@ -8,6 +8,8 @@ use App\Services\SupabaseClient;
 class Category
 {
     private const TABLE = 'categories';
+    private const CATEGORY_CACHE_TTL = 300;
+    private const PRODUCT_CACHE_TTL = 60;
 
     public function getAll(): array
     {
@@ -29,10 +31,15 @@ class Category
 
         $sb = SupabaseClient::getInstance();
         $cats = $sb->select('kategori', [
-            'select' => '*',
+            'select' => 'kategori_id,kategori_adi',
             'order'  => 'kategori_id.asc',
-        ]);
-        $products = $sb->select('urun', ['select' => 'urun_id,kategori_id']);
+        ], true, self::CATEGORY_CACHE_TTL);
+        $products = $sb->select(
+            'urun',
+            ['select' => 'urun_id,kategori_id'],
+            true,
+            self::PRODUCT_CACHE_TTL
+        );
 
         $counts = [];
         foreach ($products as $p) {
@@ -61,7 +68,12 @@ class Category
             return MockDataService::find(self::TABLE, $id);
         }
 
-        $c = SupabaseClient::getInstance()->findOne('kategori', ['kategori_id' => 'eq.' . $id]);
+        $c = SupabaseClient::getInstance()->findOne(
+            'kategori',
+            ['kategori_id' => 'eq.' . $id],
+            '*',
+            self::CATEGORY_CACHE_TTL
+        );
         if (!$c) {
             return null;
         }

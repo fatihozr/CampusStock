@@ -33,9 +33,9 @@ include dirname(__DIR__) . '/partials/header.php';
             <div class="d-md-flex align-items-center justify-content-between mb-4">
                 <div>
                     <h4 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
-                        <i class="bi bi-tags-fill text-primary"></i> Temizlik Malzemesi Kategorileri
+                        <i class="bi bi-tags-fill text-primary"></i> Kırtasiye Ürün Kategorileri
                     </h4>
-                    <p class="text-muted mb-0 fs-7">Sistemdeki temizlik kimyasalları, kağıt grubu, ekipman ve atık torbası kategorileri</p>
+                    <p class="text-muted mb-0 fs-7">Kırtasiye ürünlerini kategorilerine göre düzenleyin.</p>
                 </div>
                 <?php if (Auth::canWriteManagementData()): ?>
                 <div class="mt-3 mt-md-0">
@@ -80,14 +80,14 @@ include dirname(__DIR__) . '/partials/header.php';
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary text-white py-3">
-                <h5 class="modal-title fw-bold fs-6"><i class="bi bi-plus-circle me-2"></i>Yeni Temizlik Kategorisi Ekle</h5>
+                <h5 class="modal-title fw-bold fs-6"><i class="bi bi-plus-circle me-2"></i>Yeni Kırtasiye Kategorisi Ekle</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
             <form action="<?= base_url('categories/store') ?>" method="POST">
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label fs-7 fw-semibold text-dark">Kategori Adı <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control form-control-sm" placeholder="Örn: Hijyen Ekipmanları" required>
+                        <input type="text" name="name" class="form-control form-control-sm" placeholder="Örn: Kalem ve Yazı Gereçleri" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fs-7 fw-semibold text-dark">Kategori Kodu</label>

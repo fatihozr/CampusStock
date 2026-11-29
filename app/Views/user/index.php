@@ -20,7 +20,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
             <?php endif; ?>
-            <?php if (!Auth::canWriteManagementData()): ?>
+            <?php if (!Auth::isAdmin()): ?>
                 <span class="text-muted">Salt okunur</span>
             <?php endif; ?>
 
@@ -38,7 +38,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     <h4 class="fw-bold mb-1 text-dark">Kullanıcı ve Rol Yönetimi (RBAC)</h4>
                     <p class="text-muted mb-0 fs-7">Kullanıcı Hesapları, Rol Tanımları ve Modül Yetki Matrisi</p>
                 </div>
-                <?php if (Auth::canWriteManagementData()): ?>
+                <?php if (Auth::isAdmin()): ?>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
                     <button class="btn btn-primary btn-sm rounded-2 d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#userFormModal" onclick="prepareAddUserForm()">
                         <i class="bi bi-person-plus"></i> Yeni Kullanıcı Hesabı Ekle
@@ -76,7 +76,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <th>KULLANICI ADI</th>
                                             <th>AD SOYAD & UNVAN</th>
                                             <th>E-POSTA</th>
-                                            <th>DAİRE BAŞKANLIĞI</th>
+                                            <th>ERİŞİM / KIRTASİYE</th>
                                             <th>ATANAN YETKİ ROLÜ</th>
                                             <th>DURUM</th>
                                             <th class="text-end pe-4">İŞLEMLER</th>
@@ -85,12 +85,11 @@ include dirname(__DIR__) . '/partials/header.php';
                                     <tbody class="fs-7">
                                         <?php foreach ($usersList as $u): ?>
                                             <?php 
-                                                $roleBadge = match($u['role_slug']) {
-                                                    'admin'             => 'bg-danger text-white',
-                                                    'it_staff'          => 'bg-primary text-white',
-                                                    'warehouse_manager' => 'bg-warning text-dark',
-                                                    'director'          => 'bg-info text-white',
-                                                    default             => 'bg-secondary text-white'
+                                                $roleBadge = match($u['role_slug'] ?? '') {
+                                                    'admin'  => 'bg-danger text-white',
+                                                    'kadmin' => 'bg-primary text-white',
+                                                    'uye'    => 'bg-success text-white',
+                                                    default  => 'bg-secondary text-white'
                                                 };
                                             ?>
                                             <tr>
@@ -100,7 +99,25 @@ include dirname(__DIR__) . '/partials/header.php';
                                                     <small class="text-muted fs-8"><?= e($u['title']) ?></small>
                                                 </td>
                                                 <td class="text-muted"><?= e($u['email']) ?></td>
-                                                <td><span class="badge bg-light text-dark border"><?= e($u['department']) ?></span></td>
+                                                <td>
+                                                    <?php if (($u['role_slug'] ?? '') === 'kadmin'): ?>
+                                                        <?php
+                                                            $userStoreIds = $u['kirtasiye_ids'] ?? [];
+                                                            if (!is_array($userStoreIds)) $userStoreIds = [$userStoreIds];
+                                                            $userStoreNames = [];
+                                                            foreach ($stores as $store) {
+                                                                if (in_array((int)$store['id'], array_map('intval', $userStoreIds), true)) {
+                                                                    $userStoreNames[] = $store['name'];
+                                                                }
+                                                            }
+                                                        ?>
+                                                        <span class="badge bg-light text-dark border"><?= e(implode(', ', $userStoreNames) ?: 'Atama yok') ?></span>
+                                                    <?php else: ?>
+                                                        <span class="badge bg-light text-dark border">
+                                                            <?= ($u['role_slug'] ?? '') === 'admin' ? 'Tüm kırtasiyeler' : 'Öğrenci hesabı' ?>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td><span class="badge <?= $roleBadge ?> px-2.5 py-1 rounded-pill"><?= e($u['role_name']) ?></span></td>
                                                 <td>
                                                     <?php if ($u['status'] === 'active'): ?>
@@ -110,7 +127,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                                     <?php endif; ?>
                                                 </td>
                                                 <td class="text-end pe-3">
-                                                    <?php if (Auth::canWriteManagementData()): ?>
+                                                    <?php if (Auth::isAdmin()): ?>
                                                     <div class="btn-group btn-group-sm" role="group">
                                                         <button class="btn btn-outline-primary border-0" onclick='prepareEditUserForm(<?= json_encode($u, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' data-bs-toggle="modal" data-bs-target="#userFormModal" title="Düzenle">
                                                             <i class="bi bi-pencil fs-6"></i>
@@ -273,7 +290,7 @@ include dirname(__DIR__) . '/partials/header.php';
 <!-- ========================================== -->
 <!-- 1. KULLANICI EKLE / DÜZENLE MODALI         -->
 <!-- ========================================== -->
-<?php if (Auth::canWriteManagementData()): ?>
+<?php if (Auth::isAdmin()): ?>
 <div class="modal fade" id="userFormModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">
@@ -308,11 +325,21 @@ include dirname(__DIR__) . '/partials/header.php';
                         <!-- Atanan Yetki Rolü -->
                         <div class="col-12 col-md-6">
                             <label for="u_role_id" class="form-label fw-semibold fs-7 text-secondary">Atanacak Yetki Rolü *</label>
-                            <select class="form-select" id="u_role_id" name="role_id" required>
+                            <select class="form-select" id="u_role_id" name="role_id" required onchange="toggleStoreAssignment()">
                                 <?php foreach ($rolesList as $role): ?>
                                     <option value="<?= $role['id'] ?>"><?= e($role['name']) ?></option>
                                 <?php endforeach; ?>
                             </select>
+                        </div>
+
+                        <div class="col-12 d-none" id="u_store_assignment">
+                            <label for="u_kirtasiye_ids" class="form-label fw-semibold fs-7 text-secondary">Atanacak kırtasiyeler *</label>
+                            <select class="form-select" id="u_kirtasiye_ids" name="kirtasiye_ids[]" multiple size="4">
+                                <?php foreach ($stores as $store): ?>
+                                    <option value="<?= (int)$store['id'] ?>"><?= e($store['name']) ?> — <?= e($store['university_name']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div class="form-text">Kırtasiye yöneticisi yalnızca seçilen şubeleri görebilir ve yönetebilir.</div>
                         </div>
 
                         <!-- Ad -->
@@ -325,22 +352,6 @@ include dirname(__DIR__) . '/partials/header.php';
                         <div class="col-12 col-md-6">
                             <label for="u_last_name" class="form-label fw-semibold fs-7 text-secondary">Soyadı *</label>
                             <input type="text" class="form-control" id="u_last_name" name="last_name" placeholder="Örn: Yılmaz" required>
-                        </div>
-
-                        <!-- Daire Başkanlığı -->
-                        <div class="col-12 col-md-6">
-                            <label for="u_department" class="form-label fw-semibold fs-7 text-secondary">Daire Başkanlığı</label>
-                            <select class="form-select" id="u_department" name="department">
-                                <option value="Bilgi İşlem Daire Başkanlığı">Bilgi İşlem Daire Başkanlığı</option>
-                                <option value="Yazı İşleri Daire Başkanlığı">Yazı İşleri Daire Başkanlığı</option>
-                                <option value="İmar ve Şehircilik Daire Başkanlığı">İmar ve Şehircilik Daire Başkanlığı</option>
-                                <option value="Fen İşleri Daire Başkanlığı">Fen İşleri Daire Başkanlığı</option>
-                                <option value="Kültür ve Sosyal İşler">Kültür ve Sosyal İşler</option>
-                                <option value="Destek Hizmetleri">Destek Hizmetleri</option>
-                                <option value="Zabıta Daire Başkanlığı">Zabıta Daire Başkanlığı</option>
-                                <option value="Mali Hizmetler">Mali Hizmetler</option>
-                                <option value="İnsan Kaynakları">İnsan Kaynakları</option>
-                            </select>
                         </div>
 
                         <!-- Hesap Durumu -->
@@ -395,10 +406,13 @@ function prepareAddUserForm() {
     document.getElementById('u_email').readOnly = false;
     document.getElementById('u_email_help').classList.remove('d-none');
     document.getElementById('u_password').value = '';
+    document.getElementById('u_role_id').value = '3';
+    document.getElementById('u_role_id').disabled = false;
+    Array.from(document.getElementById('u_kirtasiye_ids').options).forEach(option => option.selected = false);
     document.getElementById('u_first_name').value = '';
     document.getElementById('u_last_name').value = '';
-    document.getElementById('u_department').value = '';
     document.getElementById('u_btnSubmit').innerText = 'Kaydet';
+    toggleStoreAssignment();
 }
 
 function prepareEditUserForm(u) {
@@ -411,11 +425,24 @@ function prepareEditUserForm(u) {
     document.getElementById('u_email_help').classList.toggle('d-none', <?= json_encode(\App\Services\SupabaseClient::isEnabled()) ?>);
     document.getElementById('u_password').value = '';
     document.getElementById('u_role_id').value = u.role_id;
+    document.getElementById('u_role_id').disabled = true;
+    const assignedStoreIds = (u.kirtasiye_ids || (u.kirtasiye_id ? [u.kirtasiye_id] : [])).map(String);
+    Array.from(document.getElementById('u_kirtasiye_ids').options).forEach(option => {
+        option.selected = assignedStoreIds.includes(option.value);
+    });
     document.getElementById('u_first_name').value = u.first_name;
     document.getElementById('u_last_name').value = u.last_name;
-    document.getElementById('u_department').value = u.department || 'Bilgi İşlem Daire Başkanlığı';
     document.getElementById('u_status').value = u.status;
     document.getElementById('u_btnSubmit').innerText = 'Güncelle';
+    toggleStoreAssignment();
+}
+
+function toggleStoreAssignment() {
+    const isKadmin = document.getElementById('u_role_id').value === '2';
+    const assignment = document.getElementById('u_store_assignment');
+    const stores = document.getElementById('u_kirtasiye_ids');
+    assignment.classList.toggle('d-none', !isKadmin);
+    stores.required = isKadmin;
 }
 
 function confirmDeleteUser(id, username) {

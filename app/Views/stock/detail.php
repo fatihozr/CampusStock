@@ -10,15 +10,19 @@ include dirname(__DIR__) . '/partials/header.php';
         <div class="container-fluid p-0">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
                 <div>
-                    <a href="<?= base_url('products') ?>" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left me-1"></i>Ürünlere dön</a>
+                    <a href="<?= base_url('products' . ($selectedStoreId !== null ? '?store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left me-1"></i>Ürünlere dön</a>
                     <h4 class="fw-bold mb-1"><?= e($product['name']) ?></h4>
                     <div class="text-muted"><?= e($product['category_name']) ?></div>
                 </div>
-                <?php if (Auth::canWriteManagementData()): ?>
+                <?php if (Auth::canAdjustStoreStock() || Auth::canWriteManagementData()): ?>
                     <div class="d-flex flex-wrap gap-2">
-                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#stockInModal"><i class="bi bi-plus-lg me-1"></i>Stok girişi</button>
-                        <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#stockOutModal"><i class="bi bi-dash-lg me-1"></i>Stok çıkışı</button>
-                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editProductModal"><i class="bi bi-pencil me-1"></i>Düzenle</button>
+                        <?php if (Auth::canAdjustStoreStock()): ?>
+                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#stockInModal"><i class="bi bi-plus-lg me-1"></i>Stok girişi</button>
+                            <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#stockOutModal"><i class="bi bi-dash-lg me-1"></i>Stok çıkışı</button>
+                        <?php endif; ?>
+                        <?php if (Auth::canWriteManagementData()): ?>
+                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editProductModal"><i class="bi bi-pencil me-1"></i>Düzenle</button>
+                        <?php endif; ?>
                     </div>
                 <?php endif; ?>
             </div>
@@ -73,13 +77,20 @@ include dirname(__DIR__) . '/partials/header.php';
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light"><tr><th>Tarih</th><th>Hareket</th><th class="text-end">Miktar</th><th>Açıklama</th></tr></thead>
+                            <thead class="table-light"><tr><th>Tarih</th><th>Yön / hareket</th><th class="text-end">Miktar</th><th>Açıklama</th></tr></thead>
                             <tbody>
                                 <?php foreach ($movements as $movement): ?>
+                                    <?php
+                                        $movementQuantity = (float)($movement['quantity'] ?? 0);
+                                        $movementIsIncome = $movementQuantity >= 0;
+                                    ?>
                                     <tr>
                                         <td><?= e($movement['created_at'] ?? $movement['tarih'] ?? '') ?></td>
-                                        <td><?= e($movement['movement_type'] ?? $movement['hareket_tipi'] ?? '') ?></td>
-                                        <td class="text-end"><?= number_format((float)($movement['quantity'] ?? 0), 0, ',', '.') ?></td>
+                                        <td>
+                                            <span class="badge <?= $movementIsIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $movementIsIncome ? 'Giriş' : 'Çıkış' ?></span>
+                                            <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? $movement['hareket_tipi'] ?? '') ?></div>
+                                        </td>
+                                        <td class="text-end"><?= number_format(abs($movementQuantity), 0, ',', '.') ?></td>
                                         <td><?= e($movement['notes'] ?? $movement['aciklama'] ?? '') ?></td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -93,12 +104,13 @@ include dirname(__DIR__) . '/partials/header.php';
     </main>
 </div>
 
-<?php if (Auth::canWriteManagementData()): ?>
+<?php if (Auth::canAdjustStoreStock()): ?>
 <?php foreach (['stockInModal' => ['title' => 'Stok girişi', 'action' => 'products/stock-in', 'button' => 'Girişi kaydet', 'color' => 'success'], 'stockOutModal' => ['title' => 'Stok çıkışı', 'action' => 'products/stock-out', 'button' => 'Çıkışı kaydet', 'color' => 'danger']] as $modalId => $modal): ?>
 <div class="modal fade" id="<?= e($modalId) ?>" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <form action="<?= base_url($modal['action']) ?>" method="POST">
             <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
+            <input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>">
             <div class="modal-header"><h5 class="modal-title"><?= e($modal['title']) ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
             <div class="modal-body">
                 <p class="text-muted"><?= e($product['name']) ?> · Mevcut stok: <?= number_format((float)$product['current_stock'], 0, ',', '.') ?></p>
@@ -110,7 +122,9 @@ include dirname(__DIR__) . '/partials/header.php';
     </div></div>
 </div>
 <?php endforeach; ?>
+<?php endif; ?>
 
+<?php if (Auth::canWriteManagementData()): ?>
 <div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
         <form action="<?= base_url('products/update') ?>" method="POST">

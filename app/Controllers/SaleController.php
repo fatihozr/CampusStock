@@ -24,7 +24,10 @@ class SaleController
      */
     public function index(): void
     {
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+        $storeId = Auth::hasRole('kadmin')
+            ? Auth::requireAssignedStoreId($requestedStoreId)
+            : null;
         $filters = [
             'status'         => $_GET['status'] ?? null,
             'payment_method' => $_GET['payment_method'] ?? null,
@@ -41,7 +44,13 @@ class SaleController
             'pageTitle'    => 'Satış Geçmişi & Fişler',
             'sales'        => $sales,
             'dailySummary' => $dailySummary,
-            'filters'      => $filters
+            'filters'      => $filters,
+            'assignedStores' => Auth::hasRole('kadmin')
+                ? array_values(array_filter(
+                    (new \App\Models\Store())->getAll(),
+                    fn(array $store): bool => in_array((int)$store['id'], Auth::storeIds(), true)
+                ))
+                : [],
         ]);
     }
 
@@ -50,7 +59,10 @@ class SaleController
      */
     public function detail(): void
     {
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+        $storeId = Auth::hasRole('kadmin')
+            ? Auth::requireAssignedStoreId($requestedStoreId)
+            : null;
         $id = (int)($_GET['id'] ?? 0);
         $sale = $this->saleModel->find($id, $storeId);
 
@@ -61,7 +73,8 @@ class SaleController
 
         view('sales.detail', [
             'pageTitle' => 'Satış Detayı: ' . $sale['receipt_no'],
-            'sale'      => $sale
+            'sale'      => $sale,
+            'storeId'   => $storeId,
         ]);
     }
 

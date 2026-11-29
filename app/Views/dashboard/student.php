@@ -7,7 +7,7 @@
             <h1 class="h3 fw-bold mb-1">Merhaba, <?= e($currentUser['first_name'] ?? 'Öğrenci') ?> 👋</h1>
             <p class="text-muted mb-0">Kampüs kırtasiyelerini ve siparişlerini buradan takip edebilirsin.</p>
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <a class="btn btn-outline-primary" href="<?= base_url('account/university') ?>">
                 <i class="bi bi-mortarboard me-1"></i> Üniversite: <?= e($university['name'] ?? 'Seç') ?>
             </a>

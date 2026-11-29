@@ -22,6 +22,16 @@ class Sale
                 if (array_key_exists('store_id', $filters) && (int)($row['store_id'] ?? 0) !== (int)$filters['store_id']) {
                     continue;
                 }
+                if (!empty($filters['date_start']) && substr((string)($row['created_at'] ?? ''), 0, 10) < $filters['date_start']) {
+                    continue;
+                }
+                $dateEnd = $filters['date_end_exclusive'] ?? null;
+                if (empty($dateEnd) && !empty($filters['date_end'])) {
+                    $dateEnd = (new \DateTimeImmutable($filters['date_end']))->modify('+1 day')->format('Y-m-d');
+                }
+                if (!empty($dateEnd) && substr((string)($row['created_at'] ?? ''), 0, 10) >= $dateEnd) {
+                    continue;
+                }
                 if (!empty($filters['payment_method']) && ($row['payment_method'] ?? '') !== $filters['payment_method']) {
                     continue;
                 }
@@ -29,7 +39,11 @@ class Sale
             }
 
             if (!empty($filters['limit'])) {
-                $filtered = array_slice($filtered, 0, (int)$filters['limit']);
+                $filtered = array_slice(
+                    $filtered,
+                    max(0, (int)($filters['offset'] ?? 0)),
+                    (int)$filters['limit']
+                );
             }
             return $filtered;
         }
@@ -42,16 +56,54 @@ class Sale
         if (array_key_exists('store_id', $filters)) {
             $query['kirtasiye_id'] = 'eq.' . (int)$filters['store_id'];
         }
+        $dateStart = $filters['date_start'] ?? null;
+        $dateEnd = $filters['date_end_exclusive'] ?? null;
+        if (empty($dateEnd) && !empty($filters['date_end'])) {
+            $dateEnd = (new \DateTimeImmutable($filters['date_end']))->modify('+1 day')->format('Y-m-d');
+        }
+        if (!empty($dateStart) && !empty($dateEnd)) {
+            $query['and'] = '(tarih.gte.' . $dateStart . ',tarih.lt.' . $dateEnd . ')';
+        } elseif (!empty($dateStart)) {
+            $query['tarih'] = 'gte.' . $dateStart;
+        } elseif (!empty($dateEnd)) {
+            $query['tarih'] = 'lt.' . $dateEnd;
+        }
         if (!empty($filters['limit'])) {
             $query['limit'] = (int)$filters['limit'];
         }
+        if (array_key_exists('offset', $filters)) {
+            $query['offset'] = max(0, (int)$filters['offset']);
+        }
 
         $siparisler = $sb->select('siparis', $query, false);
-        $totals = $sb->select('siparis_toplam', ['select' => '*']);
-        $payments = $sb->select('odeme', ['select' => '*']);
-        $cargos = $sb->select('kargo', ['select' => '*']);
-        $users = $sb->select('kullanici', ['select' => 'kullanici_id,ad,soyad']);
-        $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']);
+        if ($siparisler === []) {
+            return [];
+        }
+        $orderIds = array_values(array_unique(array_map(
+            fn(array $order): int => (int)$order['siparis_id'],
+            $siparisler
+        )));
+        $orderFilter = 'in.(' . implode(',', $orderIds) . ')';
+        $totals = $sb->select('siparis_toplam', ['select' => '*', 'siparis_id' => $orderFilter], false);
+        $payments = $sb->select('odeme', ['select' => '*', 'siparis_id' => $orderFilter], false);
+        $cargos = $sb->select('kargo', ['select' => '*', 'siparis_id' => $orderFilter], false);
+
+        $customerIds = array_values(array_unique(array_filter(array_map(
+            fn(array $order): string => (string)($order['kullanici_id'] ?? ''),
+            $siparisler
+        ))));
+        $storeIds = array_values(array_unique(array_map(
+            fn(array $order): int => (int)($order['kirtasiye_id'] ?? 0),
+            $siparisler
+        )));
+        $users = $customerIds === [] ? [] : $sb->select('kullanici', [
+            'select'       => 'kullanici_id,ad,soyad',
+            'kullanici_id' => 'in.(' . implode(',', $customerIds) . ')',
+        ], false);
+        $stores = $storeIds === [] ? [] : $sb->select('kirtasiye', [
+            'select'       => 'kirtasiye_id,ad',
+            'kirtasiye_id' => 'in.(' . implode(',', $storeIds) . ')',
+        ], false);
 
         $totalMap = [];
         foreach ($totals as $t) $totalMap[(int)$t['siparis_id']] = (float)($t['toplam_tutar'] ?? 0);
@@ -102,6 +154,45 @@ class Sale
         }
 
         return $filtered;
+    }
+
+    public function getMonthlySummary(?string $month = null, ?int $storeId = null): array
+    {
+        $month = $month ?? date('Y-m');
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            throw new \InvalidArgumentException('Aylık sipariş özeti için YYYY-MM biçiminde ay belirtilmelidir.');
+        }
+
+        $start = $month . '-01';
+        $end = (new \DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+        $filters = [
+            'date_start'        => $start,
+            'date_end_exclusive'=> $end,
+        ];
+        if ($storeId !== null) {
+            $filters['store_id'] = $storeId;
+        }
+
+        $pageSize = 1000;
+        $sales = [];
+        for ($offset = 0; ; $offset += $pageSize) {
+            $page = $this->getAll($filters + ['limit' => $pageSize, 'offset' => $offset]);
+            if ($page !== []) {
+                $sales = array_merge($sales, $page);
+            }
+            if (count($page) < $pageSize) {
+                break;
+            }
+        }
+
+        return [
+            'month'              => $month,
+            'total_orders_count' => count($sales),
+            'total_revenue'      => array_sum(array_map(
+                fn(array $sale): float => (float)($sale['grand_total'] ?? 0),
+                $sales
+            )),
+        ];
     }
 
     public function find(int $id, ?int $storeId = null): ?array
