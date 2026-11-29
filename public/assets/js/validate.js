@@ -21,7 +21,53 @@ const KURALLAR = {
     zipcode: (d) => (/^\d{5}$/.test(d) ? null : "Posta kodu 5 haneli olmalıdır."),
     int: (d, _p, etiket) => (/^[1-9]\d{0,9}$/.test(d) ? null : `Geçerli bir ${etiket.toLocaleLowerCase("tr-TR")} seçin.`),
     same: (d, p, _etiket, form) => (form.elements[p]?.value === d ? null : "Parolalar eşleşmiyor."),
+    // Ödeme formu (FR-44): mesajlar suçlamaz, ne yapılacağını söyler (UI 9.2)
+    kartno: (d) => kartNoHatasi(d),
+    skt: (d) => (sktGecerli(d) ? null : "Son kullanma tarihini AA/YY biçiminde ve geçmemiş olarak yazın."),
+    cvv: (d) => (/^\d{3}$/.test(d) ? null : "CVV kartın arkasındaki 3 hanedir."),
 };
+
+/** Kart numarası mesajı: önce uzunluk, sonra Luhn; geçerliyse null */
+export function kartNoHatasi(no) {
+    const rakamlar = String(no).replace(/\D+/g, "");
+    if (rakamlar.length !== 16) {
+        return "Kart numarası 16 haneli olmalıdır.";
+    }
+    return luhnGecerli(rakamlar) ? null : "Kart numarasını kontrol edin; rakamlardan biri hatalı görünüyor.";
+}
+
+/** 16 haneli kart numarası için Luhn denetimi */
+export function luhnGecerli(no) {
+    const rakamlar = String(no).replace(/\D+/g, "");
+    if (rakamlar.length !== 16) {
+        return false;
+    }
+    let toplam = 0;
+    for (let i = 0; i < 16; i++) {
+        let d = Number(rakamlar[15 - i]);
+        if (i % 2 === 1) {
+            d *= 2;
+            if (d > 9) d -= 9;
+        }
+        toplam += d;
+    }
+    return toplam % 10 === 0;
+}
+
+/** "AA/YY" biçiminde ve bu aydan önce olmayan son kullanma tarihi */
+export function sktGecerli(skt) {
+    const m = /^(\d{2})\/(\d{2})$/.exec(String(skt).trim());
+    if (!m) {
+        return false;
+    }
+    const ay = Number(m[1]);
+    const yil = 2000 + Number(m[2]);
+    if (ay < 1 || ay > 12) {
+        return false;
+    }
+    const simdi = new Date();
+    return yil > simdi.getFullYear() || (yil === simdi.getFullYear() && ay >= simdi.getMonth() + 1);
+}
 
 /** Sunucudaki Validator::normalizePhone ile aynı: 05XXXXXXXXX ya da null */
 export function telefonNormalize(deger) {
@@ -157,10 +203,13 @@ export function formDogrulayici(form, tanimlar, ozet) {
     }
 
     return {
-        /** Tüm alanları denetler; hatalı alan varsa gösterir, özeti yazar ve odağı ilk hatalı alana verir. */
-        dogrula() {
+        /**
+         * Alanları denetler; hatalı alan varsa gösterir, özeti yazar ve odağı ilk hatalı alana verir.
+         * @param {string[]} [adlar] yalnızca bu alanlar (ör. ödeme yöntemi kapıda ödemeyse kart alanları atlanır)
+         */
+        dogrula(adlar = Object.keys(tanimlar)) {
             const hatalar = {};
-            for (const ad of Object.keys(tanimlar)) {
+            for (const ad of adlar) {
                 const mesaj = alanHatasi(ad);
                 alaniIsaretle(ad, mesaj);
                 if (mesaj) {
