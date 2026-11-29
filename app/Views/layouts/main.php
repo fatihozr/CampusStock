@@ -77,5 +77,8 @@ $platform = 'Kırtasiye Sipariş ve Stok Yönetim Platformu';
             <p>CampusStock · Üniversiteye özel kırtasiye sipariş ve stok yönetim platformu</p>
         </div>
     </footer>
+
+    <!-- Bildirimler ui.js ile buraya eklenir; bölge sayfa açılışında var olmalı ki ekran okuyucu duyursun -->
+    <div id="toast-alani" class="toast-alani" aria-live="polite"></div>
 </body>
 </html>

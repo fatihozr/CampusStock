@@ -1,9 +1,12 @@
 /**
- * Her sayfada çalışan ortak davranışlar.
- * Şimdilik: mobil menü düğmesi. JS çalışmazsa menü açık kalır (aşamalı geliştirme).
+ * Her sayfada çalışan ortak davranışlar: mobil menü düğmesi ve önceki sayfadan
+ * taşınan bildirim. JS çalışmazsa menü açık kalır (aşamalı geliştirme).
  */
 
+import { bekleyenMesajiGoster } from "./ui.js";
+
 document.documentElement.classList.add("js");
+bekleyenMesajiGoster();
 
 const menuDugmesi = document.querySelector(".menu-dugmesi");
 const menu = document.getElementById("ana-menu");

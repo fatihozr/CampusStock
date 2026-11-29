@@ -430,6 +430,139 @@ main:focus {
     margin-top: var(--b3);
 }
 
+/* ---------- Bildirim (toast) ---------- */
+.toast-alani {
+    position: fixed;
+    z-index: 50;
+    left: var(--b2);
+    right: var(--b2);
+    bottom: var(--b2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--b1);
+    pointer-events: none; /* boş alan alttaki içeriğe tıklamayı engellemez */
+}
+
+@media (min-width: 768px) {
+    .toast-alani {
+        left: auto;
+        width: 24rem;
+    }
+}
+
+.toast {
+    display: flex;
+    align-items: center;
+    gap: var(--b1);
+    padding: var(--b1) var(--b1) var(--b1) var(--b2);
+    border: 1px solid var(--cizgi);
+    border-left: 4px solid var(--ikincil);
+    border-radius: var(--yaricap);
+    background: var(--yuzey);
+    box-shadow: 0 4px 16px rgb(16 42 67 / 18%);
+    pointer-events: auto;
+    animation: toast-gir 0.2s ease-out;
+}
+
+.toast--basari { border-left-color: var(--basari); }
+.toast--hata   { border-left-color: var(--hata); }
+
+.toast__metin {
+    flex: 1;
+    margin: 0;
+}
+
+.toast__eylem,
+.toast__kapat {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 var(--b1);
+    border: 0;
+    border-radius: var(--yaricap);
+    background: transparent;
+    color: var(--birincil);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.toast__kapat {
+    color: var(--metin-soluk);
+    font-size: 1.5rem;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.toast__eylem:hover,
+.toast__kapat:hover {
+    background: var(--bilgi-zemin);
+}
+
+@keyframes toast-gir {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+}
+
+/* ---------- Pencere (modal) ---------- */
+.modal-acik {
+    overflow: hidden; /* arkadaki sayfa kaymasın */
+}
+
+.modal {
+    width: min(32rem, calc(100% - 2 * var(--b2)));
+    padding: 0; /* dolgu formda; böylece dışarı tıklama dialog'un kendisine düşer */
+    border: 0;
+    border-radius: var(--yaricap);
+    background: var(--yuzey);
+    color: var(--metin);
+    box-shadow: 0 8px 32px rgb(16 42 67 / 30%);
+}
+
+.modal::backdrop {
+    background: rgb(16 42 67 / 55%);
+}
+
+.modal__govde {
+    padding: var(--b3);
+}
+
+.modal__eylemler {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--b1);
+    margin-top: var(--b3);
+}
+
+/* ---------- İskelet kartlar ---------- */
+.iskelet-kart {
+    display: grid;
+    gap: var(--b1);
+    padding: var(--b2);
+    border: 1px solid var(--cizgi);
+    border-radius: var(--yaricap);
+    background: var(--yuzey);
+}
+
+.iskelet {
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--cizgi) 25%, var(--zemin) 50%, var(--cizgi) 75%);
+    background-size: 200% 100%;
+    animation: iskelet-parilti 1.2s linear infinite;
+}
+
+.iskelet--gorsel { aspect-ratio: 1 / 1; }
+.iskelet--satir  { height: 1rem; }
+.iskelet--kisa   { width: 60%; }
+
+@keyframes iskelet-parilti {
+    from { background-position: 200% 0; }
+    to   { background-position: -200% 0; }
+}
+
 /* ---------- Hareketi azalt tercihi: tüm animasyonlar kapanır ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,
