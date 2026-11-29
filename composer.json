@@ -1,6 +1,6 @@
 {
-    "name": "belediye/envanter-stok",
-    "description": "Belediye Destek Birimi Envanter ve Stok Takip Sistemi",
+    "name": "campusstock/campusstock",
+    "description": "Üniversite kampüsleri için kırtasiye stok ve satış yönetim sistemi",
     "type": "project",
     "license": "MIT",
     "autoload": {

@@ -17,7 +17,10 @@ class ReturnController
 
     public function index(): void
     {
-        $storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
+        $requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+        $storeId = Auth::hasRole('kadmin')
+            ? Auth::requireAssignedStoreId($requestedStoreId)
+            : null;
         $returns = $this->returnModel->getAll($storeId);
 
         view('returns.index', [

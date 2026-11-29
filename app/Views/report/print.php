@@ -4,13 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($pageTitle ?? 'Stok ve Satış Raporu') ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400..900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
-        body { color: #1e293b; }
-        .report-header { border-bottom: 2px solid #0f172a; padding-bottom: 1rem; }
+        body {
+            background: #f7f8f6;
+            color: #20302b;
+            font-family: "Nunito Sans", "Trebuchet MS", system-ui, sans-serif;
+        }
+        .report-header { border-bottom: 2px solid #367f75; padding-bottom: 1rem; }
+        .card { border-color: #e5e9e5; border-radius: 1rem; }
+        .table-light { --bs-table-bg: #f2f6f2; }
         @media print {
             .no-print { display: none !important; }
-            body { padding: 0 !important; }
+            body { padding: 0 !important; background: #fff; }
             .card { border: 0 !important; }
         }
     </style>

@@ -8,6 +8,8 @@ use App\Services\SupabaseClient;
 class Store
 {
     private const TABLE = 'stores';
+    private const STORE_CACHE_TTL = 60;
+    private const UNIVERSITY_CACHE_TTL = 300;
 
     public function getAll(?int $universityId = null, bool $onlyActive = true): array
     {
@@ -30,15 +32,15 @@ class Store
 
         $sb = SupabaseClient::getInstance();
         $query = [
-            'select' => '*',
+            'select' => 'kirtasiye_id,universite_id,ad,adres,telefon,vergi_no,calisma_saatleri',
             'order'  => 'kirtasiye_id.asc',
         ];
         if ($universityId !== null) {
             $query['universite_id'] = 'eq.' . $universityId;
         }
 
-        $rows = $sb->select('kirtasiye', $query);
-        $univs = $sb->select('universite', ['select' => 'universite_id,ad']);
+        $rows = $sb->select('kirtasiye', $query, true, self::STORE_CACHE_TTL);
+        $univs = $sb->select('universite', ['select' => 'universite_id,ad'], true, self::UNIVERSITY_CACHE_TTL);
         $univMap = [];
         foreach ($univs as $u) {
             $univMap[(int)$u['universite_id']] = $u['ad'] ?? '';
@@ -54,14 +56,24 @@ class Store
         }
 
         $sb = SupabaseClient::getInstance();
-        $row = $sb->findOne('kirtasiye', ['kirtasiye_id' => 'eq.' . $id]);
+        $row = $sb->findOne(
+            'kirtasiye',
+            ['kirtasiye_id' => 'eq.' . $id],
+            'kirtasiye_id,universite_id,ad,adres,telefon,vergi_no,calisma_saatleri',
+            self::STORE_CACHE_TTL
+        );
         if (!$row) {
             return null;
         }
 
         $univMap = [];
         if (!empty($row['universite_id'])) {
-            $u = $sb->findOne('universite', ['universite_id' => 'eq.' . (int)$row['universite_id']]);
+            $u = $sb->findOne(
+                'universite',
+                ['universite_id' => 'eq.' . (int)$row['universite_id']],
+                '*',
+                self::UNIVERSITY_CACHE_TTL
+            );
             if ($u) {
                 $univMap[(int)$u['universite_id']] = $u['ad'] ?? '';
             }

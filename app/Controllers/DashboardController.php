@@ -47,8 +47,11 @@ class DashboardController
             return;
         }
 
-        $isStoreAdmin = Auth::hasRole('kadmin');
-        $storeId = $isStoreAdmin ? (int)($currentUser['kirtasiye_id'] ?? 0) : null;
+        if (Auth::hasRole('kadmin')) {
+            $this->storeDashboard($currentUser);
+            return;
+        }
+
         $productModel  = new Product();
         $customerModel = new Customer();
         $categoryModel = new Category();
@@ -58,47 +61,44 @@ class DashboardController
         $storeModel    = new Store();
         $returnModel   = new ReturnRequest();
 
-        $productFilters     = $storeId !== null ? ['store_id' => $storeId] : [];
+        $productFilters     = [];
         $allProducts        = $productModel->getAll($productFilters);
         $totalStockCount    = count($allProducts);
-        $criticalStocks     = $productModel->getCriticalStock(10, $storeId);
+        $criticalStocks     = $productModel->getCriticalStock(10);
         $criticalStockCount = count($criticalStocks);
         $customerCount      = count($customerModel->getAll());
-        $dailySummary       = $saleModel->getDailySummary(null, $storeId);
+        $dailySummary       = $saleModel->getDailySummary();
 
-        $universities = $isStoreAdmin ? [] : $univModel->getAll();
-        $stores       = $isStoreAdmin ? [] : $storeModel->getAll();
-        $returns      = $returnModel->getAll($storeId);
-        $recentSales  = $saleModel->getAll(array_filter([
-            'store_id' => $storeId,
-            'limit'    => 5,
-        ], fn($value) => $value !== null));
+        $universities = $univModel->getAll();
+        $stores       = $storeModel->getAll();
+        $returns      = $returnModel->getAll();
+        $recentSales  = $saleModel->getAll(['limit' => 5]);
 
         $stats = [
             'total_stock_items'  => $totalStockCount,
             'critical_stock'     => $criticalStockCount,
-            'active_departments' => $customerCount,
-            'pending_requests'   => (int)($dailySummary['total_sales_count'] ?? 0),
+            'active_customers'   => $customerCount,
+            'daily_sales_count'  => (int)($dailySummary['total_sales_count'] ?? 0),
             'daily_revenue'      => (float)($dailySummary['total_revenue'] ?? 0),
             'university_count'   => count($universities),
             'store_count'        => count($stores),
             'return_count'       => count($returns)
         ];
 
-        $rawMovements = $movementModel->getRecent(6, $storeId);
+        $rawMovements = $movementModel->getRecent(6);
         $recentActivities = [];
         foreach ($rawMovements as $m) {
-            $isIncome = in_array($m['movement_type'] ?? '', ['purchase', 'sale_return', 'in']);
+            $isIncome = (float)($m['quantity'] ?? 0) >= 0;
             $recentActivities[] = [
                 'type'            => $isIncome ? 'in' : 'out',
                 'product_name'    => $m['product_name'] ?? 'Kırtasiye Ürünü',
-                'department_name' => !empty($m['notes']) ? $m['notes'] : ($isIncome ? 'Depo Girişi' : 'POS Satışı'),
+                'description'     => !empty($m['notes']) ? $m['notes'] : ($isIncome ? 'Depo Girişi' : 'POS Satışı'),
                 'quantity'        => abs((float)($m['quantity'] ?? 0)),
                 'created_at'      => $m['created_at'] ?? date('Y-m-d H:i:s')
             ];
         }
 
-        // Category product distribution for pie chart
+        // Product count by category
         $categories = $categoryModel->getAll();
         $dLabels = [];
         $dData = [];
@@ -109,25 +109,21 @@ class DashboardController
             }
         }
 
-        // Monthly trend mock chart
-        $chartTrendLabels = json_encode([date('Y-m', strtotime('-2 months')), date('Y-m', strtotime('-1 month')), date('Y-m')]);
-        $movementFilters = $storeId !== null ? ['store_id' => $storeId] : [];
-        $chartTrendData   = json_encode([14, 28, count($movementModel->getAll($movementFilters)) + 12]);
-        $chartDeptLabels  = json_encode($dLabels);
-        $chartDeptData    = json_encode($dData);
-
-        if ($isStoreAdmin) {
-            view('dashboard.store', [
-                'pageTitle'        => 'Kırtasiye Yönetici Paneli',
-                'currentUser'      => $currentUser,
-                'store'            => $storeId > 0 ? $storeModel->find($storeId) : null,
-                'stats'            => $stats,
-                'recentActivities' => $recentActivities,
-                'recentSales'      => $recentSales,
-                'criticalStocks'   => $criticalStocks,
-            ]);
-            return;
+        $monthlyMovementCounts = [];
+        for ($offset = 2; $offset >= 0; $offset--) {
+            $month = date('Y-m', strtotime("-{$offset} months"));
+            $monthlyMovementCounts[$month] = 0;
         }
+        foreach ($movementModel->getAll() as $movement) {
+            $month = substr((string)($movement['created_at'] ?? ''), 0, 7);
+            if (array_key_exists($month, $monthlyMovementCounts)) {
+                $monthlyMovementCounts[$month]++;
+            }
+        }
+        $chartTrendLabels = json_encode(array_keys($monthlyMovementCounts));
+        $chartTrendData   = json_encode(array_values($monthlyMovementCounts));
+        $chartCategoryLabels = json_encode($dLabels);
+        $chartCategoryData   = json_encode($dData);
 
         view('dashboard.index', [
             'pageTitle'        => 'Kırtasiye Kontrol Paneli',
@@ -137,13 +133,85 @@ class DashboardController
             'recentSales'      => $recentSales,
             'criticalStocks'   => $criticalStocks,
             'stores'           => $stores,
-            'pendingRequests'  => [],
             'chartTrendLabels' => $chartTrendLabels,
             'chartTrendData'   => $chartTrendData,
-            'chartDeptLabels'  => $chartDeptLabels,
-            'chartDeptData'    => $chartDeptData,
-            'allStocks'        => $allProducts,
-            'departments'      => []
+            'chartCategoryLabels' => $chartCategoryLabels,
+            'chartCategoryData'   => $chartCategoryData,
+            'allStocks'           => $allProducts
+        ]);
+    }
+
+    private function storeDashboard(array $currentUser): void
+    {
+        $storeModel = new Store();
+        $assignedIds = Auth::storeIds();
+        $assignedStores = [];
+        if ($assignedIds !== []) {
+            $assignedStores = array_values(array_filter(
+                $storeModel->getAll(),
+                fn(array $store): bool => in_array((int)$store['id'], $assignedIds, true)
+            ));
+        }
+
+        $requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+        $storeId = Auth::resolveStoreId($requestedStoreId);
+        $store = $storeId !== null ? $storeModel->find($storeId) : null;
+        if (!$store) {
+            view('dashboard.store', [
+                'pageTitle'        => 'Kırtasiye Yönetici Paneli',
+                'currentUser'      => $currentUser,
+                'store'            => null,
+                'assignedStores'   => $assignedStores,
+                'selectedStoreId'  => null,
+                'assignmentMissing'=> true,
+                'stats'            => ['total_stock_items' => 0, 'critical_stock' => 0],
+                'monthlySummary'   => ['month' => date('Y-m'), 'total_orders_count' => 0, 'total_revenue' => 0],
+                'recentActivities' => [],
+                'criticalStocks'   => [],
+            ]);
+            return;
+        }
+
+        $productModel = new Product();
+        $saleModel = new Sale();
+        $movementModel = new StockMovement();
+        $allProducts = $productModel->getAll(['store_id' => $storeId]);
+        $criticalStocks = $productModel->getCriticalStock(10, $storeId);
+        $dailySummary = $saleModel->getDailySummary(null, $storeId);
+        $requestedMonth = $_GET['month'] ?? null;
+        if ($requestedMonth !== null && !is_string($requestedMonth)) {
+            throw new \InvalidArgumentException('Aylık sipariş özeti için geçerli bir ay seçilmelidir.');
+        }
+        $monthlySummary = $saleModel->getMonthlySummary(
+            $requestedMonth !== null && $requestedMonth !== '' ? $requestedMonth : null,
+            $storeId
+        );
+
+        $recentActivities = [];
+        foreach ($movementModel->getRecent(6, $storeId) as $movement) {
+            $isIncome = (float)($movement['quantity'] ?? 0) >= 0;
+            $recentActivities[] = [
+                'type'         => $isIncome ? 'in' : 'out',
+                'product_name' => $movement['product_name'] ?? 'Kırtasiye Ürünü',
+                'quantity'     => abs((float)($movement['quantity'] ?? 0)),
+                'created_at'   => $movement['created_at'] ?? date('Y-m-d H:i:s'),
+            ];
+        }
+
+        view('dashboard.store', [
+            'pageTitle'         => 'Kırtasiye Yönetici Paneli',
+            'currentUser'       => $currentUser,
+            'store'             => $store,
+            'assignedStores'    => $assignedStores,
+            'selectedStoreId'   => $storeId,
+            'assignmentMissing' => false,
+            'stats'             => [
+                'total_stock_items' => count($allProducts),
+                'critical_stock'    => count($criticalStocks),
+            ],
+            'monthlySummary'    => $monthlySummary,
+            'recentActivities'  => $recentActivities,
+            'criticalStocks'    => $criticalStocks,
         ]);
     }
 
@@ -161,7 +229,11 @@ class DashboardController
         $productModel = new Product();
         $filters = ['search' => $query, 'limit' => 8];
         if (Auth::hasRole('kadmin')) {
-            $filters['store_id'] = (int)(Auth::user()['kirtasiye_id'] ?? 0);
+            $filters['store_id'] = Auth::resolveStoreId();
+            if ($filters['store_id'] === null) {
+                echo json_encode(['results' => []]);
+                exit;
+            }
         }
         $products = $productModel->getAll($filters);
         $results = [];

@@ -28,7 +28,7 @@ class ProductApiController extends BaseApiController
             'offset'      => !empty($_GET['offset']) ? (int)$_GET['offset'] : 0,
         ];
         if (($authUser['role_slug'] ?? '') === 'kadmin') {
-            $filters['store_id'] = (int)($authUser['kirtasiye_id'] ?? 0);
+            $filters['store_id'] = $this->assignedStoreId($authUser);
         } elseif (!empty($_GET['store_id'])) {
             $filters['store_id'] = (int)$_GET['store_id'];
         }
@@ -59,7 +59,7 @@ class ProductApiController extends BaseApiController
         }
 
         $storeId = ($authUser['role_slug'] ?? '') === 'kadmin'
-            ? (int)($authUser['kirtasiye_id'] ?? 0)
+            ? $this->assignedStoreId($authUser)
             : null;
         $product = $this->productModel->find($productId, $storeId);
         if (!$product) {
@@ -117,6 +117,32 @@ class ProductApiController extends BaseApiController
             'sale_price'    => (float)$product['sale_price'],
             'current_stock' => (float)$product['current_stock'],
         ];
+    }
+
+    private function assignedStoreId(array $user): int
+    {
+        $storeIds = $user['kirtasiye_ids'] ?? [];
+        if (!is_array($storeIds)) {
+            $storeIds = [$storeIds];
+        }
+        if ($storeIds === [] && !empty($user['kirtasiye_id'])) {
+            $storeIds[] = $user['kirtasiye_id'];
+        }
+        $storeIds = array_values(array_unique(array_filter(
+            array_map('intval', $storeIds),
+            fn(int $id): bool => $id > 0
+        )));
+
+        if ($storeIds === []) {
+            $this->error('Bu Kırtasiye Yöneticisine kırtasiye atanmamış.', 403);
+        }
+
+        $requestedId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+        if ($requestedId !== null && !in_array($requestedId, $storeIds, true)) {
+            $this->error('Bu kırtasiyeye erişim yetkiniz bulunmamaktadır.', 403);
+        }
+
+        return $requestedId ?? $storeIds[0];
     }
 }
 

@@ -8,6 +8,7 @@ use App\Services\SupabaseClient;
 class University
 {
     private const TABLE = 'universities';
+    private const CACHE_TTL = 300;
 
     public function getAll(bool $onlyActive = true): array
     {
@@ -20,9 +21,9 @@ class University
         }
 
         $rows = SupabaseClient::getInstance()->select('universite', [
-            'select' => '*',
+            'select' => 'universite_id,ad,il,adres,telefon',
             'order'  => 'universite_id.asc',
-        ]);
+        ], true, self::CACHE_TTL);
 
         return array_map([$this, 'formatRow'], $rows);
     }
@@ -35,7 +36,7 @@ class University
 
         $row = SupabaseClient::getInstance()->findOne('universite', [
             'universite_id' => 'eq.' . $id,
-        ]);
+        ], 'universite_id,ad,il,adres,telefon', self::CACHE_TTL);
         return $row ? $this->formatRow($row) : null;
     }
 

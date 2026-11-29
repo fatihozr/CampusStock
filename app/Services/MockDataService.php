@@ -261,10 +261,10 @@ final class MockDataService
                 ]
             ],
             'stock_movements' => [
-                ['id' => 1, 'product_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'purchase', 'quantity' => 50, 'prev_stock' => 0, 'next_stock' => 50, 'unit_cost' => 110.00, 'notes' => 'Açılış toptan tedarik girişi', 'created_at' => date('Y-m-d 09:15:00', strtotime('-2 days'))],
-                ['id' => 2, 'product_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'sale', 'quantity' => -5, 'prev_stock' => 50, 'next_stock' => 45, 'unit_cost' => 110.00, 'notes' => 'POS & Öğrenci Siparişi çıkışı', 'created_at' => date('Y-m-d 14:20:00', strtotime('-1 day'))],
-                ['id' => 3, 'product_id' => 9, 'product_name' => 'Casio FX-82MS Hesap Makinesi', 'movement_type' => 'sale', 'quantity' => -2, 'prev_stock' => 5, 'next_stock' => 3, 'unit_cost' => 480.00, 'notes' => 'Vize haftası yoğun satış', 'created_at' => "{$today} 10:05:00"],
-                ['id' => 4, 'product_id' => 3, 'product_name' => 'Gıpta A4 120 Yaprak Spiralli Defter', 'movement_type' => 'purchase', 'quantity' => 40, 'prev_stock' => 44, 'next_stock' => 84, 'unit_cost' => 65.00, 'notes' => 'Dönem başı stok takviyesi', 'created_at' => "{$today} 08:45:00"]
+                ['id' => 1, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'purchase', 'quantity' => 50, 'prev_stock' => 0, 'next_stock' => 50, 'unit_cost' => 110.00, 'notes' => 'Açılış toptan tedarik girişi', 'created_at' => date('Y-m-d 09:15:00', strtotime('-2 days'))],
+                ['id' => 2, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'sale', 'quantity' => -5, 'prev_stock' => 50, 'next_stock' => 45, 'unit_cost' => 110.00, 'notes' => 'POS & Öğrenci Siparişi çıkışı', 'created_at' => date('Y-m-d 14:20:00', strtotime('-1 day'))],
+                ['id' => 3, 'product_id' => 9, 'store_id' => 1, 'product_name' => 'Casio FX-82MS Hesap Makinesi', 'movement_type' => 'sale', 'quantity' => -2, 'prev_stock' => 5, 'next_stock' => 3, 'unit_cost' => 480.00, 'notes' => 'Vize haftası yoğun satış', 'created_at' => "{$today} 10:05:00"],
+                ['id' => 4, 'product_id' => 3, 'store_id' => 1, 'product_name' => 'Gıpta A4 120 Yaprak Spiralli Defter', 'movement_type' => 'purchase', 'quantity' => 40, 'prev_stock' => 44, 'next_stock' => 84, 'unit_cost' => 65.00, 'notes' => 'Dönem başı stok takviyesi', 'created_at' => "{$today} 08:45:00"]
             ],
             'sales' => [
                 [
@@ -393,6 +393,7 @@ final class MockDataService
                     'id' => 2, 'username' => 'kasiyer', 'email' => 'kadmin@campusstock.local',
                     'first_name' => 'Ayşe', 'last_name' => 'Demir', 'phone' => '0555 222 33 44',
                     'role_id' => 2, 'role_slug' => 'kadmin', 'role_name' => 'Kırtasiye Yöneticisi (KAdmin)',
+                    'kirtasiye_id' => 1, 'kirtasiye_ids' => [1],
                     'title' => 'İTÜ Ayazağa Mağaza Sorumlusu', 'status' => 'active',
                     'password_hash' => password_hash('admin123', PASSWORD_DEFAULT)
                 ],

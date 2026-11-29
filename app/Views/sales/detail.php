@@ -7,7 +7,7 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
 <div class="content-wrapper p-4" style="min-height: calc(100vh - 65px); background: #F8FAFC;">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <a href="<?= base_url('sales') ?>" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left me-1"></i>Satış Listesine Dön</a>
+            <a href="<?= base_url('sales' . (!empty($storeId) ? '?store_id=' . (int)$storeId : '')) ?>" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left me-1"></i>Satış Listesine Dön</a>
             <h4 class="fw-bold mb-0">Satış Fişi: <span class="text-primary font-monospace"><?= htmlspecialchars($sale['receipt_no']) ?></span></h4>
         </div>
         <div>

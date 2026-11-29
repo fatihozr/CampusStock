@@ -60,10 +60,6 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-if (empty($_SESSION['active_module'])) {
-    $_SESSION['active_module'] = 'stationery';
-}
-
 // Load Web Routes
 require_once __DIR__ . '/routes/web.php';
 

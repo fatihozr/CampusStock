@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $pageTitle ?? 'Giriş Yap | Stationery Flow E-Ticaret' ?></title>
     
-    <!-- Google Fonts: Inter -->
+    <!-- Google Fonts: Nunito Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400..900&display=swap" rel="stylesheet">
     
     <!-- Bootstrap 5.3 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -21,61 +21,23 @@
     
     <style>
         body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #e0e7ff 0%, #f8fafc 50%, #dbeafe 100%);
+            font-family: 'Nunito Sans', 'Trebuchet MS', sans-serif;
+            background: linear-gradient(135deg, #fff3d8 0%, #f7f8f6 52%, #e2f1e9 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             margin: 0;
             padding: 20px;
-            overflow: hidden; /* Prevent scrolling for background items */
-            position: relative;
+            overflow-y: auto;
+            color: #20302b;
         }
 
-        /* Animated Background Container */
-        .bg-animation-wrapper {
-            position: absolute;
-            top: -10%;
-            left: -10%;
-            width: 120%;
-            height: 120%;
-            z-index: 0;
-            pointer-events: none;
-            transition: transform 0.1s ease-out; /* For parallax */
-        }
-
-        /* Floating Items */
-        .floating-item {
-            position: absolute;
-            font-size: 3rem;
-            opacity: 0.15;
-            filter: blur(1px);
-            animation-name: float;
-            animation-iteration-count: infinite;
-            animation-timing-function: linear;
-            will-change: transform, left, top;
-        }
-
-        @keyframes float {
-            0% { transform: translateY(0) rotate(0deg); }
-            50% { transform: translateY(-30px) rotate(15deg); }
-            100% { transform: translateY(0) rotate(360deg); }
-        }
-
-        @keyframes moveAcross {
-            0% { transform: translateX(-100px) translateY(0) rotate(0deg); }
-            100% { transform: translateX(110vw) translateY(-100px) rotate(360deg); }
-        }
-
-        /* Glassmorphism Panel */
         .login-wrapper {
             width: 100%;
             max-width: 440px;
-            z-index: 10;
-            animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            opacity: 0;
-            transform: translateY(30px);
+            margin: auto;
+            animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
 
         @keyframes fadeUp {
@@ -83,18 +45,11 @@
         }
 
         .glass-card {
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            border-radius: 20px;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid #e5e9e5;
+            border-radius: 24px;
+            box-shadow: 0 18px 42px -18px rgba(32, 48, 43, 0.24);
             overflow: hidden;
-            transition: transform 0.3s ease;
-        }
-        
-        .glass-card:hover {
-            transform: translateY(-5px);
         }
 
         .login-header {
@@ -105,7 +60,7 @@
         .brand-icon-wrapper {
             width: 70px;
             height: 70px;
-            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            background: #367f75;
             border-radius: 20px;
             display: flex;
             align-items: center;
@@ -113,13 +68,7 @@
             margin: 0 auto 20px auto;
             color: #FFFFFF;
             font-size: 2rem;
-            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
-            transform: rotate(-5deg);
-            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        
-        .glass-card:hover .brand-icon-wrapper {
-            transform: rotate(0deg) scale(1.05);
+            box-shadow: 0 8px 18px -8px rgba(54, 127, 117, 0.55);
         }
 
         .form-control {
@@ -132,8 +81,8 @@
 
         .form-control:focus {
             background: #ffffff;
-            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
-            border-color: #2563eb;
+            box-shadow: 0 0 0 4px rgba(54, 127, 117, 0.14);
+            border-color: #367f75;
         }
 
         .input-group-text {
@@ -151,40 +100,23 @@
         
         .form-control:focus + .input-group-text, 
         .input-group-text:has(+ .form-control:focus) {
-            border-color: #2563eb;
-            color: #2563eb;
+            border-color: #367f75;
+            color: #367f75;
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            background: #367f75;
             border: none;
-            border-radius: 10px;
+            border-radius: 999px;
             padding: 0.8rem;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .btn-primary::after {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%;
-            width: 50%; height: 100%;
-            background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0) 100%);
-            transform: skewX(-20deg);
-            transition: all 0.6s ease;
+            font-weight: 700;
+            transition: background-color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 5px 12px rgba(54, 127, 117, 0.18);
         }
 
         .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
-        }
-        
-        .btn-primary:hover::after {
-            left: 150%;
+            background: #28675f;
+            box-shadow: 0 8px 18px rgba(54, 127, 117, 0.24);
         }
 
         .toggle-password {
@@ -195,28 +127,12 @@
         }
         
         .form-control:focus ~ .toggle-password {
-            border-color: #2563eb !important;
+            border-color: #367f75 !important;
         }
 
-        /* Page Transition Out */
-        body.transitioning-out {
-            opacity: 0;
-            transition: opacity 0.5s ease-out;
-        }
-        
-        body.transitioning-out .login-wrapper {
-            transform: scale(0.95) translateY(-20px);
-            opacity: 0;
-            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-        }
     </style>
 </head>
 <body>
-
-    <!-- Animated Background -->
-    <div class="bg-animation-wrapper" id="parallaxBg">
-        <!-- JS will populate floating items here -->
-    </div>
 
     <div class="login-wrapper">
         <div class="glass-card">
@@ -225,8 +141,8 @@
                 <div class="brand-icon-wrapper" aria-hidden="true">
                     <i class="bi bi-book-half"></i>
                 </div>
-                <h1 class="h4 fw-bold text-dark mb-1" style="letter-spacing: -0.5px;">CAMPUSSTOCK KIRTASİYE</h1>
-                <p class="mb-0 fs-7 text-muted">Kampüs Kırtasiye Stok & Satış Yönetim Paneli</p>
+                <h1 class="h4 fw-bold text-dark mb-1" style="letter-spacing: -0.5px;">CampusStock</h1>
+                <p class="mb-0 fs-7 text-muted">Kampüs kırtasiye yönetimine hoş geldiniz.</p>
             </div>
 
             <!-- Body -->
@@ -234,12 +150,12 @@
 
                 <!-- Flash Messages -->
                 <?php if (!empty($flashError)): ?>
-                    <div class="alert alert-danger d-flex align-items-center gap-2 p-3 mb-4 fs-7 border-0 rounded-3 shadow-sm bg-danger text-white" role="alert" style="background: rgba(220, 38, 38, 0.9) !important; backdrop-filter: blur(10px);">
+                    <div class="alert alert-danger d-flex align-items-center gap-2 p-3 mb-4 fs-7 border-0 rounded-3 shadow-sm bg-danger text-white" role="alert" style="background: rgba(194, 87, 77, 0.94) !important;">
                         <i class="bi bi-exclamation-octagon-fill fs-5 flex-shrink-0"></i>
                         <div><?= e($flashError) ?></div>
                     </div>
                 <?php elseif (!empty($flashSuccess)): ?>
-                    <div class="alert alert-success d-flex align-items-center gap-2 p-3 mb-4 fs-7 border-0 rounded-3 shadow-sm bg-success text-white" role="alert" style="background: rgba(22, 163, 74, 0.9) !important; backdrop-filter: blur(10px);">
+                    <div class="alert alert-success d-flex align-items-center gap-2 p-3 mb-4 fs-7 border-0 rounded-3 shadow-sm bg-success text-white" role="alert" style="background: rgba(56, 131, 106, 0.94) !important;">
                         <i class="bi bi-check-circle-fill fs-5 flex-shrink-0"></i>
                         <div><?= e($flashSuccess) ?></div>
                     </div>
@@ -315,7 +231,7 @@
                 });
             }
 
-            // 2. Submit Animation (Smooth Transition)
+            // 2. Submit feedback
             const loginForm = document.getElementById('loginForm');
             const btnSubmit = document.getElementById('btnSubmit');
             const btnText = document.getElementById('btnText');
@@ -328,67 +244,9 @@
                         btnText.textContent = 'Giriş Yapılıyor...';
                         btnIcon.className = 'spinner-border spinner-border-sm ms-2';
                         
-                        // Add exit transition
-                        document.body.classList.add('transitioning-out');
-                        
-                        // Allow form to submit normally after brief animation delay
-                        // Since it's synchronous post, we don't preventDefault completely,
-                        // but setting the class will instantly start CSS transition while browser loads next page.
                     }
                 });
             }
-
-            // 3. Generate Floating Background Items
-            const items = ['✏️', '📚', '🖋️', '📎', '📏', '📦', '🛒', '🛍️', '🔖', '📒'];
-            const bgWrapper = document.getElementById('parallaxBg');
-            const numItems = 20;
-
-            for(let i=0; i<numItems; i++) {
-                const el = document.createElement('div');
-                el.className = 'floating-item';
-                el.textContent = items[Math.floor(Math.random() * items.length)];
-                
-                // Random position
-                const left = Math.random() * 100;
-                const top = Math.random() * 100;
-                el.style.left = left + '%';
-                el.style.top = top + '%';
-                
-                // Random size to create depth
-                const scale = 0.5 + Math.random() * 1.5;
-                el.style.transform = `scale(${scale})`;
-                
-                // Opacity based on size (smaller = more transparent = further back)
-                el.style.opacity = (scale * 0.15).toFixed(2);
-                
-                // Blur based on size (smaller = more blur)
-                const blur = scale < 1 ? 2 : 0.5;
-                el.style.filter = `blur(${blur}px)`;
-                
-                // Animation speed (bigger = faster)
-                const duration = 15 + (Math.random() * 20) * (3/scale);
-                el.style.animationDuration = duration + 's';
-                el.style.animationDelay = '-' + (Math.random() * duration) + 's'; // Start at random point in animation
-                
-                // Different animation types
-                if (Math.random() > 0.5) {
-                    el.style.animationName = 'moveAcross';
-                    el.style.left = '-10%'; // start offscreen left
-                }
-                
-                bgWrapper.appendChild(el);
-            }
-
-            // 4. Parallax Mouse Move Effect
-            document.addEventListener('mousemove', function(e) {
-                const x = (e.clientX / window.innerWidth - 0.5) * 20; // max 10px move
-                const y = (e.clientY / window.innerHeight - 0.5) * 20; // max 10px move
-                
-                // Only move the background wrapper slightly
-                requestAnimationFrame(() => {
-                    bgWrapper.style.transform = `translate(${x}px, ${y}px)`;
-                });
-            });
         });
     </script>
 </body>

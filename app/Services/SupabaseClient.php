@@ -11,10 +11,15 @@ use RuntimeException;
  * Supabase REST (PostgREST) & Auth HTTP İstemcisi
  *
  * - Hem yeni `sb_secret_...` anahtar formatını hem de klasik JWT `service_role` anahtarını destekler.
- * - İstek içi bellek önbelleği (request-level cache) ile aynı HTTP isteğinde tekrar eden sorguları önler.
+ * - İstek içi önbellek aynı sorgunun tekrarlanmasını önler; seçilen katalog verileri oturumda kısa süre tutulur.
+ * - Yazma işlemleri ilgili tablo önbelleğini temizler; canlı stok ve sipariş sorguları oturum önbelleğine alınmaz.
  */
 final class SupabaseClient
 {
+    private const SESSION_CACHE_KEY = 'campusstock_supabase_select_cache';
+    private const SESSION_CACHE_LIMIT = 40;
+    private const MAX_SESSION_CACHE_TTL = 600;
+
     private static ?self $instance = null;
     private string $baseUrl;
     private string $serviceKey;
@@ -51,12 +56,36 @@ final class SupabaseClient
     {
         if ($prefix === null) {
             $this->requestCache = [];
+        } else {
+            foreach (array_keys($this->requestCache) as $k) {
+                if (str_starts_with($k, $prefix . ':')) {
+                    unset($this->requestCache[$k]);
+                }
+            }
+        }
+
+        if (session_status() !== PHP_SESSION_ACTIVE) {
             return;
         }
-        foreach (array_keys($this->requestCache) as $k) {
-            if (str_starts_with($k, $prefix . ':')) {
-                unset($this->requestCache[$k]);
+
+        if ($prefix === null) {
+            unset($_SESSION[self::SESSION_CACHE_KEY]);
+            return;
+        }
+
+        $sessionCache = $_SESSION[self::SESSION_CACHE_KEY] ?? [];
+        if (!is_array($sessionCache)) {
+            $sessionCache = [];
+        }
+        foreach (array_keys($sessionCache) as $key) {
+            if (str_starts_with((string)$key, $prefix . ':')) {
+                unset($sessionCache[$key]);
             }
+        }
+        if ($sessionCache === []) {
+            unset($_SESSION[self::SESSION_CACHE_KEY]);
+        } else {
+            $_SESSION[self::SESSION_CACHE_KEY] = $sessionCache;
         }
     }
 
@@ -66,18 +95,36 @@ final class SupabaseClient
      * @param string $table Tablo veya view adı
      * @param array<string, string|int|float> $query PostgREST sorgu parametreleri (select, order, limit, eq.vb.)
      * @param bool $useCache İstek içi önbellek kullanılsın mı
+     * @param int $sessionCacheTtlSeconds Oturumda tutulacak süre; 0 ise oturum önbelleği kullanılmaz
      * @return array<int, array<string, mixed>>
      */
-    public function select(string $table, array $query = ['select' => '*'], bool $useCache = true): array
+    public function select(
+        string $table,
+        array $query = ['select' => '*'],
+        bool $useCache = true,
+        int $sessionCacheTtlSeconds = 0
+    ): array
     {
         if (!isset($query['select'])) {
             $query['select'] = '*';
         }
         $qs = $this->buildQueryString($query);
-        $cacheKey = $table . ':' . $qs;
+        $cacheKey = $table . ':' . hash('sha256', $qs);
+        $sessionCacheTtlSeconds = min(self::MAX_SESSION_CACHE_TTL, max(0, $sessionCacheTtlSeconds));
 
         if ($useCache && array_key_exists($cacheKey, $this->requestCache)) {
+            if ($sessionCacheTtlSeconds > 0) {
+                $this->setSessionCache($cacheKey, $this->requestCache[$cacheKey], $sessionCacheTtlSeconds);
+            }
             return $this->requestCache[$cacheKey];
+        }
+
+        if ($useCache && $sessionCacheTtlSeconds > 0) {
+            $cachedRows = $this->getSessionCache($cacheKey);
+            if ($cachedRows !== null) {
+                $this->requestCache[$cacheKey] = $cachedRows;
+                return $cachedRows;
+            }
         }
 
         $res = $this->request('GET', '/rest/v1/' . rawurlencode($table) . ($qs !== '' ? '?' . $qs : ''));
@@ -85,19 +132,93 @@ final class SupabaseClient
 
         if ($useCache) {
             $this->requestCache[$cacheKey] = $data;
+            if ($sessionCacheTtlSeconds > 0) {
+                $this->setSessionCache($cacheKey, $data, $sessionCacheTtlSeconds);
+            }
         }
 
         return $data;
     }
 
     /**
-     * Tek kayıt getirir
+     * Tek kayıt getirir; yalnızca açıkça TTL verilirse oturumda saklar.
      */
-    public function findOne(string $table, array $filters, string $select = '*'): ?array
+    public function findOne(string $table, array $filters, string $select = '*', int $sessionCacheTtlSeconds = 0): ?array
     {
         $query = array_merge($filters, ['select' => $select, 'limit' => 1]);
-        $rows = $this->select($table, $query, false);
+        $rows = $this->select($table, $query, true, $sessionCacheTtlSeconds);
         return $rows[0] ?? null;
+    }
+
+    private function getSessionCache(string $cacheKey): ?array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return null;
+        }
+
+        $sessionCache = $_SESSION[self::SESSION_CACHE_KEY] ?? [];
+        $entry = is_array($sessionCache) ? ($sessionCache[$cacheKey] ?? null) : null;
+        if (
+            !is_array($entry) ||
+            !isset($entry['expires_at'], $entry['data']) ||
+            (int)$entry['expires_at'] <= time() ||
+            !is_array($entry['data'])
+        ) {
+            if (is_array($sessionCache)) {
+                unset($sessionCache[$cacheKey]);
+                if ($sessionCache === []) {
+                    unset($_SESSION[self::SESSION_CACHE_KEY]);
+                } else {
+                    $_SESSION[self::SESSION_CACHE_KEY] = $sessionCache;
+                }
+            }
+            return null;
+        }
+
+        return $entry['data'];
+    }
+
+    private function setSessionCache(string $cacheKey, array $data, int $ttlSeconds): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE || $ttlSeconds <= 0) {
+            return;
+        }
+
+        $sessionCache = $_SESSION[self::SESSION_CACHE_KEY] ?? [];
+        if (!is_array($sessionCache)) {
+            $sessionCache = [];
+        }
+        foreach ($sessionCache as $key => $entry) {
+            if (
+                !is_array($entry) ||
+                !isset($entry['expires_at']) ||
+                (int)$entry['expires_at'] <= time()
+            ) {
+                unset($sessionCache[$key]);
+            }
+        }
+
+        while (count($sessionCache) >= self::SESSION_CACHE_LIMIT) {
+            $oldestKey = null;
+            $oldestExpiry = PHP_INT_MAX;
+            foreach ($sessionCache as $key => $entry) {
+                $expiry = (int)($entry['expires_at'] ?? 0);
+                if ($expiry < $oldestExpiry) {
+                    $oldestExpiry = $expiry;
+                    $oldestKey = $key;
+                }
+            }
+            if ($oldestKey === null) {
+                break;
+            }
+            unset($sessionCache[$oldestKey]);
+        }
+
+        $sessionCache[$cacheKey] = [
+            'expires_at' => time() + $ttlSeconds,
+            'data'       => $data,
+        ];
+        $_SESSION[self::SESSION_CACHE_KEY] = $sessionCache;
     }
 
     /**
@@ -148,6 +269,12 @@ final class SupabaseClient
         }
         $res = $this->request('POST', $path, $data, [$prefer]);
         return is_array($res['body']) ? $res['body'] : [];
+    }
+
+    public function rpc(string $function, array $parameters): mixed
+    {
+        $res = $this->request('POST', '/rest/v1/rpc/' . rawurlencode($function), $parameters);
+        return $res['body'];
     }
 
     /**

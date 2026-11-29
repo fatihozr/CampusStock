@@ -114,7 +114,11 @@ class User
 
         $kadminMap = [];
         foreach ($kadminler as $ka) {
-            $kadminMap[$ka['yonetici_id']] = $ka['kirtasiye_id'] ?? null;
+            $uid = (string)$ka['yonetici_id'];
+            $storeId = (int)($ka['kirtasiye_id'] ?? 0);
+            if ($storeId > 0) {
+                $kadminMap[$uid][] = $storeId;
+            }
         }
 
         $result = [];
@@ -122,13 +126,15 @@ class User
         foreach ($yoneticiler as $y) {
             $uid = $y['yonetici_id'];
             $isGenel = isset($genelSet[$uid]);
-            $kirtasiyeId = $kadminMap[$uid] ?? null;
+            $kirtasiyeIds = array_values(array_unique($kadminMap[$uid] ?? []));
+            sort($kirtasiyeIds, SORT_NUMERIC);
+            $kirtasiyeId = $kirtasiyeIds[0] ?? null;
 
             if ($isGenel) {
                 $roleId = 1;
                 $roleSlug = 'admin';
                 $roleName = 'Genel Admin';
-            } elseif ($kirtasiyeId !== null || array_key_exists($uid, $kadminMap)) {
+            } elseif ($kirtasiyeIds !== []) {
                 $roleId = 2;
                 $roleSlug = 'kadmin';
                 $roleName = 'Kırtasiye Yöneticisi (KAdmin)';
@@ -146,6 +152,7 @@ class User
                 'role_slug'    => $roleSlug,
                 'role_name'    => $roleName,
                 'kirtasiye_id' => $kirtasiyeId,
+                'kirtasiye_ids'=> $kirtasiyeIds,
                 'username'     => $email !== '' ? explode('@', $email)[0] : $uid,
                 'email'        => $email,
                 'first_name'   => $y['ad'] ?? '',
@@ -217,6 +224,7 @@ class User
                 2 => 'kadmin',
                 default => 'uye'
             };
+            $storeIds = $roleId === 2 ? $this->normalizeMockStoreIds($data) : [];
 
             $newUser = [
                 'id'            => $newId,
@@ -232,6 +240,10 @@ class User
                 'title'         => trim($data['title'] ?? $roleName),
                 'status'        => $data['status'] ?? 'active'
             ];
+            if ($roleId === 2) {
+                $newUser['kirtasiye_ids'] = $storeIds;
+                $newUser['kirtasiye_id'] = $storeIds[0];
+            }
 
             $rows[] = $newUser;
             MockDataService::saveAll(self::TABLE, $rows);
@@ -296,15 +308,12 @@ class User
             if ($roleId === 1) {
                 $sb->insert('genel_admin', ['yonetici_id' => $uuid]);
             } else {
-                $kirtasiyeId = !empty($data['kirtasiye_id']) ? (int)$data['kirtasiye_id'] : null;
-                if ($kirtasiyeId === null) {
-                    $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id', 'limit' => 1]);
-                    $kirtasiyeId = isset($stores[0]['kirtasiye_id']) ? (int)$stores[0]['kirtasiye_id'] : 1;
+                foreach ($this->normalizeStoreIds($sb, $data) as $kirtasiyeId) {
+                    $sb->insert('kadmin', [
+                        'yonetici_id'  => $uuid,
+                        'kirtasiye_id' => $kirtasiyeId,
+                    ]);
                 }
-                $sb->insert('kadmin', [
-                    'yonetici_id'  => $uuid,
-                    'kirtasiye_id' => $kirtasiyeId,
-                ]);
             }
         } else {
             $sb->insert('kullanici', [
@@ -379,6 +388,11 @@ class User
                     if (!empty($data['password'])) {
                         $row['password_hash'] = password_hash(trim($data['password']), PASSWORD_DEFAULT);
                     }
+                    if (($row['role_slug'] ?? '') === 'kadmin') {
+                        $storeIds = $this->normalizeMockStoreIds($data);
+                        $row['kirtasiye_ids'] = $storeIds;
+                        $row['kirtasiye_id'] = $storeIds[0];
+                    }
                     MockDataService::saveAll(self::TABLE, $rows);
                     return true;
                 }
@@ -402,6 +416,9 @@ class User
         }
 
         if (($existing['user_type'] ?? '') === 'yonetici') {
+            $newStoreIds = ($existing['role_slug'] ?? '') === 'kadmin'
+                ? $this->normalizeStoreIds($sb, $data)
+                : null;
             $updated = $sb->update('yonetici', ['yonetici_id' => 'eq.' . $uuid], [
                 'ad'    => $ad,
                 'soyad' => $soyad,
@@ -409,12 +426,27 @@ class User
             if ($updated === []) {
                 return false;
             }
-            if (isset($data['kirtasiye_id']) && ($existing['role_slug'] ?? '') === 'kadmin') {
-                $storeUpdated = $sb->update('kadmin', ['yonetici_id' => 'eq.' . $uuid], [
-                    'kirtasiye_id' => (int)$data['kirtasiye_id'],
-                ]);
-                if ($storeUpdated === []) {
-                    return false;
+            if ($newStoreIds !== null) {
+                $existingRows = $sb->select('kadmin', [
+                    'select'      => 'kirtasiye_id',
+                    'yonetici_id' => 'eq.' . $uuid,
+                ], false);
+                $existingStoreIds = array_values(array_unique(array_map(
+                    fn(array $row): int => (int)$row['kirtasiye_id'],
+                    $existingRows
+                )));
+
+                foreach (array_diff($newStoreIds, $existingStoreIds) as $storeId) {
+                    $sb->insert('kadmin', [
+                        'yonetici_id'  => $uuid,
+                        'kirtasiye_id' => $storeId,
+                    ]);
+                }
+                foreach (array_diff($existingStoreIds, $newStoreIds) as $storeId) {
+                    $sb->delete('kadmin', [
+                        'yonetici_id'  => 'eq.' . $uuid,
+                        'kirtasiye_id' => 'eq.' . $storeId,
+                    ]);
                 }
             }
         } else {
@@ -433,6 +465,57 @@ class User
         }
 
         return true;
+    }
+
+    private function normalizeStoreIds(SupabaseClient $sb, array $data): array
+    {
+        $rawIds = $data['kirtasiye_ids'] ?? $data['kirtasiye_id'] ?? [];
+        if (!is_array($rawIds)) {
+            $rawIds = [$rawIds];
+        }
+
+        $storeIds = array_values(array_unique(array_filter(
+            array_map('intval', $rawIds),
+            fn(int $id): bool => $id > 0
+        )));
+        if ($storeIds === []) {
+            throw new RuntimeException('Kırtasiye yöneticisi için en az bir kırtasiye seçilmelidir.');
+        }
+        sort($storeIds, SORT_NUMERIC);
+
+        $rows = $sb->select('kirtasiye', [
+            'select'       => 'kirtasiye_id',
+            'kirtasiye_id' => 'in.(' . implode(',', $storeIds) . ')',
+        ], false);
+        $validIds = array_values(array_unique(array_map(
+            fn(array $row): int => (int)$row['kirtasiye_id'],
+            $rows
+        )));
+        if (count($validIds) !== count($storeIds)) {
+            throw new RuntimeException('Seçilen kırtasiyelerden biri bulunamadı.');
+        }
+
+        return $storeIds;
+    }
+
+    private function normalizeMockStoreIds(array $data): array
+    {
+        $rawIds = $data['kirtasiye_ids'] ?? $data['kirtasiye_id'] ?? [];
+        if (!is_array($rawIds)) {
+            $rawIds = [$rawIds];
+        }
+
+        $storeIds = array_values(array_unique(array_filter(
+            array_map('intval', $rawIds),
+            fn(int $id): bool => $id > 0
+        )));
+        $validIds = array_column(MockDataService::all('stores'), 'id');
+        if ($storeIds === [] || array_diff($storeIds, array_map('intval', $validIds)) !== []) {
+            throw new RuntimeException('Kırtasiye yöneticisi için geçerli en az bir kırtasiye seçilmelidir.');
+        }
+        sort($storeIds, SORT_NUMERIC);
+
+        return $storeIds;
     }
 
     public function updateUniversity(int|string $id, int $universityId, array $profile = []): bool

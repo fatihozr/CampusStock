@@ -13,9 +13,16 @@ $queryString = $_SERVER['QUERY_STRING'] ?? '';
 $isStudent = Auth::hasRole('uye');
 $isManager = Auth::hasRole(['admin', 'kadmin']);
 $isGeneralAdmin = Auth::hasRole('admin');
-$storeId = Auth::hasRole('kadmin') ? (int)(Auth::user()['kirtasiye_id'] ?? 0) : null;
-$criticalCount = $isManager ? (new Product())->getCriticalStockCount($storeId) : 0;
-$returnsCount = $isManager ? count((new ReturnRequest())->getAll($storeId)) : 0;
+$isStoreAdmin = Auth::hasRole('kadmin');
+$requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+$storeId = $isStoreAdmin ? Auth::resolveStoreId($requestedStoreId) : null;
+$storeQuery = $isStoreAdmin && $storeId !== null ? '?store_id=' . $storeId : '';
+$criticalCount = $isManager && (!$isStoreAdmin || $storeId !== null)
+    ? (new Product())->getCriticalStockCount($storeId)
+    : 0;
+$returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
+    ? count((new ReturnRequest())->getAll($storeId))
+    : 0;
 ?>
 <aside id="sidebar">
     <div class="sidebar-brand">
@@ -51,7 +58,7 @@ $returnsCount = $isManager ? count((new ReturnRequest())->getAll($storeId)) : 0;
                     </a>
                 </li>
             <?php elseif ($isManager): ?>
-            <li class="nav-header">Operasyon Merkezi</li>
+            <li class="nav-header"><?= $isGeneralAdmin ? 'Genel Yönetim' : 'Kırtasiye Yönetimi' ?></li>
             <li class="nav-item">
                 <a href="<?= base_url('dashboard') ?>" class="nav-link <?= ($currentPath === '/' || $currentPath === '/dashboard') ? 'active' : '' ?>">
                     <i class="bi bi-speedometer2"></i><span>Kontrol Paneli</span>
@@ -60,12 +67,12 @@ $returnsCount = $isManager ? count((new ReturnRequest())->getAll($storeId)) : 0;
 
             <li class="nav-header">Siparişler & İadeler</li>
             <li class="nav-item">
-                <a href="<?= base_url('sales') ?>" class="nav-link <?= str_starts_with($currentPath, '/sales') ? 'active' : '' ?>">
+                <a href="<?= base_url('sales' . $storeQuery) ?>" class="nav-link <?= str_starts_with($currentPath, '/sales') ? 'active' : '' ?>">
                     <i class="bi bi-receipt"></i><span>Siparişler & Satışlar</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="<?= base_url('returns') ?>" class="nav-link <?= str_starts_with($currentPath, '/returns') ? 'active' : '' ?> d-flex justify-content-between">
+                <a href="<?= base_url('returns' . $storeQuery) ?>" class="nav-link <?= str_starts_with($currentPath, '/returns') ? 'active' : '' ?> d-flex justify-content-between">
                     <span><i class="bi bi-arrow-return-left me-2"></i>İade Talepleri</span>
                     <?php if ($returnsCount > 0): ?><span class="ds-badge ds-badge-warning"><?= $returnsCount ?></span><?php endif; ?>
                 </a>
@@ -73,22 +80,24 @@ $returnsCount = $isManager ? count((new ReturnRequest())->getAll($storeId)) : 0;
 
             <li class="nav-header">Kırtasiye Stoğu</li>
             <li class="nav-item">
-                <a href="<?= base_url('products') ?>" class="nav-link <?= (str_starts_with($currentPath, '/products') && !str_contains($currentPath, '/movements') && !str_contains($queryString, 'tab=critical')) ? 'active' : '' ?>">
+                <a href="<?= base_url('products' . $storeQuery) ?>" class="nav-link <?= (str_starts_with($currentPath, '/products') && !str_contains($currentPath, '/movements') && !str_contains($queryString, 'tab=critical')) ? 'active' : '' ?>">
                     <i class="bi bi-boxes"></i><span>Kırtasiye Ürünleri</span>
                 </a>
             </li>
+            <?php if ($isGeneralAdmin): ?>
             <li class="nav-item">
                 <a href="<?= base_url('categories') ?>" class="nav-link <?= str_starts_with($currentPath, '/categories') ? 'active' : '' ?>">
                     <i class="bi bi-bookmark"></i><span>Kategoriler</span>
                 </a>
             </li>
+            <?php endif; ?>
             <li class="nav-item">
-                <a href="<?= base_url('products/movements') ?>" class="nav-link <?= str_starts_with($currentPath, '/products/movements') ? 'active' : '' ?>">
+                <a href="<?= base_url('products/movements' . $storeQuery) ?>" class="nav-link <?= str_starts_with($currentPath, '/products/movements') ? 'active' : '' ?>">
                     <i class="bi bi-arrow-left-right"></i><span>Stok Hareketleri</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="<?= base_url('products?tab=critical') ?>" class="nav-link <?= (str_starts_with($currentPath, '/products') && str_contains($queryString, 'tab=critical')) ? 'active' : '' ?> d-flex justify-content-between">
+                <a href="<?= base_url('products?tab=critical' . ($storeId !== null ? '&store_id=' . $storeId : '')) ?>" class="nav-link <?= (str_starts_with($currentPath, '/products') && str_contains($queryString, 'tab=critical')) ? 'active' : '' ?> d-flex justify-content-between">
                     <span><i class="bi bi-exclamation-triangle me-2"></i>Kritik Stoklar</span>
                     <?php if ($criticalCount > 0): ?><span class="ds-badge ds-badge-danger"><?= $criticalCount ?></span><?php endif; ?>
                 </a>
@@ -115,7 +124,7 @@ $returnsCount = $isManager ? count((new ReturnRequest())->getAll($storeId)) : 0;
 
             <li class="nav-header">Raporlama</li>
             <li class="nav-item">
-                <a href="<?= base_url('reports') ?>" class="nav-link <?= str_starts_with($currentPath, '/reports') ? 'active' : '' ?>">
+                <a href="<?= base_url('reports' . $storeQuery) ?>" class="nav-link <?= str_starts_with($currentPath, '/reports') ? 'active' : '' ?>">
                     <i class="bi bi-bar-chart-line"></i><span>Raporlar</span>
                 </a>
             </li>

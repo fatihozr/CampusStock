@@ -16,9 +16,12 @@ $fullName  = trim($firstName . ' ' . $lastName);
 $roleName  = $currentUser['role_name'] ?? 'Kullanıcı';
 $email     = $currentUser['email'] ?? '';
 
-$storeId = Auth::hasRole('kadmin') ? (int)($currentUser['kirtasiye_id'] ?? 0) : null;
+$requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
+$storeId = Auth::hasRole('kadmin') ? Auth::resolveStoreId($requestedStoreId) : null;
 $productModel = new Product();
-$critCount = $productModel->getCriticalStockCount($storeId);
+$critCount = Auth::hasRole('kadmin') && $storeId === null
+    ? 0
+    : $productModel->getCriticalStockCount($storeId);
 $totalNotifs = $critCount;
 ?>
 <header class="app-header">

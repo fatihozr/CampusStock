@@ -4,11 +4,13 @@ namespace App\Helpers;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\SupabaseClient;
 
 class Auth
 {
     private const REMEMBER_COOKIE_NAME = 'campusstock_remember_token';
     private const SESSION_VERSION = 2;
+    private static ?array $storeIdsCache = null;
 
     /**
      * Start session if not started
@@ -47,6 +49,7 @@ class Auth
     public static function login(array $user, bool $remember = false): void
     {
         self::init();
+        self::$storeIdsCache = null;
         
         // Regenerate session ID for security against session fixation if headers not sent
         if (!headers_sent()) {
@@ -69,11 +72,11 @@ class Auth
             'role_slug'    => $role['slug'],
             'role_name'    => $role['name'],
             'kirtasiye_id' => $user['kirtasiye_id'] ?? null,
+            'kirtasiye_ids'=> $user['kirtasiye_ids'] ?? (!empty($user['kirtasiye_id']) ? [(int)$user['kirtasiye_id']] : []),
             'universite_id'=> $user['universite_id'] ?? null,
             'auth_version' => self::SESSION_VERSION,
             'permissions'  => $role['permissions'],
-            'title'        => $user['title'] ?? $role['name'],
-            'department'   => $user['department'] ?? 'CampusStock'
+            'title'        => $user['title'] ?? $role['name']
         ];
 
         if ($remember) {
@@ -93,6 +96,7 @@ class Auth
     public static function logout(): void
     {
         self::init();
+        self::$storeIdsCache = null;
         unset($_SESSION['user']);
 
         if (isset($_COOKIE[self::REMEMBER_COOKIE_NAME])) {
@@ -180,6 +184,70 @@ class Auth
         return self::hasPermission('manage_catalog');
     }
 
+    public static function storeIds(): array
+    {
+        if (!self::hasRole('kadmin')) {
+            return [];
+        }
+        if (self::$storeIdsCache !== null) {
+            return self::$storeIdsCache;
+        }
+
+        $user = self::user() ?? [];
+        if (SupabaseClient::isEnabled()) {
+            $rows = SupabaseClient::getInstance()->select('kadmin', [
+                'select'      => 'kirtasiye_id',
+                'yonetici_id' => 'eq.' . (string)$user['id'],
+            ], false);
+            $storeIds = array_column($rows, 'kirtasiye_id');
+        } else {
+            $storeIds = $user['kirtasiye_ids'] ?? [];
+            if (!is_array($storeIds)) {
+                $storeIds = [$storeIds];
+            }
+            if ($storeIds === [] && !empty($user['kirtasiye_id'])) {
+                $storeIds[] = $user['kirtasiye_id'];
+            }
+        }
+
+        $storeIds = array_values(array_unique(array_filter(
+            array_map('intval', $storeIds),
+            fn(int $id): bool => $id > 0
+        )));
+        sort($storeIds, SORT_NUMERIC);
+        self::$storeIdsCache = $storeIds;
+        return self::$storeIdsCache;
+    }
+
+    public static function resolveStoreId(?int $requestedId = null): ?int
+    {
+        $storeIds = self::storeIds();
+        if ($requestedId === null) {
+            return $storeIds[0] ?? null;
+        }
+
+        return in_array($requestedId, $storeIds, true) ? $requestedId : null;
+    }
+
+    public static function requireAssignedStoreId(?int $requestedId = null): int
+    {
+        $storeId = self::resolveStoreId($requestedId);
+        if ($storeId === null) {
+            http_response_code(403);
+            echo '403 - Bu kırtasiyeye erişim yetkiniz bulunmamaktadır.';
+            exit;
+        }
+
+        return $storeId;
+    }
+
+    public static function canAdjustStoreStock(): bool
+    {
+        return self::hasRole('kadmin')
+            && self::hasPermission('stocks')
+            && self::storeIds() !== [];
+    }
+
     /**
      * Check if currently logged in user has specific role by slug(s)
      */
@@ -231,7 +299,7 @@ class Auth
     {
         self::requireRole(['admin', 'kadmin']);
         http_response_code(403);
-        echo '403 - Yönetici hesapları yalnızca görüntüleme yetkisine sahiptir.';
+        echo '403 - Bu işlem için yetkiniz bulunmamaktadır.';
         exit;
     }
 }

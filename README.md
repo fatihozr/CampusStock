@@ -39,7 +39,6 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 │   ├── Services/        # POS, sipariş, mock veri ve Supabase servisleri
 │   └── Views/           # Yönetim paneli ve hesap görünümleri
 ├── database/
-│   ├── migrations/      # Veritabanı değişiklikleri
 │   ├── seeders/         # Başlangıç verileri
 │   ├── supabase/        # Supabase SQL betikleri
 │   ├── install.php      # Yerel kurulum aracı
@@ -94,6 +93,8 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 4. Kullanıcı girişi Supabase Authentication'da oluşturulmuş e-posta ve şifreyle yapılır. Kullanıcı profil kaydının UUID'si Auth UUID'siyle eşleşmelidir.
 
 E-posta değişikliği hesabın kendisi tarafından başlatılır ve yeni adresin doğrulanmasını gerektirir. `database/supabase/001_sync_auth_profile_email.sql`, Auth e-postası değişince profil e-postasını eşitleyen trigger kurulum betiğidir.
+
+Stok giriş/çıkış için `database/supabase/004_fix_admin_stock_movement_type.sql` ve ardından `database/supabase/006_align_admin_movement_foreign_key.sql` betiklerini Supabase SQL Editor'da çalıştırın. Negatif stok, fiyat, sepet miktarı, sipariş kalemi ve ödeme tutarlarını engelleyen kontroller için `database/supabase/005_nonnegative_inventory_and_amounts.sql` betiğini de çalıştırın.
 
 ## Yerel demo hesapları
 

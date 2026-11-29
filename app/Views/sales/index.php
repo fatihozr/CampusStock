@@ -9,8 +9,26 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
             <h4 class="fw-bold mb-1"><i class="bi bi-receipt text-primary me-2"></i>Siparişler ve satışlar</h4>
             <p class="text-muted small mb-0">Supabase sipariş ve ödeme kayıtları</p>
         </div>
-        <a href="<?= base_url('pos') ?>" class="btn btn-primary"><i class="bi bi-cart-plus me-1"></i>Yeni satış</a>
+        <?php if (\App\Helpers\Auth::canWriteManagementData()): ?>
+            <a href="<?= base_url('pos') ?>" class="btn btn-primary"><i class="bi bi-cart-plus me-1"></i>Yeni satış</a>
+        <?php endif; ?>
     </div>
+
+    <?php if (count($assignedStores) > 1): ?>
+        <form method="GET" action="<?= base_url('sales') ?>" class="mb-4 d-flex align-items-end gap-2">
+            <div class="flex-grow-1">
+                <label for="store_id" class="form-label fw-semibold">Yönettiğiniz kırtasiye</label>
+                <select class="form-select" id="store_id" name="store_id">
+                    <?php foreach ($assignedStores as $assignedStore): ?>
+                        <option value="<?= (int)$assignedStore['id'] ?>" <?= (int)($filters['store_id'] ?? 0) === (int)$assignedStore['id'] ? 'selected' : '' ?>>
+                            <?= e($assignedStore['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Göster</button>
+        </form>
+    <?php endif; ?>
 
     <div class="row g-3 mb-4">
         <div class="col-md-4"><div class="card border-0 shadow-sm h-100"><div class="card-body">
@@ -48,7 +66,7 @@ require_once dirname(__DIR__) . '/partials/sidebar.php';
                                 <td><?= e($paymentMethod === 'credit_card' || stripos((string)$paymentMethod, 'kart') !== false ? 'Kart' : 'Nakit') ?></td>
                                 <td><?= e($status ?: ($sale['payment_status'] ?? '')) ?></td>
                                 <td class="text-end fw-bold"><?= number_format((float)$sale['grand_total'], 2, ',', '.') ?> ₺</td>
-                                <td class="text-end"><a href="<?= base_url('sales/detail?id=' . (int)$sale['id']) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye me-1"></i>Detay</a></td>
+                                <td class="text-end"><a href="<?= base_url('sales/detail?id=' . (int)$sale['id'] . (!empty($filters['store_id']) ? '&store_id=' . (int)$filters['store_id'] : '')) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye me-1"></i>Detay</a></td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>

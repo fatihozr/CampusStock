@@ -44,9 +44,9 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 
 ## `database/`
 
-- `schema.sql` ve `schema_scripts.sql`: Yerel veritabanı şeması ve ilgili SQL betikleri.
+- `schema.sql`: Yerel veritabanı şeması.
 - `install.php`: Yerel veritabanı kurulum aracı.
-- `migrations/`, `seeders/`: Yerel şema ve başlangıç verileri için çalışma alanları.
+- `seeders/`: Yerel başlangıç verileri.
 - `supabase/`: Supabase veritabanı betikleri. `001_sync_auth_profile_email.sql`, Auth e-postasındaki değişiklikleri profil tablolarına eşitleyen trigger'ı kurar.
 - `schema.drawio`: Veritabanı şema diyagramı.
 
