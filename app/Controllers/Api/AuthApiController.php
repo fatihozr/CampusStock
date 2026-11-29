@@ -106,7 +106,7 @@ class AuthApiController extends BaseApiController
             'last_name'             => 'required|max:50',
             'email'                 => 'required|email|max:254',
             'password'              => 'required|password|min:8|max:72',
-            'password_confirmation' => 'required|password|same:password',
+            'password_confirmation' => 'required|same:password',
             'phone'                 => 'required|phone',
             'university_id'         => 'required|int',
             'city'                  => 'required|max:50',
@@ -171,6 +171,9 @@ class AuthApiController extends BaseApiController
             error_log('Kayıt oluşturulamadı: ' . $e->getMessage());
             $this->error('Kayıt şu anda tamamlanamadı. Lütfen daha sonra tekrar deneyin.', 500);
         }
+
+        // Giriş sayfası bu mesajı gösterir (kayıt sayfası 201 sonrası oraya yönlenir)
+        $_SESSION['flash_success'] = 'Hesabınız oluşturuldu, giriş yapabilirsiniz.';
 
         $this->success([
             'id'         => $newUser['id'],

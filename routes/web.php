@@ -30,6 +30,7 @@ use App\Controllers\Api\OrderApiController;
 // 1. KULLANICI KİMLİK DOĞRULAMA (AUTH) ROTALARI
 // ==========================================================
 Router::get('/login', [AuthController::class, 'login']);
+Router::get('/register', [AuthController::class, 'register']);
 Router::post('/login', [AuthController::class, 'handleLogin']);
 Router::get('/logout', [AuthController::class, 'logout']);
 Router::get('/account/email', [AccountController::class, 'email']);
