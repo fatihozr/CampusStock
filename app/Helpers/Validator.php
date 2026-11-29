@@ -85,10 +85,11 @@ final class Validator
             return;
         }
 
-        // Parola dışındaki alanlarda baştaki/sondaki boşluk sayılmaz
+        // Parola ve parola tekrarı (same:) dışındaki alanlarda baştaki/sondaki boşluk sayılmaz
         $value = $raw === null ? '' : (string)$raw;
-        $isPassword = in_array('password', $rules, true);
-        $check = $isPassword ? $value : trim($value);
+        $keepRaw = in_array('password', $rules, true)
+            || array_filter($rules, static fn(string $r): bool => str_starts_with($r, 'same:')) !== [];
+        $check = $keepRaw ? $value : trim($value);
 
         if ($check === '') {
             if (in_array('required', $rules, true)) {
