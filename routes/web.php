@@ -14,6 +14,7 @@ use App\Controllers\UserController;
 use App\Controllers\StoreController;
 use App\Controllers\ReturnController;
 use App\Controllers\ShopController;
+use App\Controllers\MagazaController;
 
 // API Controllers
 use App\Controllers\Api\ProductApiController;
@@ -31,6 +32,18 @@ use App\Controllers\Api\OrderApiController;
 // ==========================================================
 Router::get('/login', [AuthController::class, 'login']);
 Router::get('/register', [AuthController::class, 'register']);
+
+// Öğrenci mağazası
+Router::get('/kirtasiyeler', [MagazaController::class, 'kirtasiyeler']);
+Router::get('/kirtasiye/{id}/urunler', [MagazaController::class, 'urunler']);
+Router::get('/urun/{id}', [MagazaController::class, 'urun']);
+Router::get('/sepet', [MagazaController::class, 'sepet']);
+Router::get('/odeme', [MagazaController::class, 'odeme']);
+Router::get('/siparisler', [MagazaController::class, 'siparisler']);
+Router::get('/siparis/{id}', [MagazaController::class, 'siparis']);
+Router::get('/siparis/{id}/tamamlandi', [MagazaController::class, 'siparisTamamlandi']);
+Router::get('/iadeler', [MagazaController::class, 'iadeler']);
+Router::get('/profil', [MagazaController::class, 'profil']);
 Router::post('/login', [AuthController::class, 'handleLogin']);
 Router::get('/logout', [AuthController::class, 'logout']);
 Router::get('/account/email', [AccountController::class, 'email']);
