@@ -305,17 +305,34 @@ Supabase modunda giriş e-posta ve şifreyle yapılır; kullanıcı adıyla giri
 ### 7.2 Öğrenci / Müşteri Kaydı (Register)
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/auth/register`
+- **Header:** `X-CSRF-Token: <kayıt sayfasındaki belirteç>` (yoksa veya yanlışsa `403`)
 - **Request Body:**
 ```json
 {
-  "username": "ogrenci_ali",
-  "email": "ali.kaya@itu.edu.tr",
-  "password": "GucluSifre123!",
   "first_name": "Ali",
   "last_name": "Kaya",
-  "phone": "05441234567"
+  "email": "ali.kaya@itu.edu.tr",
+  "password": "GucluSifre123",
+  "password_confirmation": "GucluSifre123",
+  "phone": "0544 123 45 67",
+  "university_id": 3,
+  "city": "Sivas",
+  "district": "Merkez",
+  "neighborhood": "Kampüs Mahallesi",
+  "street": "Cumhuriyet Üniversitesi Yerleşkesi",
+  "zipcode": "58140"
 }
 ```
+- **Kurallar:** Tüm alanlar zorunludur. Parola 8–72 karakter, en az bir harf ve bir rakam. Telefon `05XX XXX XX XX` (boşluk ve `+90` kabul edilir, `05XXXXXXXXX` olarak saklanır). Posta kodu 5 hane. Üniversite listede olmalıdır.
+- **201:** Hesap oluşturulur, oturum açılmaz.
+```json
+{ "success": true, "message": "Hesabınız oluşturuldu, giriş yapabilirsiniz.", "data": { "id": "<uuid>", "email": "ali.kaya@itu.edu.tr", "first_name": "Ali" } }
+```
+- **422:** Alan hataları `errors` içinde alan adına göre döner.
+```json
+{ "success": false, "message": "2 alanı düzeltmeniz gerekiyor.", "errors": { "email": "Geçerli bir e-posta adresi girin.", "zipcode": "Posta kodu 5 haneli olmalıdır." } }
+```
+- **409:** E-posta veya telefon başka bir hesapta kayıtlı (`errors.email` ya da `errors.phone`).
 
 ### 7.3 Aktif Kullanıcı Profilini Getir (Me)
 - **Metot:** `GET`
@@ -336,6 +353,8 @@ Supabase modunda giriş e-posta ve şifreyle yapılır; kullanıcı adıyla giri
 ### 8.1 Üniversiteleri Listele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/universities`
+- **Oturum yoksa:** Kayıt formu için herkese açık liste; yalnızca `id`, `name`, `city` döner, ada göre sıralıdır.
+- **Oturum varsa:** Yönetici tüm üniversiteleri, öğrenci ve kırtasiye yöneticisi yalnızca kendi üniversitesini görür.
 
 ### 8.2 Üniversite Detayı
 - **Metot:** `GET`

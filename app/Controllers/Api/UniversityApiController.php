@@ -21,6 +21,11 @@ class UniversityApiController extends BaseApiController
      */
     public function index(): void
     {
+        // Oturumu olmayan ziyaretçi: kayıt formunun üniversite listesi (FR-01)
+        if ($this->getAuthUser() === null) {
+            $this->publicList();
+        }
+
         $user = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
         $role = strtolower((string)($user['role_slug'] ?? ''));
         if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
@@ -79,6 +84,26 @@ class UniversityApiController extends BaseApiController
     public function store(): void
     {
         $this->denyManagementWrite();
+    }
+
+    /**
+     * Kayıt formu için herkese açık liste. Yalnızca seçim için gereken id, ad ve il döner;
+     * adres ve telefon gibi alanlar oturum açmamış ziyaretçiye verilmez. Ada göre sıralıdır.
+     */
+    private function publicList(): void
+    {
+        $list = array_map(static fn(array $u): array => [
+            'id'   => (int)$u['id'],
+            'name' => (string)$u['name'],
+            'city' => (string)$u['city'],
+        ], $this->universityModel->getAll(true));
+
+        $collator = class_exists(\Collator::class) ? new \Collator('tr_TR') : null;
+        usort($list, static fn(array $a, array $b): int => $collator
+            ? $collator->compare($a['name'], $b['name'])
+            : strcmp(mb_strtolower($a['name'], 'UTF-8'), mb_strtolower($b['name'], 'UTF-8')));
+
+        $this->success($list, 'Üniversite listesi başarıyla getirildi.');
     }
 
     private function getAllowedUniversityId(array $user): ?int

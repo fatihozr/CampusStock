@@ -1,0 +1,301 @@
+/* ==========================================================================
+   Kimlik sayfaları (kayıt) — giriş sayfasının görünümünü izler
+   Bootstrap 5.3 üzerine; satır içi stil yoktur. Boşluklar 8 px katları.
+   ========================================================================== */
+
+:root {
+    --auth-birincil: #1d4ed8;       /* beyaz yazıyla 6.7:1 */
+    --auth-birincil-acik: #2563eb;
+    --auth-metin: #0f172a;
+    --auth-soluk: #475569;          /* beyaz zeminde 7.5:1 */
+    --auth-cizgi: #cbd5e1;
+    --auth-hata: #b91c1c;           /* beyaz zeminde 6.5:1 */
+    --auth-hata-zemin: #fef2f2;
+    --auth-basari: #15803d;
+}
+
+.auth-govde {
+    margin: 0;
+    min-height: 100vh;
+    padding: 1.5rem 1rem;
+    background: linear-gradient(135deg, #e0e7ff 0%, #f8fafc 50%, #dbeafe 100%);
+    background-attachment: fixed;
+    color: var(--auth-metin);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* Klavye odağı her zaman görünür (WCAG 2.4.7) */
+.auth-govde :focus-visible {
+    outline: 2px solid var(--auth-birincil-acik);
+    outline-offset: 2px;
+}
+
+.auth-govde main:focus {
+    outline: none;
+}
+
+/* İçeriğe atla: yalnızca Tab ile görünür (WCAG 2.4.1) */
+.icerige-atla {
+    position: absolute;
+    left: 1rem;
+    top: -100px;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    background: var(--auth-birincil);
+    color: #fff;
+    font-weight: 600;
+}
+
+.icerige-atla:focus {
+    top: 0.5rem;
+    color: #fff;
+}
+
+.kayit-kap {
+    width: 100%;
+    max-width: 46rem;
+    margin: 0 auto;
+}
+
+.auth-kart {
+    padding: 2rem 1.5rem 1.5rem;
+    border: 1px solid rgb(255 255 255 / 60%);
+    border-radius: 20px;
+    background: rgb(255 255 255 / 85%);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 10%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    animation: auth-gir 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes auth-gir {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@media (min-width: 768px) {
+    .auth-kart {
+        padding: 2.5rem 2.5rem 2rem;
+    }
+}
+
+.auth-baslik {
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.auth-baslik h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.auth-baslik p {
+    margin: 0;
+    color: var(--auth-soluk);
+}
+
+.auth-marka {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 1rem;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--auth-birincil-acik), #3b82f6);
+    box-shadow: 0 10px 15px -3px rgb(37 99 235 / 30%);
+    color: #fff;
+    font-size: 1.75rem;
+}
+
+/* ---------- Form ---------- */
+.zorunlu-not {
+    margin: 0 0 1rem;
+    color: var(--auth-soluk);
+    font-size: 0.875rem;
+}
+
+.zorunlu {
+    color: var(--auth-hata);
+}
+
+.kayit-grup {
+    margin: 0 0 1.5rem;
+    padding: 0;
+    border: 0;
+}
+
+.kayit-grup legend {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--auth-cizgi);
+    font-size: 1.125rem;
+    font-weight: 600;
+}
+
+.kayit-izgara {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+@media (min-width: 576px) {
+    .kayit-izgara {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .kayit-alan--genis {
+        grid-column: 1 / -1;
+    }
+}
+
+.kayit-alan .form-label {
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+    font-size: 0.9375rem;
+}
+
+.kayit-alan .form-control,
+.kayit-alan .form-select {
+    min-height: 44px;
+    border-color: var(--auth-cizgi);
+    border-radius: 10px;
+    background-color: #fff;
+}
+
+.kayit-alan .form-control:focus,
+.kayit-alan .form-select:focus {
+    border-color: var(--auth-birincil-acik);
+    box-shadow: 0 0 0 4px rgb(37 99 235 / 15%);
+}
+
+.alan-ipucu {
+    margin: 0.25rem 0 0;
+    color: var(--auth-soluk);
+    font-size: 0.8125rem;
+}
+
+/* Hata metni rengin yanında simgeyle de belirtilir; renk tek başına anlam taşımaz */
+.alan-hatasi {
+    display: flex;
+    gap: 0.25rem;
+    margin: 0.25rem 0 0;
+    color: var(--auth-hata);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.alan-hatasi::before {
+    content: "⚠";
+    content: "⚠" / ""; /* destekleyen tarayıcılarda ekran okuyucu simgeyi okumaz */
+}
+
+.alan-hatasi[hidden] {
+    display: none;
+}
+
+/* Parola göster/gizle */
+.parola-kutusu {
+    position: relative;
+}
+
+.parola-kutusu .form-control {
+    padding-right: 3rem;
+}
+
+/* Bootstrap'in geçerli/geçersiz simgesi düğmenin altında kalmasın */
+.parola-kutusu .form-control.is-valid,
+.parola-kutusu .form-control.is-invalid {
+    background-position: right 3rem center;
+    padding-right: 5rem;
+}
+
+.parola-goster {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 0 10px 10px 0;
+    background: transparent;
+    color: var(--auth-soluk);
+}
+
+.parola-goster:hover {
+    color: var(--auth-birincil);
+}
+
+.tekrar-dene {
+    min-height: 44px;
+    font-weight: 600;
+}
+
+/* Gönderim sonrası hata özeti */
+.form-ozet {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--auth-hata);
+    border-left-width: 4px;
+    border-radius: 10px;
+    background: var(--auth-hata-zemin);
+    color: var(--auth-hata);
+}
+
+.form-ozet:focus {
+    outline: 2px solid var(--auth-hata);
+    outline-offset: 2px;
+}
+
+.form-ozet p {
+    margin: 0;
+    font-weight: 600;
+}
+
+.form-ozet ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+}
+
+.form-ozet a {
+    color: var(--auth-hata);
+}
+
+.kayit-gonder {
+    min-height: 48px;
+    border: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--auth-birincil-acik) 0%, var(--auth-birincil) 100%);
+    font-weight: 600;
+}
+
+.kayit-gonder:disabled {
+    opacity: 0.7;
+}
+
+.auth-alt {
+    margin: 1.5rem 0 0;
+    text-align: center;
+    color: var(--auth-soluk);
+}
+
+.auth-alt a {
+    color: var(--auth-birincil);
+    font-weight: 600;
+}
+
+/* Hareketi azalt tercihi */
+@media (prefers-reduced-motion: reduce) {
+    .auth-kart {
+        animation: none;
+    }
+
+    .auth-govde *,
+    .auth-govde *::before,
+    .auth-govde *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
