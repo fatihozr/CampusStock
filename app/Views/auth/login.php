@@ -287,6 +287,10 @@
                         <i class="bi bi-arrow-right fs-5" id="btnIcon" aria-hidden="true"></i>
                     </button>
                 </form>
+
+                <p class="text-center mb-2 fs-7 text-muted">
+                    Hesabınız yok mu? <a href="<?= e(base_url('register')) ?>" class="fw-semibold">Kayıt olun</a>
+                </p>
             </div>
             
             <div class="text-center pb-4 pt-1">

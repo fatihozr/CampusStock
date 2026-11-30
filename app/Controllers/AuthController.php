@@ -35,6 +35,21 @@ class AuthController
     }
 
     /**
+     * GET /register — öğrenci kayıt sayfası (FR-01).
+     * Form JavaScript ile POST /api/v1/auth/register ucuna gönderilir; başarılı olunca giriş sayfasına dönülür.
+     */
+    public function register(): void
+    {
+        Auth::requireGuest();
+
+        view('auth.register', [
+            'pageTitle'       => 'Kayıt Ol | CampusStock Kırtasiye',
+            'pageDescription' => 'CampusStock\'a öğrenci olarak kayıt olun; üniversitenizdeki kampüs kırtasiyelerinden '
+                               . 'kırtasiye ürünlerini çevrim içi sipariş edin, siparişinizi takip edin.',
+        ]);
+    }
+
+    /**
      * Handle login submission
      */
     public function handleLogin(): void

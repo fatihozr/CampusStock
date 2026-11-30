@@ -14,31 +14,12 @@ class App
         // Load env variables FIRST
         self::loadEnv();
 
-        // Configure error display based on environment
-        $appEnv = self::get('APP_ENV', 'production');
+        // Hata ayrıntısı yalnızca APP_DEBUG=true iken ekranda görünür; her durumda günlüğe yazılır.
+        // display_errors her ortamda kapalıdır (ErrorHandler::kaydet).
         $appDebug = filter_var(self::get('APP_DEBUG', false), FILTER_VALIDATE_BOOLEAN);
+        error_reporting($appDebug ? E_ALL : E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 
-        if ($appEnv === 'development' || $appDebug) {
-            ini_set('display_errors', '1');
-            error_reporting(E_ALL);
-        } else {
-            // Production safety (hide raw file paths & stack traces)
-            ini_set('display_errors', '1');
-            error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
-        }
-
-        set_exception_handler(function (\Throwable $e) {
-            error_log($e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-            if (!headers_sent()) {
-                http_response_code(500);
-            }
-            echo '<div style="font-family: Inter, sans-serif; padding: 30px; background: #FFF; border-radius: 12px; border: 2px solid red;">';
-            echo '<h3 style="color: #0F172A; margin-bottom: 10px;">İşlem Tamamlanamadı</h3>';
-            echo '<pre>' . $e->getMessage() . "\n" . $e->getFile() . ':' . $e->getLine() . "\n\n" . $e->getTraceAsString() . '</pre>';
-            echo '<a href="' . (function_exists('base_url') ? base_url('dashboard') : '/') . '" style="display: inline-block; padding: 10px 20px; background: #2563EB; color: #FFF; text-decoration: none; border-radius: 6px; font-weight: 600;">Ana Sayfaya Dön</a>';
-            echo '</div>';
-            exit;
-        });
+        \App\Core\ErrorHandler::kaydet($appDebug);
     }
 
     private static function loadEnv(): void

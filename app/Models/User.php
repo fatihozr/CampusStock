@@ -256,7 +256,35 @@ class User
             throw new \RuntimeException('Supabase Auth kullanıcısı oluşturulamadı.');
         }
 
-        // 2. Yönetici hiyerarşisi (yonetici -> genel_admin / kadmin) veya kullanici tablosuna ekle
+        // 2. Yönetici hiyerarşisi (yonetici -> genel_admin / kadmin) veya kullanici tablosuna ekle.
+        // Auth hesabı ile profil satırı tek transaction'da değildir; profil eklenemezse Auth hesabı
+        // geri silinir. Aksi halde profili olmayan, aynı e-postayla tekrar kayıt olunamayan bir hesap kalırdı.
+        try {
+            $this->insertProfileRows($sb, $uuid, $roleId, $email, $firstName, $lastName, $data);
+        } catch (Throwable $e) {
+            $this->rollbackAuthUser($sb, $uuid, $roleId);
+            throw $e;
+        }
+
+        return $this->find($uuid) ?? [
+            'id'         => $uuid,
+            'email'      => $email,
+            'first_name' => $firstName,
+            'last_name'  => $lastName,
+            'role_id'    => $roleId,
+        ];
+    }
+
+    /** storeUser() adım 2: rolüne göre profil tablolarına ekler. */
+    private function insertProfileRows(
+        SupabaseClient $sb,
+        string $uuid,
+        int $roleId,
+        string $email,
+        string $firstName,
+        string $lastName,
+        array $data
+    ): void {
         if ($roleId === 1 || $roleId === 2) {
             $sb->insert('yonetici', [
                 'yonetici_id' => $uuid,
@@ -293,14 +321,47 @@ class User
                 'universite_id' => !empty($data['universite_id']) ? (int)$data['universite_id'] : null,
             ]);
         }
+    }
 
-        return $this->find($uuid) ?? [
-            'id'         => $uuid,
-            'email'      => $email,
-            'first_name' => $firstName,
-            'last_name'  => $lastName,
-            'role_id'    => $roleId,
-        ];
+    /** Profil eklenemediğinde yarım kalan kayıtları ve Auth hesabını temizler; temizlik hatası asıl hatayı gizlemez. */
+    private function rollbackAuthUser(SupabaseClient $sb, string $uuid, int $roleId): void
+    {
+        try {
+            if ($roleId === 1 || $roleId === 2) {
+                $sb->delete('genel_admin', ['yonetici_id' => 'eq.' . $uuid]);
+                $sb->delete('kadmin', ['yonetici_id' => 'eq.' . $uuid]);
+                $sb->delete('yonetici', ['yonetici_id' => 'eq.' . $uuid]);
+            }
+            $sb->authAdminDeleteUser($uuid);
+        } catch (Throwable $cleanupError) {
+            error_log('Yarım kalan kayıt temizlenemedi (' . $uuid . '): ' . $cleanupError->getMessage());
+        }
+    }
+
+    /**
+     * E-posta herhangi bir müşteri veya yönetici profilinde kayıtlı mı.
+     * Supabase Auth da aynı e-postayı reddeder; bu kontrol kullanıcıya erken ve net 409 vermek içindir.
+     */
+    public function emailExists(string $email): bool
+    {
+        $email = mb_strtolower(trim($email), 'UTF-8');
+        if (!SupabaseClient::isEnabled()) {
+            return $this->findByUsernameOrEmail($email) !== null;
+        }
+
+        $sb = SupabaseClient::getInstance();
+        foreach (['kullanici', 'yonetici'] as $table) {
+            if ($sb->select($table, ['select' => 'email', 'email' => 'ilike.' . self::escapeLike($email), 'limit' => 1], false) !== []) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** ilike'ta joker olan karakterleri (* ve %) kaçışlar; büyük/küçük harf duyarsız tam eşleşme kalır. */
+    private static function escapeLike(string $value): string
+    {
+        return strtr($value, ['\\' => '\\\\', '*' => '\\*', '%' => '\\%', '_' => '\\_']);
     }
 
     public function updateUser(int|string $id, array $data): bool

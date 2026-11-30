@@ -306,6 +306,12 @@ final class SupabaseClient
             curl_setopt($ch, CURLOPT_POSTFIELDS, $jsonBody);
         }
 
+        // Windows'ta php.ini'de curl.cainfo tanımlı değilse işletim sisteminin sertifika deposu kullanılır.
+        // Sertifika doğrulaması kapatılmaz; yalnızca güvenilen kök sertifikaların kaynağı değişir.
+        if (defined('CURLSSLOPT_NATIVE_CA')) {
+            curl_setopt($ch, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+        }
+
         $raw = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err = curl_error($ch);
