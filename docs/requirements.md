@@ -235,9 +235,7 @@ classDiagram
 
     class Customer {
         +getAll(array filters) array
-        +find(int id) array
-        +create(array data) int
-        +adjustBalance(int id, float amount) bool
+        +find(int|string id) array
     }
 
     class User {
@@ -326,8 +324,6 @@ classDiagram
 
     class CustomerController {
         +index() void
-        +store() void
-        +handlePayment() void
     }
 
     class ReportController {

@@ -247,7 +247,6 @@ class Order
                     'unit_price'   => $price,
                     'line_total'   => round($qty * $price, 2),
                     'image_url'    => $urunMap[$pid]['gorsel_url'] ?? '',
-                    'unit'         => 'Adet',
                 ];
             }, $detaylar);
         }

@@ -112,7 +112,7 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
                 </li>
                 <li class="nav-item">
                     <a href="<?= base_url('customers') ?>" class="nav-link <?= str_starts_with($currentPath, '/customers') ? 'active' : '' ?>">
-                        <i class="bi bi-people"></i><span>Üyeler & Müşteriler</span>
+                        <i class="bi bi-people"></i><span>Üyeler</span>
                     </a>
                 </li>
                 <li class="nav-item">

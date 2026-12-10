@@ -11,10 +11,10 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 - **Kampüs ve mağazalar:** Üniversite ve kırtasiye şubelerini yönetme; API üzerinden mağaza ve ürün listelerine erişme.
 - **Öğrenci siparişleri:** API üzerinden sipariş oluşturma, durum güncelleme ve Gel-Al kodunu doğrulama.
 - **Öğrenci mağazası:** Öğrenciler kendi üniversitelerindeki kırtasiyelerin stoktaki ürünlerini görüntüleyip Gel-Al siparişi oluşturabilir.
-- **Müşteri ve raporlama:** Müşteri/cari işlemleri, günlük satış özeti, raporlar ve dışa aktarma.
+- **Üyeler ve raporlama:** Kayıtlı öğrencilerin (üyelerin) listesi, günlük satış özeti, raporlar ve dışa aktarma.
 - **Kullanıcı ve roller:** Yönetici, kırtasiye yöneticisi ve üye profilleri.
 - **E-posta hesabı:** Supabase modunda e-posta/şifre ile giriş ve hesap sahibinin başlattığı e-posta değişikliği akışı.
-- **JSON API:** Auth, üniversite, mağaza, ürün, kategori, sipariş, POS, müşteri ve rapor uç noktaları. Ayrıntılar [API rehberinde](docs/api.md).
+- **JSON API:** Auth, üniversite, mağaza, ürün, kategori, sipariş, POS, üye ve rapor uç noktaları. Ayrıntılar [API rehberinde](docs/api.md).
 
 ## Teknolojiler
 

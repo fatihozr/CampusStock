@@ -321,6 +321,93 @@ assertTest(
 );
 $supabaseClient->clearCache();
 
+// 12. Alan dışı kavramlar (Aşama 3): sahte ürün alanları ve müşteri cari hesabı yok
+MockDataService::reset();
+$fakeProductKeys = ['code', 'barcode', 'unit', 'purchase_price', 'wholesale_price', 'tax_rate', 'min_stock', 'shelf_location'];
+$phase3Products = (new Product())->getAll();
+$leakedProductKeys = [];
+foreach ($phase3Products as $p) {
+    $leakedProductKeys = array_merge($leakedProductKeys, array_intersect($fakeProductKeys, array_keys($p)));
+}
+assertTest(
+    "Ürün çıktısında uydurma alanlar yok (barkod, alış/toptan fiyat, KDV, raf, birim, kod, min stok)",
+    $phase3Products !== [] && $leakedProductKeys === [],
+    implode(', ', array_unique($leakedProductKeys))
+);
+
+$threshold = Product::CRITICAL_STOCK_THRESHOLD;
+$expectedCriticalIds = [];
+foreach ($phase3Products as $p) {
+    if ((float)$p['current_stock'] <= $threshold) {
+        $expectedCriticalIds[] = (int)$p['id'];
+    }
+}
+$criticalIds = array_map(fn($p) => (int)$p['id'], (new Product())->getCriticalStock(50));
+sort($expectedCriticalIds);
+sort($criticalIds);
+assertTest(
+    "Kritik stok filtresi tek sabit eşiği kullanır",
+    $expectedCriticalIds !== [] && $criticalIds === $expectedCriticalIds &&
+    (new Product())->getCriticalStockCount() === count($expectedCriticalIds)
+);
+$labelsOk = true;
+foreach ($phase3Products as $p) {
+    $stock = (float)$p['current_stock'];
+    $expected = $stock <= 0 ? 'Tükendi' : ($stock <= $threshold ? 'Kritik' : 'Yeterli');
+    $labelsOk = $labelsOk && $p['stock_status_label'] === $expected;
+}
+assertTest("Stok durumu etiketi kritik eşiğe göre hesaplanır", $labelsOk);
+
+$movementId = (new StockMovement())->record(['product_id' => 1, 'store_id' => 1, 'movement_type' => 'adjustment', 'quantity' => 1]);
+$recordedMovement = MockDataService::find('stock_movements', (int)$movementId);
+assertTest(
+    "Stok hareketinde alış maliyeti (unit_cost) tutulmaz",
+    $recordedMovement !== null && !array_key_exists('unit_cost', $recordedMovement)
+);
+
+$memberModel = new \App\Models\Customer();
+$members = $memberModel->getAll();
+$expectedMemberKeys = ['id', 'first_name', 'last_name', 'university_id', 'university_name', 'email', 'phone', 'city', 'district', 'neighborhood', 'street', 'zip_code'];
+$memberKeysOk = $members !== [];
+foreach ($members as $m) {
+    $memberKeysOk = $memberKeysOk && array_keys($m) === $expectedMemberKeys;
+}
+assertTest("Üye çıktısında cari hesap alanları yok (bakiye, kredi limiti, iskonto, müşteri türü)", $memberKeysOk);
+assertTest(
+    "Üye üniversite adı gerçek üniversite kaydından gelir",
+    ($members[0]['university_name'] ?? null) === MockDataService::find('universities', 1)['name']
+);
+assertTest(
+    "Üye araması üniversite adında da çalışır, find() üyeyi döndürür",
+    count($memberModel->getAll(['search' => 'teknik'])) === count($members) &&
+    $memberModel->getAll(['search' => 'zeynep'])[0]['last_name'] === 'Yılmaz' &&
+    ($memberModel->find(2)['first_name'] ?? null) === 'Zeynep' &&
+    $memberModel->find(999) === null
+);
+assertTest(
+    "Cari bakiye ve panelden müşteri ekleme metotları kaldırıldı",
+    !method_exists(\App\Models\Customer::class, 'adjustBalance') &&
+    !method_exists(\App\Models\Customer::class, 'create') &&
+    !method_exists(\App\Controllers\CustomerController::class, 'handlePayment') &&
+    !method_exists(\App\Controllers\CustomerController::class, 'store') &&
+    !method_exists(\App\Controllers\Api\CustomerApiController::class, 'payment') &&
+    !method_exists(\App\Controllers\Api\CustomerApiController::class, 'store')
+);
+
+require_once dirname(__DIR__) . '/routes/web.php';
+$registeredRoutes = array_map(
+    fn($r) => $r['method'] . ' ' . $r['path'],
+    \App\Config\Router::getRoutes()
+);
+$removedRoutes = ['POST /customers/store', 'POST /customers/payment', 'POST /api/v1/customers', 'POST /api/v1/customers/{id}/payment'];
+assertTest(
+    "Tahsilat ve müşteri ekleme rotaları kayıtlı değil, üye listesi rotaları duruyor",
+    array_intersect($removedRoutes, $registeredRoutes) === [] &&
+    in_array('GET /customers', $registeredRoutes, true) &&
+    in_array('GET /api/v1/customers', $registeredRoutes, true) &&
+    in_array('GET /api/v1/customers/{id}', $registeredRoutes, true)
+);
+
 // --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
 if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
     echo " [- SKIP] SQLite yedeği dosya yokken oluşturulur (pdo_sqlite sürücüsü yüklü değil)\n";

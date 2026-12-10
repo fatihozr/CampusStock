@@ -53,7 +53,7 @@ class DashboardController
         }
 
         $productModel  = new Product();
-        $customerModel = new Customer();
+        $memberModel   = new Customer();
         $categoryModel = new Category();
         $saleModel     = new Sale();
         $movementModel = new StockMovement();
@@ -66,7 +66,7 @@ class DashboardController
         $totalStockCount    = count($allProducts);
         $criticalStocks     = $productModel->getCriticalStock(10);
         $criticalStockCount = count($criticalStocks);
-        $customerCount      = count($customerModel->getAll());
+        $memberCount        = count($memberModel->getAll());
         $dailySummary       = $saleModel->getDailySummary();
 
         $universities = $univModel->getAll();
@@ -77,7 +77,7 @@ class DashboardController
         $stats = [
             'total_stock_items'  => $totalStockCount,
             'critical_stock'     => $criticalStockCount,
-            'active_customers'   => $customerCount,
+            'member_count'       => $memberCount,
             'daily_sales_count'  => (int)($dailySummary['total_sales_count'] ?? 0),
             'daily_revenue'      => (float)($dailySummary['total_revenue'] ?? 0),
             'university_count'   => count($universities),
@@ -132,6 +132,7 @@ class DashboardController
             'recentActivities' => $recentActivities,
             'recentSales'      => $recentSales,
             'criticalStocks'   => $criticalStocks,
+            'criticalThreshold'=> Product::CRITICAL_STOCK_THRESHOLD,
             'stores'           => $stores,
             'chartTrendLabels' => $chartTrendLabels,
             'chartTrendData'   => $chartTrendData,
@@ -168,6 +169,7 @@ class DashboardController
                 'monthlySummary'   => ['month' => date('Y-m'), 'total_orders_count' => 0, 'total_revenue' => 0],
                 'recentActivities' => [],
                 'criticalStocks'   => [],
+                'criticalThreshold'=> Product::CRITICAL_STOCK_THRESHOLD,
             ]);
             return;
         }
@@ -212,6 +214,7 @@ class DashboardController
             'monthlySummary'    => $monthlySummary,
             'recentActivities'  => $recentActivities,
             'criticalStocks'    => $criticalStocks,
+            'criticalThreshold' => Product::CRITICAL_STOCK_THRESHOLD,
         ]);
     }
 

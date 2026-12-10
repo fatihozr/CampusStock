@@ -13,6 +13,9 @@ class Product
     private const PRODUCT_CACHE_TTL = 60;
     private const CATEGORY_CACHE_TTL = 300;
 
+    /** Mevcut miktar bu değere eşit veya altındaysa stok kritik sayılır. */
+    public const CRITICAL_STOCK_THRESHOLD = 5;
+
     public function getAll(array $filters = []): array
     {
         if (!SupabaseClient::isEnabled()) {
@@ -29,7 +32,7 @@ class Product
                 if (!empty($filters['category_id']) && (int)($row['category_id'] ?? 0) !== (int)$filters['category_id']) {
                     continue;
                 }
-                if (!empty($filters['low_stock']) && (float)($row['current_stock'] ?? 0) > (float)($row['min_stock'] ?? 5)) {
+                if (!empty($filters['low_stock']) && (float)($row['current_stock'] ?? 0) > self::CRITICAL_STOCK_THRESHOLD) {
                     continue;
                 }
                 if (!empty($filters['search'])) {
@@ -115,24 +118,16 @@ class Product
                 'kategori_id'     => $catId,
                 'store_id'        => $stokInfo['kirtasiye_id'],
                 'category_name'   => $catName,
-                'code'            => 'URN-' . str_pad((string)$uid, 4, '0', STR_PAD_LEFT),
-                'barcode'         => '869000' . str_pad((string)$uid, 7, '0', STR_PAD_LEFT),
                 'name'            => (string)($u['urun_adi'] ?? ''),
                 'urun_adi'        => (string)($u['urun_adi'] ?? ''),
                 'description'     => (string)($u['aciklama'] ?? ''),
-                'unit'            => 'Adet',
-                'purchase_price'  => round($stokInfo['fiyat'] * 0.7, 2),
                 'sale_price'      => $stokInfo['fiyat'],
-                'wholesale_price' => round($stokInfo['fiyat'] * 0.85, 2),
-                'tax_rate'        => 20.0,
                 'current_stock'   => $stokInfo['mevcut_miktar'],
-                'min_stock'       => 5,
-                'shelf_location'  => 'Reyon A-1',
                 'image_url'       => (string)($u['gorsel_url'] ?? ''),
                 'status'          => 'active',
             ];
 
-            if (!empty($filters['low_stock']) && $row['current_stock'] > $row['min_stock']) {
+            if (!empty($filters['low_stock']) && $row['current_stock'] > self::CRITICAL_STOCK_THRESHOLD) {
                 continue;
             }
             if (!empty($filters['search'])) {
@@ -247,18 +242,10 @@ class Product
                 'category_id'     => (int)($data['category_id'] ?? 1),
                 'store_id'        => (int)($data['store_id'] ?? 1),
                 'category_name'   => $catName,
-                'code'            => !empty($data['code']) ? $data['code'] : $this->generateCode(),
-                'barcode'         => $data['barcode'] ?? ('869084600' . rand(1000, 9999)),
                 'name'            => trim($data['name'] ?? 'Yeni Kırtasiye Ürünü'),
                 'description'     => $data['description'] ?? '',
-                'unit'            => $data['unit'] ?? 'Adet',
-                'purchase_price'  => (float)($data['purchase_price'] ?? $data['unit_price'] ?? 0),
                 'sale_price'      => (float)($data['sale_price'] ?? $data['unit_price'] ?? 0),
-                'wholesale_price' => (float)($data['wholesale_price'] ?? 0),
-                'tax_rate'        => (float)($data['tax_rate'] ?? 20.0),
                 'current_stock'   => 0,
-                'min_stock'       => (float)($data['min_stock'] ?? 5),
-                'shelf_location'  => $data['shelf_location'] ?? 'Reyon A-1',
                 'image_url'       => $data['image_url'] ?? '',
                 'status'          => $data['status'] ?? 'active'
             ];
@@ -334,7 +321,7 @@ class Product
             $rows = MockDataService::all(self::TABLE);
             foreach ($rows as $index => $row) {
                 if ((int)$row['id'] === $id) {
-                    foreach (['category_id', 'code', 'barcode', 'name', 'description', 'unit', 'purchase_price', 'sale_price', 'wholesale_price', 'tax_rate', 'min_stock', 'shelf_location', 'image_url', 'status'] as $f) {
+                    foreach (['category_id', 'name', 'description', 'sale_price', 'image_url', 'status'] as $f) {
                         if (array_key_exists($f, $data)) {
                             $rows[$index][$f] = $data[$f];
                         }
@@ -488,7 +475,6 @@ class Product
                         'quantity'       => $quantityChange,
                         'prev_stock'     => $prev,
                         'next_stock'     => $row['current_stock'],
-                        'unit_cost'      => (float)($row['purchase_price'] ?? 0),
                         'reference_type' => $refType,
                         'reference_id'   => $refId,
                         'notes'          => $notes ?? ($quantityChange > 0 ? 'Stok girişi' : 'Stok çıkışı'),
@@ -534,11 +520,6 @@ class Product
         return $this->adjustStock($productId, $quantity, 'adjustment', $refType, $refId, null, null, $storeId);
     }
 
-    public function generateCode(): string
-    {
-        return 'KRT-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
-    }
-
     public function count(array $filters = []): int
     {
         return count($this->getAll($filters));
@@ -563,16 +544,12 @@ class Product
     private function formatProduct(array $row): array
     {
         $stock = (float)($row['current_stock'] ?? 0);
-        $min   = (float)($row['min_stock'] ?? 5);
+        $min   = self::CRITICAL_STOCK_THRESHOLD;
 
         $row['current_stock']      = $stock;
         $row['quantity']           = $stock;
-        $row['min_stock']          = $min;
-        $row['purchase_price']     = (float)($row['purchase_price'] ?? 0);
         $row['sale_price']         = (float)($row['sale_price'] ?? 0);
         $row['unit_price']         = $row['sale_price'];
-        $row['wholesale_price']    = (float)($row['wholesale_price'] ?? 0);
-        $row['tax_rate']           = (float)($row['tax_rate'] ?? 20.0);
         $row['image_path']         = $row['image_url'] ?? '';
         $row['stock_status_label'] = $stock <= 0 ? 'Tükendi' : ($stock <= $min ? 'Kritik' : 'Yeterli');
         $row['badge_class']        = $stock <= 0 ? 'bg-danger-subtle text-danger' : ($stock <= $min ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success');

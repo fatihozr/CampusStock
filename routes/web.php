@@ -89,8 +89,6 @@ Router::get('/categories', [CategoryController::class, 'index']);
 Router::post('/categories/store', [CategoryController::class, 'store']);
 
 Router::get('/customers', [CustomerController::class, 'index']);
-Router::post('/customers/store', [CustomerController::class, 'store']);
-Router::post('/customers/payment', [CustomerController::class, 'handlePayment']);
 
 // Raporlar & Dışa Aktarım
 Router::get('/reports', [ReportController::class, 'index']);
@@ -173,11 +171,9 @@ Router::get('/api/v1/pos/sales', [PosApiController::class, 'sales']);
 Router::get('/api/v1/pos/sales/{id}', [PosApiController::class, 'saleDetail']);
 Router::post('/api/v1/pos/sales/{id}/return', [PosApiController::class, 'returnItem']);
 
-// Müşteri / Cari API
+// Üyeler API
 Router::get('/api/v1/customers', [CustomerApiController::class, 'index']);
-Router::post('/api/v1/customers', [CustomerApiController::class, 'store']);
 Router::get('/api/v1/customers/{id}', [CustomerApiController::class, 'show']);
-Router::post('/api/v1/customers/{id}/payment', [CustomerApiController::class, 'payment']);
 
 // Rapor API
 Router::get('/api/v1/reports/daily-z-report', [ReportApiController::class, 'dailyZReport']);

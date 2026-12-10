@@ -216,40 +216,42 @@ Satışı onaylar, stok miktarını günceller ve sipariş/ödeme kayıtlarını
 
 ---
 
-## 👥 5. Müşteriler / Cariler API'si
+## 👥 5. Üyeler API'si
 
-### 5.1 Müşterileri Listele & Ara
+Üyeler, sisteme kayıtlı öğrencilerdir (Supabase `kullanici` tablosu). Bu uç noktalar salt okunurdur ve yalnızca Genel Admin kullanabilir. Üyeler kendileri kayıt olur (bkz. 7.2).
+
+### 5.1 Üyeleri Listele & Ara
 - **Metot:** `GET`
-- **Endpoint:** `/api/v1/customers` (Filtreler: `?q=ahmet`, `?has_balance=true`, `?type=teacher`)
+- **Endpoint:** `/api/v1/customers` (Filtre: `?q=ahmet` veya `?search=ahmet`; ad, soyad, e-posta, telefon ve üniversite adında arar)
 
-### 5.2 Yeni Müşteri Kaydet
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/customers`
-- **Request Body:**
+**Başarılı Yanıt Örneği (`200 OK`):**
 ```json
 {
-  "customer_type": "teacher",
-  "first_name": "Seda",
-  "last_name": "Aksoy",
-  "company_name": "Mehmet Akif Ortaokulu",
-  "phone": "05321114477",
-  "email": "seda.aksoy@meb.k12.tr",
-  "discount_rate": 10.00,
-  "credit_limit": 2500.00
+  "success": true,
+  "message": "Üyeler listelendi",
+  "data": [
+    {
+      "id": "3f1c…",
+      "first_name": "Ali",
+      "last_name": "Kaya",
+      "university_id": 1,
+      "university_name": "İstanbul Teknik Üniversitesi",
+      "email": "ali.kaya@itu.edu.tr",
+      "phone": "0532 111 22 33",
+      "city": "İstanbul",
+      "district": "Sarıyer",
+      "neighborhood": null,
+      "street": null,
+      "zip_code": null
+    }
+  ]
 }
 ```
+Veritabanında boş olan alanlar `null` döner.
 
-### 5.3 Veresiye / Cari Tahsilatı Al
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/customers/{id}/payment`
-- **Request Body:**
-```json
-{
-  "amount": 500.00,
-  "payment_method": "cash",
-  "notes": "Ekim ayı kırtasiye borç kapatması"
-}
-```
+### 5.2 Üye Detayı
+- **Metot:** `GET`
+- **Endpoint:** `/api/v1/customers/{id}` (`id`: üyenin `kullanici_id` değeri)
 
 ---
 
@@ -615,3 +617,14 @@ Temizlik planının 2. aşamasında eski öğrenci mağazası (`MagazaController
 | `GET /profil` | `/dashboard` |
 
 Bu adresler web rotalarıydı; `/api/v1` uç noktalarında değişiklik yok.
+
+Temizlik planının 3. aşamasında müşteri cari hesabı (bakiye, veresiye, tahsilat) ve panelden müşteri ekleme kaldırıldı. Aşağıdaki adresler artık **404** döner:
+
+| Kaldırılan adres | Ne yapıyordu |
+|---|---|
+| `POST /customers/store` | Panelden müşteri / cari ekleme |
+| `POST /customers/payment` | Cari bakiye tahsilatı |
+| `POST /api/v1/customers` | Müşteri ekleme (zaten her zaman 403 dönüyordu) |
+| `POST /api/v1/customers/{id}/payment` | Cari tahsilat (zaten her zaman 403 dönüyordu) |
+
+`GET /api/v1/customers` artık `balance`, `credit_limit`, `discount_rate`, `customer_type`, `company_name`, `kullanici_id` ve `status` alanlarını döndürmez; üniversite adı `university_name` alanındadır. `?has_balance` ve `?type` filtreleri kaldırıldı. Ürün yanıtlarından (`/api/v1/products`) `code`, `barcode`, `unit`, `purchase_price`, `wholesale_price`, `tax_rate`, `min_stock` ve `shelf_location` alanları kaldırıldı; bunların veritabanında karşılığı yoktu.

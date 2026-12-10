@@ -1,17 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Api;
 
 use App\Models\Customer;
-use Exception;
 
-class CustomerApiController extends BaseApiController
+/** Üyeler (öğrenciler) API'si. Salt okunur. */
+final class CustomerApiController extends BaseApiController
 {
-    private Customer $customerModel;
+    private Customer $memberModel;
 
     public function __construct()
     {
-        $this->customerModel = new Customer();
+        $this->memberModel = new Customer();
     }
 
     /**
@@ -20,14 +22,9 @@ class CustomerApiController extends BaseApiController
     public function index(): void
     {
         $this->requireRoleUser('admin');
-        $filters = [
-            'search'        => $_GET['q'] ?? ($_GET['search'] ?? null),
-            'customer_type' => $_GET['type'] ?? ($_GET['customer_type'] ?? null),
-            'has_balance'   => isset($_GET['has_balance']) ? filter_var($_GET['has_balance'], FILTER_VALIDATE_BOOLEAN) : false
-        ];
-
-        $customers = $this->customerModel->getAll($filters);
-        $this->success($customers, 'Müşteriler / Cariler listelendi');
+        $search = $_GET['q'] ?? ($_GET['search'] ?? null);
+        $members = $this->memberModel->getAll(['search' => is_string($search) ? $search : null]);
+        $this->success($members, 'Üyeler listelendi');
     }
 
     /**
@@ -36,34 +33,16 @@ class CustomerApiController extends BaseApiController
     public function show(?string $id = null): void
     {
         $this->requireRoleUser('admin');
-        $customerId = $this->getParamInt($id, 'id');
-        if (!$customerId) {
-            $this->error('Geçersiz müşteri ID', 400);
+        $memberId = trim((string)($id ?? ($_GET['id'] ?? '')));
+        if ($memberId === '') {
+            $this->error('Geçersiz üye ID', 400);
         }
 
-        $customer = $this->customerModel->find($customerId);
-        if (!$customer) {
-            $this->error('Müşteri bulunamadı', 404);
+        $member = $this->memberModel->find($memberId);
+        if (!$member) {
+            $this->error('Üye bulunamadı', 404);
         }
 
-        $this->success($customer, 'Müşteri detayları getirildi');
-    }
-
-    /**
-     * POST /api/v1/customers
-     */
-    public function store(): void
-    {
-        $this->denyManagementWrite();
-    }
-
-    /**
-     * POST /api/v1/customers/{id}/payment
-     * Debt / Veresiye collection payment
-     */
-    public function payment(?string $id = null): void
-    {
-        $this->denyManagementWrite();
+        $this->success($member, 'Üye detayları getirildi');
     }
 }
-

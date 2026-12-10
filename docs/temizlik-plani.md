@@ -34,15 +34,18 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 
 ## 3. Alan dışı iş kavramları (risk: orta, ekranlar değişir)
 
-- [ ] **Ürün sahte alanları:** `Product` modelinin uydurduğu `purchase_price`, `wholesale_price`, `tax_rate`, `shelf_location`, `barcode`, `code`, `unit`, `min_stock` kaldırılır. Bunları gösteren view'lar, rapor ve dışa aktarma sütunları da temizlenir. Kritik stok eşiği gerekiyorsa sabit değer yerine `stok` tablosuna kolon eklenir (yeni betik).
-- [ ] **Müşteri cari hesabı:** `balance`, `adjustBalance`, `/customers/payment` (tahsilat), "Peşin Kasa Müşterisi" kaldırılır. "Müşteriler" ekranı gerekirse "Üyeler" (öğrenci listesi) olarak sadeleşir.
-- [ ] Mock veri ve seed dosyalarındaki alan dışı kayıtlar temizlenir (`MockDataService`).
+- [x] **Ürün sahte alanları:** `Product` modelinin uydurduğu `purchase_price`, `wholesale_price`, `tax_rate`, `shelf_location`, `barcode`, `code`, `unit`, `min_stock` kaldırılır. Bunları gösteren view'lar, rapor ve dışa aktarma sütunları da temizlenir. Kritik stok eşiği gerekiyorsa sabit değer yerine `stok` tablosuna kolon eklenir (yeni betik).
+  - Karar: kolon eklenmedi; eşik tek yerde `Product::CRITICAL_STOCK_THRESHOLD = 5` sabiti. Stok hareketlerindeki `unit_cost` (alış maliyeti) ve sipariş kalemindeki uydurma `unit` de kaldırıldı. `Order` içindeki PDO sorgusu (`p.barcode, p.unit`) 5. aşamada gider.
+- [x] **Müşteri cari hesabı:** `balance`, `adjustBalance`, `/customers/payment` (tahsilat), "Peşin Kasa Müşterisi" kaldırılır. "Müşteriler" ekranı gerekirse "Üyeler" (öğrenci listesi) olarak sadeleşir.
+  - Yapıldı: `/customers` salt okunur "Üyeler" listesi oldu (URL aynı). İskonto, kredi limiti ve müşteri türü de kalktı. `POST /customers/store`, `POST /customers/payment`, `POST /api/v1/customers` ve `POST /api/v1/customers/{id}/payment` silindi. "Peşin Kasa Müşterisi" yalnızca POS kodunda (`Sale`, `PosService`, mock satış verisi) geçtiği için 4. aşamaya bırakıldı.
+- [x] Mock veri ve seed dosyalarındaki alan dışı kayıtlar temizlenir (`MockDataService`).
+  - `database/seeders/` ve `schema.sql` 5. aşamada tamamen silineceği için değiştirilmedi.
 
 ## 4. POS'un kaldırılması (yalnızca K1 = kaldır ise)
 
 Bağımlılık: iade işlemi şu an `SaleController::handleReturn` ve `PosService` üzerinden yürüyor. Önce bu taşınır.
 - [ ] İade akışı Order/ReturnRequest tarafına taşınır, testi yazılır
-- [ ] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir
+- [ ] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir. 3. aşamadan kalan "Peşin Kasa Müşterisi" metni (`MockDataService` satış verisi dahil) ve footer'daki POS yardım satırı da bununla gider.
 - [ ] Dashboard ve raporlardaki "satış" verisi sipariş verisinden hesaplanır
 
 ## 4b. CSRF koruması (risk: orta, güvenlik açığı)
