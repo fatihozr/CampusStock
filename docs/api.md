@@ -598,3 +598,20 @@ async function submitCampusOrder(storeId, cartItems) {
 }
 ```
 
+
+---
+
+## 🗑️ 13. Kaldırılan Web Adresleri
+
+Temizlik planının 2. aşamasında eski öğrenci mağazası (`MagazaController`) silindi. Aşağıdaki web adresleri eskiden `/shop`, `/account/orders` veya `/dashboard`'a yönlendiriyordu; artık **404** döner. Öğrenci mağazası `/shop`, sipariş geçmişi `/account/orders` adresindedir.
+
+| Eski adres | Eskiden yönlendirdiği yer |
+|---|---|
+| `GET /kirtasiyeler` | `/shop` |
+| `GET /kirtasiye/{id}/urunler` | `/shop?store_id={id}#products` |
+| `GET /urun/{id}?kirtasiye={storeId}` | `/shop?store_id={storeId}#products` |
+| `GET /sepet`, `GET /odeme` | Dolu sepetin olduğu kırtasiye: `/shop?store_id={id}#cart` |
+| `GET /siparisler`, `GET /siparis/{id}`, `GET /siparis/{id}/tamamlandi`, `GET /iadeler` | `/account/orders` |
+| `GET /profil` | `/dashboard` |
+
+Bu adresler web rotalarıydı; `/api/v1` uç noktalarında değişiklik yok.

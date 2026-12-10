@@ -26,15 +26,8 @@ class Database
             $dbConnection = \App\Config\App::get('DB_CONNECTION', 'mysql');
 
             if ($dbConnection === 'sqlite') {
-                try {
-                    $dsn = "sqlite:" . $sqliteFile;
-                    self::$instance = new PDO($dsn, null, null, $options);
-                    self::$instance->exec("PRAGMA foreign_keys = ON;");
-                    return self::$instance;
-                } catch (PDOException $e) {
-                    error_log("SQLite Bağlantı Hatası: " . $e->getMessage());
-                    return null;
-                }
+                self::$instance = self::openSqlite($sqliteFile, $options);
+                return self::$instance;
             }
 
             // MySQL Connection Attempt
@@ -54,20 +47,29 @@ class Database
             } catch (PDOException $e) {
                 error_log("MySQL Bağlantı Hatası (" . $e->getMessage() . "). SQLite yedeği kontrol ediliyor...");
                 
-                // Fallback to SQLite if local MySQL is not running
-                if (file_exists($sqliteFile)) {
-                    try {
-                        self::$instance = new PDO("sqlite:" . $sqliteFile, null, null, $options);
-                        self::$instance->exec("PRAGMA foreign_keys = ON;");
-                        return self::$instance;
-                    } catch (PDOException $sqle) {
-                        error_log("SQLite Fallback Hatası: " . $sqle->getMessage());
-                    }
-                }
-                return null;
+                // MySQL yoksa SQLite'a düşülür. database.sqlite Git'te tutulmadığı için
+                // taze bir klonda dosya yoktur; PDO onu boş olarak oluşturur, ApiToken ve
+                // Order kendi tablolarını kurar.
+                self::$instance = self::openSqlite($sqliteFile, $options);
+                return self::$instance;
             }
         }
 
         return self::$instance;
+    }
+
+    /**
+     * SQLite bağlantısını açar; dosya yoksa oluşturur. Hata olursa loglar ve null döner.
+     */
+    private static function openSqlite(string $file, array $options): ?PDO
+    {
+        try {
+            $pdo = new PDO('sqlite:' . $file, null, null, $options);
+            $pdo->exec('PRAGMA foreign_keys = ON;');
+            return $pdo;
+        } catch (PDOException $e) {
+            error_log('SQLite Bağlantı Hatası: ' . $e->getMessage());
+            return null;
+        }
     }
 }

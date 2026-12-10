@@ -856,6 +856,19 @@ a:hover { color: var(--c-primary-hover); }
     word-break: break-word;
 }
 
+/* Yalnızca ekran okuyucunun gördüğü metin (ör. Sesli Oku'daki "Okuma hızı" etiketi) */
+.gorsel-gizli {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 /* Sesli Oku: okunan bölüm açık sarı vurgulanır (UI 11.2). 6b'de /shop'a bağlanacak. */
 .sesli-oku {
     display: flex;

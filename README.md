@@ -75,7 +75,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
    Copy-Item .env.example .env
    ```
 
-3. `.env` içinde `DB_CONNECTION` değerini `sqlite` veya `mysql` olarak ayarlayın. SQLite, yerel `database.sqlite` dosyasını kullanır.
+3. `.env` içinde `DB_CONNECTION` değerini `sqlite` veya `mysql` olarak ayarlayın. SQLite, yerel `database.sqlite` dosyasını kullanır. Bu dosya Git'te tutulmaz; yoksa ilk bağlantıda boş olarak oluşturulur. `mysql` veya `supabase` seçiliyken MySQL'e bağlanılamazsa da API token'ları ve siparişler için aynı SQLite dosyası kullanılır.
 
 4. Geliştirme sunucusunu başlatın:
 

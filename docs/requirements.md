@@ -342,45 +342,4 @@ classDiagram
         +updateUser() void
         +deleteUser() void
     }
-
-    class KimlikController {
-        +giris(Request istek) void
-        +kayit(Request istek) void
-        +profil(Request istek) void
-    }
-
-    class UniversiteController {
-        +liste(Request istek) void
-        +detay(Request istek) void
-        +kirtasiyeler(Request istek) void
-    }
-
-    class KirtasiyeController {
-        +liste(Request istek) void
-        +detay(Request istek) void
-        +urunler(Request istek) void
-    }
-
-    class UrunController {
-        +liste(Request istek) void
-        +detay(Request istek) void
-    }
-
-    class SepetController {
-        +goster(Request istek) void
-        +ekle(Request istek) void
-        +sil(Request istek) void
-    }
-
-    class SiparisController {
-        +olustur(Request istek) void
-        +liste(Request istek) void
-        +detay(Request istek) void
-        +kodDogrula(Request istek) void
-        +durumGuncelle(Request istek) void
-    }
-
-    class SaglikController {
-        +goster(Request istek) void
-    }
 ```

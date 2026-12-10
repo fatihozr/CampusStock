@@ -321,6 +321,22 @@ assertTest(
 );
 $supabaseClient->clearCache();
 
+// --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
+if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+    echo " [- SKIP] SQLite yedeği dosya yokken oluşturulur (pdo_sqlite sürücüsü yüklü değil)\n";
+} else {
+    $missingSqlite = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'campusstock_test_' . bin2hex(random_bytes(6)) . '.sqlite';
+    $sqliteOpener = new ReflectionMethod(\App\Config\Database::class, 'openSqlite');
+    $sqliteOpener->setAccessible(true);
+    $sqlitePdo = $sqliteOpener->invoke(null, $missingSqlite, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    assertTest(
+        "SQLite yedeği dosya yokken oluşturulur",
+        $sqlitePdo instanceof PDO && file_exists($missingSqlite)
+    );
+    $sqlitePdo = null;
+    @unlink($missingSqlite);
+}
+
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
 echo "===============================================\n";
