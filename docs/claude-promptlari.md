@@ -21,13 +21,14 @@ CLAUDE.md, docs/temizlik-plani.md ve docs/claude-promptlari.md dosyalarını oku
    - Plandaki bu aşamanın maddelerini [x] yap.
    - Commit et.
    - Supabase'de çalıştırmam gereken bir betik varsa ayrıca listele.
+   - /code-review çalıştır. Temiz çıkarsa branch'i main'e birleştir; bulgu varsa düzelt ve bana sor.
 
 5. Dur: Bir sonraki aşamanın adını ve neler gerektirdiğini tek cümleyle söyle, ama ona başlama.
 
 Planla gerçek kod arasında bir çelişki görürsen (ör. silinecek bir dosya artık yoksa veya beklenmeyen bir referans çıkarsa) devam etme, önce bana söyle.
 ```
 
-Bu prompt commit'ten sonra durur. `/code-review` ve main'e birleştirme adımlarını sen yaparsın (aşağıdaki akışın 5. adımı).
+Bu prompt commit'ten sonra `/code-review` çalıştırır. Temiz çıkarsa branch'i main'e birleştirir; bulgu varsa düzeltir ve sana sorar.
 
 ## Her aşamada aynı akış
 
@@ -35,7 +36,7 @@ Bu prompt commit'ten sonra durur. `/code-review` ve main'e birleştirme adımlar
 2. Aşamanın başlığında `/effort high` notu varsa önce bu komutu ayrı bir mesaj olarak yaz.
 3. `Shift+Tab` ile plan moduna geç ve "Sıradaki aşama" prompt'unu (ya da aşamanın kendi prompt'unu) yapıştır.
 4. Gelen planı oku; gerekirse `Ctrl+G` ile düzelt, sonra onayla.
-5. İş bitince `/code-review` çalıştır, ardından branch'i main'e birleştir.
+5. Claude iş bitince `/code-review` çalıştırır. Temiz çıkarsa branch'i main'e birleştirir; bulgu varsa düzeltir ve sana sorar.
 
 Yarıda kalan bir aşama için `/rename temizlik-N` ile oturuma isim ver; sonra `claude --resume temizlik-N` ile kaldığın yerden devam et.
 
