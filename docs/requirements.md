@@ -32,7 +32,7 @@
 2. **Kırtasiye Şube Verisi:** `id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`, `calisma_saatleri` kaydedilmelidir.
 3. **Kullanıcı & Yönetici Verisi:** `id`, `ad`, `soyad`, `email`, `sifre (hash)`, `telefon`, `rol` ve adres alt alanları (`il`, `ilce`, `sokak`, `mahalle`, `zip_code`) saklanmalıdır.
 4. **Kategori Verisi:** Kırtasiye ürünlerini gruplamak için `id`, `ad` ve ürün sayısı tutulmalıdır.
-5. **Ürün & Stok Verisi:** `id`, `kategori_id`, `ad`, `barkod`, `fiyat`, `stok`, `min_stok`, `raf_konumu`, `gorsel_url` bilgileri saklanmalıdır.
+5. **Ürün & Stok Verisi:** Ürün için `urun_id`, `kategori_id`, `urun_adi`, `aciklama`, `gorsel_url`; stok (kırtasiye × ürün) için `fiyat` ve `mevcut_miktar` saklanmalıdır.
 6. **Stok Hareket Verisi:** Her giriş/çıkış/satış/iade için `tarih`, `miktar`, `hareket_tipi`, `prev_stock`, `next_stock`, `aciklama` kayıtları tutulmalıdır.
 7. **Sepet Verisi:** `id`, `kullanici_id`, `toplam_tutar`, `olusturma_tarihi` ve sepetteki ürün adetleri saklanmalıdır.
 8. **Sipariş & Sipariş Detayı Verisi:** `id`, `siparis_no`, `kullanici_id`, `kirtasiye_id`, `durum`, `toplam_tutar`, ürün kalemleri, `puan` ve `yorum` tutulmalıdır.

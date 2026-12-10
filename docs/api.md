@@ -251,7 +251,8 @@ Veritabanında boş olan alanlar `null` döner.
 
 ### 5.2 Üye Detayı
 - **Metot:** `GET`
-- **Endpoint:** `/api/v1/customers/{id}` (`id`: üyenin `kullanici_id` değeri)
+- **Endpoint:** `/api/v1/customers/{id}` (`id`: üyenin `kullanici_id` değeri; pozitif tam sayı veya UUID olmalıdır, aksi hâlde `400` döner)
+- Liste uç noktasında `?q=` (veya `?search=`) en fazla 100 karakter olabilir; daha uzunsa `400` döner.
 
 ---
 

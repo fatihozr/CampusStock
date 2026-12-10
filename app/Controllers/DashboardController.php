@@ -65,7 +65,8 @@ class DashboardController
         $allProducts        = $productModel->getAll($productFilters);
         $totalStockCount    = count($allProducts);
         $criticalStocks     = $productModel->getCriticalStock(10);
-        $criticalStockCount = count($criticalStocks);
+        // Liste 10 satırla sınırlı; sayı tüm kritik ürünlerden hesaplanır.
+        $criticalStockCount = $productModel->getCriticalStockCount();
         $memberCount        = count($memberModel->getAll());
         $dailySummary       = $saleModel->getDailySummary();
 
@@ -209,7 +210,7 @@ class DashboardController
             'assignmentMissing' => false,
             'stats'             => [
                 'total_stock_items' => count($allProducts),
-                'critical_stock'    => count($criticalStocks),
+                'critical_stock'    => $productModel->getCriticalStockCount($storeId),
             ],
             'monthlySummary'    => $monthlySummary,
             'recentActivities'  => $recentActivities,

@@ -95,9 +95,13 @@ class Product
                     'fiyat'         => (float)($s['fiyat'] ?? 0),
                     'mevcut_miktar' => 0,
                     'kirtasiye_id'  => (int)($s['kirtasiye_id'] ?? 0),
+                    'min_miktar'    => PHP_INT_MAX,
                 ];
             }
-            $stokMap[$uid]['mevcut_miktar'] += (int)($s['mevcut_miktar'] ?? 0);
+            $qty = (int)($s['mevcut_miktar'] ?? 0);
+            $stokMap[$uid]['mevcut_miktar'] += $qty;
+            // Kritik stok kırtasiye × ürün bazındadır; en düşük şube stoğu ayrıca tutulur.
+            $stokMap[$uid]['min_miktar'] = min($stokMap[$uid]['min_miktar'], $qty);
         }
 
         $filtered = [];
@@ -127,7 +131,8 @@ class Product
                 'status'          => 'active',
             ];
 
-            if (!empty($filters['low_stock']) && $row['current_stock'] > self::CRITICAL_STOCK_THRESHOLD) {
+            $lowestStoreQty = isset($stokMap[$uid]) ? $stokMap[$uid]['min_miktar'] : 0;
+            if (!empty($filters['low_stock']) && $lowestStoreQty > self::CRITICAL_STOCK_THRESHOLD) {
                 continue;
             }
             if (!empty($filters['search'])) {

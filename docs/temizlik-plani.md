@@ -45,7 +45,7 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 
 Bağımlılık: iade işlemi şu an `SaleController::handleReturn` ve `PosService` üzerinden yürüyor. Önce bu taşınır.
 - [ ] İade akışı Order/ReturnRequest tarafına taşınır, testi yazılır
-- [ ] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir. 3. aşamadan kalan "Peşin Kasa Müşterisi" metni (`MockDataService` satış verisi dahil) ve footer'daki POS yardım satırı da bununla gider.
+- [ ] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir. 3. aşamadan kalan "Peşin Kasa Müşterisi" metni (`MockDataService` satış verisi dahil) ve footer'daki POS yardım satırı da bununla gider. `partials/header.php` meta açıklamalarındaki "barkodlu (hızlı) satış (POS)" ifadeleri ve `docs/requirements.md`'deki barkodlu POS satırları da kaldırılır.
 - [ ] Dashboard ve raporlardaki "satış" verisi sipariş verisinden hesaplanır
 
 ## 4b. CSRF koruması (risk: orta, güvenlik açığı)

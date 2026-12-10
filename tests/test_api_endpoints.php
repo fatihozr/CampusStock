@@ -350,6 +350,27 @@ assertTest(
     $expectedCriticalIds !== [] && $criticalIds === $expectedCriticalIds &&
     (new Product())->getCriticalStockCount() === count($expectedCriticalIds)
 );
+// Dashboard kritik stok sayısı listedeki 10 satırlık sınırla kesilmemeli
+$criticalModel = new Product();
+for ($i = 0; $i < 12; $i++) {
+    $criticalModel->create(['name' => 'Kritik Test ' . $i, 'category_id' => 1, 'sale_price' => 5, 'current_stock' => 0, 'store_id' => 1]);
+}
+$allCriticalCount = $criticalModel->getCriticalStockCount();
+assertTest(
+    "Kritik stok sayısı listenin 10 satırlık sınırından bağımsız hesaplanır",
+    count($criticalModel->getCriticalStock(10)) === 10 && $allCriticalCount > 10 &&
+    $allCriticalCount === count($expectedCriticalIds) + 12,
+    "Sayı: {$allCriticalCount}"
+);
+MockDataService::reset();
+
+$idRule = fn($value) => !\App\Helpers\Validator::make(['id' => $value], ['id' => 'required|id'])->fails();
+assertTest(
+    "Validator id kuralı pozitif tam sayı ve UUID kabul eder; dizi, sıfır ve rastgele metni reddeder",
+    $idRule('5') && $idRule('3f2b8c1e-9a4d-4e2b-8c6f-1a2b3c4d5e6f') &&
+    !$idRule(['1']) && !$idRule('0') && !$idRule('abc') && !$idRule('1 OR 1=1') && !$idRule(null)
+);
+
 $labelsOk = true;
 foreach ($phase3Products as $p) {
     $stock = (float)$p['current_stock'];
