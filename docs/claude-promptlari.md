@@ -107,6 +107,21 @@ Sıra önemli:
 3. Dashboard ve raporlardaki satış rakamlarını sipariş verisinden hesapla. Aynı mock veriyle önceki ve sonraki rakamları karşılaştırıp göster.
 ```
 
+## 4b. CSRF koruması
+
+```
+docs/temizlik-plani.md'deki 4b aşamasını uygula. Branch: temizlik/4b-csrf
+
+1. POST kabul eden tüm web rotalarını (routes/web.php) listele ve her biri için CSRF doğrulaması olup olmadığını tablo olarak göster. Token alanı olmayan POST formlarını da listele.
+2. Doğrulamayı tek yerde (Router::dispatch içinde tüm POST'lar için) mi yoksa controller'larda mı yapmayı önerdiğini artı ve eksileriyle yaz. Seçimi bana bırak.
+
+Onayımdan sonra:
+- Doğrulamayı seçilen yöntemle ekle, eksik formlara Csrf::field() koy.
+- partials/header.php'ye <meta name="csrf-token"> ekle; api.js'in başlığı dolu gitsin.
+- Token'sız, yanlış token'lı ve doğru token'lı POST için testleri yaz.
+- Formların hâlâ çalıştığını kontrol et (ürün ekle/sil, stok işlemi, kategori, kırtasiye, kullanıcı, iade).
+```
+
 ## 5. Yerel veritabanı katmanı
 
 Bu aşamadan önce /effort high komutunu ayrı bir mesaj olarak yaz.

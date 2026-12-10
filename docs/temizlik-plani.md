@@ -45,6 +45,14 @@ Bağımlılık: iade işlemi şu an `SaleController::handleReturn` ve `PosServic
 - [ ] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir
 - [ ] Dashboard ve raporlardaki "satış" verisi sipariş verisinden hesaplanır
 
+## 4b. CSRF koruması (risk: orta, güvenlik açığı)
+
+Panel tarafındaki POST işlemleri CSRF doğrulamıyor. Örneğin `products/delete` token olmadan çalışıyor. Bu aşama 3. ve 4. aşamadan sonra yapılır ki silinecek koda (SaleController, tahsilat) koruma eklenmesin.
+- [ ] Durum değiştiren her POST isteğinde CSRF doğrulanır. Şu an doğrulama yapmayan controller'lar: Stock, Category, Customer, Return, Store, User. Doğrulamanın tek yerde mi (ör. `App\Config\Router::dispatch` içinde tüm POST'lar için) yoksa controller'larda mı yapılacağı plan modunda önerilir ve onaylanır.
+- [ ] Token alanı olmayan POST formlarına `Csrf::field()` eklenir: `category/index`, `customer/index`, `returns/index`, `stock/detail`, `stock/index`, `stores/index`, `user/index`.
+- [ ] `partials/header.php` `<meta name="csrf-token">` basar. Böylece `api.js`'in gönderdiği `X-CSRF-Token` başlığı canlı sayfalarda dolu gider (şu an bu etiketi yalnızca ölü `layouts/magaza.php` basıyor).
+- [ ] Test: token'sız ve yanlış token'lı POST reddedilir, doğru token'lı POST kabul edilir.
+
 ## 5. Yerel veritabanı katmanının kaldırılması (risk: yüksek, API girişi buna bağlı)
 
 `database/schema.sql` genel bir perakende şeması (brands, suppliers, customers, stock_counts, cash_movements, audit_logs, print_jobs); gerçek Supabase şemasıyla eşleşmiyor.
@@ -78,14 +86,14 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 
 ## 7. Mimari
 
-- [ ] `app/Repositories/` altında her varlık için bir arayüz ve Supabase uygulaması yazılır. Modellerdeki `SupabaseClient::isEnabled()` dalları buraya taşınır (şu an modellerde 120 dal var).
+- [ ] `app/Repositories/` altında her varlık için bir arayüz ve Supabase uygulaması yazılır. Modellerdeki `SupabaseClient::isEnabled()` dalları buraya taşınır (şu an modellerde 53, controller'larda 5, servislerde 3, view'larda 5 ve helper'larda 1 çağrı var).
 - [ ] `MockDataService` çalışma zamanından çıkar, yalnızca testlerde kullanılan bellek içi repository olur
 - [ ] Controller'lardaki iş mantığı Service katmanına taşınır. Yetki kontrolü tek yerde yapılır.
 
 ## 8. Kod kalitesi
 
 - [ ] K4'e göre adlandırma birleştirilir. Modeller tek anahtar seti döndürür.
-- [ ] Tüm PHP dosyalarına `declare(strict_types=1)` ve tipler eklenir (şu an 105 dosyanın 17'sinde var)
+- [ ] Tüm PHP dosyalarına `declare(strict_types=1)` ve tipler eklenir (şu an 106 dosyanın 17'sinde var)
 - [ ] 300 satırı geçen view'lar partial'lara bölünür; inline `<script>` ve `<style>` dosyalara taşınır
 - [ ] Boş klasörler (`app/Middleware/`, `docs/lighthouse/`) ya kullanılır ya silinir. Artık dolu olan klasörlerdeki gereksiz `.gitkeep` dosyaları kaldırılır.
 
