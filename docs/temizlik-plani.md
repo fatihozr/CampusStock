@@ -22,6 +22,7 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 - [ ] `public/uploads/products/`: temizlik ürünü görselleri (`tuvalet_kagidi.jpg`, `camasir_suyu.jpg`, `sivi_sabun.jpg`) ve 12 baytlık bozuk 5 adet `prd_*.jpg`. Kodda ve seed verisinde bunlara referans yok.
 - [ ] `database.sqlite` Git takibinden çıkarılır ve `.gitignore`'a eklenir (Aşama 5'te tamamen kalkacak)
 - [ ] `public/uploads/` `.gitignore`'a eklenir. Kullanıcı yüklemeleri repoda tutulmaz.
+- [ ] Ders belgeleri (K5): `docs/midterm-project.pdf`, `docs/project-evaluation.pdf` ve `docs/Gereksinim_Analizi_Dokumani_CampusStock_Guncel.docx` `git rm --cached` ile takipten çıkarılır. Bunlar ve takip edilmeyen `docs/Vize_Uygulama_*.pdf` dosyaları `.gitignore`'a eklenir. Dosyalar diskte kalır.
 
 ## 2. Ölü kod (risk: düşük, hiçbir rota bağlı değil)
 
@@ -29,7 +30,7 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 - [ ] Bunlarla birlikte gelen yarım geçişin parçaları: `app/Core/Router.php`, `Request.php`, `Response.php`, `Env.php`. `ErrorHandler.php` kullanılıyor, kalır.
 - [ ] Hiçbir yerden çağrılmayan modeller: `Supplier`, `AuditLog`
 - [ ] `CashMovement` (sadece `return 1` yapan boş sınıf) ve `CustomerController` / `CustomerApiController` içindeki çağrıları
-- [ ] Ulaşılamayan eski mağaza: `MagazaController` ve yönlendirme rotaları (`/kirtasiyeler`, `/kirtasiye/{id}/urunler`, `/urun/{id}`, `/sepet`, `/odeme`, `/siparisler`, `/siparis/{id}`, `/siparis/{id}/tamamlandi`, `/iadeler`, `/profil`), `app/Views/magaza/`, `app/Views/layouts/magaza.php`, `app/Views/partials/konum.php`, `public/assets/css/magaza.css`, `public/assets/js/magaza/` (`veri.js` ve `ornek-katalog.js` dahil). K6 = taşı ise `sesli-oku.php` ve `sesli-oku.js` önce `/shop`'a taşınır.
+- [ ] Ulaşılamayan eski mağaza: `MagazaController` ve yönlendirme rotaları (`/kirtasiyeler`, `/kirtasiye/{id}/urunler`, `/urun/{id}`, `/sepet`, `/odeme`, `/siparisler`, `/siparis/{id}`, `/siparis/{id}/tamamlandi`, `/iadeler`, `/profil`), `app/Views/magaza/`, `app/Views/layouts/magaza.php`, `app/Views/partials/konum.php`, `public/assets/css/magaza.css`, `public/assets/js/magaza/` (`veri.js` ve `ornek-katalog.js` dahil). K6 gereği `partials/sesli-oku.php` ve `sesli-oku.js` silinmez, ayrı bırakılır; 6b'de `/shop`'a taşınır.
 
 ## 3. Alan dışı iş kavramları (risk: orta, ekranlar değişir)
 
@@ -61,17 +62,18 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 - [ ] `ShopController`'daki iş mantığı (sepet, stok kontrolü, sipariş oluşturma) Service katmanına taşınır; controller incelir
 - [ ] Sepetten siparişe geçiş ve stok düşme Supabase RPC'si ile atomik yapılır (003 numaralı betik kullanılıyor mu kontrol edilir; gerekirse yeni numaralı betik; betiği Supabase'de kullanıcı çalıştırır)
 - [ ] Fiyat ve stok her zaman sunucuda `stok` tablosundan okunur; istekte gelen fiyat kullanılmaz
-- [ ] Seçilen teslimat modeline göre Gel-Al ya da kargo kodu temizlenir
+- [ ] Teslimat iki türlüdür (K2): Gel-Al korunur, kargo eklenir. Teslimat türü tek yerde sabit (enum) olarak tanımlanır ve şu an dağınık duran `'Gel-Al (Teslimde)'` gibi metinlerin yerini alır. Öğrenci sipariş verirken türü seçer. Kargo ücreti sunucuda belirlenir. Kargo seçilirse kargo kaydı, sipariş oluşturan RPC içinde atomik olarak yazılır. Supabase'de kargo tablosu veya gerekli kolon yoksa yeni numaralı betik önerilir ve yazmadan önce sorulur.
 - [ ] Yetki testleri: öğrenci başkasının sepetine ve siparişine erişemez
 
 ### 6b. `shop/index.php`'nin bölünmesi (davranış değişmez)
 - [ ] 1229 satırlık view partial'lara bölünür (kırtasiye seçimi, ürün listesi, ürün kartı, sepet, sipariş özeti)
 - [ ] Inline `<script>` `public/assets/js/shop.js` dosyasına, inline `<style>` CSS dosyasına taşınır
 - [ ] JS'teki doğrudan `fetch` çağrıları `api.js` üzerinden yapılır
+- [ ] Sesli Oku (K6) `/shop`'a eklenir: `partials/sesli-oku.php` ve `sesli-oku.js`
 
 ### 6c. Uçtan uca kontrol
 - [ ] Öğrenci akışı denenir: kırtasiye seç → ürün ara → sepete ekle → adet değiştir → sipariş ver → `/account/orders`'da gör. Aynı sipariş KAdmin panelinde görülür ve durumu güncellenir.
-- [ ] Erişilebilirlik kontrolü: etiketler, `alt` metinleri, klavyeyle kullanım (K6 = taşı ise Sesli Oku da)
+- [ ] Erişilebilirlik kontrolü: etiketler, `alt` metinleri, klavyeyle kullanım, Sesli Oku (K6). Öğrenci akışı hem Gel-Al hem kargo ile denenir (K2).
 - [ ] README ve `docs/file-guide.md` güncellenir
 
 ## 7. Mimari
