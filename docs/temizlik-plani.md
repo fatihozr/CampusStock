@@ -1,0 +1,94 @@
+# Temizlik ve düzenleme planı
+
+Her aşama ayrı bir branch'te ve ayrı bir Claude Code oturumunda (plan modunda) yapılır. Her aşamanın sonunda testler geçmelidir. Biten maddeler `[x]` ile işaretlenir.
+
+Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, sonra başka kodun bağlı olduğu parçalar, en son mimari.
+
+---
+
+## 0. Kararlar (koda dokunmadan önce)
+
+- [x] **K1 – POS / kasa satışı (verildi): kaldırılır.** Alan modelinde POS yok. Supabase modunda POS satışı, durumu "Teslim Edildi" olan bir `siparis` olarak yazılıyor. Etkisi: Aşama 4 uygulanır (önce iade akışı Order/ReturnRequest'e taşınır, sonra POS/Sale kodu silinir, dashboard ve raporlar sipariş verisinden hesaplanır).
+- [x] **K2 – Teslimat modeli (verildi): ikisi birden (Gel-Al + kargo).** Çalışan `/shop`, API ve README Gel-Al kodu kullanıyor; ER diyagramında ise Kargo var. Etkisi: 6a'da Gel-Al kodu korunur, kargo akışı eklenir; teslimat türü tek yerde sabit (enum) olarak tanımlanır, kargo ücreti sunucuda belirlenir. Öğrenci sipariş verirken teslimat türünü seçer.
+- [x] **Veri erişimi (verildi):** Tarayıcı Supabase'e doğrudan bağlanmaz; veri her zaman PHP üzerinden gelir.
+- [x] **K3 – Öğrenci mağazası (verildi): `/shop` kalır.** Çalışan tek mağaza `/shop` (ShopController + `app/Views/shop/index.php`, Supabase'e bağlı). `/kirtasiyeler` vb. adresler `MagazaController` tarafından `/shop`'a yönlendiriliyor; `app/Views/magaza/` ve `public/assets/js/magaza/` hiçbir sayfadan yüklenmiyor. Bu dosyalar 2. aşamada ölü kod olarak silinir.
+- [x] **K6 – Sesli Oku (verildi): `/shop`'a taşınır.** `partials/sesli-oku.php` ve `sesli-oku.js` yalnızca ölü mağaza sayfalarında kullanılıyordu. Etkisi: 2. aşamada bu iki dosya silinmez, ayrı bırakılır; 6b'de `/shop`'a eklenir, 6c'de erişilebilirlik kontrolüne dahil edilir.
+- [x] **K4 – Adlandırma dili (verildi): kod İngilizce, arayüz metinleri, yorumlar ve commit mesajları Türkçe.** Supabase tablo/kolon adları Türkçe kalır; eşleme yalnızca repository katmanında yapılır. Etkisi: 8. aşamada model anahtarları İngilizce tek sete indirilir (`urun_adi` gibi Türkçe anahtarlar modellerden kalkar).
+- [x] **K5 – Ders belgeleri (verildi): repodan çıkarılır.** `docs/midterm-project.pdf`, `docs/project-evaluation.pdf`, `docs/Gereksinim_Analizi_...docx` ve `docs/Vize_Uygulama_...pdf` dosyaları. Etkisi: 1. aşamada `git rm --cached` ile takipten çıkarılır, `.gitignore`'a eklenir (diskte kalabilir). Henüz takip edilmeyen `Vize_Uygulama_...pdf` dosyaları hiç commit edilmez.
+
+## 1. Başka projeden gelen dosyalar (risk: yok)
+
+- [ ] `docs/samples/*.xlsx`: belediye BT envanteri örnekleri (zimmet, demirbaş, personel, arıza-bakım, toner stoku)
+- [ ] `public/uploads/products/`: temizlik ürünü görselleri (`tuvalet_kagidi.jpg`, `camasir_suyu.jpg`, `sivi_sabun.jpg`) ve 12 baytlık bozuk 5 adet `prd_*.jpg`. Kodda ve seed verisinde bunlara referans yok.
+- [ ] `database.sqlite` Git takibinden çıkarılır ve `.gitignore`'a eklenir (Aşama 5'te tamamen kalkacak)
+- [ ] `public/uploads/` `.gitignore`'a eklenir. Kullanıcı yüklemeleri repoda tutulmaz.
+
+## 2. Ölü kod (risk: düşük, hiçbir rota bağlı değil)
+
+- [ ] Rotası olmayan controller'lar: CartController, HealthCheckController, OrderWebController, ProductWebController, ProfileController, UniversityWebController, StationeryController
+- [ ] Bunlarla birlikte gelen yarım geçişin parçaları: `app/Core/Router.php`, `Request.php`, `Response.php`, `Env.php`. `ErrorHandler.php` kullanılıyor, kalır.
+- [ ] Hiçbir yerden çağrılmayan modeller: `Supplier`, `AuditLog`
+- [ ] `CashMovement` (sadece `return 1` yapan boş sınıf) ve `CustomerController` / `CustomerApiController` içindeki çağrıları
+- [ ] Ulaşılamayan eski mağaza: `MagazaController` ve yönlendirme rotaları (`/kirtasiyeler`, `/kirtasiye/{id}/urunler`, `/urun/{id}`, `/sepet`, `/odeme`, `/siparisler`, `/siparis/{id}`, `/siparis/{id}/tamamlandi`, `/iadeler`, `/profil`), `app/Views/magaza/`, `app/Views/layouts/magaza.php`, `app/Views/partials/konum.php`, `public/assets/css/magaza.css`, `public/assets/js/magaza/` (`veri.js` ve `ornek-katalog.js` dahil). K6 = taşı ise `sesli-oku.php` ve `sesli-oku.js` önce `/shop`'a taşınır.
+
+## 3. Alan dışı iş kavramları (risk: orta, ekranlar değişir)
+
+- [ ] **Ürün sahte alanları:** `Product` modelinin uydurduğu `purchase_price`, `wholesale_price`, `tax_rate`, `shelf_location`, `barcode`, `code`, `unit`, `min_stock` kaldırılır. Bunları gösteren view'lar, rapor ve dışa aktarma sütunları da temizlenir. Kritik stok eşiği gerekiyorsa sabit değer yerine `stok` tablosuna kolon eklenir (yeni betik).
+- [ ] **Müşteri cari hesabı:** `balance`, `adjustBalance`, `/customers/payment` (tahsilat), "Peşin Kasa Müşterisi" kaldırılır. "Müşteriler" ekranı gerekirse "Üyeler" (öğrenci listesi) olarak sadeleşir.
+- [ ] Mock veri ve seed dosyalarındaki alan dışı kayıtlar temizlenir (`MockDataService`).
+
+## 4. POS'un kaldırılması (yalnızca K1 = kaldır ise)
+
+Bağımlılık: iade işlemi şu an `SaleController::handleReturn` ve `PosService` üzerinden yürüyor. Önce bu taşınır.
+- [ ] İade akışı Order/ReturnRequest tarafına taşınır, testi yazılır
+- [ ] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir
+- [ ] Dashboard ve raporlardaki "satış" verisi sipariş verisinden hesaplanır
+
+## 5. Yerel veritabanı katmanının kaldırılması (risk: yüksek, API girişi buna bağlı)
+
+`database/schema.sql` genel bir perakende şeması (brands, suppliers, customers, stock_counts, cash_movements, audit_logs, print_jobs); gerçek Supabase şemasıyla eşleşmiyor.
+- [ ] `ApiToken` Supabase'e taşınır (yeni numaralı betik veya Supabase Auth oturum token'ı). API girişi testle doğrulanır.
+- [ ] `Order` içindeki PDO dalı ve çalışma anında tablo oluşturan `ensureTableExists` kaldırılır
+- [ ] Bu iki adım bitince `app/Config/Database.php`, `database/schema.sql`, `database/seeders/`, `database/install.php`, `database.sqlite` silinir
+- [ ] `.env.example` içindeki `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` ve `DB_PASSWORD` kaldırılır, README güncellenir
+- [ ] İki kopya ER diyagramı teke iner: `CampusStokDb.drawio` → `docs/er-diyagrami.drawio`, `database/schema.drawio` silinir
+
+## 6. Öğrenci mağazasının (`/shop`) düzenlenmesi (K2 sonrası)
+
+Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır.
+
+### 6a. Sunucu tarafı
+- [ ] `ShopController`'daki iş mantığı (sepet, stok kontrolü, sipariş oluşturma) Service katmanına taşınır; controller incelir
+- [ ] Sepetten siparişe geçiş ve stok düşme Supabase RPC'si ile atomik yapılır (003 numaralı betik kullanılıyor mu kontrol edilir; gerekirse yeni numaralı betik; betiği Supabase'de kullanıcı çalıştırır)
+- [ ] Fiyat ve stok her zaman sunucuda `stok` tablosundan okunur; istekte gelen fiyat kullanılmaz
+- [ ] Seçilen teslimat modeline göre Gel-Al ya da kargo kodu temizlenir
+- [ ] Yetki testleri: öğrenci başkasının sepetine ve siparişine erişemez
+
+### 6b. `shop/index.php`'nin bölünmesi (davranış değişmez)
+- [ ] 1229 satırlık view partial'lara bölünür (kırtasiye seçimi, ürün listesi, ürün kartı, sepet, sipariş özeti)
+- [ ] Inline `<script>` `public/assets/js/shop.js` dosyasına, inline `<style>` CSS dosyasına taşınır
+- [ ] JS'teki doğrudan `fetch` çağrıları `api.js` üzerinden yapılır
+
+### 6c. Uçtan uca kontrol
+- [ ] Öğrenci akışı denenir: kırtasiye seç → ürün ara → sepete ekle → adet değiştir → sipariş ver → `/account/orders`'da gör. Aynı sipariş KAdmin panelinde görülür ve durumu güncellenir.
+- [ ] Erişilebilirlik kontrolü: etiketler, `alt` metinleri, klavyeyle kullanım (K6 = taşı ise Sesli Oku da)
+- [ ] README ve `docs/file-guide.md` güncellenir
+
+## 7. Mimari
+
+- [ ] `app/Repositories/` altında her varlık için bir arayüz ve Supabase uygulaması yazılır. Modellerdeki `SupabaseClient::isEnabled()` dalları buraya taşınır (şu an modellerde 120 dal var).
+- [ ] `MockDataService` çalışma zamanından çıkar, yalnızca testlerde kullanılan bellek içi repository olur
+- [ ] Controller'lardaki iş mantığı Service katmanına taşınır. Yetki kontrolü tek yerde yapılır.
+
+## 8. Kod kalitesi
+
+- [ ] K4'e göre adlandırma birleştirilir. Modeller tek anahtar seti döndürür.
+- [ ] Tüm PHP dosyalarına `declare(strict_types=1)` ve tipler eklenir (şu an 105 dosyanın 17'sinde var)
+- [ ] 300 satırı geçen view'lar partial'lara bölünür; inline `<script>` ve `<style>` dosyalara taşınır
+- [ ] Boş klasörler (`app/Middleware/`, `docs/lighthouse/`) ya kullanılır ya silinir. Artık dolu olan klasörlerdeki gereksiz `.gitkeep` dosyaları kaldırılır.
+
+## 9. Araçlar ve belgeler
+
+- [ ] Composer dev bağımlılıkları: PHPUnit, PHPStan, PHP-CS-Fixer. Mevcut test betiği PHPUnit'e taşınır.
+- [ ] GitHub Actions: her push'ta lint, PHPStan ve testler
+- [ ] README, `docs/api.md`, `docs/file-guide.md` ve `docs/requirements.md` son duruma göre güncellenir

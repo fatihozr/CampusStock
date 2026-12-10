@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(php -l *)",
+      "Bash(php tests/test_api_endpoints.php)"
+    ],
+    "ask": [
+      "Bash(git push *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*.local)",
+      "Edit(./database/supabase/001_*.sql)",
+      "Edit(./database/supabase/002_*.sql)",
+      "Edit(./database/supabase/003_*.sql)",
+      "Edit(./database/supabase/004_*.sql)",
+      "Edit(./database/supabase/005_*.sql)",
+      "Edit(./database/supabase/006_*.sql)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "php \"$CLAUDE_PROJECT_DIR/.claude/hooks/php-lint.php\"" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "php \"$CLAUDE_PROJECT_DIR/tests/test_api_endpoints.php\" 1>&2 || exit 2" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+---
+paths:
+  - "app/**/*.php"
+  - "routes/**/*.php"
+---
+# PHP backend kuralları
+
+## Genel
+- Yeni veya baştan düzenlenen her dosya `declare(strict_types=1);` ile başlar. Parametre, dönüş ve özellik tipleri yazılır.
+- PSR-12 biçimi kullanılır. Her dosyada bir sınıf bulunur ve dosya adı sınıf adıyla aynıdır. Genişletilmeyecek sınıflar `final` olur.
+- Aktif yönlendirici `App\Config\Router`'dır, rotalar `routes/web.php`'de tanımlanır. `App\Core\Router`, `Request` ve `Response` kullanılmaz.
+
+## Katmanlar
+- **Controller:** İsteği okur ve doğrular, bir Service çağırır, view ya da JSON döndürür. İş kuralı, hesaplama veya veri dönüştürme içermez. Bir metot ~40 satırı geçerse mantık Service'e taşınır.
+- **Service (`app/Services/`):** İş kuralları burada yaşar: stok düşme, sipariş durum geçişi, iade, tutar hesabı. Service `$_GET`, `$_POST` veya `$_SESSION` okumaz; bunları parametre olarak alır.
+- **Repository (`app/Repositories/`):** Veri erişiminin tek yeridir. Supabase veya test için bellek içi kaynak burada seçilir. Model ve controller içinde `SupabaseClient::isEnabled()` dalı açılmaz.
+- Yeni kod `App\Config\Database` veya PDO kullanmaz. Yerel veritabanı katmanı kaldırılıyor.
+
+## Alan sınırı
+- Yeni varlık, alan veya iş kavramı yalnızca CLAUDE.md'deki alan modelinde varsa eklenir.
+- Fiyat ve stok miktarı `stok` tablosundan (kırtasiye × ürün) okunur, ürünün kendisinden okunmaz.
+- Sipariş durumları ve ödeme yöntemleri dağınık string'ler olarak değil, tek yerde tanımlanan sabitler (enum) olarak kullanılır.
+
+## Yetkilendirme
+- Yetki kontrolü tek yerde yapılır: ya constructor'da `Auth::requireRole(...)` ile ya da metot başında. İkisi birden yapılmaz.
+- Durum değiştiren her POST/PUT/DELETE işleminde CSRF doğrulanır.
+- KAdmin yalnızca kendisine atanmış kırtasiyelerin verisini görür ve değiştirir. Üye yalnızca kendi sepetini, siparişlerini ve iadelerini görür. Bu kontroller Service katmanında yapılır; arayüzde gizlemek yetmez.
+
+## Hata yönetimi
+- Boş `catch` yazılmaz. Hata ya loglanıp anlamlı bir mesajla döndürülür ya da yeniden fırlatılır.
+- Kullanıcıya teknik ayrıntı (SQL, yığın izi, Supabase yanıtı) gösterilmez. Ayrıntı `error_log` ile kaydedilir.
+- API yanıtları `BaseApiController`'daki `success()` ve `error()` yardımcılarıyla tek biçimde döner.
+
+## Girdi
+- Dış girdi (`$_GET`, `$_POST`, JSON gövdesi) `App\Helpers\Validator` ile doğrulanır ve tipine çevrildikten sonra kullanılır.
+- Miktar ve tutar negatif olamaz. Bu kural veritabanında da var (005 numaralı betik), ama uygulama da kendi kontrolünü yapar.
