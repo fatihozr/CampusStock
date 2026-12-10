@@ -26,11 +26,11 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 
 ## 2. Ölü kod (risk: düşük, hiçbir rota bağlı değil)
 
-- [ ] Rotası olmayan controller'lar: CartController, HealthCheckController, OrderWebController, ProductWebController, ProfileController, UniversityWebController, StationeryController
-- [ ] Bunlarla birlikte gelen yarım geçişin parçaları: `app/Core/Router.php`, `Request.php`, `Response.php`, `Env.php`. `ErrorHandler.php` kullanılıyor, kalır.
-- [ ] Hiçbir yerden çağrılmayan modeller: `Supplier`, `AuditLog`
-- [ ] `CashMovement` (sadece `return 1` yapan boş sınıf) ve `CustomerController` / `CustomerApiController` içindeki çağrıları
-- [ ] Ulaşılamayan eski mağaza: `MagazaController` ve yönlendirme rotaları (`/kirtasiyeler`, `/kirtasiye/{id}/urunler`, `/urun/{id}`, `/sepet`, `/odeme`, `/siparisler`, `/siparis/{id}`, `/siparis/{id}/tamamlandi`, `/iadeler`, `/profil`), `app/Views/magaza/`, `app/Views/layouts/magaza.php`, `app/Views/partials/konum.php`, `public/assets/css/magaza.css`, `public/assets/js/magaza/` (`veri.js` ve `ornek-katalog.js` dahil). K6 gereği `partials/sesli-oku.php` ve `sesli-oku.js` silinmez, ayrı bırakılır; 6b'de `/shop`'a taşınır.
+- [x] Rotası olmayan controller'lar: CartController, HealthCheckController, OrderWebController, ProductWebController, ProfileController, UniversityWebController, StationeryController
+- [x] Bunlarla birlikte gelen yarım geçişin parçaları: `app/Core/Router.php`, `Request.php`, `Response.php`, `Env.php`. `ErrorHandler.php` kullanılıyor, kalır.
+- [x] Hiçbir yerden çağrılmayan modeller: `Supplier`, `AuditLog`
+- [x] `CashMovement` (sadece `return 1` yapan boş sınıf) ve `CustomerController` / `CustomerApiController` içindeki çağrıları
+- [x] Ulaşılamayan eski mağaza: `MagazaController` ve yönlendirme rotaları (`/kirtasiyeler`, `/kirtasiye/{id}/urunler`, `/urun/{id}`, `/sepet`, `/odeme`, `/siparisler`, `/siparis/{id}`, `/siparis/{id}/tamamlandi`, `/iadeler`, `/profil`), `app/Views/magaza/`, `app/Views/layouts/magaza.php`, `app/Views/partials/konum.php`, `public/assets/css/magaza.css`, `public/assets/js/magaza/` (`veri.js` ve `ornek-katalog.js` dahil). K6 gereği `partials/sesli-oku.php` ve `sesli-oku.js` silinmez, ayrı bırakılır; 6b'de `/shop`'a taşınır.
 
 ## 3. Alan dışı iş kavramları (risk: orta, ekranlar değişir)
 

@@ -25,7 +25,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 
 - `AuthController.php`, `AccountController.php`: Giriş/çıkış ve hesap e-postası işlemleri.
 - `DashboardController.php`: Yönetim paneli.
-- `StockController.php`, `ProductWebController.php`, `CategoryController.php`: Ürün, stok ve kategori ekranları.
+- `StockController.php`, `CategoryController.php`: Ürün, stok ve kategori ekranları.
 - `PosController.php`, `SaleController.php`, `ReturnController.php`: POS, satış ve iade işlemleri.
 - `CustomerController.php`, `StoreController.php`, `UserController.php`: Müşteri, mağaza ve kullanıcı yönetimi.
 - `ReportController.php`: Rapor ekranları ve dışa aktarma.
@@ -34,7 +34,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 
 ### Diğer uygulama katmanları
 
-- `Core/`: Uygulamanın çekirdek bileşenleri.
+- `Core/`: Hata yakalayıcı (`ErrorHandler.php`).
 - `Middleware/`: İstek ara katmanları için ayrılmış klasör.
 - `Helpers/`: Oturum doğrulama, CSRF, yönlendirme ve görünüm gibi ortak yardımcılar.
 - `Models/`: Ürün, sipariş, satış, kullanıcı, rol, müşteri, mağaza, üniversite ve benzeri alan modelleri.

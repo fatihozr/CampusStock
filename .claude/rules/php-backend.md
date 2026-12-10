@@ -8,7 +8,7 @@ paths:
 ## Genel
 - Yeni veya baştan düzenlenen her dosya `declare(strict_types=1);` ile başlar. Parametre, dönüş ve özellik tipleri yazılır.
 - PSR-12 biçimi kullanılır. Her dosyada bir sınıf bulunur ve dosya adı sınıf adıyla aynıdır. Genişletilmeyecek sınıflar `final` olur.
-- Aktif yönlendirici `App\Config\Router`'dır, rotalar `routes/web.php`'de tanımlanır. `App\Core\Router`, `Request` ve `Response` kullanılmaz.
+- Yönlendirici `App\Config\Router`'dır, rotalar `routes/web.php`'de tanımlanır. Eski `App\Core\Router`, `Request`, `Response` ve `Env` silindi; geri getirilmez.
 
 ## Katmanlar
 - **Controller:** İsteği okur ve doğrular, bir Service çağırır, view ya da JSON döndürür. İş kuralı, hesaplama veya veri dönüştürme içermez. Bir metot ~40 satırı geçerse mantık Service'e taşınır.

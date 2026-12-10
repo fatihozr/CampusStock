@@ -31,7 +31,7 @@ Kaldırma sırası ve bekleyen kararlar: `docs/temizlik-plani.md`. Bir adım bit
 
 ## Öğrenci mağazası ve veri akışı
 - Çalışan tek öğrenci mağazası `/shop`'tur: `ShopController` + `app/Views/shop/index.php`. Sepet ve sipariş sunucuda tutulur ve Supabase'e yazılır.
-- `MagazaController`, `/kirtasiyeler`, `/sepet`, `/siparisler` gibi eski adreslerin hepsini `/shop`'a veya `/account/orders`'a yönlendirir. Hiçbir controller `app/Views/magaza/`, `layouts/magaza.php`, `magaza.css` ve `public/assets/js/magaza/` dosyalarını göstermez (`veri.js` ve `ornek-katalog.js` dahil). Bunlar ölü koddur; örnek alınmaz ve geliştirilmez.
+- Eski mağaza (`MagazaController`, `/kirtasiyeler`, `/sepet`, `/siparisler` gibi yönlendirme adresleri, `app/Views/magaza/`, `layouts/magaza.php`, `magaza.css`, `public/assets/js/magaza/`) 2. aşamada silindi; geri getirilmez. Sesli Oku (`partials/sesli-oku.php`, `public/assets/js/sesli-oku.js`) 6b'de `/shop`'a bağlanacak.
 - Akış: tarayıcı → PHP (web rotaları veya `/api/v1/...`) → `SupabaseClient` → Supabase. Tarayıcı Supabase'e doğrudan bağlanmaz; anon key, Supabase JS kütüphanesi ve RLS'e dayanan bir çözüm kullanılmaz.
 - İş kuralları (fiyat, stok, sipariş durumu, ödeme sonucu) sunucuda çalışır. Birden fazla tabloya yazan işlemler Supabase RPC'si olarak atomik yapılır.
 

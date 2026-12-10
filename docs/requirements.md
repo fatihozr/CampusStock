@@ -81,7 +81,7 @@
 ---
 
 ## 9. İstemci Mimarisi, Backend İletişimi ve Doğrulama
-* **Routing:** Web ve `/api/v1/*` rotaları `app/Config/Router.php` (`routes/web.php`), GitHub çekirdek rotaları `app/Core/Router.php` (`config/routes.php`) üzerinden yönetilir.
+* **Routing:** Web ve `/api/v1/*` rotaları `routes/web.php`'de tanımlanır ve `app/Config/Router.php` üzerinden yönetilir.
 * **Backend İletişimi:** İstemci `fetch()` ile JSON gönderir; sunucu standart HTTP durum kodları (`200`, `201`, `400`, `401`, `404`, `405`, `422`) ve UTF-8 JSON yanıtı döner.
 * **Doğrulama:** İstemci tarafında HTML5 + Bootstrap `.needs-validation`, sunucu tarafında ise CSRF token, zorunlu alan kontrolü, sayısal sınır ve tip doğrulaması yapılır.
 
@@ -115,35 +115,6 @@ classDiagram
         +delete(string path, callable handler) void
         +options(string path, callable handler) void
         +dispatch() void
-    }
-
-    class CoreRouter {
-        -array rotalar
-        +get(string yol, array hedef, array araKatmanlar) void
-        +post(string yol, array hedef, array araKatmanlar) void
-        +put(string yol, array hedef, array araKatmanlar) void
-        +delete(string yol, array hedef, array araKatmanlar) void
-        +eslestir(string metot, string yol) array
-        +calistir(Request istek) void
-    }
-
-    class Request {
-        +string metot
-        +string yol
-        +bool govdeHatali
-        +yakala() Request
-        +sorgu(string ad, mixed varsayilan) mixed
-        +girdi(string ad, mixed varsayilan) mixed
-        +tumGirdi() array
-        +baslik(string ad) string
-        +parametre(string ad) mixed
-        +apiMi() bool
-    }
-
-    class Response {
-        +json(mixed veri, int kod) never
-        +hata(string mesaj, int kod, array ek) never
-        +bos(int kod) never
     }
 
     class Auth {
@@ -196,8 +167,6 @@ classDiagram
     }
 
     PosService --> MockDataService : kullanir
-    CoreRouter --> Request : yakalar
-    CoreRouter --> Response : yanitlar
 ```
 
 ### 10.2 Veri Modelleri Katmanı (Models)

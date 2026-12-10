@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Models\Customer;
-use App\Models\CashMovement;
 use App\Helpers\Auth;
 use Exception;
 
@@ -53,21 +52,10 @@ class CustomerController
         Auth::denyManagementWrite();
         $customerId = (int)($_POST['customer_id'] ?? 0);
         $amount = (float)($_POST['amount'] ?? 0);
-        $paymentMethod = $_POST['payment_method'] ?? 'cash';
-        $notes = $_POST['notes'] ?? 'Tahsilat';
 
         if ($customerId && $amount > 0) {
             try {
                 $this->customerModel->adjustBalance($customerId, -$amount);
-                $cashModel = new CashMovement();
-                $cashModel->record([
-                    'user_id'        => Auth::user()['id'] ?? 1,
-                    'movement_type'  => 'customer_payment',
-                    'amount'         => $amount,
-                    'payment_method' => $paymentMethod,
-                    'reference_id'   => 'CAR-' . $customerId,
-                    'description'    => "Cari Tahsilat - {$notes}"
-                ]);
                 $_SESSION['flash_message'] = number_format($amount, 2, ',', '.') . ' TL tahsilat kaydedildi.';
                 $_SESSION['flash_type'] = 'success';
             } catch (Exception $e) {

@@ -855,3 +855,25 @@ a:hover { color: var(--c-primary-hover); }
     white-space: pre-wrap;
     word-break: break-word;
 }
+
+/* Sesli Oku: okunan bölüm açık sarı vurgulanır (UI 11.2). 6b'de /shop'a bağlanacak. */
+.sesli-oku {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.sesli-oku[hidden] {
+    display: none;
+}
+
+.sesli-oku .form-select {
+    width: auto;
+}
+
+.okunuyor {
+    border-radius: 6px;
+    background: #fef9c3;
+    box-shadow: 0 0 0 4px #fef9c3;
+}

@@ -12,4 +12,4 @@ paths:
 - 300 satırı geçen view partial'lara bölünür.
 - Alan dışı alanlar gösterilmez: barkod, raf, KDV, alış/toptan fiyat, cari bakiye. Veritabanında olmayan bir değer için "—" gösterilir, değer uydurulmaz.
 - Erişilebilirlik: her form alanının `<label>`'ı, her görselin anlamlı bir `alt` metni olur. Yalnızca ikon içeren butonlara `aria-label` verilir.
-- `app/Views/magaza/` ve `layouts/magaza.php` ölü koddur; yeni kod buraya yazılmaz.
+- Eski mağaza view'ları (`app/Views/magaza/`, `layouts/magaza.php`) silindi; geri getirilmez.

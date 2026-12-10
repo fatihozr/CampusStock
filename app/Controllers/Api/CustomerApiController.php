@@ -3,7 +3,6 @@
 namespace App\Controllers\Api;
 
 use App\Models\Customer;
-use App\Models\CashMovement;
 use Exception;
 
 class CustomerApiController extends BaseApiController

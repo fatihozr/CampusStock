@@ -5,7 +5,7 @@ paths:
 # JavaScript kuralları
 
 - Tarayıcı Supabase'e doğrudan bağlanmaz. Supabase JS kütüphanesi, anon key veya RLS'e dayanan bir çözüm kullanılmaz. Veri her zaman PHP üzerinden gelir.
-- `public/assets/js/magaza/` ölü koddur (hiçbir sayfa yüklemiyor). Yeni kod buraya yazılmaz, buradan örnek alınmaz.
+- Eski mağaza betikleri (`public/assets/js/magaza/`) silindi; geri getirilmez. Öğrenci mağazası `/shop`'tur.
 - ES modülleri (`import`/`export`) kullanılır. Global değişken tanımlanmaz.
 - Sunucuya yapılan her istek `api.js` üzerinden geçer; başka yerde doğrudan `fetch` yazılmaz. Mevcut doğrudan `fetch` çağrıları dosyaya dokunulduğunda `api.js`'e taşınır.
 - Fiyat, stok, sipariş durumu, kargo ücreti ve ödeme sonucu tarayıcıda belirlenmez. Bunlara sunucu karar verir, tarayıcı yalnızca gösterir.
