@@ -18,11 +18,11 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 
 ## 1. Başka projeden gelen dosyalar (risk: yok)
 
-- [ ] `docs/samples/*.xlsx`: belediye BT envanteri örnekleri (zimmet, demirbaş, personel, arıza-bakım, toner stoku)
-- [ ] `public/uploads/products/`: temizlik ürünü görselleri (`tuvalet_kagidi.jpg`, `camasir_suyu.jpg`, `sivi_sabun.jpg`) ve 12 baytlık bozuk 5 adet `prd_*.jpg`. Kodda ve seed verisinde bunlara referans yok.
-- [ ] `database.sqlite` Git takibinden çıkarılır ve `.gitignore`'a eklenir (Aşama 5'te tamamen kalkacak)
-- [ ] `public/uploads/` `.gitignore`'a eklenir. Kullanıcı yüklemeleri repoda tutulmaz.
-- [ ] Ders belgeleri (K5): `docs/midterm-project.pdf`, `docs/project-evaluation.pdf` ve `docs/Gereksinim_Analizi_Dokumani_CampusStock_Guncel.docx` `git rm --cached` ile takipten çıkarılır. Bunlar ve takip edilmeyen `docs/Vize_Uygulama_*.pdf` dosyaları `.gitignore`'a eklenir. Dosyalar diskte kalır.
+- [x] `docs/samples/*.xlsx`: belediye BT envanteri örnekleri (zimmet, demirbaş, personel, arıza-bakım, toner stoku)
+- [x] `public/uploads/products/`: temizlik ürünü görselleri (`tuvalet_kagidi.jpg`, `camasir_suyu.jpg`, `sivi_sabun.jpg`) ve 12 baytlık bozuk 5 adet `prd_*.jpg`. Kodda ve seed verisinde bunlara referans yok.
+- [x] `database.sqlite` Git takibinden çıkarılır ve `.gitignore`'a eklenir (Aşama 5'te tamamen kalkacak)
+- [x] `public/uploads/` `.gitignore`'a eklenir. Kullanıcı yüklemeleri repoda tutulmaz.
+- [x] Ders belgeleri (K5): `docs/midterm-project.pdf`, `docs/project-evaluation.pdf` ve `docs/Gereksinim_Analizi_Dokumani_CampusStock_Guncel.docx` `git rm --cached` ile takipten çıkarılır. Bunlar ve takip edilmeyen `docs/Vize_Uygulama_*.pdf` dosyaları `.gitignore`'a eklenir. Dosyalar diskte kalır.
 
 ## 2. Ölü kod (risk: düşük, hiçbir rota bağlı değil)
 

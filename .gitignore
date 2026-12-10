@@ -26,3 +26,15 @@ desktop.ini
 .vscode/
 *.sublime-project
 *.sublime-workspace
+
+# Yerel SQLite veritabanı (Aşama 5'te tamamen kalkacak)
+database.sqlite
+
+# Kullanıcı yüklemeleri repoda tutulmaz
+public/uploads/
+
+# Ders belgeleri (K5): diskte kalır, repoda tutulmaz
+docs/midterm-project.pdf
+docs/project-evaluation.pdf
+docs/Gereksinim_Analizi_Dokumani_CampusStock_Guncel.docx
+docs/Vize_Uygulama_*.pdf
