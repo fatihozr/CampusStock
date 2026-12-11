@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Config\App;
 use App\Enums\OrderStatus;
 use App\Repositories\OrderRepository;
 use App\Repositories\Repositories;
 use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 
 /**
  * Dashboard ve raporlar için sipariş özetleri (eski Sale modelinin yerini alır).
  * İptal edilen siparişler sayıma ve ciroya katılmaz. Veri erişimi OrderRepository'dedir.
+ * Gün ve ay sınırları uygulama saat diliminde (App::TIMEZONE) kurulur.
  */
 final class OrderSummary
 {
@@ -29,6 +32,7 @@ final class OrderSummary
      * Siparişler, en yeniden eskiye.
      *
      * @param array{store_id?:int, date_start?:string, date_end_exclusive?:string, limit?:int, offset?:int} $filters
+     *        Tarihler YYYY-AA-GG; o günün uygulama saat dilimindeki başlangıcı sınır olur.
      * @return list<array{id:int, order_no:string, student_name:?string, store_id:?int, store_name:?string,
      *                    payment_method:?string, payment_status:?string, order_status:?string,
      *                    total_amount:float, created_at:?string}>
@@ -37,8 +41,8 @@ final class OrderSummary
     {
         $rows = $this->repository->summaries(
             isset($filters['store_id']) ? (int)$filters['store_id'] : null,
-            $filters['date_start'] ?? null,
-            $filters['date_end_exclusive'] ?? null,
+            isset($filters['date_start']) ? self::dayStart((string)$filters['date_start']) : null,
+            isset($filters['date_end_exclusive']) ? self::dayStart((string)$filters['date_end_exclusive']) : null,
             !empty($filters['limit']) ? (int)$filters['limit'] : null,
             max(0, (int)($filters['offset'] ?? 0))
         );
@@ -60,24 +64,20 @@ final class OrderSummary
     /** @return array{date:string, total_orders_count:int, total_revenue:float} */
     public function getDailySummary(?string $date = null, ?int $storeId = null): array
     {
-        $date ??= date('Y-m-d');
-        if (DateTimeImmutable::createFromFormat('!Y-m-d', $date) === false) {
-            throw new InvalidArgumentException('Günlük özet için YYYY-AA-GG biçiminde tarih belirtilmelidir.');
-        }
-        $end = (new DateTimeImmutable($date))->modify('+1 day')->format('Y-m-d');
-        return ['date' => $date] + $this->summarize($date, $end, $storeId);
+        $date ??= (new DateTimeImmutable('now', self::timezone()))->format('Y-m-d');
+        $start = self::dayStart($date, 'Günlük özet için YYYY-AA-GG biçiminde tarih belirtilmelidir.');
+        return ['date' => $date] + $this->summarize($start, $start->modify('+1 day'), $storeId);
     }
 
     /** @return array{month:string, total_orders_count:int, total_revenue:float} */
     public function getMonthlySummary(?string $month = null, ?int $storeId = null): array
     {
-        $month ??= date('Y-m');
+        $month ??= (new DateTimeImmutable('now', self::timezone()))->format('Y-m');
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
             throw new InvalidArgumentException('Aylık sipariş özeti için YYYY-MM biçiminde ay belirtilmelidir.');
         }
-        $start = $month . '-01';
-        $end = (new DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
-        return ['month' => $month] + $this->summarize($start, $end, $storeId);
+        $start = self::dayStart($month . '-01');
+        return ['month' => $month] + $this->summarize($start, $start->modify('+1 month'), $storeId);
     }
 
     /**
@@ -110,7 +110,7 @@ final class OrderSummary
     }
 
     /** @return array{total_orders_count:int, total_revenue:float} */
-    private function summarize(string $start, string $endExclusive, ?int $storeId): array
+    private function summarize(DateTimeImmutable $start, DateTimeImmutable $endExclusive, ?int $storeId): array
     {
         $orders = array_filter($this->allOrders($start, $endExclusive, $storeId), fn(array $o): bool => !self::isCancelled($o));
         return [
@@ -120,7 +120,7 @@ final class OrderSummary
     }
 
     /** Sayfalayarak tüm siparişleri okur. */
-    private function allOrders(?string $start, ?string $endExclusive, ?int $storeId): array
+    private function allOrders(?DateTimeImmutable $start, ?DateTimeImmutable $endExclusive, ?int $storeId): array
     {
         $all = [];
         for ($offset = 0; ; $offset += self::PAGE_SIZE) {
@@ -130,6 +130,21 @@ final class OrderSummary
                 return $all;
             }
         }
+    }
+
+    /** YYYY-AA-GG gününün uygulama saat dilimindeki başlangıcı (ör. 2026-12-11T00:00:00+03:00). */
+    private static function dayStart(string $date, string $error = 'Tarih YYYY-AA-GG biçiminde olmalıdır.'): DateTimeImmutable
+    {
+        $day = DateTimeImmutable::createFromFormat('!Y-m-d', $date, self::timezone());
+        if ($day === false || $day->format('Y-m-d') !== $date) {
+            throw new InvalidArgumentException($error);
+        }
+        return $day;
+    }
+
+    private static function timezone(): DateTimeZone
+    {
+        return new DateTimeZone(App::TIMEZONE);
     }
 
     private static function isCancelled(array $order): bool

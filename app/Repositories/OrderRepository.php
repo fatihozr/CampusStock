@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\OrderStatus;
+use DateTimeImmutable;
 
 /**
  * Öğrenci siparişi veri erişimi: siparis, siparis_detay, siparis_toplam, odeme, kargo.
@@ -56,11 +57,11 @@ interface OrderRepository
     /**
      * Raporlar için hafif sipariş satırları, en yeniden eskiye: id, student_name, store_id,
      * store_name, payment_method, payment_status, order_status, total_amount, created_at.
-     * Tarih sınırları Y-m-d; bitiş hariçtir.
+     * Tarih sınırları saat dilimli anlardır (uygulama dilimi Europe/Istanbul); bitiş hariçtir.
      *
      * @return list<array<string, mixed>>
      */
-    public function summaries(?int $storeId, ?string $dateStart, ?string $dateEndExclusive, ?int $limit, int $offset): array;
+    public function summaries(?int $storeId, ?DateTimeImmutable $from, ?DateTimeImmutable $toExclusive, ?int $limit, int $offset): array;
 
     /**
      * Verilen siparişlerin kalem satırları: order_id, product_id, quantity, unit_price.

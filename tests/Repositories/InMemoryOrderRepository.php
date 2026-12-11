@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Repositories;
 
+use App\Config\App;
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Models\StockMovement;
 use App\Repositories\OrderRepository;
+use DateTimeImmutable;
+use DateTimeZone;
 use RuntimeException;
 
 /**
@@ -172,14 +175,15 @@ final class InMemoryOrderRepository implements OrderRepository
         }
     }
 
-    public function summaries(?int $storeId, ?string $dateStart, ?string $dateEndExclusive, ?int $limit, int $offset): array
+    public function summaries(?int $storeId, ?DateTimeImmutable $from, ?DateTimeImmutable $toExclusive, ?int $limit, int $offset): array
     {
         $rows = [];
         foreach (array_reverse($this->db->orders, true) as $o) {
-            $day = substr($o['created_at'], 0, 10);
+            // created_at uygulama saat dilimindeki duvar saatidir; sınırlarla an olarak karşılaştırılır.
+            $at = new DateTimeImmutable($o['created_at'], new DateTimeZone(App::TIMEZONE));
             if (($storeId !== null && $o['store_id'] !== $storeId) ||
-                ($dateStart !== null && $day < $dateStart) ||
-                ($dateEndExclusive !== null && $day >= $dateEndExclusive)) {
+                ($from !== null && $at < $from) ||
+                ($toExclusive !== null && $at >= $toExclusive)) {
                 continue;
             }
             $rows[] = [

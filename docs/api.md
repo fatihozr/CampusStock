@@ -196,7 +196,7 @@ Veritabanında boş olan alanlar `null` döner.
 
 ## 📊 6. Raporlar API'si
 
-- **Günlük sipariş raporu:** `GET /api/v1/reports/daily-z-report?date=2026-11-18` → `{"date": "2026-11-18", "total_orders_count": 2, "total_revenue": 1050.0}`. İptal edilen siparişler sayılmaz. Tarih `YYYY-AA-GG` değilse `422`.
+- **Günlük sipariş raporu:** `GET /api/v1/reports/daily-z-report?date=2026-11-18` → `{"date": "2026-11-18", "total_orders_count": 2, "total_revenue": 1050.0}`. İptal edilen siparişler sayılmaz. Gün Europe/Istanbul saatiyle 00:00'dan ertesi 00:00'a kadardır. Tarih `YYYY-AA-GG` değilse veya takvimde yoksa (ör. `2026-02-30`) `422`.
 - **En Çok Satan Ürünler:** `GET /api/v1/reports/top-selling?limit=10` (iptal edilen siparişler hariç; adı bulunamayan ürünün `product_name` değeri `null`)
 - **Tahmini Stok Satış Değeri:** `GET /api/v1/reports/inventory-valuation` (`estimated_retail_value`: her stok satırının miktarı × o kırtasiyedeki fiyatı)
 
@@ -668,5 +668,6 @@ Temizlik planının 7. aşamasında yerel mod kaldırıldı (K7). Davranış de�
 - API'de `503` (yerel mod) yanıtı kalktı: `login`, `refresh` ve Bearer token'lı istekler her zaman Supabase Auth'a gider.
 - `GET /api/health` yanıtındaki `database` alanı her zaman `supabase`.
 - Web girişi (`POST /login`) yalnızca `email` alanını okur; kullanıcı adıyla giriş (`username_or_email`) kalktı.
+- Günlük ve aylık sipariş özetleri (`daily-z-report`, dashboard, raporlar) gün sınırını Europe/Istanbul saatiyle hesaplar. Önceden sınır UTC gece yarısıydı ve 00:00–03:00 arasındaki siparişler önceki güne sayılıyordu. Takvimde olmayan tarih (`2026-02-30`) artık `422` döner (önceden 2 Mart sayılıyordu).
 
 `GET /api/v1/reports/daily-z-report` yanıtı değişti: `total_sales_count` → `total_orders_count`; `cash_total` ve `card_total` kaldırıldı (ödeme yöntemine göre uydurma bir nakit/kart ayrımıydı); iptal edilen siparişler artık sayılmıyor.

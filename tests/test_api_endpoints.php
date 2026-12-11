@@ -47,6 +47,8 @@ use Tests\Repositories\InMemoryStoreRepository;
 use Tests\Repositories\InMemoryUniversityRepository;
 use Tests\Repositories\InMemoryUserRepository;
 
+// Uygulama gibi Europe/Istanbul saatinde çalışılır (App::init da aynısını yapar).
+date_default_timezone_set(\App\Config\App::TIMEZONE);
 // Testler yalnızca bellek içi repository'lerle çalışır; Supabase'e bağlanılmaz.
 $inMemoryData = new InMemoryData();
 Repositories::useProducts(new InMemoryProductRepository($inMemoryData));
@@ -1749,6 +1751,38 @@ assertTest(
     str_contains($shopJs6c, 'lastCheck.textContent')
 );
 $inMemoryData->carts = [];
+resetTestData();
+
+// --- 7. aşama: gün sınırları Europe/Istanbul saatinde, ofsetli gönderilir ---
+$tzOrder = static fn(int $id, string $createdAt): array => ['id' => $id, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Teslim edildi',
+    'payment_method' => 'Gel-Al (Teslimde)', 'payment_status' => 'Ödendi', 'card_holder' => null, 'card_last4' => null,
+    'shipping_fee' => null, 'shipment_status' => null, 'total_amount' => 10.0, 'created_at' => $createdAt, 'items' => []];
+$inMemoryData->orders[201] = $tzOrder(201, '2026-03-14 23:59:59');
+$inMemoryData->orders[202] = $tzOrder(202, '2026-03-15 00:30:00'); // UTC'de hâlâ 14 Mart (21:30)
+$inMemoryData->orders[203] = $tzOrder(203, '2026-03-15 02:59:00');
+$inMemoryData->orders[204] = $tzOrder(204, '2026-03-16 00:00:00');
+$tzSummary = new \App\Models\OrderSummary();
+$tzDaily = $tzSummary->getDailySummary('2026-03-15', 2);
+$tzMonthly = $tzSummary->getMonthlySummary('2026-03', 2);
+$tzIstanbul = new DateTimeZone('Europe/Istanbul');
+$tzFilter = \App\Repositories\SupabaseOrderRepository::dateRangeFilter(
+    new DateTimeImmutable('2026-03-15 00:00:00', $tzIstanbul),
+    new DateTimeImmutable('2026-03-16 00:00:00', $tzIstanbul)
+);
+$badCalendarDate = false;
+try {
+    $tzSummary->getDailySummary('2026-02-30');
+} catch (InvalidArgumentException) {
+    $badCalendarDate = true;
+}
+assertTest(
+    "Günlük özet İstanbul gece yarısından sayar (00:30'daki sipariş o güne girer); Supabase'e sınırlar ofsetli ve tırnaklı gider",
+    $tzDaily['total_orders_count'] === 2 && $tzMonthly['total_orders_count'] === 4 &&
+    $tzFilter === ['and' => '(tarih.gte."2026-03-15T00:00:00+03:00",tarih.lt."2026-03-16T00:00:00+03:00")'] &&
+    \App\Repositories\SupabaseOrderRepository::dateRangeFilter(new DateTimeImmutable('2026-03-15 00:00:00', $tzIstanbul), null) === ['tarih' => 'gte.2026-03-15T00:00:00+03:00'] &&
+    $badCalendarDate && date_default_timezone_get() === 'Europe/Istanbul',
+    'gün: ' . $tzDaily['total_orders_count'] . ', ay: ' . $tzMonthly['total_orders_count']
+);
 resetTestData();
 
 // --- 7. aşama (K7): yerel mod yok; Supabase ayarı eksikse uygulama açılmaz ---

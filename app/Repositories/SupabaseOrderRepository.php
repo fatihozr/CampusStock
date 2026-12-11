@@ -8,6 +8,7 @@ use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Services\SupabaseClient;
+use DateTimeImmutable;
 use DomainException;
 use Exception;
 
@@ -178,20 +179,14 @@ final class SupabaseOrderRepository implements OrderRepository
         }
     }
 
-    public function summaries(?int $storeId, ?string $dateStart, ?string $dateEndExclusive, ?int $limit, int $offset): array
+    public function summaries(?int $storeId, ?DateTimeImmutable $from, ?DateTimeImmutable $toExclusive, ?int $limit, int $offset): array
     {
         $sb = $this->client();
         $query = ['select' => 'siparis_id,kullanici_id,kirtasiye_id,tarih,siparis_durum', 'order' => 'siparis_id.desc'];
         if ($storeId !== null) {
             $query['kirtasiye_id'] = 'eq.' . $storeId;
         }
-        if ($dateStart !== null && $dateEndExclusive !== null) {
-            $query['and'] = '(tarih.gte.' . $dateStart . ',tarih.lt.' . $dateEndExclusive . ')';
-        } elseif ($dateStart !== null) {
-            $query['tarih'] = 'gte.' . $dateStart;
-        } elseif ($dateEndExclusive !== null) {
-            $query['tarih'] = 'lt.' . $dateEndExclusive;
-        }
+        $query += self::dateRangeFilter($from, $toExclusive);
         if ($limit !== null) {
             $query['limit'] = $limit;
         }
@@ -235,6 +230,27 @@ final class SupabaseOrderRepository implements OrderRepository
                 'created_at'     => $o['tarih'] ?? null,
             ];
         }, $orders);
+    }
+
+    /**
+     * `siparis.tarih` (timestamptz) süzgeci. Sınırlar ofsetiyle (ATOM) gönderilir; ofsetsiz
+     * `2026-12-11` Postgres'te UTC gece yarısı sayılır ve İstanbul'da 00:00–03:00 arası siparişler
+     * önceki güne düşerdi. and(...) içinde `:` ve `+` ayrılmış karakter olduğu için değer tırnaklanır.
+     *
+     * @return array<string, string>
+     */
+    public static function dateRangeFilter(?DateTimeImmutable $from, ?DateTimeImmutable $toExclusive): array
+    {
+        if ($from !== null && $toExclusive !== null) {
+            return ['and' => '(tarih.gte."' . $from->format(DATE_ATOM) . '",tarih.lt."' . $toExclusive->format(DATE_ATOM) . '")'];
+        }
+        if ($from !== null) {
+            return ['tarih' => 'gte.' . $from->format(DATE_ATOM)];
+        }
+        if ($toExclusive !== null) {
+            return ['tarih' => 'lt.' . $toExclusive->format(DATE_ATOM)];
+        }
+        return [];
     }
 
     public function itemLines(array $orderIds): array
