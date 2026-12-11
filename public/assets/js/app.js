@@ -499,10 +499,16 @@ function initThemeManager() {
     }
 }
 
-// Form gönderimlerinde çift tıklamayı önleyen loading durumu
+// <form data-confirm="..."> gönderilmeden önce onay ister; onaylanmazsa form gitmez.
+// Ardından çift tıklamayı önleyen loading durumu gösterilir.
 document.addEventListener('submit', (e) => {
     const form = e.target;
-    if (!(form instanceof HTMLFormElement) || form.dataset.noLoading === 'true') return;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+        e.preventDefault();
+        return;
+    }
+    if (e.defaultPrevented || form.dataset.noLoading === 'true') return;
     if (form.classList.contains('needs-validation') && !form.checkValidity()) return;
 
     const btn = form.querySelector('button[type="submit"]');
@@ -513,3 +519,11 @@ document.addEventListener('submit', (e) => {
     }
 });
 
+
+// <select data-auto-submit> değişince bağlı olduğu formu gönderir (ör. filtre listeleri).
+document.addEventListener('change', (e) => {
+    const field = e.target;
+    if (field instanceof HTMLSelectElement && field.hasAttribute('data-auto-submit') && field.form) {
+        field.form.requestSubmit();
+    }
+});

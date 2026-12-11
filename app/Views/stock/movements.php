@@ -22,7 +22,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     <form method="GET" action="<?= base_url('products/movements') ?>" class="row g-2 align-items-center">
                         <?php if ($selectedStoreId !== null): ?><input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>"><?php endif; ?>
                         <div class="col-md-6">
-                            <select name="product_id" class="form-select" onchange="this.form.submit()">
+                            <select name="product_id" class="form-select" data-auto-submit>
                                 <option value="">Tüm ürünler</option>
                                 <?php foreach ($products as $product): ?>
                                     <option value="<?= (int)$product['id'] ?>" <?= $selectedId === (int)$product['id'] ? 'selected' : '' ?>><?= e($product['name']) ?></option>
