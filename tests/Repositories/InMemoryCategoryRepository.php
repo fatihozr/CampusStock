@@ -33,18 +33,17 @@ final class InMemoryCategoryRepository implements CategoryRepository
     public function create(string $name): int
     {
         $id = InMemoryData::nextId($this->db->categories);
-        $this->db->categories[$id] = ['id' => $id, 'name' => $name, 'description' => ''];
+        $this->db->categories[$id] = ['id' => $id, 'name' => $name];
         return $id;
     }
 
-    /** @return array{id: int, name: string, slug: string, description: string} */
+    /** @return array{id: int, name: string, slug: string} */
     private function formatRow(array $c): array
     {
         return [
             'id'          => $c['id'],
             'name'        => $c['name'],
             'slug'        => strtolower(trim((string)preg_replace('/[^a-zA-Z0-9]+/', '-', $c['name']), '-')),
-            'description' => $c['description'],
         ];
     }
 }

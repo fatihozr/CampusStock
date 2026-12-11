@@ -54,16 +54,15 @@ include dirname(__DIR__) . '/partials/header.php';
                             <div class="card-body p-4">
                                 <div class="d-flex align-items-center justify-content-between mb-3">
                                     <div class="d-flex align-items-center gap-3">
-                                        <div class="p-3 bg-<?= e($cat['color'] ?? 'primary') ?>-subtle text-<?= e($cat['color'] ?? 'primary') ?> rounded-3 fs-3">
-                                            <i class="bi <?= e($cat['icon'] ?? 'bi-tag') ?>"></i>
+                                        <div class="p-3 bg-primary-subtle text-primary rounded-3 fs-3">
+                                            <i class="bi bi-tag"></i>
                                         </div>
                                         <div>
                                             <h6 class="fw-bold text-dark mb-0 fs-6"><?= e($cat['name']) ?></h6>
-                                            <span class="badge bg-secondary-subtle text-dark font-monospace fs-8"><?= e($cat['code']) ?></span>
                                         </div>
                                     </div>
                                 </div>
-                                <p class="text-muted fs-7 mb-0"><?= e($cat['description']) ?></p>
+                                <p class="text-muted fs-7 mb-0"><?= e((string)(int)($cat['product_count'] ?? 0)) ?> ürün</p>
                             </div>
                         </div>
                     </div>
@@ -89,14 +88,6 @@ include dirname(__DIR__) . '/partials/header.php';
                     <div class="mb-3">
                         <label class="form-label fs-7 fw-semibold text-dark">Kategori Adı <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control form-control-sm" placeholder="Örn: Kalem ve Yazı Gereçleri" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fs-7 fw-semibold text-dark">Kategori Kodu</label>
-                        <input type="text" name="code" class="form-control form-control-sm" placeholder="Örn: KAT-HJG">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fs-7 text-muted">Açıklama</label>
-                        <textarea name="description" class="form-control form-control-sm" rows="3" placeholder="Kategori tanımı..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer bg-light py-2">

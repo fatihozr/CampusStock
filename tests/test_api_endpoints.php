@@ -414,6 +414,33 @@ assertTest(
     (new Product())->count(['limit' => 2, 'offset' => 4]) === count($phase3Products) &&
     count((new Product())->getAll(['limit' => 2, 'offset' => 4])) === 2
 );
+// Kategori yalnızca veritabanındaki alanları taşır; panel kartları uyarısız çizilir.
+$categoryRows = (new Category())->getAll();
+$categoryViewWarnings = [];
+set_error_handler(function (int $no, string $msg) use (&$categoryViewWarnings): bool {
+    $categoryViewWarnings[] = $msg;
+    return true;
+});
+$categoryViewCode = preg_replace(
+    "#<\?php include dirname\(__DIR__\) \. '/partials/[a-z]+\.php'; \?>|include dirname\(__DIR__\) \. '/partials/[a-z]+\.php';#",
+    '',
+    (string)file_get_contents(__DIR__ . '/../app/Views/category/index.php')
+);
+$categoryViewTmp = tempnam(sys_get_temp_dir(), 'catview');
+file_put_contents($categoryViewTmp, $categoryViewCode);
+(function (string $file, array $categories): void {
+    ob_start();
+    include $file;
+    ob_end_clean();
+})($categoryViewTmp, $categoryRows);
+unlink($categoryViewTmp);
+restore_error_handler();
+assertTest(
+    "Kategori çıktısında uydurma alan yok (description, code, renk, simge); panel kartları uyarısız çizilir",
+    $categoryRows !== [] && array_keys($categoryRows[0]) === ['id', 'name', 'slug', 'product_count'] &&
+    $categoryViewWarnings === [],
+    implode(' | ', $categoryViewWarnings)
+);
 // Aynı veri iki anahtarla gelmez: miktar current_stock, fiyat sale_price, görsel image_url.
 $aliasProductKeys = ['quantity', 'unit_price', 'image_path'];
 $leakedAliasKeys = array_intersect($aliasProductKeys, array_keys($phase3Products[0] ?? []));

@@ -141,11 +141,11 @@ Hata durumunda:
   "success": true,
   "message": "Kategoriler listelendi",
   "data": [
-    { "id": 1, "name": "Kalem & Yazı Gereçleri", "slug": "kalem-yaz-gere-leri", "description": "", "product_count": 4 }
+    { "id": 1, "name": "Kalem & Yazı Gereçleri", "slug": "kalem-yaz-gere-leri", "product_count": 4 }
   ]
 }
 ```
-`description` Supabase'de tutulmuyor, boş döner. Yanıtta artık `kategori_id` / `kategori_adi` tekrarı yoktur.
+**Yanıt değişikliği (2026-12-11):** Supabase'de karşılığı olmayan `description` alanı kaldırıldı. Yanıtta artık `kategori_id` / `kategori_adi` tekrarı yoktur.
 
 ---
 

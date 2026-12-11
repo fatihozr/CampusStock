@@ -63,7 +63,7 @@ final class SupabaseCategoryRepository implements CategoryRepository
         return (int)($row['kategori_id'] ?? 0);
     }
 
-    /** @return array{id: int, name: string, slug: string, description: string} */
+    /** @return array{id: int, name: string, slug: string} */
     private function formatRow(array $c): array
     {
         $name = trim((string)($c['kategori_adi'] ?? ''));
@@ -71,7 +71,6 @@ final class SupabaseCategoryRepository implements CategoryRepository
             'id'          => (int)$c['kategori_id'],
             'name'        => $name,
             'slug'        => strtolower(trim((string)preg_replace('/[^a-zA-Z0-9]+/', '-', $name), '-')),
-            'description' => '',
         ];
     }
 
