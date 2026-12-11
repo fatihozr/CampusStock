@@ -70,11 +70,6 @@ final class ReturnService
             'student_id'    => $actor->id,
             'order_id'      => $orderId,
             'product_id'    => $productId,
-            'store_id'      => (int)($order['store_id'] ?? 0),
-            'quantity'      => (int)($item['quantity'] ?? 0),
-            'unit_price'    => (float)($item['unit_price'] ?? 0),
-            'product_name'  => $item['product_name'] ?? null,
-            'customer_name' => $order['student_full_name'] ?? null,
             'reason'        => $reason,
         ]);
     }

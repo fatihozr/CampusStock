@@ -17,9 +17,6 @@ use Exception;
  */
 final class SupabaseOrderRepository implements OrderRepository
 {
-    /** `in.(...)` süzgeci parçalara bölünür; uzun kimlik listeleri URL sınırını aşmasın. */
-    private const IN_CHUNK_SIZE = 100;
-
     public function __construct(private ?SupabaseClient $client = null)
     {
     }
@@ -91,11 +88,11 @@ final class SupabaseOrderRepository implements OrderRepository
         $studentIds = array_values(array_unique(array_filter(array_map(static fn(array $o): string => (string)($o['kullanici_id'] ?? ''), $orders))));
 
         $totalMap = [];
-        foreach ($this->selectIn('siparis_toplam', 'siparis_id,toplam_tutar', 'siparis_id', $orderIds) as $t) {
+        foreach ($this->client()->selectIn('siparis_toplam', 'siparis_id,toplam_tutar', 'siparis_id', $orderIds) as $t) {
             $totalMap[(int)$t['siparis_id']] = (float)($t['toplam_tutar'] ?? 0);
         }
         $userMap = [];
-        foreach ($this->selectIn('kullanici', 'kullanici_id,ad,soyad,telefon,email', 'kullanici_id', $studentIds) as $u) {
+        foreach ($this->client()->selectIn('kullanici', 'kullanici_id,ad,soyad,telefon,email', 'kullanici_id', $studentIds) as $u) {
             $userMap[(string)$u['kullanici_id']] = $u;
         }
         $storeMap = [];
@@ -103,11 +100,11 @@ final class SupabaseOrderRepository implements OrderRepository
             $storeMap[(int)$s['kirtasiye_id']] = (string)($s['ad'] ?? '');
         }
         $payMap = [];
-        foreach ($this->selectIn('odeme', 'siparis_id,odeme_yontemi,odeme_durumu', 'siparis_id', $orderIds) as $p) {
+        foreach ($this->client()->selectIn('odeme', 'siparis_id,odeme_yontemi,odeme_durumu', 'siparis_id', $orderIds) as $p) {
             $payMap[(int)$p['siparis_id']] = $p;
         }
         $shipmentMap = [];
-        foreach ($this->selectIn('kargo', 'siparis_id,kargo_ucreti', 'siparis_id', $orderIds) as $k) {
+        foreach ($this->client()->selectIn('kargo', 'siparis_id,kargo_ucreti', 'siparis_id', $orderIds) as $k) {
             $shipmentMap[(int)$k['siparis_id']] = $k;
         }
 
@@ -147,7 +144,7 @@ final class SupabaseOrderRepository implements OrderRepository
         $detaylar = $sb->select('siparis_detay', ['siparis_id' => 'eq.' . $orderId], false);
         $productIds = array_values(array_unique(array_map(static fn(array $d): int => (int)$d['urun_id'], $detaylar)));
         $urunMap = [];
-        foreach ($this->selectIn('urun', 'urun_id,urun_adi,gorsel_url', 'urun_id', $productIds) as $u) {
+        foreach ($this->client()->selectIn('urun', 'urun_id,urun_adi,gorsel_url', 'urun_id', $productIds) as $u) {
             $urunMap[(int)$u['urun_id']] = $u;
         }
 
@@ -206,16 +203,16 @@ final class SupabaseOrderRepository implements OrderRepository
         }
         $orderIds = array_map(static fn(array $o): int => (int)$o['siparis_id'], $orders);
         $totals = [];
-        foreach ($this->selectIn('siparis_toplam', 'siparis_id,toplam_tutar', 'siparis_id', $orderIds) as $t) {
+        foreach ($this->client()->selectIn('siparis_toplam', 'siparis_id,toplam_tutar', 'siparis_id', $orderIds) as $t) {
             $totals[(int)$t['siparis_id']] = (float)($t['toplam_tutar'] ?? 0);
         }
         $payments = [];
-        foreach ($this->selectIn('odeme', 'siparis_id,odeme_yontemi,odeme_durumu', 'siparis_id', $orderIds) as $p) {
+        foreach ($this->client()->selectIn('odeme', 'siparis_id,odeme_yontemi,odeme_durumu', 'siparis_id', $orderIds) as $p) {
             $payments[(int)$p['siparis_id']] = $p;
         }
         $studentIds = array_values(array_unique(array_filter(array_map(static fn(array $o): string => (string)($o['kullanici_id'] ?? ''), $orders))));
         $students = [];
-        foreach ($this->selectIn('kullanici', 'kullanici_id,ad,soyad', 'kullanici_id', $studentIds) as $u) {
+        foreach ($this->client()->selectIn('kullanici', 'kullanici_id,ad,soyad', 'kullanici_id', $studentIds) as $u) {
             $students[(string)$u['kullanici_id']] = trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? ''));
         }
         $stores = [];
@@ -243,7 +240,7 @@ final class SupabaseOrderRepository implements OrderRepository
     public function itemLines(array $orderIds): array
     {
         $lines = [];
-        foreach ($this->selectIn('siparis_detay', 'siparis_id,urun_id,adet,birim_fiyat', 'siparis_id', $orderIds) as $d) {
+        foreach ($this->client()->selectIn('siparis_detay', 'siparis_id,urun_id,adet,birim_fiyat', 'siparis_id', $orderIds, 'siparis_id.asc,urun_id.asc') as $d) {
             $lines[] = [
                 'order_id'   => (int)$d['siparis_id'],
                 'product_id' => (int)$d['urun_id'],
@@ -252,23 +249,6 @@ final class SupabaseOrderRepository implements OrderRepository
             ];
         }
         return $lines;
-    }
-
-    /**
-     * Kimlik listesine göre okur; liste parçalara bölünür. Her parça 1000 satır sınırının altında kalır
-     * (parça başına en fazla 100 kimlik; sipariş başına kalem sayısı küçüktür).
-     *
-     * @param list<int|string> $values
-     * @return list<array<string, mixed>>
-     */
-    private function selectIn(string $table, string $columns, string $column, array $values): array
-    {
-        $rows = [];
-        foreach (array_chunk(array_values(array_unique($values)), self::IN_CHUNK_SIZE) as $chunk) {
-            $part = $this->client()->select($table, ['select' => $columns, $column => 'in.(' . implode(',', $chunk) . ')'], false);
-            array_push($rows, ...$part);
-        }
-        return $rows;
     }
 
     /**

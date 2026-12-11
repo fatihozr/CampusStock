@@ -42,6 +42,9 @@ final class InMemoryData
      */
     public array $orders = [];
 
+    /** @var array<int, array{id: int, order_id: int, product_id: int, reason: string, return_amount: float, status: string, created_at: string}> */
+    public array $returns = [];
+
     public function __construct()
     {
         $this->reset();
@@ -90,6 +93,12 @@ final class InMemoryData
         // Tohum hareketleri stoğu değiştirmez; yalnızca geçmişi gösterir.
         $today = date('Y-m-d');
         $this->carts = [];
+        $this->returns = [
+            1 => [
+                'id' => 1, 'order_id' => 1, 'product_id' => 3, 'reason' => 'Kapakta yırtık vardı', 'return_amount' => 115.00,
+                'status' => 'Onaylandı', 'created_at' => date('Y-m-d 16:00:00', strtotime('-1 day')),
+            ],
+        ];
         $this->orders = [
             1 => [
                 'id' => 1, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Teslim edildi',

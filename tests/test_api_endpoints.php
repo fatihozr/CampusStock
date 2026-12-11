@@ -42,6 +42,7 @@ use Tests\Repositories\InMemoryCategoryRepository;
 use Tests\Repositories\InMemoryData;
 use Tests\Repositories\InMemoryOrderRepository;
 use Tests\Repositories\InMemoryProductRepository;
+use Tests\Repositories\InMemoryReturnRepository;
 use Tests\Repositories\InMemoryStockMovementRepository;
 use Tests\Repositories\InMemoryStoreRepository;
 use Tests\Repositories\InMemoryUniversityRepository;
@@ -55,6 +56,7 @@ Repositories::useStores(new InMemoryStoreRepository($inMemoryData));
 Repositories::useStockMovements(new InMemoryStockMovementRepository($inMemoryData));
 Repositories::useCarts(new InMemoryCartRepository($inMemoryData));
 Repositories::useOrders(new InMemoryOrderRepository($inMemoryData));
+Repositories::useReturns(new InMemoryReturnRepository($inMemoryData));
 
 function resetTestData(): void
 {
@@ -197,7 +199,7 @@ $csrfToken = Csrf::token();
 assertTest("CSRF Token Üretme & Doğrulama", Csrf::verify($csrfToken) && !Csrf::verify('gecersiz-token'));
 
 // 9. İadeler & Siparişler (sipariş özetleri: OrderSummary)
-$returns = MockDataService::all('returns');
+$returns = (new \App\Models\ReturnRequest())->getAll();
 $summaryModel = new \App\Models\OrderSummary();
 $orderRows = $summaryModel->getAll();
 assertTest("Mock İade & Sipariş Kayıtları", count($returns) >= 1 && count($orderRows) === 2);
@@ -463,6 +465,17 @@ $returnOrders = new InMemoryOrderForTests([
     13 => ['id' => 13, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Teslim edildi',
            'items' => [['product_id' => 4, 'quantity' => 1, 'unit_price' => 175.0]]],
 ]);
+// İade deposu tutarı ve kırtasiyeyi veritabanındaki siparişten okur: sahte siparişler bellek içi veriye de yazılır.
+foreach ($returnOrders->orders as $fakeOrderId => $fakeOrder) {
+    $inMemoryData->orders[$fakeOrderId] = [
+        'id' => $fakeOrderId, 'student_id' => $fakeOrder['student_id'], 'store_id' => $fakeOrder['store_id'],
+        'order_status' => $fakeOrder['order_status'], 'payment_method' => 'Gel-Al (Teslimde)', 'payment_status' => 'Bekliyor',
+        'card_holder' => null, 'card_last4' => null, 'shipping_fee' => null, 'shipment_status' => null,
+        'total_amount' => array_sum(array_map(fn(array $i): float => $i['quantity'] * $i['unit_price'], $fakeOrder['items'])),
+        'created_at' => date('Y-m-d H:i:s'),
+        'items' => array_map(fn(array $i): array => ['product_id' => $i['product_id'], 'quantity' => $i['quantity'], 'unit_price' => $i['unit_price']], $fakeOrder['items']),
+    ];
+}
 $returnService = new \App\Services\ReturnService(new \App\Models\ReturnRequest(), $returnOrders);
 $studentActor = new \App\Helpers\Actor('3', 'uye');
 $otherStudent = new \App\Helpers\Actor('99', 'uye');
@@ -657,12 +670,12 @@ assertTest(
 );
 
 $returnControllerSrc = file_get_contents(__DIR__ . '/../app/Controllers/ReturnController.php');
-$chunkSize = (new ReflectionClassConstant(\App\Repositories\SupabaseOrderRepository::class, 'IN_CHUNK_SIZE'))->getValue();
+$chunkSize = \App\Services\SupabaseClient::IN_CHUNK_SIZE;
 assertTest(
     "İade kararı yetkisi serviste (Actor::canManageOrders) aranır, controller'da herkese kapalı kontrol yok; in.() sorguları parçalanır",
     !str_contains($returnControllerSrc, 'canWriteManagementData') &&
     str_contains((string)file_get_contents(__DIR__ . '/../app/Services/ReturnService.php'), '$actor->canManageOrders(') &&
-    method_exists(\App\Repositories\SupabaseOrderRepository::class, 'selectIn') && $chunkSize <= 100
+    method_exists(\App\Services\SupabaseClient::class, 'selectIn') && $chunkSize <= 100
 );
 
 // --- 4b. Merkezi CSRF koruması (CsrfGuard + Router) ---
@@ -1524,6 +1537,7 @@ $migratedModels7 = [
     'Cart'     => ['carts', 'useCarts', \App\Repositories\SupabaseCartRepository::class],
     'Order'    => ['orders', 'useOrders', \App\Repositories\SupabaseOrderRepository::class],
     'OrderSummary' => ['orders', 'useOrders', \App\Repositories\SupabaseOrderRepository::class],
+    'ReturnRequest' => ['returns', 'useReturns', \App\Repositories\SupabaseReturnRepository::class],
 ];
 resetTestData();
 $modelProblems7 = [];

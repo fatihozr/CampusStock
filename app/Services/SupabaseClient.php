@@ -140,6 +140,52 @@ final class SupabaseClient
         return $data;
     }
 
+    /** `in.(...)` süzgecinde bir istekteki en fazla kimlik; uzun listeler URL sınırını aşmasın. */
+    public const IN_CHUNK_SIZE = 100;
+
+    /** PostgREST'in tek yanıtta döndürdüğü en fazla satır (Supabase varsayılanı). */
+    public const PAGE_SIZE = 1000;
+
+    /**
+     * Kimlik listesine göre okur; liste IN_CHUNK_SIZE'lık parçalara bölünür. Önbellek kullanılmaz.
+     * Kimlik başına birden çok satır olabiliyorsa (ör. sipariş kalemleri) benzersiz bir sıralama
+     * ($order) verilir; her parça sayfalanarak okunur ve 1000 satır sınırında kayıt kaybolmaz.
+     *
+     * @param list<int|string> $values
+     * @return list<array<string, mixed>>
+     */
+    public function selectIn(string $table, string $columns, string $column, array $values, ?string $order = null): array
+    {
+        $rows = [];
+        foreach (array_chunk(array_values(array_unique($values)), self::IN_CHUNK_SIZE) as $chunk) {
+            $query = ['select' => $columns, $column => 'in.(' . implode(',', $chunk) . ')'];
+            $part = $order !== null
+                ? $this->selectAllPages($table, $query + ['order' => $order])
+                : $this->select($table, $query, false);
+            array_push($rows, ...$part);
+        }
+        return $rows;
+    }
+
+    /**
+     * Tablonun tüm satırlarını PAGE_SIZE'lık sayfalarla okur; 1000 satır sınırında kayıt kaybolmaz.
+     * Sorgu kararlı bir sıralama (order) içermelidir. Önbellek kullanılmaz.
+     *
+     * @param array<string, string|int|float> $query
+     * @return list<array<string, mixed>>
+     */
+    public function selectAllPages(string $table, array $query): array
+    {
+        $rows = [];
+        for ($offset = 0; ; $offset += self::PAGE_SIZE) {
+            $page = $this->select($table, $query + ['limit' => self::PAGE_SIZE, 'offset' => $offset], false);
+            array_push($rows, ...$page);
+            if (count($page) < self::PAGE_SIZE) {
+                return $rows;
+            }
+        }
+    }
+
     /**
      * Tek kayıt getirir; yalnızca açıkça TTL verilirse oturumda saklar.
      */
