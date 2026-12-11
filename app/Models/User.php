@@ -530,7 +530,7 @@ class User
             array_map('intval', $rawIds),
             fn(int $id): bool => $id > 0
         )));
-        $validIds = array_column(MockDataService::all('stores'), 'id');
+        $validIds = array_column((new Store())->getAll(null, false), 'id');
         if ($storeIds === [] || array_diff($storeIds, array_map('intval', $validIds)) !== []) {
             throw new RuntimeException('Kırtasiye yöneticisi için geçerli en az bir kırtasiye seçilmelidir.');
         }

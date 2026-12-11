@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+/**
+ * Kırtasiye (kirtasiye) veri erişimi.
+ *
+ * Kırtasiye satırı: id, university_id, university_name, name, address, phone, tax_number,
+ * opens_at, closes_at, is_active.
+ */
+interface StoreRepository
+{
+    /** @return list<array<string, mixed>> id'ye göre artan; $universityId verilirse yalnızca o üniversitenin */
+    public function findAll(?int $universityId = null): array;
+
+    /** @return array<string, mixed>|null */
+    public function find(int $id): ?array;
+
+    /**
+     * @param array{university_id: int|null, name: string, address: string, phone: string, tax_number: string, opens_at: string, closes_at: string} $store
+     * @return array<string, mixed> oluşturulan satır
+     */
+    public function create(array $store): array;
+}

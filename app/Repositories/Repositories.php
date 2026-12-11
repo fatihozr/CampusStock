@@ -12,6 +12,8 @@ final class Repositories
 {
     private static ?ProductRepository $products = null;
     private static ?CategoryRepository $categories = null;
+    private static ?UniversityRepository $universities = null;
+    private static ?StoreRepository $stores = null;
 
     public static function products(): ProductRepository
     {
@@ -31,5 +33,25 @@ final class Repositories
     public static function useCategories(?CategoryRepository $repository): void
     {
         self::$categories = $repository;
+    }
+
+    public static function universities(): UniversityRepository
+    {
+        return self::$universities ??= new SupabaseUniversityRepository();
+    }
+
+    public static function useUniversities(?UniversityRepository $repository): void
+    {
+        self::$universities = $repository;
+    }
+
+    public static function stores(): StoreRepository
+    {
+        return self::$stores ??= new SupabaseStoreRepository();
+    }
+
+    public static function useStores(?StoreRepository $repository): void
+    {
+        self::$stores = $repository;
     }
 }

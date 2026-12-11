@@ -11,6 +11,12 @@ namespace Tests\Repositories;
  */
 final class InMemoryData
 {
+    /** @var array<int, array{id: int, name: string, city: string, address: string, phone: string}> */
+    public array $universities = [];
+
+    /** @var array<int, array{id: int, university_id: int|null, name: string, address: string, phone: string, tax_number: string, opens_at: string, closes_at: string}> */
+    public array $stores = [];
+
     /** @var array<int, array{id: int, name: string, description: string}> */
     public array $categories = [];
 
@@ -28,6 +34,25 @@ final class InMemoryData
     /** Tohum veriye döner. */
     public function reset(): void
     {
+        $this->universities = [];
+        foreach (self::universitySeed() as [$id, $name, $city, $address, $phone]) {
+            $this->universities[$id] = ['id' => $id, 'name' => $name, 'city' => $city, 'address' => $address, 'phone' => $phone];
+        }
+
+        $this->stores = [];
+        foreach (self::storeSeed() as [$id, $universityId, $name, $address, $phone, $taxNumber, $opensAt, $closesAt]) {
+            $this->stores[$id] = [
+                'id'            => $id,
+                'university_id' => $universityId,
+                'name'          => $name,
+                'address'       => $address,
+                'phone'         => $phone,
+                'tax_number'    => $taxNumber,
+                'opens_at'      => $opensAt,
+                'closes_at'     => $closesAt,
+            ];
+        }
+
         $this->categories = [];
         foreach (self::categorySeed() as [$id, $name, $description]) {
             $this->categories[$id] = ['id' => $id, 'name' => $name, 'description' => $description];
@@ -51,6 +76,26 @@ final class InMemoryData
     public static function nextId(array $rows): int
     {
         return $rows === [] ? 1 : max(array_keys($rows)) + 1;
+    }
+
+    /** @return list<array{int, string, string, string, string}> id, ad, il, adres, telefon */
+    private static function universitySeed(): array
+    {
+        return [
+            [1, 'İstanbul Teknik Üniversitesi (İTÜ)', 'İstanbul', 'Ayazağa Kampüsü, Maslak, Sarıyer', '0212 285 30 00'],
+            [2, 'Orta Doğu Teknik Üniversitesi (ODTÜ)', 'Ankara', 'Üniversiteler Mah. Dumlupınar Blv. No:1, Çankaya', '0312 210 20 00'],
+            [3, 'Boğaziçi Üniversitesi', 'İstanbul', 'Bebek, Beşiktaş', '0212 359 54 00'],
+        ];
+    }
+
+    /** @return list<array{int, int, string, string, string, string, string, string}> id, üniversite, ad, adres, telefon, vergi no, açılış, kapanış */
+    private static function storeSeed(): array
+    {
+        return [
+            [1, 1, 'İTÜ Ayazağa Merkez Kırtasiye', '75. Yıl Öğrenci Merkezi Zemin Kat, Sarıyer/İstanbul', '0212 285 30 10', '1234567890', '08:30', '19:30'],
+            [2, 1, 'İTÜ Maçka Kampüs Kırtasiyesi', 'Yabancı Diller Yüksekokulu Karşısı, Şişli/İstanbul', '0212 293 13 05', '1234567891', '09:00', '18:00'],
+            [3, 2, 'ODTÜ Çarşı Kırtasiye', 'ODTÜ Çarşı Binası No:14, Çankaya/Ankara', '0312 210 40 50', '9876543210', '08:30', '18:30'],
+        ];
     }
 
     /** @return list<array{int, string, string}> id, ad, açıklama */

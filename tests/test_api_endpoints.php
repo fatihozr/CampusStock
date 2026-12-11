@@ -40,11 +40,15 @@ use App\Repositories\Repositories;
 use Tests\Repositories\InMemoryCategoryRepository;
 use Tests\Repositories\InMemoryData;
 use Tests\Repositories\InMemoryProductRepository;
+use Tests\Repositories\InMemoryStoreRepository;
+use Tests\Repositories\InMemoryUniversityRepository;
 
 // Testler yalnızca bellek içi repository'lerle çalışır; Supabase'e bağlanılmaz.
 $inMemoryData = new InMemoryData();
 Repositories::useProducts(new InMemoryProductRepository($inMemoryData));
 Repositories::useCategories(new InMemoryCategoryRepository($inMemoryData));
+Repositories::useUniversities(new InMemoryUniversityRepository($inMemoryData));
+Repositories::useStores(new InMemoryStoreRepository($inMemoryData));
 
 function resetTestData(): void
 {
@@ -370,7 +374,7 @@ foreach ($members as $m) {
 assertTest("Üye çıktısında cari hesap alanları yok (bakiye, kredi limiti, iskonto, müşteri türü)", $memberKeysOk);
 assertTest(
     "Üye üniversite adı gerçek üniversite kaydından gelir",
-    ($members[0]['university_name'] ?? null) === MockDataService::find('universities', 1)['name']
+    ($members[0]['university_name'] ?? null) === (new University())->find(1)['name']
 );
 assertTest(
     "Üye araması üniversite adında da çalışır, find() üyeyi döndürür",
@@ -1507,6 +1511,8 @@ assertTest(
 $migratedModels7 = [
     'Product'  => ['products', 'useProducts', \App\Repositories\SupabaseProductRepository::class],
     'Category' => ['categories', 'useCategories', \App\Repositories\SupabaseCategoryRepository::class],
+    'University' => ['universities', 'useUniversities', \App\Repositories\SupabaseUniversityRepository::class],
+    'Store'    => ['stores', 'useStores', \App\Repositories\SupabaseStoreRepository::class],
 ];
 resetTestData();
 $modelProblems7 = [];
@@ -1536,6 +1542,8 @@ assertTest(
     $modelProblems7 === [] && !str_contains($productSrc7, 'Stok sayımı') &&
     !str_contains((string)file_get_contents($root . '/app/Controllers/Api/CategoryApiController.php'), 'getTree') &&
     !array_key_exists('kategori_id', (new Category())->getAll()[0] ?? []) &&
+    !array_key_exists('kirtasiye_id', (new Store())->find(1) ?? ['kirtasiye_id' => 1]) && (new Store())->find(1)['university_name'] === (new University())->find(1)['name'] &&
+    !array_key_exists('ad', (new University())->find(1) ?? ['ad' => 1]) && count((new Store())->getAll(1)) === 2 &&
     str_contains($supabaseProductSrc7, "'urun_adi'") && $appRefsToInMemory7 === [],
     implode(', ', array_merge($modelProblems7, $appRefsToInMemory7)) ?: null
 );

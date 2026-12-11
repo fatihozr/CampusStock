@@ -328,6 +328,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 ### 8.2 Üniversite Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/universities/{id}`
+- **Alanlar:** `id`, `name`, `city`, `address`, `phone`, `code` (addan türetilir), `is_active` (Supabase'de kolonu yok, her zaman `1`). Türkçe tekrarlar (`universite_id`, `ad`, `il`, `adres`, `telefon`) 7. aşamada kaldırıldı.
 
 ### 8.3 Üniversiteye Ait Mağazaları Listele
 - **Metot:** `GET`
@@ -347,6 +348,7 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 ### 9.2 Mağaza Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores/{id}`
+- **Alanlar:** `id`, `university_id`, `university_name`, `name`, `address`, `phone`, `tax_number`, `opens_at`, `closes_at` (Supabase'deki `calisma_saatleri` "08:30 - 19:00" metninden ayrılır), `is_active` (her zaman `1`). Türkçe tekrarlar (`kirtasiye_id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`) ve `calisma_saatleri` 7. aşamada kaldırıldı.
 
 ### 9.3 Mağazadaki Ürünleri Listele (Vitrin / Arama)
 - **Metot:** `GET`

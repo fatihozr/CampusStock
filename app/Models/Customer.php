@@ -99,7 +99,7 @@ final class Customer
     private function fetchFromMock(): array
     {
         $universityNames = [];
-        foreach (MockDataService::all('universities') as $u) {
+        foreach ((new University())->getAll(false) as $u) {
             $universityNames[(int)$u['id']] = (string)($u['name'] ?? '');
         }
 
