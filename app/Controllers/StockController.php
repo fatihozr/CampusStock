@@ -36,7 +36,7 @@ class StockController
         $totalProductCount = count($allProducts);
         $outOfStockCount = count(array_filter($allProducts, fn($p) => (float)$p['current_stock'] <= 0));
         $totalQuantity = array_sum(array_map(fn($p) => (float)$p['current_stock'], $allProducts));
-        $inventoryValue = array_sum(array_map(fn($p) => (float)$p['current_stock'] * (float)$p['sale_price'], $allProducts));
+        $inventoryValue = $this->productModel->getInventoryValue($storeId);
 
         $filters = [];
         if ($search !== '') $filters['search'] = $search;

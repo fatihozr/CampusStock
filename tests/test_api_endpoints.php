@@ -364,6 +364,14 @@ assertTest(
 );
 MockDataService::reset();
 
+$inventoryProducts = (new Product())->getAll();
+$expectedInventoryValue = array_sum(array_map(fn($p) => (float)$p['current_stock'] * (float)$p['sale_price'], $inventoryProducts));
+assertTest(
+    "Envanter değeri her stok satırının kendi fiyatıyla hesaplanır",
+    abs((new Product())->getInventoryValue() - $expectedInventoryValue) < 0.001 &&
+    (new Product())->getInventoryValue(2) === 0.0
+);
+
 $idRule = fn($value) => !\App\Helpers\Validator::make(['id' => $value], ['id' => 'required|id'])->fails();
 assertTest(
     "Validator id kuralı pozitif tam sayı ve UUID kabul eder; dizi, sıfır ve rastgele metni reddeder",
@@ -404,6 +412,11 @@ assertTest(
     $memberModel->getAll(['search' => 'zeynep'])[0]['last_name'] === 'Yılmaz' &&
     ($memberModel->find(2)['first_name'] ?? null) === 'Zeynep' &&
     $memberModel->find(999) === null
+);
+assertTest(
+    "Üye araması Türkçe İ harfini doğru eşler (istanbul → İstanbul)",
+    count($memberModel->getAll(['search' => 'istanbul'])) === count($members) &&
+    count($memberModel->getAll(['search' => 'İSTANBUL'])) === count($members)
 );
 assertTest(
     "Cari bakiye ve panelden müşteri ekleme metotları kaldırıldı",

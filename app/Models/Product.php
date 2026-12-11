@@ -96,12 +96,18 @@ class Product
                     'mevcut_miktar' => 0,
                     'kirtasiye_id'  => (int)($s['kirtasiye_id'] ?? 0),
                     'min_miktar'    => PHP_INT_MAX,
+                    'min_fiyat'     => 0.0,
+                    'min_kirtasiye' => 0,
                 ];
             }
             $qty = (int)($s['mevcut_miktar'] ?? 0);
             $stokMap[$uid]['mevcut_miktar'] += $qty;
-            // Kritik stok kırtasiye × ürün bazındadır; en düşük şube stoğu ayrıca tutulur.
-            $stokMap[$uid]['min_miktar'] = min($stokMap[$uid]['min_miktar'], $qty);
+            // Kritik stok kırtasiye × ürün bazındadır; en düşük stoklu şubenin satırı ayrıca tutulur.
+            if ($qty < $stokMap[$uid]['min_miktar']) {
+                $stokMap[$uid]['min_miktar']    = $qty;
+                $stokMap[$uid]['min_fiyat']     = (float)($s['fiyat'] ?? 0);
+                $stokMap[$uid]['min_kirtasiye'] = (int)($s['kirtasiye_id'] ?? 0);
+            }
         }
 
         $filtered = [];
@@ -112,6 +118,15 @@ class Product
             }
             // Eğer belirli bir şube istenmişse ve o şubede stok kaydı varsa şube fiyat/stoğunu göster
             $stokInfo = $stokMap[$uid] ?? ['fiyat' => 0.0, 'mevcut_miktar' => 0, 'kirtasiye_id' => $storeId ?? 1];
+            if (!empty($filters['low_stock']) && isset($stokMap[$uid])) {
+                // Kritik listede, eşiğin altına düşen şubenin miktarı, fiyatı ve kimliği gösterilir;
+                // böylece miktar, etiket ve filtre aynı stok satırına dayanır.
+                $stokInfo = [
+                    'fiyat'         => $stokMap[$uid]['min_fiyat'],
+                    'mevcut_miktar' => $stokMap[$uid]['min_miktar'],
+                    'kirtasiye_id'  => $stokMap[$uid]['min_kirtasiye'],
+                ];
+            }
             $catId = (int)($u['kategori_id'] ?? 0);
             $catName = $catMap[$catId] ?? 'Genel Kırtasiye';
 
@@ -131,8 +146,7 @@ class Product
                 'status'          => 'active',
             ];
 
-            $lowestStoreQty = isset($stokMap[$uid]) ? $stokMap[$uid]['min_miktar'] : 0;
-            if (!empty($filters['low_stock']) && $lowestStoreQty > self::CRITICAL_STOCK_THRESHOLD) {
+            if (!empty($filters['low_stock']) && $row['current_stock'] > self::CRITICAL_STOCK_THRESHOLD) {
                 continue;
             }
             if (!empty($filters['search'])) {
@@ -218,6 +232,31 @@ class Product
             $filters['store_id'] = $storeId;
         }
         return $this->getAll($filters);
+    }
+
+    /**
+     * Envanter değeri: her stok satırı (kırtasiye × ürün) kendi fiyatıyla çarpılıp toplanır.
+     * Şube seçilmediğinde toplam miktarı tek bir şubenin fiyatıyla çarpmak yanlış sonuç verir.
+     */
+    public function getInventoryValue(?int $storeId = null): float
+    {
+        if (!SupabaseClient::isEnabled()) {
+            $filters = $storeId !== null ? ['store_id' => $storeId] : [];
+            return array_sum(array_map(
+                fn(array $p): float => (float)$p['current_stock'] * (float)$p['sale_price'],
+                $this->getAll($filters)
+            ));
+        }
+
+        $query = ['select' => 'fiyat,mevcut_miktar'];
+        if ($storeId !== null) {
+            $query['kirtasiye_id'] = 'eq.' . $storeId;
+        }
+        $total = 0.0;
+        foreach (SupabaseClient::getInstance()->select('stok', $query) as $s) {
+            $total += (float)($s['fiyat'] ?? 0) * (int)($s['mevcut_miktar'] ?? 0);
+        }
+        return $total;
     }
 
     public function getCriticalStockCount(?int $storeId = null): int

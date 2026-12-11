@@ -35,7 +35,7 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 ## 3. Alan dışı iş kavramları (risk: orta, ekranlar değişir)
 
 - [x] **Ürün sahte alanları:** `Product` modelinin uydurduğu `purchase_price`, `wholesale_price`, `tax_rate`, `shelf_location`, `barcode`, `code`, `unit`, `min_stock` kaldırılır. Bunları gösteren view'lar, rapor ve dışa aktarma sütunları da temizlenir. Kritik stok eşiği gerekiyorsa sabit değer yerine `stok` tablosuna kolon eklenir (yeni betik).
-  - Karar: kolon eklenmedi; eşik tek yerde `Product::CRITICAL_STOCK_THRESHOLD = 5` sabiti. Stok hareketlerindeki `unit_cost` (alış maliyeti) ve sipariş kalemindeki uydurma `unit` de kaldırıldı. `Order` içindeki PDO sorgusu (`p.barcode, p.unit`) 5. aşamada gider.
+  - Karar: kolon eklenmedi; eşik tek yerde `Product::CRITICAL_STOCK_THRESHOLD = 5` sabiti. Stok hareketlerindeki `unit_cost` (alış maliyeti) ve sipariş kalemindeki uydurma `unit` de kaldırıldı. `Order` PDO sorgusundan da `p.barcode, p.unit` çıkarıldı (PDO dalının kendisi 5. aşamada gider).
 - [x] **Müşteri cari hesabı:** `balance`, `adjustBalance`, `/customers/payment` (tahsilat), "Peşin Kasa Müşterisi" kaldırılır. "Müşteriler" ekranı gerekirse "Üyeler" (öğrenci listesi) olarak sadeleşir.
   - Yapıldı: `/customers` salt okunur "Üyeler" listesi oldu (URL aynı). İskonto, kredi limiti ve müşteri türü de kalktı. `POST /customers/store`, `POST /customers/payment`, `POST /api/v1/customers` ve `POST /api/v1/customers/{id}/payment` silindi. "Peşin Kasa Müşterisi" yalnızca POS kodunda (`Sale`, `PosService`, mock satış verisi) geçtiği için 4. aşamaya bırakıldı.
 - [x] Mock veri ve seed dosyalarındaki alan dışı kayıtlar temizlenir (`MockDataService`).

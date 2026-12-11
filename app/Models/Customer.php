@@ -30,25 +30,32 @@ final class Customer
             return $members;
         }
 
-        $q = mb_strtolower($search, 'UTF-8');
+        $q = self::lowerTr($search);
         return array_values(array_filter($members, static function (array $m) use ($q): bool {
-            $haystack = mb_strtolower(implode(' ', [
+            $haystack = self::lowerTr(implode(' ', [
                 $m['first_name'] ?? '',
                 $m['last_name'] ?? '',
                 $m['email'] ?? '',
                 $m['phone'] ?? '',
                 $m['university_name'] ?? '',
-            ]), 'UTF-8');
+            ]));
             return str_contains($haystack, $q);
         }));
+    }
+
+    /** Türkçe küçük harfe çevirir: mb_strtolower('İ') birleşik nokta bıraktığı için İ/I önce elle eşlenir. */
+    private static function lowerTr(string $text): string
+    {
+        return mb_strtolower(strtr($text, ['İ' => 'i', 'I' => 'ı']), 'UTF-8');
     }
 
     /** @return array<string, mixed>|null */
     public function find(int|string $id): ?array
     {
-        $idStr = (string)$id;
+        // UUID'ler Supabase'den küçük harfle gelir; büyük harfle istenen kimlik de eşleşmeli
+        $idStr = strtolower((string)$id);
         foreach ($this->getAll() as $member) {
-            if ((string)$member['id'] === $idStr) {
+            if (strtolower((string)$member['id']) === $idStr) {
                 return $member;
             }
         }
