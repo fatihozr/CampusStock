@@ -2227,6 +2227,26 @@ assertTest(
     implode("\n   ", $viewProblems) ?: null
 );
 
+// Yetki kontrolü tek yerde: constructor'da Auth::requireRole/requireAuth yapan controller,
+// metotlarında bunu tekrarlamaz (denyManagementWrite rol değil yazma izni kontrolüdür, sayılmaz).
+$doubleAuthProblems = [];
+foreach (glob(__DIR__ . '/../app/Controllers/*.php') ?: [] as $controllerFile) {
+    $controllerSource = (string)file_get_contents($controllerFile);
+    if (!preg_match('#function __construct\(\)[^{]*\{(.*?)\n    \}#s', $controllerSource, $constructorMatch)
+        || !preg_match('#Auth::require(Role|Auth)\(#', $constructorMatch[1])) {
+        continue;
+    }
+    $methodsSource = str_replace($constructorMatch[0], '', $controllerSource);
+    if (preg_match_all('#Auth::require(Role|Auth)\(#', $methodsSource) > 0) {
+        $doubleAuthProblems[] = basename($controllerFile);
+    }
+}
+assertTest(
+    "Controller'larda çift yetki kontrolü yok (constructor'da rol kontrolü varsa metotlarda tekrarlanmaz)",
+    $doubleAuthProblems === [],
+    implode(', ', $doubleAuthProblems) ?: null
+);
+
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ:{$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
 echo "===============================================\n";

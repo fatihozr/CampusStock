@@ -23,8 +23,6 @@ class CategoryController
      */
     public function index(): void
     {
-        Auth::requireAuth();
-
         $categories = $this->categoryModel->getAll();
 
         view('category.index', [

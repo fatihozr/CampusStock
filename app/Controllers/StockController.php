@@ -27,8 +27,6 @@ class StockController
 
     public function index(): void
     {
-        Auth::requireAuth();
-
         $search    = self::inputString($_GET, 'search');
         $category  = self::inputString($_GET, 'category');
         $statusTab = self::inputString($_GET, 'tab', 'all');
@@ -120,7 +118,6 @@ class StockController
 
     public function detail(): void
     {
-        Auth::requireAuth();
         $id = (int)($_GET['id'] ?? 0);
         $storeId = $this->selectedStoreId();
         $product = $this->productModel->find($id, $storeId);
@@ -224,7 +221,6 @@ class StockController
 
     public function movements(): void
     {
-        Auth::requireAuth();
         $storeId = $this->selectedStoreId();
         $selectedId = !empty($_GET['product_id']) ? (int)$_GET['product_id'] : null;
         $filters = $selectedId ? ['product_id' => $selectedId] : [];

@@ -48,7 +48,6 @@ class UserController
 
     public function storeUser(): void
     {
-        Auth::requireRole('admin');
         if (!empty($_POST['username']) && !empty($_POST['email'])) {
             try {
                 $this->userModel->storeUser($_POST);
@@ -63,7 +62,6 @@ class UserController
 
     public function updateUser(): void
     {
-        Auth::requireRole('admin');
         $id = trim((string)($_POST['id'] ?? ''));
         if ($id !== '' && $id !== '0') {
             try {
@@ -82,7 +80,6 @@ class UserController
 
     public function deleteUser(): void
     {
-        Auth::requireRole('admin');
         $id = trim((string)($_POST['id'] ?? $_GET['id'] ?? ''));
         $currentId = (string)(Auth::user()['id'] ?? '');
         if ($id !== '' && $id !== '0' && $id !== $currentId) {
