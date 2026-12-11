@@ -35,7 +35,6 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 ### Diğer uygulama katmanları
 
 - `Core/`: Hata yakalayıcı (`ErrorHandler.php`).
-- `Middleware/`: İstek ara katmanları için ayrılmış klasör.
 - `Enums/`: Sipariş (`OrderStatus`) ve iade (`ReturnStatus`) durumları (değerler Supabase CHECK kurallarıyla aynı); teslimat türü ve kargo ücreti kuralı (`DeliveryType`: Gel-Al / kargo, 49,90 TL, 500 TL ve üstü ücretsiz); ödeme yöntemi (`PaymentMethod`: teslimde ödeme / demo kart).
 - `Helpers/`: Oturum doğrulama, CSRF (`Csrf` belirteç üretir; `CsrfGuard` router'da durum değiştiren her isteği doğrular), doğrulama, işlemi yapan kullanıcı ve sipariş/iade yönetim yetkisinin tek kontrol noktası (`Actor::canManageOrders`), yönlendirme ve görünüm gibi ortak yardımcılar.
 - `Models/`: Ürün, sipariş, sipariş özetleri (`OrderSummary`, dashboard ve raporlar için), iade, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
