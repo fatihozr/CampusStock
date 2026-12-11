@@ -96,10 +96,13 @@ final class OrderController
 
     private function resolveStoreId(): ?int
     {
+        $requested = isset($_GET['store_id']) && is_scalar($_GET['store_id']) && (int)$_GET['store_id'] > 0
+            ? (int)$_GET['store_id']
+            : null;
         if (!Auth::hasRole('kadmin')) {
-            return null;
+            // Genel Admin: store_id verilmişse (dashboard/rapor bağlantıları) o kırtasiyeye süzülür.
+            return $requested;
         }
-        $requested = isset($_GET['store_id']) && is_scalar($_GET['store_id']) ? (int)$_GET['store_id'] : null;
         return Auth::requireAssignedStoreId($requested);
     }
 

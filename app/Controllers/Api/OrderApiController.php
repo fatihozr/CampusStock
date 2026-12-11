@@ -120,12 +120,12 @@ class OrderApiController extends BaseApiController
      * POST /api/v1/orders/{id}/returns
      * Gövde: {"product_id": int, "reason": string}. Öğrenci kendi teslim edilmiş siparişindeki
      * bir ürün satırının tamamı için iade talebi açar. Oturumla (Bearer token olmadan) gelen
-     * isteklerde X-CSRF-Token başlığı zorunludur.
+     * isteklerde (geçersiz token ile oturuma düşenler dahil) X-CSRF-Token başlığı zorunludur.
      */
     public function createReturn(mixed $id = null): void
     {
         $authUser = $this->requireRoleUser('uye');
-        if ($this->getBearerToken() === null) {
+        if (!$this->isTokenAuthenticated()) {
             $header = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
             if (!Csrf::verify(is_string($header) ? $header : null)) {
                 $this->error('Güvenlik doğrulaması geçersiz.', 403);

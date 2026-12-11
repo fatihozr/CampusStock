@@ -611,6 +611,35 @@ assertTest(
     in_array("GET /orders", $phase4Routes, true) && in_array("GET /orders/detail", $phase4Routes, true) &&
     in_array("POST /orders/status", $phase4Routes, true)
 );
+// --- 4. aşama code-review düzeltmeleri ---
+$authVersion = (new ReflectionClassConstant(\App\Helpers\Auth::class, 'SESSION_VERSION'))->getValue();
+$savedSession = $_SESSION ?? [];
+$savedGet = $_GET;
+$_SESSION['user'] = ['id' => 'admin-test', 'role_slug' => 'admin', 'auth_version' => $authVersion];
+$_GET = ['store_id' => '2'];
+$orderControllerRef = new ReflectionClass(\App\Controllers\OrderController::class);
+$resolveStore = $orderControllerRef->getMethod('resolveStoreId');
+$adminFiltered = $resolveStore->invoke($orderControllerRef->newInstanceWithoutConstructor());
+$_GET = [];
+$adminUnfiltered = $resolveStore->invoke($orderControllerRef->newInstanceWithoutConstructor());
+$_SESSION = $savedSession;
+$_GET = $savedGet;
+assertTest(
+    "Genel Admin /orders?store_id=2 bağlantısında yalnızca o kırtasiyeye süzülür, parametresizse hepsini görür",
+    $adminFiltered === 2 && $adminUnfiltered === null
+);
+
+$returnControllerSrc = file_get_contents(__DIR__ . '/../app/Controllers/ReturnController.php');
+$orderApiSrc = file_get_contents(__DIR__ . '/../app/Controllers/Api/OrderApiController.php');
+$chunkSize = (new ReflectionClassConstant(\App\Models\OrderSummary::class, 'IN_CHUNK_SIZE'))->getValue();
+assertTest(
+    "İade kararı yazma yetkisi ister; API'de CSRF yalnızca geçerli token ile atlanır; in.() sorguları parçalanır",
+    preg_match('/function updateStatus\(\).*?canWriteManagementData\(\)/s', $returnControllerSrc) === 1 &&
+    str_contains($orderApiSrc, '!$this->isTokenAuthenticated()') &&
+    !str_contains($orderApiSrc, 'getBearerToken() === null') &&
+    method_exists(\App\Models\OrderSummary::class, 'selectIn') && $chunkSize <= 100
+);
+
 // --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
 if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
     echo " [- SKIP] SQLite yedeği dosya yokken oluşturulur (pdo_sqlite sürücüsü yüklü değil)\n";

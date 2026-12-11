@@ -75,21 +75,19 @@ final class OrderSummary
         if ($orders === []) {
             return [];
         }
-        $idFilter = 'in.(' . implode(',', array_map(fn(array $o): int => (int)$o['siparis_id'], $orders)) . ')';
+        $orderIds = array_map(fn(array $o): int => (int)$o['siparis_id'], $orders);
         $totals = [];
-        foreach ($sb->select('siparis_toplam', ['select' => 'siparis_id,toplam_tutar', 'siparis_id' => $idFilter], false) as $t) {
+        foreach (self::selectIn($sb, 'siparis_toplam', 'siparis_id,toplam_tutar', 'siparis_id', $orderIds) as $t) {
             $totals[(int)$t['siparis_id']] = (float)($t['toplam_tutar'] ?? 0);
         }
         $payments = [];
-        foreach ($sb->select('odeme', ['select' => 'siparis_id,odeme_yontemi,odeme_durumu', 'siparis_id' => $idFilter], false) as $p) {
+        foreach (self::selectIn($sb, 'odeme', 'siparis_id,odeme_yontemi,odeme_durumu', 'siparis_id', $orderIds) as $p) {
             $payments[(int)$p['siparis_id']] = $p;
         }
         $studentIds = array_values(array_unique(array_filter(array_map(fn(array $o): string => (string)($o['kullanici_id'] ?? ''), $orders))));
         $students = [];
-        if ($studentIds !== []) {
-            foreach ($sb->select('kullanici', ['select' => 'kullanici_id,ad,soyad', 'kullanici_id' => 'in.(' . implode(',', $studentIds) . ')'], false) as $u) {
-                $students[(string)$u['kullanici_id']] = trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? ''));
-            }
+        foreach (self::selectIn($sb, 'kullanici', 'kullanici_id,ad,soyad', 'kullanici_id', $studentIds) as $u) {
+            $students[(string)$u['kullanici_id']] = trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? ''));
         }
         $stores = [];
         foreach ($sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']) as $st) {
@@ -234,6 +232,23 @@ final class OrderSummary
             return false;
         }
         return true;
+    }
+
+    /** Supabase `in.(...)` filtresini parçalara böler; uzun kimlik listeleri URL sınırını aşmasın. */
+    private const IN_CHUNK_SIZE = 100;
+
+    /**
+     * @param list<int|string> $values
+     * @return list<array<string, mixed>>
+     */
+    private static function selectIn(SupabaseClient $sb, string $table, string $columns, string $column, array $values): array
+    {
+        $rows = [];
+        foreach (array_chunk(array_values(array_unique($values)), self::IN_CHUNK_SIZE) as $chunk) {
+            $part = $sb->select($table, ['select' => $columns, $column => 'in.(' . implode(',', $chunk) . ')'], false);
+            array_push($rows, ...$part);
+        }
+        return $rows;
     }
 
     private static function orderNo(int $id): string
