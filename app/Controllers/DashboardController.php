@@ -21,7 +21,7 @@ class DashboardController
 
         $currentUser   = Auth::user();
         if (Auth::hasRole('uye')) {
-            $universityId = (int)($currentUser['universite_id'] ?? 0);
+            $universityId = (int)($currentUser['university_id'] ?? 0);
             if ($universityId <= 0) {
                 redirect('/account/university');
             }

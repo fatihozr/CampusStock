@@ -38,7 +38,7 @@ class AccountController
     {
         Auth::requireRole('uye');
 
-        $rawUniversityId = $_POST['universite_id'] ?? null;
+        $rawUniversityId = $_POST['university_id'] ?? null;
         $universityId = is_scalar($rawUniversityId)
             ? filter_var((string)$rawUniversityId, FILTER_VALIDATE_INT)
             : false;
@@ -74,7 +74,7 @@ class AccountController
             redirect('/account/university');
         }
 
-        $_SESSION['user']['universite_id'] = $universityId;
+        $_SESSION['user']['university_id'] = $universityId;
         $_SESSION['flash_success'] = 'Üniversite seçiminiz kaydedildi. Mağaza ve stok listeleri buna göre güncellendi.';
         redirect('/dashboard');
     }

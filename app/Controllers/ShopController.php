@@ -61,7 +61,7 @@ final class ShopController
 
         $user = Auth::user() ?? [];
         try {
-            $snapshot = $this->shop->stockSnapshot((int)($user['universite_id'] ?? 0), $this->queryInt('store_id'));
+            $snapshot = $this->shop->stockSnapshot((int)($user['university_id'] ?? 0), $this->queryInt('store_id'));
         } catch (DomainException) {
             $this->sendJson(['message' => 'Bu kırtasiyenin stok bilgilerine erişim yetkiniz bulunmuyor.'], 403);
         } catch (Throwable $e) {
@@ -215,7 +215,7 @@ final class ShopController
     {
         Auth::requireRole('uye');
         $user = Auth::user() ?? [];
-        $universityId = (int)($user['universite_id'] ?? 0);
+        $universityId = (int)($user['university_id'] ?? 0);
         if ($universityId <= 0) {
             redirect('/account/university');
         }

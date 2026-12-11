@@ -27,11 +27,11 @@ class StoreApiController extends BaseApiController
         if ($role === 'student' || $role === 'customer') $role = 'uye';
 
         if ($role === 'kadmin') {
-            $storeId = (int)($user['kirtasiye_id'] ?? 0);
+            $storeId = (int)($user['store_id'] ?? 0);
             $store = $storeId > 0 ? $this->storeModel->find($storeId) : null;
             $stores = $store ? [$store] : [];
         } elseif ($role === 'uye') {
-            $studentUniversityId = (int)($user['universite_id'] ?? 0);
+            $studentUniversityId = (int)($user['university_id'] ?? 0);
             $stores = $studentUniversityId > 0
                 ? $this->storeModel->getAll($studentUniversityId)
                 : [];
@@ -108,9 +108,9 @@ class StoreApiController extends BaseApiController
         }
 
         if (
-            ($role === 'kadmin' && (int)($user['kirtasiye_id'] ?? 0) === (int)$store['id']) ||
-            ($role === 'uye' && (int)($user['universite_id'] ?? 0) > 0 &&
-                (int)($user['universite_id'] ?? 0) === (int)($store['university_id'] ?? 0))
+            ($role === 'kadmin' && (int)($user['store_id'] ?? 0) === (int)$store['id']) ||
+            ($role === 'uye' && (int)($user['university_id'] ?? 0) > 0 &&
+                (int)($user['university_id'] ?? 0) === (int)($store['university_id'] ?? 0))
         ) {
             return;
         }

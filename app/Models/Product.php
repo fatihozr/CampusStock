@@ -222,8 +222,8 @@ class Product
         if (!empty($storeId)) {
             return (int)$storeId;
         }
-        if (!empty($_SESSION['user']['kirtasiye_id'])) {
-            return (int)$_SESSION['user']['kirtasiye_id'];
+        if (!empty($_SESSION['user']['store_id'])) {
+            return (int)$_SESSION['user']['store_id'];
         }
         return $this->repository->firstStoreId();
     }

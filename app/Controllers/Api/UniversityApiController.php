@@ -110,11 +110,11 @@ class UniversityApiController extends BaseApiController
     {
         $role = strtolower((string)($user['role_slug'] ?? ''));
         if (in_array($role, ['student', 'customer'], true) || $role === 'uye') {
-            return !empty($user['universite_id']) ? (int)$user['universite_id'] : null;
+            return !empty($user['university_id']) ? (int)$user['university_id'] : null;
         }
 
-        if ($role === 'kadmin' && !empty($user['kirtasiye_id'])) {
-            $store = $this->storeModel->find((int)$user['kirtasiye_id']);
+        if ($role === 'kadmin' && !empty($user['store_id'])) {
+            $store = $this->storeModel->find((int)$user['store_id']);
             return !empty($store['university_id']) ? (int)$store['university_id'] : null;
         }
 

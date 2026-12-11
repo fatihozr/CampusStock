@@ -82,7 +82,7 @@ class OrderApiController extends BaseApiController
         }
 
         $storeId = filter_var($body['store_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
-        if ((new ShopService())->authorizedStore((int)($authUser['universite_id'] ?? 0), $storeId) === null) {
+        if ((new ShopService())->authorizedStore((int)($authUser['university_id'] ?? 0), $storeId) === null) {
             $this->error('Yalnızca kendi üniversitendeki aktif kırtasiyeden sipariş verebilirsin.', 403);
         }
 

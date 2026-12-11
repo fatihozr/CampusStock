@@ -121,12 +121,12 @@ class ProductApiController extends BaseApiController
 
     private function assignedStoreId(array $user): int
     {
-        $storeIds = $user['kirtasiye_ids'] ?? [];
+        $storeIds = $user['store_ids'] ?? [];
         if (!is_array($storeIds)) {
             $storeIds = [$storeIds];
         }
-        if ($storeIds === [] && !empty($user['kirtasiye_id'])) {
-            $storeIds[] = $user['kirtasiye_id'];
+        if ($storeIds === [] && !empty($user['store_id'])) {
+            $storeIds[] = $user['store_id'];
         }
         $storeIds = array_values(array_unique(array_filter(
             array_map('intval', $storeIds),

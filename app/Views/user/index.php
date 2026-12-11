@@ -102,7 +102,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 <td>
                                                     <?php if (($u['role_slug'] ?? '') === 'kadmin'): ?>
                                                         <?php
-                                                            $userStoreIds = $u['kirtasiye_ids'] ?? [];
+                                                            $userStoreIds = $u['store_ids'] ?? [];
                                                             if (!is_array($userStoreIds)) $userStoreIds = [$userStoreIds];
                                                             $userStoreNames = [];
                                                             foreach ($stores as $store) {
@@ -337,8 +337,8 @@ include dirname(__DIR__) . '/partials/header.php';
                         </div>
 
                         <div class="col-12 d-none" id="u_store_assignment">
-                            <label for="u_kirtasiye_ids" class="form-label fw-semibold fs-7 text-secondary">Atanacak kırtasiyeler *</label>
-                            <select class="form-select" id="u_kirtasiye_ids" name="kirtasiye_ids[]" multiple size="4">
+                            <label for="u_store_ids" class="form-label fw-semibold fs-7 text-secondary">Atanacak kırtasiyeler *</label>
+                            <select class="form-select" id="u_store_ids" name="store_ids[]" multiple size="4">
                                 <?php foreach ($stores as $store): ?>
                                     <option value="<?= (int)$store['id'] ?>"><?= e($store['name']) ?> — <?= e($store['university_name']) ?></option>
                                 <?php endforeach; ?>
@@ -415,7 +415,7 @@ function prepareAddUserForm() {
     document.getElementById('u_password_help').innerText = 'En az 8 karakter; harf ve rakam içermeli.';
     document.getElementById('u_role_id').value = '3';
     document.getElementById('u_role_id').disabled = false;
-    Array.from(document.getElementById('u_kirtasiye_ids').options).forEach(option => option.selected = false);
+    Array.from(document.getElementById('u_store_ids').options).forEach(option => option.selected = false);
     document.getElementById('u_first_name').value = '';
     document.getElementById('u_last_name').value = '';
     document.getElementById('u_btnSubmit').innerText = 'Kaydet';
@@ -435,8 +435,8 @@ function prepareEditUserForm(u) {
     document.getElementById('u_password_help').innerText = 'Değiştirmek istemiyorsanız boş bırakın. Yeni şifre en az 8 karakter; harf ve rakam içermeli.';
     document.getElementById('u_role_id').value = u.role_id;
     document.getElementById('u_role_id').disabled = true;
-    const assignedStoreIds = (u.kirtasiye_ids || (u.kirtasiye_id ? [u.kirtasiye_id] : [])).map(String);
-    Array.from(document.getElementById('u_kirtasiye_ids').options).forEach(option => {
+    const assignedStoreIds = (u.store_ids || (u.store_id ? [u.store_id] : [])).map(String);
+    Array.from(document.getElementById('u_store_ids').options).forEach(option => {
         option.selected = assignedStoreIds.includes(option.value);
     });
     document.getElementById('u_first_name').value = u.first_name;
@@ -449,7 +449,7 @@ function prepareEditUserForm(u) {
 function toggleStoreAssignment() {
     const isKadmin = document.getElementById('u_role_id').value === '2';
     const assignment = document.getElementById('u_store_assignment');
-    const stores = document.getElementById('u_kirtasiye_ids');
+    const stores = document.getElementById('u_store_ids');
     assignment.classList.toggle('d-none', !isKadmin);
     stores.required = isKadmin;
 }

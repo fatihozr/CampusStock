@@ -246,13 +246,14 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
       "role_id": 3,
       "role_slug": "uye",
       "role_name": "Üye (Öğrenci / Müşteri)",
-      "kirtasiye_id": null,
-      "kirtasiye_ids": []
+      "store_id": null,
+      "store_ids": []
     }
   }
 }
 ```
 - **Yanıt değişikliği (5. aşama):** `token` artık Supabase oturum token'ıdır (önceden 30 gün geçerli `cs_...`). `expires_at` ISO 8601 biçimindedir (önceden `2026-12-23 19:58:25`). Yeni alanlar: `expires_in` (saniye) ve `refresh_token`.
+- **Yanıt değişikliği (2026-12-11):** `user.kirtasiye_id` ve `user.kirtasiye_ids` alanlarının adı `store_id` ve `store_ids` oldu.
 - **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.1a Token Yenile (Refresh)
@@ -304,6 +305,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Endpoint:** `/api/v1/auth/me`
 - **Header:** `Authorization: Bearer <token>`
 - **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı.
+- **Yanıt değişikliği (2026-12-11):** Profil anahtarları İngilizcedir: `kirtasiye_id` → `store_id`, `kirtasiye_ids` → `store_ids`, `universite_id` → `university_id`, `il`/`ilce`/`mahalle`/`sokak`/`zipcode` → `city`/`district`/`neighborhood`/`street`/`zip_code`.
 
 ### 7.4 Çıkış Yap (Logout)
 - **Metot:** `POST`
@@ -634,7 +636,7 @@ Temizlik planının 3. aşamasında müşteri cari hesabı (bakiye, veresiye, ta
 | `POST /api/v1/customers` | Müşteri ekleme (zaten her zaman 403 dönüyordu) |
 | `POST /api/v1/customers/{id}/payment` | Cari tahsilat (zaten her zaman 403 dönüyordu) |
 
-`GET /api/v1/customers` artık `balance`, `credit_limit`, `discount_rate`, `customer_type`, `company_name`, `kullanici_id` ve `status` alanlarını döndürmez; üniversite adı `university_name` alanındadır. `?has_balance` ve `?type` filtreleri kaldırıldı. Ürün yanıtlarından (`/api/v1/products`) `code`, `barcode`, `unit`, `purchase_price`, `wholesale_price`, `tax_rate`, `min_stock` ve `shelf_location` alanları kaldırıldı; bunların veritabanında karşılığı yoktu.
+`GET /api/v1/customers` artık `balance`, `credit_limit`, `discount_rate`, `customer_type`, `company_name`, `kullanici_id` ve `status` alanlarını döndürmez; üniversite adı `university_name` alanındadır. `?has_balance` ve `?type` filtreleri kaldırıldı. Ürün yanıtlarından (`/api/v1/products`) `code`, `barcode`, `unit`, `purchase_price`, `wholesale_price`, `tax_rate`, `min_stock` ve `shelf_location` alanları kaldırıldı; bunların veritabanında karşılığı yoktu. Ürün yanıtlarındaki tekrar anahtarlar da kaldırıldı (2026-12-11): miktar yalnızca `current_stock`, fiyat yalnızca `sale_price`, görsel yalnızca `image_url` anahtarındadır (`quantity`, `unit_price`, `image_path` gelmez).
 
 Temizlik planının 4. aşamasında POS (kasa satışı) kaldırıldı. Aşağıdaki adresler artık **404** döner:
 

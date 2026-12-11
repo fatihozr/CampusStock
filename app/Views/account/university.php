@@ -41,13 +41,13 @@
                                     <?= \App\Helpers\Csrf::field() ?>
 
                                     <div class="mb-4">
-                                        <label for="universite_id" class="form-label fw-semibold">Üniversite</label>
-                                        <select class="form-select" id="universite_id" name="universite_id" required>
+                                        <label for="university_id" class="form-label fw-semibold">Üniversite</label>
+                                        <select class="form-select" id="university_id" name="university_id" required>
                                             <option value="">Üniversite seçin</option>
                                             <?php foreach ($universities as $university): ?>
                                                 <option
                                                     value="<?= (int)$university['id'] ?>"
-                                                    <?= (int)($currentUser['universite_id'] ?? 0) === (int)$university['id'] ? 'selected' : '' ?>
+                                                    <?= (int)($currentUser['university_id'] ?? 0) === (int)$university['id'] ? 'selected' : '' ?>
                                                 >
                                                     <?= e($university['name']) ?>
                                                 </option>
@@ -58,7 +58,7 @@
                                     <button type="submit" class="btn btn-primary">
                                         <i class="bi bi-check2-circle me-1"></i> Üniversiteyi kaydet
                                     </button>
-                                    <?php if (!empty($currentUser['universite_id'])): ?>
+                                    <?php if (!empty($currentUser['university_id'])): ?>
                                         <a class="btn btn-outline-secondary ms-2" href="<?= base_url('dashboard') ?>">Panele dön</a>
                                     <?php endif; ?>
                                 </form>

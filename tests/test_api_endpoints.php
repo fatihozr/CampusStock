@@ -194,16 +194,16 @@ $createdKadmin = $userModel->storeUser([
     'role_id'        => 2,
     'first_name'     => 'Test',
     'last_name'      => 'Manager',
-    'kirtasiye_ids'  => [1, 2],
+    'store_ids'  => [1, 2],
 ]);
 assertTest(
     "Kırtasiye yöneticisi birden fazla şubeye atanabilir",
-    ($createdKadmin['kirtasiye_ids'] ?? []) === [1, 2]
-        && (int)($createdKadmin['kirtasiye_id'] ?? 0) === 1
+    ($createdKadmin['store_ids'] ?? []) === [1, 2]
+        && (int)($createdKadmin['store_id'] ?? 0) === 1
 );
 $invalidStoreRejected = false;
 try {
-    $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'kirtasiye_ids' => [1, 999]]);
+    $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'store_ids' => [1, 999]]);
 } catch (RuntimeException $e) {
     $invalidStoreRejected = str_contains($e->getMessage(), 'bulunamadı');
 }
@@ -247,7 +247,7 @@ assertTest(
 );
 $shortUpdateRejected = false;
 try {
-    $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'kirtasiye_ids' => [1, 2]]);
+    $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'store_ids' => [1, 2]]);
 } catch (RuntimeException $e) {
     $shortUpdateRejected = str_contains($e->getMessage(), 'Şifre');
 }
@@ -259,7 +259,7 @@ assertTest(
     str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php'), "'required|' . User::PASSWORD_RULE"),
     implode(', ', $passwordErrors) ?: null
 );
-$kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'kirtasiye_ids' => [2]]);
+$kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'store_ids' => [2]]);
 $emailChangeRejected = false;
 try {
     $userModel->updateUser($createdKadmin['id'], ['email' => 'baska@example.test']);
@@ -270,7 +270,7 @@ $updatedKadmin = $userModel->find($createdKadmin['id']);
 assertTest(
     "KAdmin güncellemesi şube atamalarını değiştirir; e-posta panelden değişmez",
     $kadminUpdated && $emailChangeRejected && ($updatedKadmin['first_name'] ?? null) === 'Yeni' &&
-    ($updatedKadmin['kirtasiye_ids'] ?? null) === [2] && $userModel->managerStoreIds($createdKadmin['id']) === [2]
+    ($updatedKadmin['store_ids'] ?? null) === [2] && $userModel->managerStoreIds($createdKadmin['id']) === [2]
 );
 assertTest(
     "Kullanıcı silinince profili kalmaz, bilinmeyen kullanıcı silinmez",
@@ -319,7 +319,7 @@ assertTest("Bilinmeyen Rol Yetkisiz Kalır", $roleModel->findBySlug('unknown-rol
 $universityUpdated = $userModel->updateUniversity(3, 2);
 assertTest(
     "Öğrenci üniversite seçimi profilinde saklanır",
-    $universityUpdated && (int)($userModel->find(3)['universite_id'] ?? 0) === 2 &&
+    $universityUpdated && (int)($userModel->find(3)['university_id'] ?? 0) === 2 &&
     !$userModel->updateUniversity(1, 2)
 );
 $multiStoreManager = $userModel->storeUser([
@@ -328,7 +328,7 @@ $multiStoreManager = $userModel->storeUser([
     'role_id'       => 2,
     'first_name'    => 'Çok',
     'last_name'     => 'Şubeli',
-    'kirtasiye_ids' => [2, 1],
+    'store_ids'     => [2, 1],
 ]);
 Auth::login($multiStoreManager);
 assertTest(
@@ -1007,6 +1007,24 @@ assertTest(
     !array_key_exists('password_hash', $login['user']) &&
     $wrongPassword === null && $notEmail === null && $fakeAuth->signInCalls === $callsBefore
 );
+// Kullanıcı profili, oturum ve API giriş yanıtı yalnızca İngilizce anahtar taşır.
+$turkishProfileKeys = ['kirtasiye_id', 'kirtasiye_ids', 'universite_id', 'il', 'ilce', 'mahalle', 'sokak', 'zipcode', 'ad', 'soyad', 'telefon'];
+$leakedProfileKeys = [];
+foreach ((new User())->getAllUsers() as $profileRow) {
+    $leakedProfileKeys = array_merge($leakedProfileKeys, array_intersect($turkishProfileKeys, array_keys($profileRow)));
+}
+$memberProfile = (new User())->find(3) ?? [];
+Auth::login($memberProfile);
+$sessionProfileKeys = array_keys($_SESSION['user'] ?? []);
+Auth::logout();
+assertTest(
+    "Profil, oturum ve API girişinde Türkçe anahtar yok (store_ids, university_id, city...)",
+    $leakedProfileKeys === [] && array_intersect($turkishProfileKeys, $sessionProfileKeys) === [] &&
+    array_intersect($turkishProfileKeys, array_keys($login['user'])) === [] &&
+    array_key_exists('store_ids', $login['user']) && array_key_exists('university_id', $memberProfile) &&
+    array_key_exists('city', $memberProfile) && in_array('university_id', $sessionProfileKeys, true),
+    implode(', ', array_unique($leakedProfileKeys))
+);
 
 $accessToken = $login['token'];
 $bearerServer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $accessToken];
@@ -1381,7 +1399,7 @@ assertTest(
     \App\Models\User::managerRole(true, [])[1] === 'admin' &&
     \App\Models\User::managerRole(false, [1])[1] === 'kadmin' &&
     \App\Models\User::managerRole(false, [])[1] === 'kadmin' &&
-    !\App\Helpers\Actor::fromUser(['id' => 'm1', 'role_slug' => \App\Models\User::managerRole(false, [])[1], 'kirtasiye_ids' => []])->canManageOrders(1)
+    !\App\Helpers\Actor::fromUser(['id' => 'm1', 'role_slug' => \App\Models\User::managerRole(false, [])[1], 'store_ids' => []])->canManageOrders(1)
 );
 preg_match('/public function store\(\).*?\n    \}\n/s', $orderApiSrc, $storeBody2);
 assertTest(
@@ -1464,7 +1482,7 @@ $renderShop = function (array $vars) use ($shopViewDir): array {
     return [$html, $warnings];
 };
 [$shopHtml, $shopWarnings] = $renderShop([
-    'currentUser' => ['id' => '3', 'universite_id' => 1],
+    'currentUser' => ['id' => '3', 'university_id' => 1],
     'stores' => [['id' => 1, 'name' => 'Merkez', 'address' => 'A']],
     'selectedStore' => ['id' => 1, 'name' => 'Merkez'],
     'products' => [['id' => 1, 'name' => 'Kalem', 'category_name' => 'Yazı', 'image_url' => '', 'sale_price' => 25.5, 'current_stock' => 7]],
@@ -1734,7 +1752,7 @@ resetTestData();
 
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
 [$a11yHtml, $a11yWarnings] = $renderShop([
-    'currentUser' => ['id' => '3', 'universite_id' => 1],
+    'currentUser' => ['id' => '3', 'university_id' => 1],
     'stores' => [['id' => 1, 'name' => 'Merkez', 'address' => null], ['id' => 2, 'name' => 'Kuzey', 'address' => 'B']],
     'selectedStore' => ['id' => 1, 'name' => 'Merkez'],
     'products' => [['id' => 1, 'name' => 'Kalem', 'category_name' => 'Yazı', 'image_url' => 'k.jpg', 'sale_price' => 25.5, 'current_stock' => 7]],
@@ -1768,7 +1786,7 @@ assertTest(
     implode('; ', array_merge(array_map(fn($f) => 'etiketsiz: ' . substr($f, 0, 60), $unlabelled), array_map(fn($a) => 'kırık #' . $a, $brokenAnchors)))  ?: null
 );
 [$noStoreHtml] = $renderShop([
-    'currentUser' => ['id' => '3', 'universite_id' => 1], 'stores' => [], 'selectedStore' => null, 'products' => [],
+    'currentUser' => ['id' => '3', 'university_id' => 1], 'stores' => [], 'selectedStore' => null, 'products' => [],
     'cart' => ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0], 'deliveryOptions' => [], 'shopFlash' => null,
 ]);
 assertTest(

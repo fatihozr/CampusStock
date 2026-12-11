@@ -28,7 +28,7 @@ include dirname(__DIR__) . '/partials/header.php';
         </div>
     <?php endif; ?>
 
-    <?php if (empty($currentUser['universite_id'])): ?>
+    <?php if (empty($currentUser['university_id'])): ?>
         <div class="alert alert-info" role="status">
             Sipariş verebilmek için hesabınıza üniversite bilgisi tanımlanmalıdır.
         </div>

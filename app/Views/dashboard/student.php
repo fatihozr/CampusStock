@@ -24,7 +24,7 @@
         </div>
     </header>
 
-    <?php if (empty($currentUser['universite_id'])): ?>
+    <?php if (empty($currentUser['university_id'])): ?>
         <div class="alert alert-info" role="status">
             Üniversite hesabına henüz bağlanmamış. Kampüs kırtasiyelerini görebilmek için profilindeki üniversite bilgisinin tanımlanması gerekiyor.
         </div>

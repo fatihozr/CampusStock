@@ -25,7 +25,7 @@ class ReportApiController extends BaseApiController
         $user = $this->requireRoleUser(['admin', 'kadmin']);
         $date = $_GET['date'] ?? date('Y-m-d');
         $v = Validator::make(['date' => $date], ['date' => 'required|max:10']);
-        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['kirtasiye_id'] ?? 0) : null;
+        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['store_id'] ?? 0) : null;
         try {
             if ($v->fails()) {
                 throw new InvalidArgumentException('Geçersiz tarih.');
@@ -43,7 +43,7 @@ class ReportApiController extends BaseApiController
     {
         $user = $this->requireRoleUser(['admin', 'kadmin']);
         $limit = min(100, max(1, (int)($_GET['limit'] ?? 10)));
-        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['kirtasiye_id'] ?? 0) : null;
+        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['store_id'] ?? 0) : null;
 
         $productNames = [];
         foreach ($this->productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []) as $product) {
@@ -63,7 +63,7 @@ class ReportApiController extends BaseApiController
     public function inventoryValuation(): void
     {
         $user = $this->requireRoleUser(['admin', 'kadmin']);
-        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['kirtasiye_id'] ?? 0) : null;
+        $storeId = ($user['role_slug'] ?? '') === 'kadmin' ? (int)($user['store_id'] ?? 0) : null;
         $products = $this->productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []);
         $data = [
             'total_product_count'  => count($products),
