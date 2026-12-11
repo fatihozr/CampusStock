@@ -46,6 +46,7 @@ use Tests\Repositories\InMemoryReturnRepository;
 use Tests\Repositories\InMemoryStockMovementRepository;
 use Tests\Repositories\InMemoryStoreRepository;
 use Tests\Repositories\InMemoryUniversityRepository;
+use Tests\Repositories\InMemoryUserRepository;
 
 // Testler yalnızca bellek içi repository'lerle çalışır; Supabase'e bağlanılmaz.
 $inMemoryData = new InMemoryData();
@@ -57,6 +58,7 @@ Repositories::useStockMovements(new InMemoryStockMovementRepository($inMemoryDat
 Repositories::useCarts(new InMemoryCartRepository($inMemoryData));
 Repositories::useOrders(new InMemoryOrderRepository($inMemoryData));
 Repositories::useReturns(new InMemoryReturnRepository($inMemoryData));
+Repositories::useUsers(new InMemoryUserRepository($inMemoryData));
 
 function resetTestData(): void
 {
@@ -177,9 +179,14 @@ assertTest("Üniversite & Kırtasiye Şubeleri", count($univs) === 3 && count($s
 
 // 7. Kimlik Doğrulama & Parola Hash Kontrolü
 $userModel = new User();
-$admin = $userModel->findByUsernameOrEmail('admin');
-assertTest("Admin Doğru Şifre Doğrulama", $admin !== null && $userModel->verifyPassword('admin123', $admin['password_hash']));
-assertTest("Admin Yanlış Şifre Reddi (123456 dahil)", $admin !== null && !$userModel->verifyPassword('123456', $admin['password_hash']));
+$admin = $userModel->authenticate(' Admin@Kampus.test ', 'Test.1234');
+assertTest("Admin Doğru Şifre ile Giriş", ($admin['role_slug'] ?? null) === 'admin' && (string)$admin['id'] === '1');
+assertTest(
+    "Yanlış şifre, kullanıcı adı ve boş e-posta ile giriş reddedilir",
+    $userModel->authenticate('admin@kampus.test', '123456') === null &&
+    $userModel->authenticate('admin', 'Test.1234') === null &&
+    $userModel->authenticate('', '') === null
+);
 $createdKadmin = $userModel->storeUser([
     'username'       => 'test-kadmin',
     'email'          => 'test-kadmin@example.test',
@@ -192,6 +199,40 @@ assertTest(
     "Kırtasiye yöneticisi birden fazla şubeye atanabilir",
     ($createdKadmin['kirtasiye_ids'] ?? []) === [1, 2]
         && (int)($createdKadmin['kirtasiye_id'] ?? 0) === 1
+);
+$invalidStoreRejected = false;
+try {
+    $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'kirtasiye_ids' => [1, 999]]);
+} catch (RuntimeException $e) {
+    $invalidStoreRejected = str_contains($e->getMessage(), 'bulunamadı');
+}
+$noStoreRejected = false;
+try {
+    $userModel->storeUser(['email' => 'subesiz@kampus.test', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B']);
+} catch (RuntimeException $e) {
+    $noStoreRejected = str_contains($e->getMessage(), 'en az bir');
+}
+assertTest(
+    "KAdmin olmayan kırtasiyeye veya kırtasiyesiz atanamaz; hesap açılmaz",
+    $invalidStoreRejected && $noStoreRejected && !$userModel->emailExists('gecersiz-sube@kampus.test') && !$userModel->emailExists('subesiz@kampus.test')
+);
+$kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'kirtasiye_ids' => [2]]);
+$emailChangeRejected = false;
+try {
+    $userModel->updateUser($createdKadmin['id'], ['email' => 'baska@example.test']);
+} catch (RuntimeException) {
+    $emailChangeRejected = true;
+}
+$updatedKadmin = $userModel->find($createdKadmin['id']);
+assertTest(
+    "KAdmin güncellemesi şube atamalarını değiştirir; e-posta panelden değişmez",
+    $kadminUpdated && $emailChangeRejected && ($updatedKadmin['first_name'] ?? null) === 'Yeni' &&
+    ($updatedKadmin['kirtasiye_ids'] ?? null) === [2] && $userModel->managerStoreIds($createdKadmin['id']) === [2]
+);
+assertTest(
+    "Kullanıcı silinince profili kalmaz, bilinmeyen kullanıcı silinmez",
+    $userModel->deleteUser($createdKadmin['id']) && $userModel->find($createdKadmin['id']) === null &&
+    !$userModel->deleteUser('yok-boyle-kullanici')
 );
 
 // 8. CSRF Token Doğrulama
@@ -232,18 +273,20 @@ resetTestData();
 // 10. Role Mapping & Fail-Closed Authentication
 $roleModel = new Role();
 assertTest("Bilinmeyen Rol Yetkisiz Kalır", $roleModel->findBySlug('unknown-role') === null);
-$universityUpdated = $userModel->updateUniversity(3, 1);
+$universityUpdated = $userModel->updateUniversity(3, 2);
 assertTest(
     "Öğrenci üniversite seçimi profilinde saklanır",
-    $universityUpdated && (int)($userModel->find(3)['universite_id'] ?? 0) === 1
+    $universityUpdated && (int)($userModel->find(3)['universite_id'] ?? 0) === 2 &&
+    !$userModel->updateUniversity(1, 2)
 );
-Auth::login([
-    'id'             => 'test-kadmin',
-    'email'          => 'kadmin@example.test',
-    'role_slug'      => 'kadmin',
-    'kirtasiye_id'   => 1,
-    'kirtasiye_ids'  => [1, 2],
+$multiStoreManager = $userModel->storeUser([
+    'email'         => 'cok-subeli@kampus.test',
+    'role_id'       => 2,
+    'first_name'    => 'Çok',
+    'last_name'     => 'Şubeli',
+    'kirtasiye_ids' => [2, 1],
 ]);
+Auth::login($multiStoreManager);
 assertTest(
     "Kırtasiye yöneticisi yalnızca atanmış şubeleri seçebilir",
     Auth::storeIds() === [1, 2]
@@ -387,7 +430,7 @@ assertTest(
     "Üye araması üniversite adında da çalışır, find() üyeyi döndürür",
     count($memberModel->getAll(['search' => 'teknik'])) === count($members) &&
     $memberModel->getAll(['search' => 'zeynep'])[0]['last_name'] === 'Yılmaz' &&
-    ($memberModel->find(2)['first_name'] ?? null) === 'Zeynep' &&
+    ($memberModel->find(4)['first_name'] ?? null) === 'Zeynep' &&
     $memberModel->find(999) === null
 );
 assertTest(
@@ -1538,6 +1581,8 @@ $migratedModels7 = [
     'Order'    => ['orders', 'useOrders', \App\Repositories\SupabaseOrderRepository::class],
     'OrderSummary' => ['orders', 'useOrders', \App\Repositories\SupabaseOrderRepository::class],
     'ReturnRequest' => ['returns', 'useReturns', \App\Repositories\SupabaseReturnRepository::class],
+    'User'     => ['users', 'useUsers', \App\Repositories\SupabaseUserRepository::class],
+    'Customer' => ['users', 'useUsers', \App\Repositories\SupabaseUserRepository::class],
 ];
 resetTestData();
 $modelProblems7 = [];

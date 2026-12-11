@@ -18,6 +18,7 @@ final class Repositories
     private static ?CartRepository $carts = null;
     private static ?OrderRepository $orders = null;
     private static ?ReturnRepository $returns = null;
+    private static ?UserRepository $users = null;
 
     public static function products(): ProductRepository
     {
@@ -97,5 +98,15 @@ final class Repositories
     public static function useReturns(?ReturnRepository $repository): void
     {
         self::$returns = $repository;
+    }
+
+    public static function users(): UserRepository
+    {
+        return self::$users ??= new SupabaseUserRepository();
+    }
+
+    public static function useUsers(?UserRepository $repository): void
+    {
+        self::$users = $repository;
     }
 }

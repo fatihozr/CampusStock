@@ -236,14 +236,16 @@ classDiagram
     }
 
     class User {
-        +findByUsernameOrEmail(string identifier) array
-        +verifyPassword(string password, string hash) bool
+        +authenticate(string email, string password) array
+        +profileForAuthUser(array authUser) array
         +getAllUsers() array
-        +find(int id) array
+        +find(string id) array
+        +managerStoreIds(string id) array
         +storeUser(array data) array
-        +updateUser(int id, array data) bool
-        +deleteUser(int id) bool
-        +updateLastLogin(int userId) void
+        +emailExists(string email) bool
+        +updateUser(string id, array data) bool
+        +updateUniversity(string id, int universityId, array profile) bool
+        +deleteUser(string id) bool
     }
 
     class Role {

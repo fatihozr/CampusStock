@@ -6,7 +6,6 @@ namespace Tests\Repositories;
 
 use App\Enums\ReturnStatus;
 use App\Models\StockMovement;
-use App\Models\User;
 use App\Repositories\ReturnRepository;
 use RuntimeException;
 
@@ -134,8 +133,7 @@ final class InMemoryReturnRepository implements ReturnRepository
 
     private function studentName(string $studentId): ?string
     {
-        // Kullanıcılar henüz yerel modda (User taşınınca InMemoryData'dan okunacak).
-        $user = ctype_digit($studentId) ? (new User())->find((int)$studentId) : null;
+        $user = $this->db->users[$studentId] ?? null;
         $name = $user !== null ? trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) : '';
         return $name !== '' ? $name : null;
     }

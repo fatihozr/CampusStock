@@ -71,51 +71,7 @@ final class MockDataService
 
     private static function getDefaultData(): array
     {
-        $today = date('Y-m-d');
-        $now   = date('Y-m-d H:i:s');
-
         return [
-            'customers' => [
-                [
-                    'id' => 1, 'first_name' => 'Ali', 'last_name' => 'Kaya',
-                    'email' => 'ali.kaya@itu.edu.tr', 'phone' => '0532 111 22 33',
-                    'city' => 'İstanbul', 'district' => 'Sarıyer', 'neighborhood' => 'Maslak Mah.', 'street' => 'Ayazağa Cad. No:4', 'zip_code' => '34469', 'university_id' => 1
-                ],
-                [
-                    'id' => 2, 'first_name' => 'Zeynep', 'last_name' => 'Yılmaz',
-                    'email' => 'zeynep.yilmaz@itu.edu.tr', 'phone' => '0544 222 33 44',
-                    'city' => 'İstanbul', 'district' => 'Beşiktaş', 'neighborhood' => 'Sinanpaşa Mah.', 'street' => 'Barbaros Blv. No:12', 'zip_code' => '34353', 'university_id' => 1
-                ],
-                [
-                    'id' => 3, 'first_name' => 'Ahmet', 'last_name' => 'Çelik',
-                    'email' => 'acelik@itu.edu.tr', 'phone' => '0505 333 44 55',
-                    'city' => 'İstanbul', 'district' => 'Sarıyer', 'neighborhood' => 'Reşitpaşa Mah.', 'street' => 'Tuncay Artun Cad. No:22', 'zip_code' => '34467', 'university_id' => 1
-                ]
-            ],
-            'users' => [
-                [
-                    'id' => 1, 'username' => 'admin', 'email' => 'admin@campusstock.local',
-                    'first_name' => 'Fatih', 'last_name' => 'Yönetici', 'phone' => '0555 111 22 33',
-                    'role_id' => 1, 'role_slug' => 'admin', 'role_name' => 'Genel Admin',
-                    'title' => 'Platform Yöneticisi', 'status' => 'active',
-                    'password_hash' => password_hash('admin123', PASSWORD_DEFAULT)
-                ],
-                [
-                    'id' => 2, 'username' => 'kasiyer', 'email' => 'kadmin@campusstock.local',
-                    'first_name' => 'Ayşe', 'last_name' => 'Demir', 'phone' => '0555 222 33 44',
-                    'role_id' => 2, 'role_slug' => 'kadmin', 'role_name' => 'Kırtasiye Yöneticisi (KAdmin)',
-                    'kirtasiye_id' => 1, 'kirtasiye_ids' => [1],
-                    'title' => 'İTÜ Ayazağa Mağaza Sorumlusu', 'status' => 'active',
-                    'password_hash' => password_hash('admin123', PASSWORD_DEFAULT)
-                ],
-                [
-                    'id' => 3, 'username' => 'uye_ali', 'email' => 'ali.kaya@itu.edu.tr',
-                    'first_name' => 'Ali', 'last_name' => 'Kaya', 'phone' => '0532 111 22 33',
-                    'role_id' => 3, 'role_slug' => 'uye', 'role_name' => 'Üye (Öğrenci)',
-                    'title' => 'Öğrenci Üye', 'status' => 'active',
-                    'password_hash' => password_hash('admin123', PASSWORD_DEFAULT)
-                ]
-            ]
         ];
     }
 }

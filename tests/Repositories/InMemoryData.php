@@ -45,6 +45,17 @@ final class InMemoryData
     /** @var array<int, array{id: int, order_id: int, product_id: int, reason: string, return_amount: float, status: string, created_at: string}> */
     public array $returns = [];
 
+    /**
+     * Kullanıcılar (Supabase: Auth + yonetici/genel_admin/kadmin veya kullanici). Yöneticide
+     * is_general_admin ve store_ids, üyede adres ve university_id dolu olur. password yalnızca
+     * testteki Auth benzetimi içindir; Supabase'de şifre profil tablosunda tutulmaz.
+     *
+     * @var array<string, array{id: string, is_manager: bool, is_general_admin: bool, store_ids: list<int>,
+     *     first_name: string, last_name: string, email: string, password: string, phone: ?string, city: ?string,
+     *     district: ?string, neighborhood: ?string, street: ?string, zip_code: ?string, university_id: ?int}>
+     */
+    public array $users = [];
+
     public function __construct()
     {
         $this->reset();
@@ -116,6 +127,11 @@ final class InMemoryData
                 'items' => [['product_id' => 9, 'quantity' => 1, 'unit_price' => 750.00]],
             ],
         ];
+        $this->users = [];
+        foreach (self::userSeed() as $user) {
+            $this->users[$user['id']] = $user;
+        }
+
         $this->movements = [];
         foreach ([
             [1, 1, 'Giriş', 50, 'Açılış girişi', date('Y-m-d 09:15:00', strtotime('-2 days'))],
@@ -190,6 +206,32 @@ final class InMemoryData
             [8, 4, 'Leitz 1010 Geniş Plastik Klasör A4 - Lacivert', '180 derece açılabilen patentli mekanizma, 600 sayfa kapasite.', 145.00, 32],
             [9, 5, 'Casio FX-82MS 240 Fonksiyonlu Bilimsel Hesap Makinesi', 'Mühendislik sınavları onaylı 2 satır LCD ekranlı bilimsel hesap makinesi.', 750.00, 3],
             [10, 5, 'Faber-Castell Dust-Free Sınav Silgisi (Beyaz)', 'İz bırakmayan, PVC içermeyen tozsuz silgi.', 28.00, 140],
+        ];
+    }
+
+    /** @return list<array<string, mixed>> Genel Admin, bir KAdmin (1 numaralı kırtasiye) ve üç üye. */
+    private static function userSeed(): array
+    {
+        $manager = static fn(string $id, string $first, string $last, string $email, bool $isGeneral, array $storeIds): array => [
+            'id' => $id, 'is_manager' => true, 'is_general_admin' => $isGeneral, 'store_ids' => $storeIds,
+            'first_name' => $first, 'last_name' => $last, 'email' => $email, 'password' => 'Test.1234',
+            'phone' => null, 'city' => null, 'district' => null, 'neighborhood' => null, 'street' => null,
+            'zip_code' => null, 'university_id' => null,
+        ];
+        $member = static fn(string $id, string $first, string $last, string $email, string $phone, string $district,
+            string $neighborhood, string $street, string $zip): array => [
+            'id' => $id, 'is_manager' => false, 'is_general_admin' => false, 'store_ids' => [],
+            'first_name' => $first, 'last_name' => $last, 'email' => $email, 'password' => 'Test.1234',
+            'phone' => $phone, 'city' => 'İstanbul', 'district' => $district, 'neighborhood' => $neighborhood,
+            'street' => $street, 'zip_code' => $zip, 'university_id' => 1,
+        ];
+
+        return [
+            $manager('1', 'Genel', 'Yönetici', 'admin@kampus.test', true, []),
+            $manager('2', 'Ayşe', 'Demir', 'kadmin@kampus.test', false, [1]),
+            $member('3', 'Ali', 'Kaya', 'ali.kaya@itu.edu.tr', '0532 111 22 33', 'Sarıyer', 'Maslak Mah.', 'Ayazağa Cad. No:4', '34469'),
+            $member('4', 'Zeynep', 'Yılmaz', 'zeynep.yilmaz@itu.edu.tr', '0544 222 33 44', 'Beşiktaş', 'Sinanpaşa Mah.', 'Barbaros Blv. No:12', '34353'),
+            $member('5', 'Ahmet', 'Çelik', 'acelik@itu.edu.tr', '0505 333 44 55', 'Sarıyer', 'Reşitpaşa Mah.', 'Tuncay Artun Cad. No:22', '34467'),
         ];
     }
 }

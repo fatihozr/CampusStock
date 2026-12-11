@@ -8,7 +8,6 @@ use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Models\StockMovement;
-use App\Models\User;
 use App\Repositories\OrderRepository;
 use RuntimeException;
 
@@ -217,8 +216,7 @@ final class InMemoryOrderRepository implements OrderRepository
     /** @return array{name: ?string, phone: ?string, email: ?string} */
     private function student(string $studentId): array
     {
-        // Kullanıcılar henüz yerel modda (User taşınınca InMemoryData'dan okunacak).
-        $user = ctype_digit($studentId) ? (new User())->find((int)$studentId) : null;
+        $user = $this->db->users[$studentId] ?? null;
         $name = $user !== null ? trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) : '';
         return [
             'name'  => $name !== '' ? $name : null,

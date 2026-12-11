@@ -4,7 +4,6 @@ namespace App\Controllers;
 
 use App\Helpers\Auth;
 use App\Models\User;
-use App\Services\SupabaseClient;
 
 class AuthController
 {
@@ -60,24 +59,20 @@ class AuthController
         $remember   = isset($_POST['remember']);
 
         if (empty($identifier) || empty($password)) {
-            $_SESSION['flash_error'] = SupabaseClient::isEnabled()
-                ? 'Lütfen e-posta ve şifrenizi giriniz.'
-                : 'Lütfen kullanıcı adı/e-posta ve şifrenizi giriniz.';
+            $_SESSION['flash_error'] = 'Lütfen e-posta ve şifrenizi giriniz.';
             redirect('/login');
             return;
         }
 
-        if (SupabaseClient::isEnabled() && filter_var($identifier, FILTER_VALIDATE_EMAIL) === false) {
-            $_SESSION['flash_error'] = 'Supabase girişi için geçerli e-posta adresi giriniz.';
+        if (filter_var($identifier, FILTER_VALIDATE_EMAIL) === false) {
+            $_SESSION['flash_error'] = 'Giriş için geçerli bir e-posta adresi giriniz.';
             redirect('/login');
             return;
         }
 
         $user = $this->userModel->authenticate($identifier, $password);
         if (!$user) {
-            $_SESSION['flash_error'] = SupabaseClient::isEnabled()
-                ? 'Girdiğiniz e-posta veya şifre hatalı.'
-                : 'Girdiğiniz kullanıcı adı / e-posta veya şifre hatalı.';
+            $_SESSION['flash_error'] = 'Girdiğiniz e-posta veya şifre hatalı.';
             redirect('/login');
             return;
         }
@@ -89,7 +84,6 @@ class AuthController
         }
 
         Auth::login($user, $remember);
-        $this->userModel->updateLastLogin($user['id']);
 
         $_SESSION['flash_success'] = 'Giriş başarılı. Hoş geldiniz, ' . htmlspecialchars($user['first_name'], ENT_QUOTES, 'UTF-8');
         redirect('/dashboard');

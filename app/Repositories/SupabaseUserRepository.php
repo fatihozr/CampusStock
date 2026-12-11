@@ -1,0 +1,285 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Services\SupabaseClient;
+use Throwable;
+
+/**
+ * Kullanıcılar Supabase'de: Auth hesabı (auth.users) + profil satırları. Yöneticiler yonetici
+ * (ad, soyad, email), genel_admin ve kadmin (yonetici_id × kirtasiye_id) tablolarında; üyeler
+ * kullanici tablosunda (telefon, il, ilce, mahalle, sokak, zipcode, universite_id).
+ */
+final class SupabaseUserRepository implements UserRepository
+{
+    public function __construct(private ?SupabaseClient $client = null)
+    {
+    }
+
+    public function findManagers(): array
+    {
+        $sb = $this->client();
+        $managers = $sb->select('yonetici', ['select' => '*']);
+        $generalAdmins = $sb->select('genel_admin', ['select' => 'yonetici_id']);
+        $storeAdmins = $sb->select('kadmin', ['select' => 'yonetici_id,kirtasiye_id']);
+
+        $generalSet = [];
+        foreach ($generalAdmins as $row) {
+            $generalSet[(string)$row['yonetici_id']] = true;
+        }
+
+        $storeMap = [];
+        foreach ($storeAdmins as $row) {
+            $storeId = (int)($row['kirtasiye_id'] ?? 0);
+            if ($storeId > 0) {
+                $storeMap[(string)$row['yonetici_id']][] = $storeId;
+            }
+        }
+
+        $rows = [];
+        foreach ($managers as $m) {
+            $id = (string)$m['yonetici_id'];
+            $storeIds = array_values(array_unique($storeMap[$id] ?? []));
+            sort($storeIds, SORT_NUMERIC);
+            $rows[] = [
+                'id'               => $id,
+                'first_name'       => $m['ad'] ?? null,
+                'last_name'        => $m['soyad'] ?? null,
+                'email'            => $m['email'] ?? null,
+                'is_general_admin' => isset($generalSet[$id]),
+                'store_ids'        => $storeIds,
+            ];
+        }
+        return $rows;
+    }
+
+    public function findMembers(): array
+    {
+        $rows = $this->client()->select('kullanici', [
+            'select' => 'kullanici_id,ad,soyad,email,telefon,il,ilce,mahalle,sokak,zipcode,universite_id',
+        ]);
+
+        $members = [];
+        foreach ($rows as $r) {
+            $members[] = [
+                'id'            => (string)$r['kullanici_id'],
+                'first_name'    => $r['ad'] ?? null,
+                'last_name'     => $r['soyad'] ?? null,
+                'email'         => $r['email'] ?? null,
+                'phone'         => $r['telefon'] ?? null,
+                'city'          => $r['il'] ?? null,
+                'district'      => $r['ilce'] ?? null,
+                'neighborhood'  => $r['mahalle'] ?? null,
+                'street'        => $r['sokak'] ?? null,
+                'zip_code'      => $r['zipcode'] ?? null,
+                'university_id' => isset($r['universite_id']) ? (int)$r['universite_id'] : null,
+            ];
+        }
+        return $members;
+    }
+
+    public function signIn(string $email, string $password): ?array
+    {
+        $auth = $this->client()->authSignInWithPassword($email, $password);
+        $user = $auth['user'] ?? null;
+        return is_array($user) && !empty($user['id']) ? $user : null;
+    }
+
+    public function create(array $user): string
+    {
+        $sb = $this->client();
+        $authUser = $sb->authAdminCreateUser($user['email'], $user['password'], [
+            'first_name' => $user['first_name'],
+            'last_name'  => $user['last_name'],
+            'role_id'    => $user['role_id'],
+        ]);
+        $uuid = (string)($authUser['id'] ?? '');
+        if ($uuid === '') {
+            throw new \RuntimeException('Supabase Auth kullanıcısı oluşturulamadı.');
+        }
+
+        // Auth hesabı ile profil satırı tek transaction'da değildir; profil eklenemezse Auth hesabı
+        // geri silinir. Aksi halde profili olmayan, aynı e-postayla tekrar kayıt olunamayan bir hesap kalırdı.
+        try {
+            $this->insertProfileRows($sb, $uuid, $user);
+        } catch (Throwable $e) {
+            $this->rollbackAuthUser($sb, $uuid, $user['role_id']);
+            throw $e;
+        }
+        return $uuid;
+    }
+
+    /** @param array<string, mixed> $user create() ile aynı biçim */
+    private function insertProfileRows(SupabaseClient $sb, string $uuid, array $user): void
+    {
+        $roleId = (int)$user['role_id'];
+        if ($roleId === 1 || $roleId === 2) {
+            $sb->insert('yonetici', [
+                'yonetici_id' => $uuid,
+                'ad'          => $user['first_name'],
+                'soyad'       => $user['last_name'],
+                'email'       => $user['email'],
+            ]);
+
+            if ($roleId === 1) {
+                $sb->insert('genel_admin', ['yonetici_id' => $uuid]);
+            } else {
+                foreach ($user['store_ids'] as $storeId) {
+                    $sb->insert('kadmin', [
+                        'yonetici_id'  => $uuid,
+                        'kirtasiye_id' => $storeId,
+                    ]);
+                }
+            }
+            return;
+        }
+
+        $sb->insert('kullanici', [
+            'kullanici_id'  => $uuid,
+            'ad'            => $user['first_name'],
+            'soyad'         => $user['last_name'],
+            'email'         => $user['email'],
+            'telefon'       => $user['phone'],
+            'il'            => $user['city'],
+            'ilce'          => $user['district'],
+            'mahalle'       => $user['neighborhood'],
+            'sokak'         => $user['street'],
+            'zipcode'       => $user['zip_code'],
+            'universite_id' => $user['university_id'],
+        ]);
+    }
+
+    /** Profil eklenemediğinde yarım kalan kayıtları ve Auth hesabını temizler; temizlik hatası asıl hatayı gizlemez. */
+    private function rollbackAuthUser(SupabaseClient $sb, string $uuid, int $roleId): void
+    {
+        try {
+            if ($roleId === 1 || $roleId === 2) {
+                $sb->delete('genel_admin', ['yonetici_id' => 'eq.' . $uuid]);
+                $sb->delete('kadmin', ['yonetici_id' => 'eq.' . $uuid]);
+                $sb->delete('yonetici', ['yonetici_id' => 'eq.' . $uuid]);
+            }
+            $sb->authAdminDeleteUser($uuid);
+        } catch (Throwable $cleanupError) {
+            error_log('Yarım kalan kayıt temizlenemedi (' . $uuid . '): ' . $cleanupError->getMessage());
+        }
+    }
+
+    public function emailExists(string $email): bool
+    {
+        $email = mb_strtolower(trim($email), 'UTF-8');
+        foreach (['kullanici', 'yonetici'] as $table) {
+            if ($this->client()->select($table, ['select' => 'email', 'email' => 'ilike.' . self::escapeLike($email), 'limit' => 1], false) !== []) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** ilike'ta joker olan karakterleri (* ve %) kaçışlar; büyük/küçük harf duyarsız tam eşleşme kalır. */
+    private static function escapeLike(string $value): string
+    {
+        return strtr($value, ['\\' => '\\\\', '*' => '\\*', '%' => '\\%', '_' => '\\_']);
+    }
+
+    public function updateManager(string $id, string $firstName, string $lastName, ?array $storeIds): bool
+    {
+        $sb = $this->client();
+        $updated = $sb->update('yonetici', ['yonetici_id' => 'eq.' . $id], [
+            'ad'    => $firstName,
+            'soyad' => $lastName,
+        ]);
+        if ($updated === []) {
+            return false;
+        }
+        if ($storeIds === null) {
+            return true;
+        }
+
+        $existingStoreIds = $this->managerStoreIds($id);
+        foreach (array_diff($storeIds, $existingStoreIds) as $storeId) {
+            $sb->insert('kadmin', [
+                'yonetici_id'  => $id,
+                'kirtasiye_id' => $storeId,
+            ]);
+        }
+        foreach (array_diff($existingStoreIds, $storeIds) as $storeId) {
+            $sb->delete('kadmin', [
+                'yonetici_id'  => 'eq.' . $id,
+                'kirtasiye_id' => 'eq.' . $storeId,
+            ]);
+        }
+        return true;
+    }
+
+    public function updateMember(string $id, string $firstName, string $lastName, string $phone): bool
+    {
+        return $this->client()->update('kullanici', ['kullanici_id' => 'eq.' . $id], [
+            'ad'      => $firstName,
+            'soyad'   => $lastName,
+            'telefon' => $phone,
+        ]) !== [];
+    }
+
+    public function setMemberUniversity(string $id, int $universityId): bool
+    {
+        return $this->client()->update('kullanici', ['kullanici_id' => 'eq.' . $id], [
+            'universite_id' => $universityId,
+        ]) !== [];
+    }
+
+    public function createMemberProfile(string $id, string $firstName, string $lastName, string $email, int $universityId): bool
+    {
+        return $this->client()->upsert('kullanici', [
+            'kullanici_id'  => $id,
+            'ad'            => $firstName,
+            'soyad'         => $lastName,
+            'email'         => $email,
+            'universite_id' => $universityId,
+        ], 'kullanici_id') !== [];
+    }
+
+    public function setPassword(string $id, string $password): void
+    {
+        $this->client()->authAdminUpdateUser($id, ['password' => $password]);
+    }
+
+    public function managerStoreIds(string $id): array
+    {
+        $rows = $this->client()->select('kadmin', [
+            'select'      => 'kirtasiye_id',
+            'yonetici_id' => 'eq.' . $id,
+        ], false);
+        $storeIds = array_values(array_unique(array_filter(
+            array_map(static fn(array $row): int => (int)$row['kirtasiye_id'], $rows),
+            static fn(int $storeId): bool => $storeId > 0
+        )));
+        sort($storeIds, SORT_NUMERIC);
+        return $storeIds;
+    }
+
+    public function delete(string $id, bool $isManager): void
+    {
+        $sb = $this->client();
+        if ($isManager) {
+            $sb->delete('genel_admin', ['yonetici_id' => 'eq.' . $id]);
+            $sb->delete('kadmin', ['yonetici_id' => 'eq.' . $id]);
+            $sb->delete('yonetici', ['yonetici_id' => 'eq.' . $id]);
+        } else {
+            $sb->delete('kullanici', ['kullanici_id' => 'eq.' . $id]);
+        }
+
+        try {
+            $sb->authAdminDeleteUser($id);
+        } catch (Throwable $e) {
+            // Profil silindi; Auth hesabı kalırsa yalnızca loglanır (önceden sessizce yutuluyordu).
+            error_log('Auth hesabı silinemedi (' . $id . '): ' . $e->getMessage());
+        }
+    }
+
+    private function client(): SupabaseClient
+    {
+        return $this->client ??= SupabaseClient::getInstance();
+    }
+}
