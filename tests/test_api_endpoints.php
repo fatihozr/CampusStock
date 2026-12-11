@@ -2,7 +2,7 @@
 
 /**
  * CampusStock Kırtasiye API, Güvenlik & Mock Veri Test Süiti
- * (CampusStockDb.drawio sınırlarıyla %100 uyumlu)
+ * (docs/er-diyagrami.drawio sınırlarıyla uyumlu)
  */
 
 $autoloadPath = dirname(__DIR__) . '/vendor/autoload.php';
@@ -393,7 +393,7 @@ assertTest(
 // 13. Aşama 4: sipariş bazlı iade ve sipariş durum geçişleri
 MockDataService::reset();
 
-/** Testler için bellek içi sipariş kaynağı (yerel SQLite'a bağlanmaz). */
+/** Testler için bellek içi sipariş kaynağı (mock tabloya dokunmaz). */
 final class InMemoryOrderForTests extends \App\Models\Order
 {
     /** @var list<array{0:int, 1:\App\Enums\OrderStatus, 2:?string}> */
@@ -996,21 +996,22 @@ assertTest(
 );
 MockDataService::reset();
 
-// --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
-if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
-    echo " [- SKIP] SQLite yedeği dosya yokken oluşturulur (pdo_sqlite sürücüsü yüklü değil)\n";
-} else {
-    $missingSqlite = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'campusstock_test_' . bin2hex(random_bytes(6)) . '.sqlite';
-    $sqliteOpener = new ReflectionMethod(\App\Config\Database::class, 'openSqlite');
-    $sqliteOpener->setAccessible(true);
-    $sqlitePdo = $sqliteOpener->invoke(null, $missingSqlite, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    assertTest(
-        "SQLite yedeği dosya yokken oluşturulur",
-        $sqlitePdo instanceof PDO && file_exists($missingSqlite)
-    );
-    $sqlitePdo = null;
-    @unlink($missingSqlite);
+// --- 5. aşama: yerel veritabanı katmanı kaldırıldı ---
+$root = dirname(__DIR__);
+$removedPaths = ['app/Config/Database.php', 'app/Models/ApiToken.php', 'database/schema.sql', 'database/seeders',
+    'database/install.php', 'database.sqlite', 'database/schema.drawio', 'CampusStokDb.drawio'];
+$pdoUsers = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/app', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (preg_match('/\bnew PDO\b|\bPDO::|App\\\\Config\\\\Database|Database::getConnection/', (string)file_get_contents($file->getPathname()))) {
+        $pdoUsers[] = $file->getFilename();
+    }
 }
+assertTest(
+    "Yerel veritabanı dosyaları silindi, app/ içinde PDO kullanan kod yok, ER diyagramı tek kopya (docs/er-diyagrami.drawio)",
+    array_filter($removedPaths, fn(string $p): bool => file_exists($root . '/' . $p)) === [] && $pdoUsers === [] &&
+    file_exists($root . '/docs/er-diyagrami.drawio') &&
+    !preg_match('/^DB_(HOST|PORT|DATABASE|USERNAME|PASSWORD)=/m', (string)file_get_contents($root . '/.env.example'))
+);
 
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";

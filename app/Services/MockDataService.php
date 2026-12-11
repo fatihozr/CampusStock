@@ -7,7 +7,7 @@ namespace App\Services;
 /**
  * CampusStock Kırtasiye Mock Veri Servisi
  *
- * CampusStockDb.drawio şemasıyla %100 uyumlu varlıkları (Üniversite, Kırtasiye,
+ * docs/er-diyagrami.drawio şemasıyla uyumlu varlıkları (Üniversite, Kırtasiye,
  * Kategori, Ürün, Stok Hareket, Sepet, Sipariş, Sipariş Detay, Ödeme, Kargo, İade, Kullanıcı)
  * session tabanlı kalıcı MOCK veri olarak yönetir.
  */

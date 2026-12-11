@@ -14,7 +14,8 @@ paths:
 - **Controller:** İsteği okur ve doğrular, bir Service çağırır, view ya da JSON döndürür. İş kuralı, hesaplama veya veri dönüştürme içermez. Bir metot ~40 satırı geçerse mantık Service'e taşınır.
 - **Service (`app/Services/`):** İş kuralları burada yaşar: stok düşme, sipariş durum geçişi, iade, tutar hesabı. Service `$_GET`, `$_POST` veya `$_SESSION` okumaz; bunları parametre olarak alır.
 - **Repository (`app/Repositories/`):** Veri erişiminin tek yeridir. Supabase veya test için bellek içi kaynak burada seçilir. Model ve controller içinde `SupabaseClient::isEnabled()` dalı açılmaz.
-- Yeni kod `App\Config\Database` veya PDO kullanmaz. Yerel veritabanı katmanı kaldırılıyor.
+- PDO ve yerel veritabanı (SQLite/MySQL, `App\Config\Database`) 5. aşamada kaldırıldı; geri getirilmez. Supabase kapalıyken (yerel mod) veri `MockDataService`'ten gelir.
+- API Bearer token'ı Supabase Auth oturum token'ıdır ve yalnızca `App\Services\BearerAuth` ile doğrulanır; token sunucuda saklanmaz.
 
 ## Alan sınırı
 - Yeni varlık, alan veya iş kavramı yalnızca CLAUDE.md'deki alan modelinde varsa eklenir.

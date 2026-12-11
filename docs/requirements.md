@@ -15,14 +15,14 @@
 ## 2. Proje Adı, Amacı ve Özeti
 * **Proje Adı:** **CampusStock** — Üniversiteye Özel Kırtasiye Sipariş ve Stok Yönetim Platformu
 * **Projenin Amacı:** Üniversite öğrencilerinin yalnızca kendi üniversitelerindeki kampüs kırtasiyelerinden ürün seçip sipariş verebilmesini, kırtasiye yöneticilerinin ise stok takibi, kategori yönetimi, sipariş durumu ve iade süreçlerini tek bir web yönetim panelinden yönetebilmesini sağlamak.
-* **Proje Özeti:** PHP 8.2+ (MVC & RESTful API) tabanlı, çift yönlendiricili (`routes/web.php` + GitHub `config/routes.php`), session tabanlı kalıcı MOCK veri ve MySQL/SQLite hibrit altyapısına sahip, Bootstrap 5.3 + Vanilla JS arayüzlü tam kapsamlı bir kırtasiye yönetim platformudur.
+* **Proje Özeti:** PHP 8.2+ (MVC & RESTful API) tabanlı, çift yönlendiricili (`routes/web.php` + GitHub `config/routes.php`), Supabase (REST API + Auth) veri katmanına ve Supabase kapalıyken oturum tabanlı MOCK veriye sahip, Bootstrap 5.3 + Vanilla JS arayüzlü tam kapsamlı bir kırtasiye yönetim platformudur.
 
 ---
 
 ## 3. Kullanılan Teknolojiler
 * **Backend:** PHP 8.2+, PSR-4 Autoloading, MVC + Service Layer (`OrderService`, `OrderStatusService`, `ReturnService`, `MockDataService`)
 * **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript (`Fetch API`, `SweetAlert2`, `Chart.js`, `TomSelect`, `QRCode.js`), Bootstrap 5.3
-* **Veritabanı Tasarımı:** `CampusStockDb.drawio` ER Diyagramı (MySQL / SQLite şemaları + aktif geliştirme için `MockDataService`)
+* **Veritabanı Tasarımı:** `docs/er-diyagrami.drawio` ER Diyagramı (Supabase şeması; yerel mod için `MockDataService`)
 * **Güvenlik:** `bcrypt` (`password_hash`/`password_verify`), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları, Bearer Token API kimlik doğrulama
 
 ---
@@ -100,11 +100,6 @@ classDiagram
         +init() void
         +get(string key, mixed default) mixed
         -loadEnv() void
-    }
-
-    class Database {
-        -PDO instance
-        +getConnection() PDO
     }
 
     class ConfigRouter {
@@ -258,16 +253,22 @@ classDiagram
         +getAvailableModules() array
     }
 
-    class ApiToken {
-        +createToken(int userId, string name, int lifetimeDays) array
-        +findUserByToken(string token) array
-        +revokeToken(string token) bool
+    class ApiAuthService {
+        +login(string email, string password) array
+        +refresh(string refreshToken) array
+        +logout(string accessToken) void
+    }
+
+    class BearerAuth {
+        +user(string token) array
+        +isAvailable() bool
     }
 
     University "1" --> "0..*" Store : icerir
     Category "1" --> "0..*" Product : gruplar
     Product "1" --> "0..*" StockMovement : izler
-    User "1" --> "0..*" ApiToken : yetkilendirir
+    BearerAuth ..> User : profil
+    ApiAuthService ..> BearerAuth : kullanir
     User "0..*" --> "1" Role : atanir
 ```
 

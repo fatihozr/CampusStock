@@ -27,7 +27,7 @@ desktop.ini
 *.sublime-project
 *.sublime-workspace
 
-# Yerel SQLite veritabanı (Aşama 5'te tamamen kalkacak)
+# Eski yerel SQLite dosyası (Aşama 5'te kaldırıldı; diskte kalan eski kopyalar commit edilmesin)
 database.sqlite
 
 # Kullanıcı yüklemeleri repoda tutulmaz

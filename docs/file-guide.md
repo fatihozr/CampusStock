@@ -14,7 +14,6 @@ Bu rehber, CampusStock'un güncel MVC yapısını ve ana bileşenlerin sorumlulu
 ### `Config/`
 
 - `App.php`: Ortam değişkenlerini ve uygulama ayarlarını yükler.
-- `Database.php`: Yerel SQLite/MySQL PDO bağlantısını yönetir.
 - `Router.php`: Web ve API rotalarını kaydeder ve istekleri yönlendirir.
 
 ### `Controllers/`
@@ -40,28 +39,23 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `Helpers/`: Oturum doğrulama, CSRF (`Csrf` belirteç üretir; `CsrfGuard` router'da durum değiştiren her isteği doğrular), doğrulama, işlemi yapan kullanıcı (`Actor`), yönlendirme ve görünüm gibi ortak yardımcılar.
 - `Models/`: Ürün, sipariş, sipariş özetleri (`OrderSummary`, dashboard ve raporlar için), iade, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
 - `Repositories/`: Veri erişim katmanı için ayrılmış klasör.
-- `Services/`: Sipariş oluşturma (`OrderService`), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), mock veri yönetimi ve Supabase istemcisi.
+- `Services/`: Sipariş oluşturma (`OrderService`), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı), mock veri yönetimi ve Supabase istemcisi.
 - `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir.
 
 ## `database/`
 
-- `schema.sql`: Yerel veritabanı şeması.
-- `install.php`: Yerel veritabanı kurulum aracı.
-- `seeders/`: Yerel başlangıç verileri.
 - `supabase/`: Supabase veritabanı betikleri. `001_sync_auth_profile_email.sql`, Auth e-postasındaki değişiklikleri profil tablolarına eşitleyen trigger'ı kurar; `007_order_status_and_returns.sql` sipariş durum geçişleri ve iade talebi/onayı RPC'lerini tanımlar.
-- `schema.drawio`: Veritabanı şema diyagramı.
 
 ## Diğer klasörler
 
-- `docs/`: API, gereksinim ve proje rehberleri.
+- `docs/`: API, gereksinim ve proje rehberleri. `er-diyagrami.drawio` alan modelinin (ER diyagramı) tek kopyasıdır.
 - `public/assets/`: Tarayıcıda kullanılan stil, JavaScript ve görseller.
 - `routes/web.php`: Web rotaları ve `/api/v1` JSON API rotaları.
-- `tests/`: Otomatik test paketi.
+- `tests/`: Otomatik test paketi (`test_api_endpoints.php`) ve gerçek Supabase Auth'a karşı elle çalıştırılan API token kontrolü (`supabase_auth_check.php`).
 - `storage/`: Uygulama günlükleri ve yüklemeler için dizin.
 
 ## Yapılandırma notları
 
-- `DB_CONNECTION=sqlite` veya `mysql`, yerel veritabanı bağlantısını seçer.
-- `DB_CONNECTION=supabase`, Supabase REST API/Auth bağlantısını etkinleştirir.
+- `DB_CONNECTION=supabase`, Supabase REST API/Auth bağlantısını etkinleştirir. Başka her değer (örnekte `mock`) yerel moddur: veri `MockDataService`'ten gelir, API token girişi `503` döner. Yerel veritabanı (SQLite/MySQL) yoktur.
 - `SUPABASE_SERVICE_KEY` yalnızca sunucu tarafında ve `.env` içinde tutulmalıdır; kaynak koda veya tarayıcıya eklenmemelidir.
 - Yerel mock kullanıcıları yalnızca Supabase entegrasyonu etkin değilken kullanılır.

@@ -120,7 +120,7 @@ Router::get('/api/health', function() {
     echo json_encode([
         'durum'     => 'çalışıyor',
         'service'   => 'CampusStock Backend',
-        'database'  => \App\Services\SupabaseClient::isEnabled() ? 'supabase' : \App\Config\App::get('DB_CONNECTION', 'sqlite'),
+        'database'  => \App\Services\SupabaseClient::isEnabled() ? 'supabase' : 'mock',
         'timestamp' => date('c')
     ], JSON_UNESCAPED_UNICODE);
     exit;

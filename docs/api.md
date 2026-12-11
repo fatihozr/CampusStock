@@ -9,7 +9,7 @@ Bu doküman, frontend (React, Vue, Next.js, mobil veya HTML5/JavaScript) gelişt
 - **Base URL:** `http://localhost/api/v1` (veya `http://localhost:8000/api/v1`)
 - **İçerik Türü (Content-Type):** `application/json; charset=utf-8`
 - **CORS Desteği:** Sistemde otomatik CORS aktiftir (`Access-Control-Allow-Origin: *`, `GET, POST, PUT, DELETE, OPTIONS`). Frontend'i `localhost:3000` (React) veya `localhost:5173` (Vite/Vue) üzerinde çalıştırdığınızda herhangi bir CORS engeline takılmazsınız.
-- **CSRF koruması:** Durum değiştiren her istek (`POST`, `PUT`, `PATCH`, `DELETE`), web ve API fark etmeksizin, router'da merkezi olarak doğrulanır (`App\Helpers\CsrfGuard`). Belirteç `X-CSRF-Token` başlığıyla (sayfadaki `<meta name="csrf-token">` değeri; `api.js` bunu otomatik ekler) ya da form alanı `_csrf_token` ile gönderilir. Belirteç yoksa veya yanlışsa `403` döner. **Muaf olanlar:** (1) geçerli bir `Authorization: Bearer <token>` ile gelen `/api/` istekleri; geçersiz token muafiyet sağlamaz. (2) `POST /api/v1/auth/login`: token almanın tek yolu olduğu için; bu uç oturum açmaz, yalnızca token döndürür.
+- **CSRF koruması:** Durum değiştiren her istek (`POST`, `PUT`, `PATCH`, `DELETE`), web ve API fark etmeksizin, router'da merkezi olarak doğrulanır (`App\Helpers\CsrfGuard`). Belirteç `X-CSRF-Token` başlığıyla (sayfadaki `<meta name="csrf-token">` değeri; `api.js` bunu otomatik ekler) ya da form alanı `_csrf_token` ile gönderilir. Belirteç yoksa veya yanlışsa `403` döner. **Muaf olanlar:** (1) geçerli bir `Authorization: Bearer <token>` ile gelen `/api/` istekleri; geçersiz, süresi dolmuş veya çıkışla kapatılmış token muafiyet sağlamaz. (2) `POST /api/v1/auth/login`: token almanın tek yolu olduğu için. (3) `POST /api/v1/auth/refresh`: token'ının süresi dolan istemcinin elinde geçerli token ya da oturum olmadığı için. Bu iki uç oturum açmaz, çerez okumaz; yalnızca token döndürür.
 - **Standart Yanıt Formatı (JSON):**
   Tüm uç noktalar tutarlı bir JSON yapısıyla döner:
 
@@ -190,15 +190,21 @@ Veritabanında boş olan alanlar `null` döner.
 ## 🔐 7. Kimlik Doğrulama & Kullanıcı API'si (`/auth`)
 
 API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu uç PHP oturumu (çerez) açmaz; tarayıcıdan giriş `POST /login` formuyla yapılır. Korumalı uç noktalara istek atarken bu token `Authorization: Bearer <token>` başlığıyla iletilmelidir.
-Supabase modunda giriş e-posta ve şifreyle yapılır; kullanıcı adıyla giriş desteklenmez.
+
+- **Token nedir:** Supabase Auth'un verdiği oturum token'ıdır (JWT). Sunucu token saklamaz; her istekte token Supabase Auth'a sorulur (istek başına bir kez). Biçimi bozuk veya süresi dolmuş token Supabase'e sorulmadan reddedilir.
+- **Süre:** Token **1 saat** geçerlidir (`expires_in`, `expires_at`). Süre dolunca `POST /api/v1/auth/refresh` ile yenilenir.
+- **Giriş yalnızca e-posta ve şifreyle** yapılır; kullanıcı adıyla giriş desteklenmez (`username` alanı yok sayılır).
+- **Yerel mod (Supabase kapalı):** API token girişi yoktur. `login` ve `refresh` ile Bearer token taşıyan korumalı istekler `503` döner: *"API token girişi yalnızca Supabase bağlantısıyla çalışır. Yerel modda tarayıcıdan /login ile giriş yapın."*
+- **Eski token'lar:** 5. aşamadan önce verilen `cs_...` biçimindeki token'ların hiçbiri artık geçerli değildir (`401`). İstemciler yeniden giriş yapmalıdır.
 
 ### 7.1 Giriş Yap (Login)
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/auth/login`
+- **CSRF:** Muaf.
 - **Request Body:**
 ```json
 {
-  "email": "kasiyer@ornek.edu.tr",
+  "email": "ogrenci@ornek.edu.tr",
   "password": "GucluBirSifre!"
 }
 ```
@@ -209,24 +215,42 @@ Supabase modunda giriş e-posta ve şifreyle yapılır; kullanıcı adıyla giri
   "success": true,
   "message": "Giriş başarılı",
   "data": {
-    "token": "cs_f48e50c668127d0fb154405c07e813fc27b0aeb5443b210cbf575d10842d9b40",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "token_type": "Bearer",
-    "expires_at": "2026-12-23 19:58:25",
+    "expires_in": 3600,
+    "expires_at": "2026-12-11T11:45:52+03:00",
+    "refresh_token": "v1.MbUx...",
     "user": {
-      "id": 2,
-      "username": "kasiyer",
-      "email": "kasiyer@campusstock.com",
-      "first_name": "Ayşe",
-      "last_name": "Demir",
-      "phone": "05552223344",
-      "title": "Kırtasiye Kasiyeri",
-      "role_id": 4,
-      "role_slug": "cashier",
-      "role_name": "Kasiyer"
+      "id": "5c0b8d1e-2f4a-4a8e-9c1d-1b2c3d4e5f60",
+      "username": "ogrenci",
+      "email": "ogrenci@ornek.edu.tr",
+      "first_name": "Ali",
+      "last_name": "Kaya",
+      "phone": "05321112233",
+      "title": "Üye (Öğrenci)",
+      "role_id": 3,
+      "role_slug": "uye",
+      "role_name": "Üye (Öğrenci / Müşteri)",
+      "kirtasiye_id": null,
+      "kirtasiye_ids": []
     }
   }
 }
 ```
+- **Yanıt değişikliği (5. aşama):** `token` artık Supabase oturum token'ıdır (önceden 30 gün geçerli `cs_...`). `expires_at` ISO 8601 biçimindedir (önceden `2026-12-23 19:58:25`). Yeni alanlar: `expires_in` (saniye) ve `refresh_token`.
+- **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel mod.
+
+### 7.1a Token Yenile (Refresh)
+- **Metot:** `POST`
+- **Endpoint:** `/api/v1/auth/refresh`
+- **CSRF:** Muaf (Bearer token gerekmez).
+- **Request Body:**
+```json
+{ "refresh_token": "v1.MbUx..." }
+```
+- **200:** Girişle aynı biçimde yeni `token` ve yeni `refresh_token` döner. Her yenilemede dönen yeni `refresh_token`'ı saklayın; Supabase yenileme token'larını tek kullanımlık sayar (rotation). Gerçek Supabase'de aynı yenileme token'ı hemen ikinci kez denendiğinde kabul edildi (Supabase'in kısa tekrar kullanım aralığı); istemci buna güvenmemeli.
+- **Eski token:** Yenileme, aynı oturumun önceki token'ını kapatmaz; o token kendi süresi dolana kadar geçerli kalır (gerçek Supabase'de doğrulandı).
+- **401:** Yenileme token'ı geçersiz, kullanılmış veya oturum çıkışla kapatılmış. **422:** `refresh_token` boş. **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel mod.
 
 ### 7.2 Öğrenci / Müşteri Kaydı (Register)
 - **Metot:** `POST`
@@ -264,11 +288,16 @@ Supabase modunda giriş e-posta ve şifreyle yapılır; kullanıcı adıyla giri
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/auth/me`
 - **Header:** `Authorization: Bearer <token>`
+- **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **503:** Yerel modda Bearer token ile çağrıldı.
 
 ### 7.4 Çıkış Yap (Logout)
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/auth/logout`
 - **Header:** `Authorization: Bearer <token>`
+- Supabase Auth'taki **yalnızca bu oturum** kapatılır (`scope=local`); kullanıcının başka cihazlardaki oturumları açık kalır.
+- **Çıkıştan sonra token hemen geçersizdir.** Bu, gerçek Supabase'e karşı `tests/supabase_auth_check.php` ile doğrulandı: çıkış yapılan token ve aynı oturumun yenilemeden önceki token'ı Supabase Auth'tan `403` alır (*"Session from session_id claim in JWT does not exist"*), API'de `401` döner; oturumun yenileme token'ı da reddedilir. Token'ın kendi süresi (`exp`) henüz dolmamış olsa bile durum budur.
+- Süresi dolmuş veya kapatılmış bir token ile `logout` çağrısı CSRF muafiyeti sağlamadığı için `403` döner; token zaten kullanılamaz, istemci kendi kaydını silebilir.
+- **502:** Supabase Auth'a ulaşılamadı (oturum kapatılamadı).
 
 ---
 
@@ -492,17 +521,32 @@ Frontend'de dinamik fiyat hesaplayıcı bileşeni için kullanılır:
 const API_URL = "http://localhost:8000/api/v1";
 
 // 1. Giriş yapma ve Token saklama:
-async function login(username, password) {
+async function login(email, password) {
     const res = await fetch(`${API_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password })
+        body: JSON.stringify({ email, password })
     });
     const result = await res.json();
     if (result.success) {
         localStorage.setItem("token", result.data.token);
+        localStorage.setItem("refresh_token", result.data.refresh_token);
         localStorage.setItem("user", JSON.stringify(result.data.user));
     }
+}
+
+// 1a. Token'ın süresi dolunca (401) yenileme:
+async function refreshToken() {
+    const res = await fetch(`${API_URL}/auth/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: localStorage.getItem("refresh_token") })
+    });
+    const result = await res.json();
+    if (!result.success) return false; // yeniden giriş gerekir
+    localStorage.setItem("token", result.data.token);
+    localStorage.setItem("refresh_token", result.data.refresh_token);
+    return true;
 }
 
 // 2. Token ile Korumalı İstek Atma:
@@ -579,5 +623,14 @@ Temizlik planının 4. aşamasında POS (kasa satışı) kaldırıldı. Aşağı
 Yeni web adresleri: `GET /orders`, `GET /orders/detail?id={id}`, `POST /orders/status` (KAdmin yalnızca atandığı kırtasiye, CSRF zorunlu) ve `POST /account/orders/{id}/returns` (öğrenci, CSRF zorunlu). `POST /returns/status` artık CSRF ister ve yalnızca `Onaylandı` veya `Reddedildi` kararını, yalnızca `Talep edildi` durumundaki talep için kabul eder.
 
 Temizlik planının 4b aşamasında CSRF doğrulaması router'a taşındı. Davranış değişiklikleri: panel formları (`/products/*`, `/categories/store`, `/stores/store`, `/universities/store`, `/users/*`) ve oturumla çağrılan tüm API yazma uçları artık belirteç ister; belirteçsiz istek `403` alır (web formlarında açıklayıcı bir sayfa, API ve AJAX isteklerinde JSON). `GET /logout` → `POST /logout` (CSRF zorunlu; eski GET adresi hiçbir şey yapmadan `/login`'e yönlendirir). `GET /setup` kaldırıldı (**404**; yerel SQLite/MySQL kurulumunu çalıştırıyordu). `POST /api/v1/auth/login` artık PHP oturumu açmaz. Süresi dolmuş veya iptal edilmiş bir token ile `POST /api/v1/auth/logout` artık `403` döner (geçersiz token muafiyet sağlamaz; token zaten kullanılamaz, istemci kendi kaydını silebilir). Form `_method` alanı yalnızca `PUT`, `PATCH` veya `DELETE` olabilir; başka bir değer yok sayılır.
+
+Temizlik planının 5. aşamasında yerel veritabanı (SQLite/MySQL) kaldırıldı ve API girişi Supabase Auth'a taşındı. Davranış değişiklikleri:
+- **Daha önce verilmiş tüm API token'ları (`cs_...`) geçersizdir; istemciler yeniden giriş yapmalıdır.**
+- `POST /api/v1/auth/login` Supabase Auth oturum token'ı (1 saat) ve `refresh_token` döndürür; `expires_at` ISO 8601 biçiminde, yeni alan `expires_in`. Yalnızca e-postayla giriş yapılır.
+- Yeni uç: `POST /api/v1/auth/refresh` (CSRF'ten muaf).
+- `POST /api/v1/auth/logout` Supabase oturumunu kapatır; token hemen geçersiz olur.
+- Yerel modda (Supabase kapalı) `login`, `refresh` ve Bearer token taşıyan korumalı API istekleri `503` döner. Önceden yerel modda giriş bir token döndürüyor ama bu token hiçbir istekte kabul edilmiyordu.
+- `GET /api/health` yanıtındaki `database` alanı yerel modda `mock` döner (önceden `.env`'deki `DB_CONNECTION` değeri, ör. `sqlite`).
+- Yerel modda siparişler (`/orders`, `/account/orders`, `GET /api/v1/orders`, iadeler, dashboard, raporlar) tek kaynaktan (örnek veri) okunur; yeni siparişler `Hazırlanıyor` durumuyla başlar.
 
 `GET /api/v1/reports/daily-z-report` yanıtı değişti: `total_sales_count` → `total_orders_count`; `cash_total` ve `card_total` kaldırıldı (ödeme yöntemine göre uydurma bir nakit/kart ayrımıydı); iptal edilen siparişler artık sayılmıyor.

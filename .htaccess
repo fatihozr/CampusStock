@@ -13,7 +13,7 @@
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteRule ^(public/.+\.(css|js|map|png|jpe?g|gif|webp|svg|ico|woff2?)|robots\.txt|sitemap\.xml)$ - [L,NC]
 
-    # 4. Geri kalan her şey (app/, database/, docs/, tests/, database.sqlite ...) uygulamaya gider;
+    # 4. Geri kalan her şey (app/, database/, docs/, tests/ ...) uygulamaya gider;
     #    orada rota olmadığı için 404 döner. Rotalar REQUEST_URI üzerinden çalışır.
     RewriteRule ^ index.php [QSA,L]
 </IfModule>
