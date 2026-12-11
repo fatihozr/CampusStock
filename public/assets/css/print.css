@@ -1,0 +1,15 @@
+/* Yazdırılabilir rapor (report/print.php). */
+
+body {
+    background: #f7f8f6;
+    color: #20302b;
+    font-family: "Nunito Sans", "Trebuchet MS", system-ui, sans-serif;
+}
+.report-header { border-bottom: 2px solid #367f75; padding-bottom: 1rem; }
+.card { border-color: #e5e9e5; border-radius: 1rem; }
+.table-light { --bs-table-bg: #f2f6f2; }
+@media print {
+    .no-print { display: none !important; }
+    body { padding: 0 !important; background: #fff; }
+    .card { border: 0 !important; }
+}

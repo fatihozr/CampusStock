@@ -2194,6 +2194,39 @@ assertTest(
     implode("\n   ", $dashboardWarnings) ?: null
 );
 
+// View'lar 300 satırı geçmez; inline <style>, gövdeli <script> ve on* işleyicisi yoktur.
+// Tek istisna footer'daki importmap'tir (betik değil, modül adreslerini veren JSON).
+$viewProblems = [];
+$viewIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS));
+foreach ($viewIterator as $viewFileInfo) {
+    if ($viewFileInfo->getExtension() !== 'php') {
+        continue;
+    }
+    $viewName = str_replace('\\', '/', substr($viewFileInfo->getPathname(), strlen(__DIR__ . '/../app/Views/')));
+    $viewSource = (string)file_get_contents($viewFileInfo->getPathname());
+    if (substr_count($viewSource, "\n") > 300) {
+        $viewProblems[] = "{$viewName}: 300 satırı geçiyor";
+    }
+    if (preg_match('#<style\b#i', $viewSource)) {
+        $viewProblems[] = "{$viewName}: inline <style>";
+    }
+    if (preg_match_all('#<script\b([^>]*)>#i', $viewSource, $scriptTags)) {
+        foreach ($scriptTags[1] as $scriptAttributes) {
+            if (!str_contains($scriptAttributes, 'src=') && !str_contains($scriptAttributes, 'type="importmap"')) {
+                $viewProblems[] = "{$viewName}: gövdeli <script>";
+            }
+        }
+    }
+    if (preg_match('#<[a-z][^>]*\son[a-z]+\s*=#i', $viewSource)) {
+        $viewProblems[] = "{$viewName}: on* işleyicisi";
+    }
+}
+assertTest(
+    "View'lar 300 satırın altında; inline stil, betik ve on* işleyicisi yok",
+    $viewProblems === [],
+    implode("\n   ", $viewProblems) ?: null
+);
+
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ:{$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
 echo "===============================================\n";
