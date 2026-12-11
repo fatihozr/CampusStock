@@ -33,7 +33,8 @@ class AuthApiController extends BaseApiController
         $this->requireApiAuthAvailable();
         $body = $this->getJsonBody();
         $email = is_string($body['email'] ?? null) ? trim($body['email']) : '';
-        $password = is_string($body['password'] ?? null) ? $body['password'] : '';
+        // Web girişi (AuthController) ve kayıt (User::storeUser) gibi baştaki/sondaki boşluk kırpılır.
+        $password = is_string($body['password'] ?? null) ? trim($body['password']) : '';
 
         if ($email === '' || $password === '') {
             $this->error('E-posta ve şifre zorunludur.', 422);
@@ -218,6 +219,9 @@ class AuthApiController extends BaseApiController
      */
     public function logout(): void
     {
+        // PHP oturumu, Supabase'e ulaşılamasa bile kapatılır.
+        Auth::logout();
+
         $token = $this->getBearerToken();
         if ($token !== null && $this->apiAuth()->isAvailable()) {
             try {
@@ -227,8 +231,6 @@ class AuthApiController extends BaseApiController
                 $this->error('Çıkış şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.', 502);
             }
         }
-
-        Auth::logout();
 
         $this->success(null, 'Çıkış yapıldı');
     }

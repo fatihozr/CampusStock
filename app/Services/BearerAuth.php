@@ -14,10 +14,25 @@ use Throwable;
  * Token, Supabase Auth'un verdiği oturum token'ıdır (JWT). Biçimi bozuk ya da süresi dolmuş
  * token Supabase'e sorulmadan reddedilir; kalanlar Supabase Auth'a sorulur (imza ve oturum
  * orada doğrulanır). Supabase kapalıyken (yerel mod) Bearer girişi yoktur.
+ *
+ * Sonuç dört durumdan biridir. Token yalnızca VALID iken kabul edilir (kapalı hata); REJECTED
+ * istemciye 401, UNAVAILABLE 502, DISABLED 503 olarak döner. Böylece Supabase'e kısa süre
+ * ulaşılamadığında istemci geçerli token'ını silmez.
  */
 final class BearerAuth
 {
-    /** @var array<string, array<string, mixed>|null> token özeti => kullanıcı (istek boyunca) */
+    public const VALID = 'valid';
+    /** Token geçersiz, süresi dolmuş veya oturumu kapatılmış. */
+    public const REJECTED = 'rejected';
+    /** Supabase Auth'a ulaşılamadı; token'ın geçerliliği bilinmiyor. */
+    public const UNAVAILABLE = 'unavailable';
+    /** Yerel mod: Bearer girişi yok. */
+    public const DISABLED = 'disabled';
+
+    public const MESSAGE_UNAVAILABLE = 'Kimlik doğrulama servisine şu anda ulaşılamıyor. Token\'ınızı silmeden biraz sonra tekrar deneyin.';
+    public const MESSAGE_DISABLED = 'API token girişi yalnızca Supabase bağlantısıyla çalışır. Yerel modda tarayıcıdan /login ile giriş yapın.';
+
+    /** @var array<string, array{status: string, user: array<string, mixed>|null}> token özeti => sonuç (istek boyunca) */
     private static array $resolved = [];
 
     private static ?AuthServer $server = null;
@@ -39,22 +54,19 @@ final class BearerAuth
     }
 
     /**
-     * Token'ın sahibi olan kullanıcı profili; token geçersizse, süresi dolmuşsa veya oturumu
-     * kapatılmışsa null.
+     * Token'ın sahibi olan kullanıcı profili; durum VALID değilse null.
      *
      * @return array<string, mixed>|null
      */
     public static function user(string $token): ?array
     {
-        $token = trim($token);
-        if ($token === '') {
-            return null;
-        }
-        $key = hash('sha256', $token);
-        if (!array_key_exists($key, self::$resolved)) {
-            self::$resolved[$key] = self::resolve($token);
-        }
-        return self::$resolved[$key];
+        return self::result($token)['user'];
+    }
+
+    /** Doğrulama sonucu: VALID, REJECTED, UNAVAILABLE veya DISABLED. */
+    public static function status(string $token): string
+    {
+        return self::result($token)['status'];
     }
 
     /** Çıkıştan sonra aynı istekte token'ın geçerli sayılmaması için önbellekten çıkarır. */
@@ -95,20 +107,44 @@ final class BearerAuth
         return is_int($exp) && $exp > $now;
     }
 
-    /** @return array<string, mixed>|null */
-    private static function resolve(string $token): ?array
+    /** @return array{status: string, user: array<string, mixed>|null} */
+    private static function result(string $token): array
+    {
+        $token = trim($token);
+        if ($token === '') {
+            return ['status' => self::REJECTED, 'user' => null];
+        }
+        $key = hash('sha256', $token);
+        if (!array_key_exists($key, self::$resolved)) {
+            self::$resolved[$key] = self::resolve($token);
+        }
+        return self::$resolved[$key];
+    }
+
+    /** @return array{status: string, user: array<string, mixed>|null} */
+    private static function resolve(string $token): array
     {
         $server = self::server();
-        if ($server === null || !self::isUnexpiredJwt($token, time())) {
-            return null;
+        if ($server === null) {
+            return ['status' => self::DISABLED, 'user' => null];
+        }
+        if (!self::isUnexpiredJwt($token, time())) {
+            return ['status' => self::REJECTED, 'user' => null];
         }
         try {
             $authUser = $server->getUser($token);
-            return $authUser === null ? null : (new User())->profileForAuthUser($authUser);
         } catch (Throwable $e) {
-            // Doğrulanamayan token geçersiz sayılır (kapalı hata).
-            error_log('API token doğrulanamadı: ' . $e->getMessage());
-            return null;
+            error_log('API token doğrulanamadı (Supabase Auth): ' . $e->getMessage());
+            return ['status' => self::UNAVAILABLE, 'user' => null];
+        }
+        if ($authUser === null) {
+            return ['status' => self::REJECTED, 'user' => null];
+        }
+        try {
+            return ['status' => self::VALID, 'user' => (new User())->profileForAuthUser($authUser)];
+        } catch (Throwable $e) {
+            error_log('API token sahibinin profili okunamadı: ' . $e->getMessage());
+            return ['status' => self::UNAVAILABLE, 'user' => null];
         }
     }
 }

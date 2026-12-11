@@ -194,7 +194,8 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Token nedir:** Supabase Auth'un verdiği oturum token'ıdır (JWT). Sunucu token saklamaz; her istekte token Supabase Auth'a sorulur (istek başına bir kez). Biçimi bozuk veya süresi dolmuş token Supabase'e sorulmadan reddedilir.
 - **Süre:** Token **1 saat** geçerlidir (`expires_in`, `expires_at`). Süre dolunca `POST /api/v1/auth/refresh` ile yenilenir.
 - **Giriş yalnızca e-posta ve şifreyle** yapılır; kullanıcı adıyla giriş desteklenmez (`username` alanı yok sayılır).
-- **Yerel mod (Supabase kapalı):** API token girişi yoktur. `login` ve `refresh` ile Bearer token taşıyan korumalı istekler `503` döner: *"API token girişi yalnızca Supabase bağlantısıyla çalışır. Yerel modda tarayıcıdan /login ile giriş yapın."*
+- **Yanıt kodları (Bearer token ile gelen korumalı istekler):** `401` token geçersiz, süresi dolmuş veya çıkışla kapatılmış; yenileyin ya da yeniden giriş yapın. `502` Supabase Auth'a ulaşılamadı; token'ın geçerliliği bilinmiyor, **token'ı silmeyin**, biraz sonra tekrar deneyin. `503` yerel mod. Bu kodlar okuma ve yazma isteklerinde aynıdır; yazma isteğinde CSRF'in `403`'ü yerine bunlar döner.
+- **Yerel mod (Supabase kapalı):** API token girişi yoktur. `login`, `refresh` ve Bearer token taşıyan korumalı istekler `503` döner: *"API token girişi yalnızca Supabase bağlantısıyla çalışır. Yerel modda tarayıcıdan /login ile giriş yapın."*
 - **Eski token'lar:** 5. aşamadan önce verilen `cs_...` biçimindeki token'ların hiçbiri artık geçerli değildir (`401`). İstemciler yeniden giriş yapmalıdır.
 
 ### 7.1 Giriş Yap (Login)
@@ -288,7 +289,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/auth/me`
 - **Header:** `Authorization: Bearer <token>`
-- **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **503:** Yerel modda Bearer token ile çağrıldı.
+- **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel modda Bearer token ile çağrıldı.
 
 ### 7.4 Çıkış Yap (Logout)
 - **Metot:** `POST`
@@ -297,7 +298,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - Supabase Auth'taki **yalnızca bu oturum** kapatılır (`scope=local`); kullanıcının başka cihazlardaki oturumları açık kalır.
 - **Çıkıştan sonra token hemen geçersizdir.** Bu, gerçek Supabase'e karşı `tests/supabase_auth_check.php` ile doğrulandı: çıkış yapılan token ve aynı oturumun yenilemeden önceki token'ı Supabase Auth'tan `403` alır (*"Session from session_id claim in JWT does not exist"*), API'de `401` döner; oturumun yenileme token'ı da reddedilir. Token'ın kendi süresi (`exp`) henüz dolmamış olsa bile durum budur.
 - Süresi dolmuş veya kapatılmış bir token ile `logout` çağrısı CSRF muafiyeti sağlamadığı için `403` döner; token zaten kullanılamaz, istemci kendi kaydını silebilir.
-- **502:** Supabase Auth'a ulaşılamadı (oturum kapatılamadı).
+- **502:** Supabase Auth'a ulaşılamadı (Supabase oturumu kapatılamadı; varsa PHP oturumu yine de kapatılır).
 
 ---
 
@@ -413,8 +414,9 @@ Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 
 ### 10.3 Siparişleri Listele & Filtrele
 - **Metot:** `GET`
-- **Endpoint:** `/api/v1/orders` (Öğrenci sadece kendi siparişlerini görür; Kasiyer/Yönetici tüm mağaza siparişlerini listeler)
-- **Query Parametreleri:** `?status=Hazırlanıyor`, `?store_id=1`
+- **Endpoint:** `/api/v1/orders` (Öğrenci yalnızca kendi siparişlerini, KAdmin yalnızca atandığı kırtasiyelerin siparişlerini, Genel Admin tümünü görür)
+- **Query Parametreleri:** `?status=Hazırlanıyor`, `?store_id=1`, `?page=1`, `?per_page=30` (en fazla 100). `?search` desteklenmez.
+- **KAdmin:** Birden fazla kırtasiyeye atandıysa hepsinin siparişleri listelenir. Atanmadığı bir `store_id` isterse veya hiçbir kırtasiyeye atanmamışsa boş liste döner. `GET /api/v1/orders/{id}` atandığı her kırtasiyenin siparişini gösterir, diğerlerine `404` döner.
 
 ### 10.4 Sipariş Durumunu Güncelle
 - **Metot:** `PUT` veya `POST`
@@ -535,7 +537,7 @@ async function login(email, password) {
     }
 }
 
-// 1a. Token'ın süresi dolunca (401) yenileme:
+// 1a. Token'ın süresi dolunca (401) yenileme. 502 gelirse token'ı silmeyin, biraz sonra tekrar deneyin:
 async function refreshToken() {
     const res = await fetch(`${API_URL}/auth/refresh`, {
         method: "POST",
@@ -629,7 +631,10 @@ Temizlik planının 5. aşamasında yerel veritabanı (SQLite/MySQL) kaldırıld
 - `POST /api/v1/auth/login` Supabase Auth oturum token'ı (1 saat) ve `refresh_token` döndürür; `expires_at` ISO 8601 biçiminde, yeni alan `expires_in`. Yalnızca e-postayla giriş yapılır.
 - Yeni uç: `POST /api/v1/auth/refresh` (CSRF'ten muaf).
 - `POST /api/v1/auth/logout` Supabase oturumunu kapatır; token hemen geçersiz olur.
-- Yerel modda (Supabase kapalı) `login`, `refresh` ve Bearer token taşıyan korumalı API istekleri `503` döner. Önceden yerel modda giriş bir token döndürüyor ama bu token hiçbir istekte kabul edilmiyordu.
+- Yerel modda (Supabase kapalı) `login`, `refresh` ve Bearer token taşıyan korumalı API istekleri (okuma ve yazma) `503` döner. Önceden yerel modda giriş bir token döndürüyor ama bu token hiçbir istekte kabul edilmiyordu.
+- Supabase Auth'a ulaşılamadığında Bearer token'lı istekler `401` yerine `502` döner (token silinmemeli).
+- `GET /api/v1/orders`: KAdmin'in sipariş listesi atandığı **tüm** kırtasiyeleri kapsar (önceden yalnızca ilki). Ataması olmayan KAdmin önceden tüm kırtasiyelerin siparişlerini görüyordu; artık boş liste alır. Belgelenmemiş `?search` parametresi kaldırıldı (Supabase modunda zaten yok sayılıyordu). `GET /api/v1/orders/{id}` KAdmin'in atandığı her kırtasiyenin siparişini gösterir.
+- API girişi parolanın başındaki ve sonundaki boşluğu web girişi gibi kırpar.
 - `GET /api/health` yanıtındaki `database` alanı yerel modda `mock` döner (önceden `.env`'deki `DB_CONNECTION` değeri, ör. `sqlite`).
 - Yerel modda siparişler (`/orders`, `/account/orders`, `GET /api/v1/orders`, iadeler, dashboard, raporlar) tek kaynaktan (örnek veri) okunur; yeni siparişler `Hazırlanıyor` durumuyla başlar.
 

@@ -119,8 +119,14 @@ class BaseApiController
     {
         $user = $this->getAuthUser();
         if (!$user) {
-            if ($this->getBearerToken() !== null && !\App\Services\BearerAuth::isAvailable()) {
-                $this->apiAuthUnavailable();
+            $token = $this->getBearerToken();
+            if ($token !== null) {
+                // Token reddedilmedi ama doğrulanamadıysa 401 verilmez: istemci geçerli token'ını silmesin.
+                match (\App\Services\BearerAuth::status($token)) {
+                    \App\Services\BearerAuth::DISABLED => $this->apiAuthUnavailable(),
+                    \App\Services\BearerAuth::UNAVAILABLE => $this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502),
+                    default => null,
+                };
             }
             $this->error('Yetkisiz erişim. Lütfen geçerli bir Bearer token veya oturum ile giriş yapınız.', 401);
         }
@@ -137,7 +143,7 @@ class BaseApiController
 
     private function apiAuthUnavailable(): never
     {
-        $this->error('API token girişi yalnızca Supabase bağlantısıyla çalışır. Yerel modda tarayıcıdan /login ile giriş yapın.', 503);
+        $this->error(\App\Services\BearerAuth::MESSAGE_DISABLED, 503);
         exit;
     }
 

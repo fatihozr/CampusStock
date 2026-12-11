@@ -839,12 +839,17 @@ assertTest(
 );
 $authApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
 $baseApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/BaseApiController.php');
+$localWrite = $csrfGuard::rejection('/api/v1/orders', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt]);
 assertTest(
-    "Yerel modda giriş ve yenileme 503 döner; Bearer ile gelen korumalı istek de 503 alır",
+    "Yerel modda giriş ve yenileme 503 döner; Bearer ile gelen okuma ve yazma istekleri de 503 alır (yazmada CSRF 403'ü değil)",
     preg_match('/function login\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
     preg_match('/function refresh\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
-    preg_match("/function apiAuthUnavailable\(\): never\s*\{\s*\\\$this->error\('[^']+', 503\)/", $baseApiSrc) === 1 &&
-    str_contains($baseApiSrc, '!\App\Services\BearerAuth::isAvailable()) {' . "\n" . '                $this->apiAuthUnavailable();')
+    str_contains($baseApiSrc, '$this->error(\App\Services\BearerAuth::MESSAGE_DISABLED, 503)') &&
+    str_contains($baseApiSrc, '\App\Services\BearerAuth::DISABLED => $this->apiAuthUnavailable()') &&
+    $bearerAuth::status($localJwt) === $bearerAuth::DISABLED &&
+    $localWrite === [503, $bearerAuth::MESSAGE_DISABLED] &&
+    $csrfGuard::rejection('/products/delete', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt])[0] === 403 &&
+    $csrfGuard::rejection('/api/v1/orders', [])[0] === 403
 );
 
 // Supabase modu (sahte Auth sunucusu)
@@ -895,11 +900,17 @@ assertTest(
 
 $fakeAuth->failNetwork = true;
 $networkJwt = FakeAuthServerForTests::jwt(time() + 3600);
-$networkExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $networkJwt], []);
+$networkServer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $networkJwt];
+$networkExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', $networkServer, []);
 $fakeAuth->failNetwork = false;
 assertTest(
-    "Supabase Auth'a ulaşılamazsa token geçersiz sayılır (CSRF muafiyeti yok)",
-    !$networkExempt && $bearerAuth::user($networkJwt) === null
+    "Supabase Auth'a ulaşılamazsa token kabul edilmez (CSRF muafiyeti yok) ama reddedilmiş de sayılmaz: 401 değil 502",
+    !$networkExempt && $bearerAuth::user($networkJwt) === null &&
+    $bearerAuth::status($networkJwt) === $bearerAuth::UNAVAILABLE &&
+    $csrfGuard::rejection('/api/v1/orders/{id}/returns', $networkServer) === [502, $bearerAuth::MESSAGE_UNAVAILABLE] &&
+    $bearerAuth::status($expiredJwt) === $bearerAuth::REJECTED && $bearerAuth::status($unknownJwt) === $bearerAuth::REJECTED &&
+    $csrfGuard::rejection('/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $expiredJwt])[0] === 403 &&
+    str_contains($baseApiSrc, '\App\Services\BearerAuth::UNAVAILABLE => $this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502)')
 );
 
 $refreshed = $apiAuth->refresh($login['refresh_token']);
@@ -918,6 +929,13 @@ assertTest(
     $bearerAuth::user($accessToken) === null && $fakeAuth->getUserCalls === 1 &&
     !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', $bearerServer, []) &&
     $bearerAuth::user($refreshed['token']) !== null
+);
+
+preg_match('/public function logout\(\): void\s*\{(.*?)\n    \}/s', $authApiSrc, $logoutBody);
+assertTest(
+    "API logout PHP oturumunu Supabase çağrısından önce kapatır; API girişi parolayı web girişi gibi kırpar",
+    isset($logoutBody[1]) && strpos($logoutBody[1], 'Auth::logout()') < strpos($logoutBody[1], '->logout($token)') &&
+    str_contains($authApiSrc, "? trim(\$body['password']) : ''")
 );
 
 $allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
@@ -953,6 +971,17 @@ assertTest(
     $localOrders->getAll(['student_id' => '']) === [] &&
     array_column($localOrders->getAll(['order_status' => 'Hazırlanıyor']), 'id') === [2] &&
     $localOrders->getAll(['store_id' => 2]) === []
+);
+$orderApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/OrderApiController.php');
+assertTest(
+    "KAdmin yalnızca atandığı kırtasiyelerin siparişlerini görür: çoklu atama süzülür, boş atama hiçbir sipariş döndürmez",
+    array_column($localOrders->getAll(['store_ids' => [1, 2]]), 'id') === [2, 1] &&
+    $localOrders->getAll(['store_ids' => [2]]) === [] && $localOrders->getAll(['store_ids' => []]) === [] &&
+    $localOrders->getAll(['store_ids' => [0]]) === [] &&
+    str_contains($orderApiSrc, "\$filters['store_ids'] = \$requestedStore !== null ? [\$requestedStore] : \$actor->storeIds;") &&
+    str_contains($orderApiSrc, '$actor->storeIds === [] || ($requestedStore !== null && !$actor->canManageStore($requestedStore))') &&
+    str_contains($orderApiSrc, '$managesStore = $actor->canManageStore(') &&
+    !str_contains($orderApiSrc, "'search'")
 );
 
 $stockBefore = (float)(new Product())->find(1, 1)['current_stock'];

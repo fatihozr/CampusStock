@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\OrderStatus;
@@ -154,6 +156,13 @@ class Order
         }
         if (!empty($filters['store_id'])) {
             $query['kirtasiye_id'] = 'eq.' . (int)$filters['store_id'];
+        }
+        if (isset($filters['store_ids'])) {
+            $storeIds = self::positiveIds($filters['store_ids']);
+            if ($storeIds === []) {
+                return [];
+            }
+            $query['kirtasiye_id'] = 'in.(' . implode(',', $storeIds) . ')';
         }
         if (!empty($filters['order_status'])) {
             $query['siparis_durum'] = 'eq.' . $filters['order_status'];
@@ -323,6 +332,9 @@ class Order
         if (!empty($filters['store_id']) && (int)($row['store_id'] ?? 0) !== (int)$filters['store_id']) {
             return false;
         }
+        if (isset($filters['store_ids']) && !in_array((int)($row['store_id'] ?? 0), self::positiveIds($filters['store_ids']), true)) {
+            return false;
+        }
         if (!empty($filters['order_status']) && ($row['order_status'] ?? null) !== $filters['order_status']) {
             return false;
         }
@@ -389,6 +401,18 @@ class Order
             $users[(string)$user['id']] = $user;
         }
         return $users;
+    }
+
+    /**
+     * `store_ids` süzgecindeki geçerli kırtasiye kimlikleri. Süzgeç verildiyse boş liste hiçbir
+     * sipariş döndürmez (süzgeç kaldırılmış sayılmaz).
+     *
+     * @return list<int>
+     */
+    private static function positiveIds(mixed $ids): array
+    {
+        $ids = is_array($ids) ? $ids : [$ids];
+        return array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
     }
 
     private static function fullName(array $user): ?string

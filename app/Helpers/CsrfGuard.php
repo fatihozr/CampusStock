@@ -98,11 +98,36 @@ final class CsrfGuard
         return preg_match('/Bearer\s+(\S+)/i', trim($header), $m) === 1 ? $m[1] : null;
     }
 
-    /** Reddedilen isteğe 403 döner: API ve AJAX isteklerine JSON, formlara açıklayıcı sayfa. */
+    /**
+     * Reddedilen isteğin yanıt kodu ve mesajı. Bearer token taşıyan bir API isteği, token
+     * reddedildiği için değil de doğrulanamadığı için muaf sayılmadıysa 403 yerine bunu söyler:
+     * Supabase Auth'a ulaşılamadıysa 502, yerel moddaysa 503.
+     *
+     * @param array<string, mixed> $server
+     * @return array{0: int, 1: string}
+     */
+    public static function rejection(string $uri, array $server): array
+    {
+        if (str_starts_with($uri, '/api/')) {
+            $bearer = self::bearerToken($server);
+            if ($bearer !== null) {
+                $status = BearerAuth::status($bearer);
+                if ($status === BearerAuth::DISABLED) {
+                    return [503, BearerAuth::MESSAGE_DISABLED];
+                }
+                if ($status === BearerAuth::UNAVAILABLE) {
+                    return [502, BearerAuth::MESSAGE_UNAVAILABLE];
+                }
+            }
+        }
+        return [403, 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.'];
+    }
+
+    /** Reddedilen isteğe yanıt verir (bkz. rejection): API ve AJAX isteklerine JSON, formlara açıklayıcı sayfa. */
     public static function reject(string $uri): never
     {
-        http_response_code(403);
-        $message = 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.';
+        [$code, $message] = self::rejection($uri, $_SERVER);
+        http_response_code($code);
         if (str_starts_with($uri, '/api/') || self::wantsJson($_SERVER)) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['success' => false, 'message' => $message, 'errors' => null, 'timestamp' => date('c')], JSON_UNESCAPED_UNICODE);

@@ -83,6 +83,8 @@ Panel tarafındaki POST işlemleri CSRF doğrulamıyor. Örneğin `products/dele
 - [x] İki kopya ER diyagramı teke iner: `CampusStokDb.drawio` → `docs/er-diyagrami.drawio`, `database/schema.drawio` silinir
   - İki dosya aynı değildi: `database/schema.drawio` eski bir taslaktı (soru notları, alan modeli dışı "Kart Numarası" ve "Şifre" alanları). CLAUDE.md'nin tek doğru kaynak saydığı `CampusStokDb.drawio` taşındı; CLAUDE.md ve `.claude/rules/database.md` yolu güncellendi.
   - Not: `database/migrations/` boş ve takip edilmeyen bir klasör olarak duruyor; 8. aşamadaki boş klasör maddesine eklenebilir.
+- 5. aşama code-review düzeltmeleri: Supabase Auth'a ulaşılamazsa Bearer istekleri `401` yerine `502` alır (`BearerAuth::status`); yerel modda Bearer'lı yazma istekleri de `503` alır (CSRF `403`'ü değil); API çıkışı PHP oturumunu her durumda kapatır; API girişi parolayı kırpar; `GET /api/v1/orders` KAdmin'i atandığı tüm kırtasiyelerle süzer, ataması yoksa boş liste döner (önceden tüm siparişler); belgelenmemiş `?search` kaldırıldı.
+  - Ertelenen bulgular: `Order` dizisindeki `total_amount`/`final_amount` (ve Supabase dalında `id`/`siparis_id`) çift anahtarı ile uydurma `discount_amount`, "Misafir Kullanıcı", "Nakit" varsayılanları → 8. aşama. `Order`'daki `SupabaseClient::isEnabled()` dalları → 7. aşama (repository).
 
 ## 6. Öğrenci mağazasının (`/shop`) düzenlenmesi (K2 sonrası)
 
