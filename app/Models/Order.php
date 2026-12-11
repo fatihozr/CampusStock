@@ -25,11 +25,12 @@ class Order
 
     /**
      * Siparişi kalemleri, ödemesi ve (kargoysa) kargo kaydıyla yazar. Tutarlar OrderService'te
-     * stok tablosundan hesaplanmıştır. Supabase'de campusstock_create_student_order (008) fiyatı
+     * stok tablosundan hesaplanmıştır. Supabase'de campusstock_create_student_order (009) fiyatı
      * kilit altında yeniden okur, ara toplam uyuşmazsa ya da stok yetmezse hiçbir şey yazmaz.
      *
      * @param array{student_id: string, store_id: int, subtotal: float, shipping_fee: float,
-     *              delivery_type: DeliveryType, payment_method: PaymentMethod, clear_cart: bool} $orderData
+     *              delivery_type: DeliveryType, payment_method: PaymentMethod, clear_cart: bool,
+     *              card_holder: ?string, card_last4: ?string} $orderData
      */
     public function createOrder(array $orderData, array $items): array
     {
@@ -39,7 +40,7 @@ class Order
 
         $sb = SupabaseClient::getInstance();
         try {
-            $rpcResult = $sb->rpc('campusstock_create_student_order', [
+            $rpcResult = $sb->rpc('campusstock_create_student_order', self::withCardDetails($orderData, [
                 'p_kullanici_id'      => $this->requireKullaniciUuid($orderData['student_id']),
                 'p_kirtasiye_id'      => (int)$orderData['store_id'],
                 'p_items'             => array_map(static fn(array $item): array => [
@@ -51,7 +52,7 @@ class Order
                 'p_shipping_fee'      => (float)$orderData['shipping_fee'],
                 'p_payment_method'    => $orderData['payment_method']->value,
                 'p_clear_cart'        => (bool)$orderData['clear_cart'],
-            ]);
+            ]));
         } catch (RuntimeException $e) {
             if (str_contains($e->getMessage(), 'CS_PRICE_CHANGED')) {
                 throw new DomainException('Sepetinizdeki bazı ürünlerin fiyatı değişti. Sepeti kontrol edip tekrar deneyin.', 409, $e);
@@ -265,8 +266,8 @@ class Order
 
     /**
      * Sipariş durumunu değiştirir. Geçiş ve yetki kuralları OrderStatusService'te kontrol edilir;
-     * Supabase'de campusstock_update_order_status (007) aynı kuralları kilit altında yeniden uygular
-     * ve iptalde stoğu aynı işlemde geri ekler.
+     * Supabase'de campusstock_update_order_status (007, 012, 013) aynı kuralları kilit altında yeniden uygular;
+     * iptalde stoğu geri ekler, kargo ve ödeme durumunu aynı işlemde günceller.
      *
      * @param string|null $managerId KAdmin kimliği; Genel Admin için null
      */
@@ -279,7 +280,7 @@ class Order
                 'p_yeni_durum'  => $next->value,
                 'p_yonetici_id' => $managerId,
             ]);
-            foreach (['siparis', 'stok', 'stok_hareket', 'siparis_hareket'] as $table) {
+            foreach (['siparis', 'stok', 'stok_hareket', 'siparis_hareket', 'kargo', 'odeme'] as $table) {
                 $sb->clearCache($table);
             }
             return;
@@ -304,6 +305,9 @@ class Order
                 }
             }
             $rows[$i]['order_status'] = $next->value;
+            if (array_key_exists('payment_status', $row)) {
+                $rows[$i]['payment_status'] = PaymentMethod::statusAfterOrderChange($next, $row['payment_status']);
+            }
             MockDataService::saveAll(self::MOCK_TABLE, $rows);
             return;
         }
@@ -333,6 +337,8 @@ class Order
             'store_name'     => $store['name'] ?? null,
             'payment_method' => $payment->recordedName($delivery),
             'payment_status' => $payment->initialStatus(),
+            'card_holder'    => $orderData['card_holder'] ?? null,
+            'card_last4'     => $orderData['card_last4'] ?? null,
             'order_status'   => OrderStatus::Preparing->value,
             'delivery_type'  => $delivery->value,
             'shipping_fee'   => round((float)$orderData['shipping_fee'], 2),
@@ -475,6 +481,22 @@ class Order
     private static function pickupCode(int $id): string
     {
         return 'CS-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Kart bilgisi yalnızca kartla ödemede RPC'ye eklenir (009'da varsayılanı null). Teslimde ödemede
+     * parametreler hiç gönderilmez; böylece kod 009'dan önce yayınlansa da 008'in imzası çalışır.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    private static function withCardDetails(array $orderData, array $params): array
+    {
+        if ($orderData['payment_method'] === PaymentMethod::CardDemo) {
+            $params['p_card_holder'] = $orderData['card_holder'];
+            $params['p_card_last4'] = $orderData['card_last4'];
+        }
+        return $params;
     }
 
     /**

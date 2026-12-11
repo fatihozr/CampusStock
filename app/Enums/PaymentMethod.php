@@ -29,6 +29,20 @@ enum PaymentMethod: string
     /** odeme.odeme_durumu başlangıç değeri. */
     public function initialStatus(): string
     {
-        return $this === self::CardDemo ? 'Simülasyon' : 'Bekliyor';
+        // odeme_durumu_check: Bekliyor, Ödendi, Başarısız, İade edildi. Demo kart anında tamamlanmış sayılır (010).
+        return $this === self::CardDemo ? 'Ödendi' : 'Bekliyor';
+    }
+
+    /**
+     * Sipariş durumu değişince ödeme durumu (013'teki campusstock_update_order_status ile aynı):
+     * teslim edilen ve 'Bekliyor' olan ödeme tahsil edilmiştir, iptal edilen ve 'Ödendi' olan ödeme iade edilir.
+     */
+    public static function statusAfterOrderChange(OrderStatus $next, ?string $current): ?string
+    {
+        return match (true) {
+            $next === OrderStatus::Delivered && $current === 'Bekliyor' => 'Ödendi',
+            $next === OrderStatus::Cancelled && $current === 'Ödendi'  => 'İade edildi',
+            default => $current,
+        };
     }
 }

@@ -36,6 +36,8 @@ final class OrderService
     /**
      * @param list<mixed> $items her kalem ['product_id' => int, 'quantity' => int]; başka alanlar yok sayılır
      * @param bool $clearCart sipariş edilen ürünler öğrencinin bu kırtasiyedeki sepetinden aynı işlemde silinir
+     * @param string|null $cardHolder demo kartta kart sahibi; teslimde ödemede yok sayılır
+     * @param string|null $cardLast4 demo kartta kartın son 4 hanesi (tam numara ve CVV hiçbir zaman gelmez)
      */
     public function createOrder(
         string $studentId,
@@ -43,7 +45,9 @@ final class OrderService
         array $items,
         DeliveryType $delivery,
         PaymentMethod $payment,
-        bool $clearCart = false
+        bool $clearCart = false,
+        ?string $cardHolder = null,
+        ?string $cardLast4 = null
     ): array {
         if (trim($studentId) === '') {
             throw new DomainException('Oturum açmış öğrenci bulunamadı.', 403);
@@ -52,6 +56,7 @@ final class OrderService
             throw new DomainException('Sipariş için geçerli bir kırtasiye seçilmelidir.', 422);
         }
 
+        [$cardHolder, $cardLast4] = $this->cardDetails($payment, $cardHolder, $cardLast4);
         $validatedItems = $this->priceItems($this->normalizeItems($items), $storeId);
         $subtotal = round(array_sum(array_column($validatedItems, 'line_total')), 2);
         $shippingFee = $delivery->feeFor($subtotal);
@@ -64,6 +69,8 @@ final class OrderService
             'delivery_type'  => $delivery,
             'payment_method' => $payment,
             'clear_cart'     => $clearCart,
+            'card_holder'    => $cardHolder,
+            'card_last4'     => $cardLast4,
         ];
 
         if (SupabaseClient::isEnabled()) {
@@ -71,6 +78,27 @@ final class OrderService
         }
 
         return $this->createLocalOrder($orderPayload, $validatedItems);
+    }
+
+    /**
+     * Demo kartta kart sahibi (1-100 karakter) ve son 4 hane (4 rakam) zorunludur; teslimde ödemede
+     * kart bilgisi kaydedilmez. Kurallar 009 RPC'siyle aynıdır.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function cardDetails(PaymentMethod $payment, ?string $cardHolder, ?string $cardLast4): array
+    {
+        if ($payment !== PaymentMethod::CardDemo) {
+            return [null, null];
+        }
+        $cardHolder = trim((string)$cardHolder);
+        if ($cardHolder === '' || mb_strlen($cardHolder, 'UTF-8') > 100) {
+            throw new DomainException('Kart üzerindeki adı girin (en fazla 100 karakter).', 422);
+        }
+        if (preg_match('/^[0-9]{4}$/', (string)$cardLast4) !== 1) {
+            throw new DomainException('Kart numarasını kontrol edin.', 422);
+        }
+        return [$cardHolder, (string)$cardLast4];
     }
 
     /**

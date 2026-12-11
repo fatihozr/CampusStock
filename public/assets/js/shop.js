@@ -7,7 +7,8 @@
  * - Ödeme ve teslimat seçimi: ödenecek tutar ve kargo ücreti sunucudan gelir, burada hesaplanmaz.
  * - Sesli Oku (K6): data-sesli işaretli ürün bilgilerini okur.
  *
- * Kart numarası ve güvenlik kodu sunucuya gönderilmez: demo kart alanlarının name özelliği yoktur.
+ * Kart numarası ve güvenlik kodu sunucuya gönderilmez: bu alanların name özelliği yoktur. Demo kartta
+ * yalnızca kart üzerindeki ad ve numaranın son 4 hanesi (gizli card_last4 alanı) gönderilir.
  */
 
 import { api } from "./api.js";
@@ -145,7 +146,7 @@ function sepetStoklariniGuncelle(miktarAlanlari, stoklar) {
 
 function stokDurumuYaz(durum, metin, hata = false) {
     if (!durum) return;
-    durum.textContent = metin;
+    if (durum.textContent !== metin) durum.textContent = metin;
     durum.classList.toggle("text-danger", hata);
     durum.classList.toggle("text-muted", !hata);
 }
@@ -154,6 +155,7 @@ function stokYenilemeKur(miktarAlanlari) {
     const bolum = document.getElementById("products");
     if (!bolum) return;
     const durum = document.getElementById("stock-sync-status");
+    const lastCheck = document.getElementById("stock-sync-time");
     const siparisDugmesi = document.getElementById("checkout-submit");
     const sepetUyarisi = document.getElementById("cart-stock-warning");
     let calisiyor = false;
@@ -176,9 +178,11 @@ function stokYenilemeKur(miktarAlanlari) {
             const gecersiz = sepetStoklariniGuncelle(miktarAlanlari, stoklar);
             if (siparisDugmesi) siparisDugmesi.disabled = gecersiz;
             sepetUyarisi?.classList.toggle("d-none", !gecersiz);
+            // Rutin yenilemede metin değişmez; ekran okuyucu her 15 saniyede bir okumaz. Saat canlı bölgenin dışında.
             stokDurumuYaz(durum, yeniUrun
                 ? "Yeni stok bulundu; sepet değişikliklerinizi kaydedip sayfayı yenileyin."
-                : "Stok güncel: " + new Date(anlik.updated_at).toLocaleTimeString("tr-TR"));
+                : "Stoklar güncel.");
+            if (lastCheck) lastCheck.textContent = "Son kontrol: " + new Date(anlik.updated_at).toLocaleTimeString("tr-TR");
         } catch (hata) {
             console.error("Mağaza stok bilgileri yenilenemedi:", hata);
             stokDurumuYaz(durum, "Stok yenilenemedi; gösterilen değerler son alınan bilgilerdir.", true);
@@ -198,7 +202,9 @@ function siparisFormuKur(miktarAlanlari) {
     const form = document.getElementById("checkout-form");
     const demoAlanlari = document.getElementById("demo-card-fields");
     const demoOnay = document.getElementById("demo-payment-confirmed");
-    if (!form || !demoAlanlari || !demoOnay) return;
+    const cardLast4 = document.getElementById("demo-card-last4");
+    const cardNumber = document.getElementById("demo-card-number");
+    if (!form || !demoAlanlari || !demoOnay || !cardLast4 || !cardNumber) return;
 
     const demoGirdileri = demoAlanlari.querySelectorAll("input");
     const odenecek = document.getElementById("checkout-total");
@@ -207,7 +213,8 @@ function siparisFormuKur(miktarAlanlari) {
     function odemeAlanlariniGuncelle() {
         const secili = demoSecili();
         demoAlanlari.classList.toggle("d-none", !secili);
-        demoGirdileri.forEach((girdi) => { girdi.required = secili; });
+        // Seçili değilken devre dışı: gizli alan doğrulanmaz, formu engellemez ve gönderilmez.
+        demoGirdileri.forEach((girdi) => { girdi.required = secili; girdi.disabled = !secili; });
         demoOnay.value = "0";
     }
 
@@ -225,6 +232,8 @@ function siparisFormuKur(miktarAlanlari) {
             return;
         }
         demoOnay.value = demoSecili() ? "1" : "0";
+        // Tam numara hiçbir zaman gönderilmez; yalnızca son 4 rakam.
+        cardLast4.value = demoSecili() ? cardNumber.value.replace(/\D/g, "").slice(-4) : "";
     });
     odemeAlanlariniGuncelle();
 }

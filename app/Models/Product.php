@@ -332,11 +332,11 @@ class Product
         $price = (float)($data['sale_price'] ?? $data['unit_price'] ?? $data['fiyat'] ?? 0);
 
         if ($storeId > 0) {
+            // Miktar gönderilmez: yeni satır veritabanında 0 ile başlar, miktar yalnızca stok_hareket ile gelir (011).
             $stockRow = $sb->upsert('stok', [
                 'urun_id'       => $newId,
                 'kirtasiye_id'  => $storeId,
                 'fiyat'         => $price,
-                'mevcut_miktar' => 0,
             ], 'urun_id,kirtasiye_id');
             if ($stockRow === []) {
                 throw new Exception('Yeni ürün için şube stok kaydı oluşturulamadı.');
@@ -414,23 +414,33 @@ class Product
             $payload['kategori_id'] = (int)($data['category_id'] ?? $data['kategori_id']);
         }
 
-        if (!empty($payload)) {
-            $sb->update('urun', ['urun_id' => 'eq.' . $id], $payload);
-        }
-
+        // Stok ve fiyat ön kontrolü ürün alanları yazılmadan önce yapılır; hata olursa hiçbir şey yarım kalmaz.
         $hasStock = array_key_exists('current_stock', $data) || array_key_exists('quantity', $data);
         $hasPrice = array_key_exists('sale_price', $data) || array_key_exists('fiyat', $data);
+        $storeId = 0;
+        $stockFilters = [];
+        $existingStock = null;
         if ($hasPrice || $hasStock) {
             $storeId = $this->resolveDefaultStoreId($data['store_id'] ?? $data['kirtasiye_id'] ?? null);
             if ($storeId <= 0) {
                 throw new Exception('Ürün güncellemesi için geçerli bir kırtasiye şubesi bulunamadı.');
             }
-
             $stockFilters = [
                 'urun_id'      => 'eq.' . $id,
                 'kirtasiye_id' => 'eq.' . $storeId,
             ];
             $existingStock = $sb->findOne('stok', $stockFilters);
+            // Stok satırı yoksa miktar hareketle eklenemez (011); satırı fiyat oluşturur.
+            if ($hasStock && !$hasPrice && $existingStock === null) {
+                throw new Exception('Bu ürünün seçili kırtasiyede stok kaydı yok; önce satış fiyatını girin.');
+            }
+        }
+
+        if (!empty($payload)) {
+            $sb->update('urun', ['urun_id' => 'eq.' . $id], $payload);
+        }
+
+        if ($hasPrice || $hasStock) {
             $currentStock = (int)($existingStock['mevcut_miktar'] ?? 0);
 
             if ($hasPrice) {
@@ -441,11 +451,11 @@ class Product
                         throw new Exception('Ürün fiyatı güncellenemedi; lütfen tekrar deneyin.');
                     }
                 } else {
+                    // Miktar gönderilmez (011): çakışmada var olan stoğu sıfırlamaz, yeni satır 0 ile başlar.
                     $inserted = $sb->upsert('stok', [
                         'urun_id'       => $id,
                         'kirtasiye_id'  => $storeId,
                         'fiyat'         => $price,
-                        'mevcut_miktar' => 0,
                     ], 'urun_id,kirtasiye_id');
                     if ($inserted === []) {
                         throw new Exception('Ürün fiyatı kaydedilemedi.');

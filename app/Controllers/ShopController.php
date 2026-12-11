@@ -133,7 +133,16 @@ final class ShopController
         }
 
         $order = $this->attempt(
-            fn() => $this->shop->checkout($userId, $universityId, $storeId, $delivery, $payment),
+            // Demo kartta yalnızca kart sahibi ve son 4 hane gelir; tam numara ve CVV formdan gönderilmez.
+            fn() => $this->shop->checkout(
+                $userId,
+                $universityId,
+                $storeId,
+                $delivery,
+                $payment,
+                $this->postedString('card_holder'),
+                $this->postedString('card_last4')
+            ),
             $storeId,
             'Öğrenci siparişi oluşturulamadı',
             'Sipariş oluşturulamadı. Lütfen tekrar deneyin.'

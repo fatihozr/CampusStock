@@ -18,7 +18,7 @@ $categoryName = trim((string)($product['category_name'] ?? ''));
         <div class="shop-product-image-frame bg-light rounded-top overflow-hidden">
             <?php if ($imageUrl !== ''): ?>
                 <img src="<?= e($imageUrl) ?>"
-                     alt="<?= e($product['name']) ?>"
+                     alt=""
                      class="w-100 h-100 object-fit-contain p-3 js-product-image"
                      loading="lazy"
                      decoding="async">
