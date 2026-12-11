@@ -114,12 +114,15 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 - [x] JS'teki doğrudan `fetch` çağrıları `api.js` üzerinden yapılır
   - Tek çağrı stok anlık görüntüsüydü: `api("shop/stock-snapshot?store_id=…", {oturumYonlendir: false})`. Oturum düşerse önceki gibi hata metni gösterilir, girişe yönlendirilmez. Ürün bölümü artık tam adres yerine `data-store-id` taşır.
 - [x] Sesli Oku (K6) `/shop`'a eklenir: `partials/sesli-oku.php` ve `sesli-oku.js`
+  - 6b code-review düzeltmeleri: `shop.js`'in içe aktardığı modüller (api.js, sesli-oku.js) import map ile sürümlü yüklenir; `shop.css`'teki çift `.shop-cart-fab`/`.shop-cart-count` tanımı teke indi; adı/adresi olmayan kırtasiyede uydurma metin yerine "—"; kart alanı testi öznitelik sırasından bağımsız.
   - Denetim ürün başlığının altında; görünen ürünlerin adı, fiyatı ("25,50 Türk lirası") ve stoğu (`data-sesli`) okunur. Süzgeçle gizlenen ürünler okunmaz. Stok yenilenince okunacak stok metni de güncellenir. Tarayıcıda Türkçe ses yoksa denetim gizli kalır. Elle deneme 6c'de.
 
 ### 6c. Uçtan uca kontrol
 - [ ] Öğrenci akışı denenir: kırtasiye seç → ürün ara → sepete ekle → adet değiştir → sipariş ver → `/account/orders`'da gör. Aynı sipariş KAdmin panelinde görülür ve durumu güncellenir.
 - [ ] Erişilebilirlik kontrolü: etiketler, `alt` metinleri, klavyeyle kullanım, Sesli Oku (K6). Öğrenci akışı hem Gel-Al hem kargo ile denenir (K2).
 - [ ] README ve `docs/file-guide.md` güncellenir
+- [ ] Demo kartta kart sahibi ve son 4 hane sunucuya gitmiyor (alanların `name`'i yok), bu yüzden `odeme.kart_sahibi` / `kart_son4` boş kalıyor. Kart sahibi alanına `name`, JS ile yalnızca son 4 haneyi taşıyan gizli alan eklenir ve 008'in yerine geçen yeni bir RPC sürümü bunları yazar (tam numara ve CVV yine gönderilmez). (6b code-review, önceden vardı)
+- [ ] Üniversitesi olmayan veya kırtasiyesi bulunmayan öğrencide karşılama bölümündeki "Kırtasiyeni seç" bağlantısı var olmayan `#store-select-heading`'e gidiyor; erişilebilirlik kontrolünde düzeltilir. (6b code-review, önceden vardı)
 
 ## 7. Mimari
 

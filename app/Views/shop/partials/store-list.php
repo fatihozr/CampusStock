@@ -22,8 +22,8 @@
                     <div class="card-body">
                         <span class="shop-store-icon"><i class="bi bi-shop-window" aria-hidden="true"></i></span>
                         <div>
-                            <h3 class="mb-1"><?= e($store['name'] ?? 'Kampüs Kırtasiyesi') ?></h3>
-                            <p class="text-muted small mb-2"><?= e($store['address'] ?? 'Adres bilgisi bulunmuyor.') ?></p>
+                            <h3 class="mb-1"><?= e($store['name'] ?? '—') ?></h3>
+                            <p class="text-muted small mb-2"><?= e($store['address'] ?? '—') ?></p>
                             <span class="small fw-semibold text-success">
                                 <?= $selectedStore && (int)$selectedStore['id'] === (int)$store['id'] ? 'Seçili kırtasiye' : 'Mağazayı görüntüle' ?>
                             </span>

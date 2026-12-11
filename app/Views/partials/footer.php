@@ -68,6 +68,16 @@
     <!-- Vanilla JS Custom Application Logic -->
     <script src="<?= asset('js/app.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/app.js') ?>" defer></script>
     <?php /* Sayfaya özel ES modülleri: $pageModules = ['js/shop.js'] (public/assets altına göre). */ ?>
+    <?php if (!empty($pageModules)): ?>
+        <?php
+        // Modüllerin içe aktardığı dosyalar da sürümlü yüklenir; yoksa tarayıcı eski api.js'i önbellekten kullanabilir.
+        $moduleImports = [];
+        foreach (glob(dirname(__DIR__, 3) . '/public/assets/js/*.js') ?: [] as $moduleFile) {
+            $moduleImports[asset('js/' . basename($moduleFile))] = asset('js/' . basename($moduleFile)) . '?v=' . filemtime($moduleFile);
+        }
+        ?>
+        <script type="importmap"><?= json_encode(['imports' => $moduleImports], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+    <?php endif; ?>
     <?php foreach ($pageModules ?? [] as $pageModule): ?>
         <script type="module" src="<?= asset($pageModule) ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/' . $pageModule) ?>"></script>
     <?php endforeach; ?>

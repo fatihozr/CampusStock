@@ -1267,25 +1267,37 @@ $shopViewSources = array_map(fn(string $p): string => (string)file_get_contents(
     array_map(fn(string $n): string => $shopViewDir . '/partials/' . $n . '.php', $shopPartials)
 ));
 $shopJs = (string)file_get_contents($root . '/public/assets/js/shop.js');
+// Kart numarası ve güvenlik kodu alanları: öznitelik sırasından bağımsız olarak hiçbir input etiketinde name yok
+preg_match_all('/<input\b[^>]*>/i', (string)file_get_contents($shopViewDir . '/partials/checkout-form.php'), $checkoutInputs);
+$cardInputs = array_values(array_filter($checkoutInputs[0], fn(string $tag): bool => (bool)preg_match('/\bid="demo-card-(number|cvc)"/', $tag)));
+$cardInputsHaveNoName = count($cardInputs) === 2
+    && array_filter($cardInputs, fn(string $tag): bool => (bool)preg_match('/\sname\s*=/i', $tag)) === [];
+$shopCss = (string)file_get_contents($root . '/public/assets/css/shop.css');
 assertTest(
     "/shop görünümü partial'lara bölündü; satır içi <style>, <script> ve style özniteliği yok; index 100 satırın altında",
     array_filter($shopPartials, fn(string $n): bool => !is_file($shopViewDir . '/partials/' . $n . '.php')) === [] &&
     array_filter($shopViewSources, fn(string $s): bool => (bool)preg_match('/<style|<script|\sstyle="/i', $s)) === [] &&
     count(file($shopViewDir . '/index.php')) < 100 &&
-    is_file($root . '/public/assets/css/shop.css') && str_contains((string)file_get_contents($root . '/public/assets/css/shop.css'), '.shop-hero')
+    is_file($root . '/public/assets/css/shop.css') && str_contains($shopCss, '.shop-hero') &&
+    preg_match_all('/^\.shop-cart-fab \{/m', $shopCss) === 1 && preg_match_all('/^\.shop-cart-count \{/m', $shopCss) === 1
 );
 assertTest(
     "shop.js ES modülü: sunucu isteği yalnızca api.js üzerinden (doğrudan fetch yok), Sesli Oku bağlı; kart numarası/CVV alanlarının name'i yok",
     str_contains($shopJs, 'import { api } from "./api.js";') && str_contains($shopJs, 'import { sesliOkuKur } from "./sesli-oku.js";') &&
     !str_contains($shopJs, 'fetch(') && str_contains($shopJs, 'api("shop/stock-snapshot?store_id="') &&
-    !preg_match('/id="demo-card-(number|cvc)"[^>]*\sname=/', (string)file_get_contents($shopViewDir . '/partials/checkout-form.php'))
+    $cardInputsHaveNoName
 );
 $headerSrc = (string)file_get_contents($root . '/app/Views/partials/header.php');
 $footerSrc = (string)file_get_contents($root . '/app/Views/partials/footer.php');
 assertTest(
     "Layout sayfaya özel stil/modül alır ve api.js için app-base meta etiketini basar",
     str_contains($headerSrc, '<meta name="app-base"') && str_contains($headerSrc, '$pageStyles ?? []') &&
-    str_contains($footerSrc, '$pageModules ?? []') && str_contains($footerSrc, 'type="module"')
+    str_contains($footerSrc, '$pageModules ?? []') && str_contains($footerSrc, 'type="module"') &&
+    str_contains($footerSrc, 'type="importmap"')
+);
+assertTest(
+    "Kırtasiye seçiminde adı/adresi olmayan kırtasiye için uydurma metin yok ('—')",
+    !str_contains($shopViewSources[3] ?? '', 'Kampüs Kırtasiyesi') && !str_contains((string)file_get_contents($shopViewDir . '/partials/store-list.php'), 'Adres bilgisi bulunmuyor')
 );
 
 // Görünüm örnek veriyle çizilir: uyarı yok, davranışın bağlı olduğu kimlikler ve Sesli Oku yerinde
