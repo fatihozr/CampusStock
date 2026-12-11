@@ -1,7 +1,7 @@
 <?php
 
 /**
- * CampusStock Kırtasiye API, Güvenlik & Mock Veri Test Süiti
+ * CampusStock Kırtasiye API ve Güvenlik Test Süiti (bellek içi repository'lerle)
  * (docs/er-diyagrami.drawio sınırlarıyla uyumlu)
  */
 
@@ -10,12 +10,14 @@ if (file_exists($autoloadPath)) {
     require_once $autoloadPath;
 } else {
     spl_autoload_register(function ($class) {
-        $prefix = 'App\\';
-        $baseDir = dirname(__DIR__) . '/app/';
-        $len = strlen($prefix);
-        if (strncmp($prefix, $class, $len) !== 0) return;
-        $file = $baseDir . str_replace('\\', '/', substr($class, $len)) . '.php';
-        if (file_exists($file)) require_once $file;
+        $prefixes = ['App\\' => dirname(__DIR__) . '/app/', 'Tests\\' => __DIR__ . '/'];
+        foreach ($prefixes as $prefix => $baseDir) {
+            $len = strlen($prefix);
+            if (strncmp($prefix, $class, $len) !== 0) continue;
+            $file = $baseDir . str_replace('\\', '/', substr($class, $len)) . '.php';
+            if (file_exists($file)) require_once $file;
+            return;
+        }
     });
 
     $helpersFile = dirname(__DIR__) . '/app/Helpers/functions.php';
@@ -32,10 +34,40 @@ use App\Models\University;
 use App\Models\Store;
 use App\Models\StockMovement;
 use App\Models\User;
-use App\Services\MockDataService;
 use App\Services\SupabaseClient;
+use App\Repositories\Repositories;
+use Tests\Repositories\InMemoryCartRepository;
+use Tests\Repositories\InMemoryCategoryRepository;
+use Tests\Repositories\InMemoryData;
+use Tests\Repositories\InMemoryOrderRepository;
+use Tests\Repositories\InMemoryProductRepository;
+use Tests\Repositories\InMemoryReturnRepository;
+use Tests\Repositories\InMemoryStockMovementRepository;
+use Tests\Repositories\InMemoryStoreRepository;
+use Tests\Repositories\InMemoryUniversityRepository;
+use Tests\Repositories\InMemoryUserRepository;
 
-MockDataService::reset();
+// Uygulama gibi Europe/Istanbul saatinde çalışılır (App::init da aynısını yapar).
+date_default_timezone_set(\App\Config\App::TIMEZONE);
+// Testler yalnızca bellek içi repository'lerle çalışır; Supabase'e bağlanılmaz.
+$inMemoryData = new InMemoryData();
+Repositories::useProducts(new InMemoryProductRepository($inMemoryData));
+Repositories::useCategories(new InMemoryCategoryRepository($inMemoryData));
+Repositories::useUniversities(new InMemoryUniversityRepository($inMemoryData));
+Repositories::useStores(new InMemoryStoreRepository($inMemoryData));
+Repositories::useStockMovements(new InMemoryStockMovementRepository($inMemoryData));
+Repositories::useCarts(new InMemoryCartRepository($inMemoryData));
+Repositories::useOrders(new InMemoryOrderRepository($inMemoryData));
+Repositories::useReturns(new InMemoryReturnRepository($inMemoryData));
+Repositories::useUsers(new InMemoryUserRepository($inMemoryData));
+
+function resetTestData(): void
+{
+    global $inMemoryData;
+    $inMemoryData->reset();
+}
+
+resetTestData();
 Auth::init();
 
 echo "===============================================\n";
@@ -57,10 +89,10 @@ function assertTest(string $name, bool $condition, ?string $extra = null): void
     }
 }
 
-// 1. Mock Data & Ürünler (Read)
+// 1. Tohum veri & Ürünler (Read)
 $productModel = new Product();
 $allProds = $productModel->getAll();
-assertTest("Kırtasiye Mock Ürün Listesi", count($allProds) === 10, "Toplam: " . count($allProds));
+assertTest("Kırtasiye Ürün Listesi", count($allProds) === 10, "Toplam: " . count($allProds));
 assertTest(
     "Ürün Stok Kapsamı Mağaza ID'sine Göre Filtrelenir",
     count($productModel->getAll(['store_id' => 1])) === 10 &&
@@ -73,27 +105,27 @@ assertTest(
     $productModel->getStoreStockSnapshot(2) === []
 );
 
-// 2. Ürün CRUD (Create -> Update -> Stock Adjust -> Delete)
-$newProdId = $productModel->create(['name' => 'Test Kalem', 'category_id' => 1, 'sale_price' => 50, 'current_stock' => 10]);
-$updated = $productModel->update($newProdId, ['sale_price' => 60, 'current_stock' => 14]);
-$foundNew = $productModel->find($newProdId);
+// 2. Ürün CRUD (Create -> Update -> Delete); açılış stoğu giriş hareketidir
+$newProdId = $productModel->create(['name' => 'Test Kalem', 'category_id' => 1, 'sale_price' => 50, 'current_stock' => 10, 'store_id' => 1]);
 $newProductMovements = (new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 1]);
 assertTest(
-    "Ürün güncellemesi stok artışını hareket olarak kaydeder",
-    $updated && (float)$foundNew['sale_price'] === 60.0 && (float)$foundNew['current_stock'] === 14.0 &&
-    (float)($newProductMovements[0]['quantity'] ?? 0) === 4.0 &&
-    ($newProductMovements[0]['movement_type'] ?? '') === 'Düzeltme' &&
-    trim((string)($newProductMovements[0]['notes'] ?? '')) !== ''
-);
-$productModel->update($newProdId, ['current_stock' => 7]);
-$newProductMovements = (new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 1]);
-assertTest(
-    "Şube filtresi stok düzeltme hareketlerini gösterir",
-    (float)($newProductMovements[0]['quantity'] ?? 0) === -7.0 &&
-    ($newProductMovements[0]['movement_type'] ?? '') === 'Düzeltme' &&
+    "Yeni ürünün açılış stoğu giriş hareketiyle kaydedilir",
+    (float)$productModel->find($newProdId, 1)['current_stock'] === 10.0 &&
+    (float)($newProductMovements[0]['quantity'] ?? 0) === 10.0 &&
+    ($newProductMovements[0]['movement_type'] ?? '') === 'Giriş' &&
     (new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 2]) === []
 );
-$productModel->delete($newProdId, false);
+// Stok sayımı kapsam dışı (7. aşama): güncelleme miktarı değiştirmez, hareket yazmaz
+$updated = $productModel->update($newProdId, ['name' => 'Test Kalem 2', 'sale_price' => 60, 'current_stock' => 14, 'store_id' => 1]);
+$foundNew = $productModel->find($newProdId, 1);
+assertTest(
+    "Ürün güncellemesi ad ve fiyatı yazar, gelen miktarı yok sayar ve stok hareketi yazmaz",
+    $updated && $foundNew['name'] === 'Test Kalem 2' && (float)$foundNew['sale_price'] === 60.0 &&
+    (float)$foundNew['current_stock'] === 10.0 &&
+    count((new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 1])) === 1 &&
+    $productModel->update(999999, ['name' => 'Yok']) === false
+);
+$productModel->delete($newProdId);
 assertTest("Ürün CRUD (Silme)", $productModel->find($newProdId) === null);
 
 // 3. Yetersiz Stok Hata Yönetimi (Negative Case)
@@ -147,12 +179,18 @@ assertTest("Üniversite & Kırtasiye Şubeleri", count($univs) === 3 && count($s
 
 // 7. Kimlik Doğrulama & Parola Hash Kontrolü
 $userModel = new User();
-$admin = $userModel->findByUsernameOrEmail('admin');
-assertTest("Admin Doğru Şifre Doğrulama", $admin !== null && $userModel->verifyPassword('admin123', $admin['password_hash']));
-assertTest("Admin Yanlış Şifre Reddi (123456 dahil)", $admin !== null && !$userModel->verifyPassword('123456', $admin['password_hash']));
+$admin = $userModel->authenticate(' Admin@Kampus.test ', 'Test.1234');
+assertTest("Admin Doğru Şifre ile Giriş", ($admin['role_slug'] ?? null) === 'admin' && (string)$admin['id'] === '1');
+assertTest(
+    "Yanlış şifre, kullanıcı adı ve boş e-posta ile giriş reddedilir",
+    $userModel->authenticate('admin@kampus.test', '123456') === null &&
+    $userModel->authenticate('admin', 'Test.1234') === null &&
+    $userModel->authenticate('', '') === null
+);
 $createdKadmin = $userModel->storeUser([
     'username'       => 'test-kadmin',
     'email'          => 'test-kadmin@example.test',
+    'password'       => 'Yonetici.2026',
     'role_id'        => 2,
     'first_name'     => 'Test',
     'last_name'      => 'Manager',
@@ -163,16 +201,92 @@ assertTest(
     ($createdKadmin['kirtasiye_ids'] ?? []) === [1, 2]
         && (int)($createdKadmin['kirtasiye_id'] ?? 0) === 1
 );
+$invalidStoreRejected = false;
+try {
+    $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'kirtasiye_ids' => [1, 999]]);
+} catch (RuntimeException $e) {
+    $invalidStoreRejected = str_contains($e->getMessage(), 'bulunamadı');
+}
+$noStoreRejected = false;
+try {
+    $userModel->storeUser(['email' => 'subesiz@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B']);
+} catch (RuntimeException $e) {
+    $noStoreRejected = str_contains($e->getMessage(), 'en az bir');
+}
+assertTest(
+    "KAdmin olmayan kırtasiyeye veya kırtasiyesiz atanamaz; hesap açılmaz",
+    $invalidStoreRejected && $noStoreRejected && !$userModel->emailExists('gecersiz-sube@kampus.test') && !$userModel->emailExists('subesiz@kampus.test')
+);
+$passwordErrors = [];
+foreach (['', '   ', 'kisa1', 'sadeceharf', '12345678', str_repeat('a1', 37)] as $badPassword) {
+    try {
+        $userModel->storeUser(['email' => 'zayif-sifre@kampus.test', 'password' => $badPassword, 'role_id' => 3, 'first_name' => 'A', 'last_name' => 'B']);
+        $passwordErrors[] = 'kabul edildi: ' . strlen($badPassword);
+    } catch (RuntimeException) {
+    }
+}
+$registerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
+preg_match('/function register\(\): void\s*\{(.*?)Validator::make/s', $registerSrc, $registerHead);
+$trimMismatch = [];
+foreach ([' abc1234', 'abc12345 ', "\tabc12345\n", ' 1234567a'] as $i => $padded) {
+    $apiAccepts = !\App\Helpers\Validator::make(['password' => trim($padded)], ['password' => 'required|' . User::PASSWORD_RULE])->fails();
+    try {
+        $created = $userModel->storeUser(['email' => "bosluk$i@kampus.test", 'password' => $padded, 'role_id' => 3, 'first_name' => 'A', 'last_name' => 'B']);
+        $modelAccepts = $inMemoryData->users[$created['id']]['password'] === trim($padded);
+    } catch (RuntimeException) {
+        $modelAccepts = false;
+    }
+    if ($apiAccepts !== $modelAccepts) {
+        $trimMismatch[] = json_encode($padded);
+    }
+}
+assertTest(
+    "Kayıt şifreyi kırpıp doğrular: başında/sonunda boşluk olan şifrede API ve model aynı kararı verir (500 değil 422), kırpılmış hali saklanır",
+    $trimMismatch === [] && isset($registerHead[1]) && str_contains($registerHead[1], 'trim($body[$passwordField])'),
+    implode(', ', $trimMismatch) ?: null
+);
+$shortUpdateRejected = false;
+try {
+    $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'kirtasiye_ids' => [1, 2]]);
+} catch (RuntimeException $e) {
+    $shortUpdateRejected = str_contains($e->getMessage(), 'Şifre');
+}
+assertTest(
+    "Panelden hesap şifresiz veya zayıf şifreyle açılamaz (sabit ilk şifre yok); düzenlemede kısa şifre reddedilir",
+    $passwordErrors === [] && !$userModel->emailExists('zayif-sifre@kampus.test') && $shortUpdateRejected &&
+    $inMemoryData->users[$createdKadmin['id']]['password'] === 'Yonetici.2026' &&
+    !defined(User::class . '::DEFAULT_PASSWORD') &&
+    str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php'), "'required|' . User::PASSWORD_RULE"),
+    implode(', ', $passwordErrors) ?: null
+);
+$kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'kirtasiye_ids' => [2]]);
+$emailChangeRejected = false;
+try {
+    $userModel->updateUser($createdKadmin['id'], ['email' => 'baska@example.test']);
+} catch (RuntimeException) {
+    $emailChangeRejected = true;
+}
+$updatedKadmin = $userModel->find($createdKadmin['id']);
+assertTest(
+    "KAdmin güncellemesi şube atamalarını değiştirir; e-posta panelden değişmez",
+    $kadminUpdated && $emailChangeRejected && ($updatedKadmin['first_name'] ?? null) === 'Yeni' &&
+    ($updatedKadmin['kirtasiye_ids'] ?? null) === [2] && $userModel->managerStoreIds($createdKadmin['id']) === [2]
+);
+assertTest(
+    "Kullanıcı silinince profili kalmaz, bilinmeyen kullanıcı silinmez",
+    $userModel->deleteUser($createdKadmin['id']) && $userModel->find($createdKadmin['id']) === null &&
+    !$userModel->deleteUser('yok-boyle-kullanici')
+);
 
 // 8. CSRF Token Doğrulama
 $csrfToken = Csrf::token();
 assertTest("CSRF Token Üretme & Doğrulama", Csrf::verify($csrfToken) && !Csrf::verify('gecersiz-token'));
 
 // 9. İadeler & Siparişler (sipariş özetleri: OrderSummary)
-$returns = MockDataService::all('returns');
+$returns = (new \App\Models\ReturnRequest())->getAll();
 $summaryModel = new \App\Models\OrderSummary();
 $orderRows = $summaryModel->getAll();
-assertTest("Mock İade & Sipariş Kayıtları", count($returns) >= 1 && count($orderRows) === 2);
+assertTest("Tohum İade & Sipariş Kayıtları", count($returns) >= 1 && count($orderRows) === 2);
 $currentMonth = date('Y-m');
 $monthlySummary = $summaryModel->getMonthlySummary($currentMonth, 1);
 $storeOneOrders = array_filter($orderRows, fn(array $o): bool => $o['store_id'] === 1 && str_starts_with((string)$o['created_at'], $currentMonth));
@@ -182,10 +296,9 @@ assertTest(
         && abs($monthlySummary['total_revenue'] - array_sum(array_column($storeOneOrders, 'total_amount'))) < 0.001
         && $summaryModel->getMonthlySummary($currentMonth, 2)['total_orders_count'] === 0
 );
-$mockOrders = MockDataService::all('orders');
-$mockOrders[] = ['id' => 99, 'store_id' => 1, 'order_status' => 'İptal edildi', 'total_amount' => 1000.0, 'created_at' => date('Y-m-d 12:00:00'),
-    'items' => [['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 5, 'unit_price' => 200.0, 'line_total' => 1000.0]]];
-MockDataService::saveAll('orders', $mockOrders);
+$inMemoryData->orders[99] = ['id' => 99, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'İptal edildi', 'payment_method' => 'Kart (Demo)',
+    'payment_status' => 'İade edildi', 'card_holder' => null, 'card_last4' => null, 'shipping_fee' => null, 'shipment_status' => null,
+    'total_amount' => 1000.0, 'created_at' => date('Y-m-d 12:00:00'), 'items' => [['product_id' => 1, 'quantity' => 5, 'unit_price' => 200.0]]];
 $dailyWithCancelled = $summaryModel->getDailySummary();
 $topWithCancelled = array_column($summaryModel->getProductTotals(), 'total_sold_qty', 'product_id');
 assertTest(
@@ -199,28 +312,42 @@ assertTest(
     !in_array('Peşin Kasa Müşterisi', array_column($orderRows, 'student_name'), true) &&
     !class_exists('App\\Models\\Sale')
 );
-MockDataService::reset();
+resetTestData();
 // 10. Role Mapping & Fail-Closed Authentication
 $roleModel = new Role();
 assertTest("Bilinmeyen Rol Yetkisiz Kalır", $roleModel->findBySlug('unknown-role') === null);
-$universityUpdated = $userModel->updateUniversity(3, 1);
+$universityUpdated = $userModel->updateUniversity(3, 2);
 assertTest(
     "Öğrenci üniversite seçimi profilinde saklanır",
-    $universityUpdated && (int)($userModel->find(3)['universite_id'] ?? 0) === 1
+    $universityUpdated && (int)($userModel->find(3)['universite_id'] ?? 0) === 2 &&
+    !$userModel->updateUniversity(1, 2)
 );
-Auth::login([
-    'id'             => 'test-kadmin',
-    'email'          => 'kadmin@example.test',
-    'role_slug'      => 'kadmin',
-    'kirtasiye_id'   => 1,
-    'kirtasiye_ids'  => [1, 2],
+$multiStoreManager = $userModel->storeUser([
+    'email'         => 'cok-subeli@kampus.test',
+    'password'      => 'Yonetici.2026',
+    'role_id'       => 2,
+    'first_name'    => 'Çok',
+    'last_name'     => 'Şubeli',
+    'kirtasiye_ids' => [2, 1],
 ]);
+Auth::login($multiStoreManager);
 assertTest(
     "Kırtasiye yöneticisi yalnızca atanmış şubeleri seçebilir",
     Auth::storeIds() === [1, 2]
         && Auth::resolveStoreId(2) === 2
         && Auth::resolveStoreId(3) === null
-        && Auth::canAdjustStoreStock()
+        && Auth::canAdjustStoreStock() && Auth::canAdjustStoreStock(2) && !Auth::canAdjustStoreStock(3)
+);
+$stockKadmin = new \App\Helpers\Actor('k1', 'kadmin', [1]);
+$stockAdmin = new \App\Helpers\Actor('a1', 'admin');
+$stockMember = new \App\Helpers\Actor('3', 'uye', [1]);
+$stockControllerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/StockController.php');
+assertTest(
+    "Stok giriş/çıkışı yetkisi tek yerde (Actor::canAdjustStock): yalnızca atanmış KAdmin; Genel Admin ve üye yapamaz",
+    $stockKadmin->canAdjustStock(1) && !$stockKadmin->canAdjustStock(2) && !$stockKadmin->canAdjustStock(null) &&
+    !$stockAdmin->canAdjustStock(1) && !$stockAdmin->canAdjustStock(null) && !$stockMember->canAdjustStock(1) &&
+    substr_count($stockControllerSrc, 'canAdjustStock(') === 1 &&
+    !str_contains($stockControllerSrc, "requireRole('kadmin')") && !str_contains($stockControllerSrc, "requirePermission('stocks')")
 );
 Auth::login([
     'id'        => 999,
@@ -270,7 +397,7 @@ assertTest(
 $supabaseClient->clearCache();
 
 // 12. Alan dışı kavramlar (Aşama 3): sahte ürün alanları ve müşteri cari hesabı yok
-MockDataService::reset();
+resetTestData();
 $fakeProductKeys = ['code', 'barcode', 'unit', 'purchase_price', 'wholesale_price', 'tax_rate', 'min_stock', 'shelf_location'];
 $phase3Products = (new Product())->getAll();
 $leakedProductKeys = [];
@@ -310,7 +437,7 @@ assertTest(
     $allCriticalCount === count($expectedCriticalIds) + 12,
     "Sayı: {$allCriticalCount}"
 );
-MockDataService::reset();
+resetTestData();
 
 $inventoryProducts = (new Product())->getAll();
 $expectedInventoryValue = array_sum(array_map(fn($p) => (float)$p['current_stock'] * (float)$p['sale_price'], $inventoryProducts));
@@ -336,7 +463,7 @@ foreach ($phase3Products as $p) {
 assertTest("Stok durumu etiketi kritik eşiğe göre hesaplanır", $labelsOk);
 
 $movementId = (new StockMovement())->record(['product_id' => 1, 'store_id' => 1, 'movement_type' => 'adjustment', 'quantity' => 1]);
-$recordedMovement = MockDataService::find('stock_movements', (int)$movementId);
+$recordedMovement = array_column((new StockMovement())->getAll(['product_id' => 1, 'store_id' => 1]), null, 'id')[(int)$movementId] ?? null;
 assertTest(
     "Stok hareketinde alış maliyeti (unit_cost) tutulmaz",
     $recordedMovement !== null && !array_key_exists('unit_cost', $recordedMovement)
@@ -352,13 +479,13 @@ foreach ($members as $m) {
 assertTest("Üye çıktısında cari hesap alanları yok (bakiye, kredi limiti, iskonto, müşteri türü)", $memberKeysOk);
 assertTest(
     "Üye üniversite adı gerçek üniversite kaydından gelir",
-    ($members[0]['university_name'] ?? null) === MockDataService::find('universities', 1)['name']
+    ($members[0]['university_name'] ?? null) === (new University())->find(1)['name']
 );
 assertTest(
     "Üye araması üniversite adında da çalışır, find() üyeyi döndürür",
     count($memberModel->getAll(['search' => 'teknik'])) === count($members) &&
     $memberModel->getAll(['search' => 'zeynep'])[0]['last_name'] === 'Yılmaz' &&
-    ($memberModel->find(2)['first_name'] ?? null) === 'Zeynep' &&
+    ($memberModel->find(4)['first_name'] ?? null) === 'Zeynep' &&
     $memberModel->find(999) === null
 );
 assertTest(
@@ -391,9 +518,9 @@ assertTest(
 );
 
 // 13. Aşama 4: sipariş bazlı iade ve sipariş durum geçişleri
-MockDataService::reset();
+resetTestData();
 
-/** Testler için bellek içi sipariş kaynağı (mock tabloya dokunmaz). */
+/** Testler için bellek içi sipariş kaynağı (ortak test verisine dokunmaz). */
 final class InMemoryOrderForTests extends \App\Models\Order
 {
     /** @var list<array{0:int, 1:\App\Enums\OrderStatus, 2:?string}> */
@@ -436,6 +563,17 @@ $returnOrders = new InMemoryOrderForTests([
     13 => ['id' => 13, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Teslim edildi',
            'items' => [['product_id' => 4, 'quantity' => 1, 'unit_price' => 175.0]]],
 ]);
+// İade deposu tutarı ve kırtasiyeyi veritabanındaki siparişten okur: sahte siparişler bellek içi veriye de yazılır.
+foreach ($returnOrders->orders as $fakeOrderId => $fakeOrder) {
+    $inMemoryData->orders[$fakeOrderId] = [
+        'id' => $fakeOrderId, 'student_id' => $fakeOrder['student_id'], 'store_id' => $fakeOrder['store_id'],
+        'order_status' => $fakeOrder['order_status'], 'payment_method' => 'Gel-Al (Teslimde)', 'payment_status' => 'Bekliyor',
+        'card_holder' => null, 'card_last4' => null, 'shipping_fee' => null, 'shipment_status' => null,
+        'total_amount' => array_sum(array_map(fn(array $i): float => $i['quantity'] * $i['unit_price'], $fakeOrder['items'])),
+        'created_at' => date('Y-m-d H:i:s'),
+        'items' => array_map(fn(array $i): array => ['product_id' => $i['product_id'], 'quantity' => $i['quantity'], 'unit_price' => $i['unit_price']], $fakeOrder['items']),
+    ];
+}
 $returnService = new \App\Services\ReturnService(new \App\Models\ReturnRequest(), $returnOrders);
 $studentActor = new \App\Helpers\Actor('3', 'uye');
 $otherStudent = new \App\Helpers\Actor('99', 'uye');
@@ -630,12 +768,12 @@ assertTest(
 );
 
 $returnControllerSrc = file_get_contents(__DIR__ . '/../app/Controllers/ReturnController.php');
-$chunkSize = (new ReflectionClassConstant(\App\Models\OrderSummary::class, 'IN_CHUNK_SIZE'))->getValue();
+$chunkSize = \App\Services\SupabaseClient::IN_CHUNK_SIZE;
 assertTest(
     "İade kararı yetkisi serviste (Actor::canManageOrders) aranır, controller'da herkese kapalı kontrol yok; in.() sorguları parçalanır",
     !str_contains($returnControllerSrc, 'canWriteManagementData') &&
     str_contains((string)file_get_contents(__DIR__ . '/../app/Services/ReturnService.php'), '$actor->canManageOrders(') &&
-    method_exists(\App\Models\OrderSummary::class, 'selectIn') && $chunkSize <= 100
+    method_exists(\App\Services\SupabaseClient::class, 'selectIn') && $chunkSize <= 100
 );
 
 // --- 4b. Merkezi CSRF koruması (CsrfGuard + Router) ---
@@ -824,33 +962,20 @@ final class FakeAuthServerForTests implements \App\Services\AuthServer
     }
 }
 
-MockDataService::reset();
+resetTestData();
 $savedApiSession = $_SESSION ?? [];
 $apiCsrfToken = \App\Helpers\Csrf::token();
 $bearerAuth = \App\Services\BearerAuth::class;
 
-// Yerel mod: Bearer girişi yok (controller 503 döner)
-$bearerAuth::useServer(null);
-$localJwt = FakeAuthServerForTests::jwt(time() + 3600);
-assertTest(
-    "Yerel modda API token girişi kapalı: sunucu yok, token kimseye ait değil, Bearer CSRF muafiyeti sağlamaz",
-    !$bearerAuth::isAvailable() && !\App\Services\ApiAuthService::fromEnvironment()->isAvailable() &&
-    $bearerAuth::user($localJwt) === null &&
-    !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt], [])
-);
 $authApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
 $baseApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/BaseApiController.php');
-$localWrite = $csrfGuard::rejection('/api/v1/orders', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt]);
 assertTest(
-    "Yerel modda giriş ve yenileme 503 döner; Bearer ile gelen okuma ve yazma istekleri de 503 alır (yazmada CSRF 403'ü değil)",
-    preg_match('/function login\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
-    preg_match('/function refresh\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
-    str_contains($baseApiSrc, '$this->error(\App\Services\BearerAuth::MESSAGE_DISABLED, 503)') &&
-    str_contains($baseApiSrc, '\App\Services\BearerAuth::DISABLED => $this->apiAuthUnavailable()') &&
-    $bearerAuth::status($localJwt) === $bearerAuth::DISABLED &&
-    $localWrite === [503, $bearerAuth::MESSAGE_DISABLED] &&
-    $csrfGuard::rejection('/products/delete', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt])[0] === 403 &&
-    $csrfGuard::rejection('/api/v1/orders', [])[0] === 403
+    "Bearer girişinde yerel mod yolu yok: kimlik sunucusu her zaman Supabase Auth, 503 dalı kaldırıldı",
+    !defined($bearerAuth . '::DISABLED') && !defined($bearerAuth . '::MESSAGE_DISABLED') &&
+    !method_exists($bearerAuth, 'isAvailable') && !method_exists(\App\Services\ApiAuthService::class, 'isAvailable') &&
+    !method_exists(\App\Controllers\Api\BaseApiController::class, 'requireApiAuthAvailable') &&
+    !str_contains($authApiSrc, 'requireApiAuthAvailable') && !str_contains($baseApiSrc, '503') &&
+    (new ReflectionMethod($bearerAuth, 'server'))->getReturnType()?->allowsNull() === false
 );
 
 // Supabase modu (sahte Auth sunucusu)
@@ -911,7 +1036,8 @@ assertTest(
     $csrfGuard::rejection('/api/v1/orders/{id}/returns', $networkServer) === [502, $bearerAuth::MESSAGE_UNAVAILABLE] &&
     $bearerAuth::status($expiredJwt) === $bearerAuth::REJECTED && $bearerAuth::status($unknownJwt) === $bearerAuth::REJECTED &&
     $csrfGuard::rejection('/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $expiredJwt])[0] === 403 &&
-    str_contains($baseApiSrc, '\App\Services\BearerAuth::UNAVAILABLE => $this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502)')
+    str_contains($baseApiSrc, '=== \App\Services\BearerAuth::UNAVAILABLE) {') &&
+    str_contains($baseApiSrc, '$this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502)')
 );
 
 $refreshed = $apiAuth->refresh($login['refresh_token']);
@@ -950,14 +1076,14 @@ assertTest(
 $bearerAuth::reset();
 $_SESSION = $savedApiSession;
 
-// --- 5. aşama: yerel modda siparişler tek kaynaktan (mock) okunur ---
-MockDataService::reset();
+// --- 5. aşama: siparişler tek kaynaktan (repository) okunur ---
+resetTestData();
 $localOrders = new \App\Models\Order();
 $listed = $localOrders->getAll();
 $summaryIds = array_column((new \App\Models\OrderSummary())->getAll(), 'id');
 $firstOrder = $localOrders->findById(1);
 assertTest(
-    "Yerel mod: /orders, /account/orders ve raporlar aynı mock siparişleri gösterir",
+    "/orders, /account/orders ve raporlar aynı siparişleri gösterir",
     array_column($listed, 'id') === $summaryIds && $summaryIds === [2, 1] &&
     $listed[0]['order_no'] === 'SIP-00002' && $listed[0]['pickup_code'] === 'CS-0002' &&
     is_array($firstOrder) && count($firstOrder['items']) === 2 && $firstOrder['student_full_name'] === 'Ali Kaya' &&
@@ -966,7 +1092,7 @@ assertTest(
     $localOrders->findById(999) === null && $localOrders->getOrderItems(999) === []
 );
 assertTest(
-    "Yerel mod: öğrenci yalnızca kendi siparişlerini görür; boş öğrenci kimliği hiçbir sipariş döndürmez",
+    "Öğrenci yalnızca kendi siparişlerini görür; boş öğrenci kimliği hiçbir sipariş döndürmez",
     array_column($localOrders->getAll(['student_id' => 3]), 'id') === [1] &&
     array_column($localOrders->getAll(['student_id' => '3']), 'id') === [1] &&
     $localOrders->getAll(['student_id' => '']) === [] &&
@@ -997,7 +1123,7 @@ $stockAfterOrder = (float)(new Product())->find(1, 1)['current_stock'];
 $createdId = (int)$created['id'];
 $catalogPrice = (float)(new Product())->find(1, 1)['sale_price'];
 assertTest(
-    "Yerel mod: yeni sipariş mock'a yazılır, 'Hazırlanıyor' ile başlar, stok düşer, fiyat istekten değil stoktan gelir; her ekranda görünür",
+    "Yeni sipariş repository'ye yazılır, 'Hazırlanıyor' ile başlar, stok düşer, fiyat istekten değil stoktan gelir; her ekranda görünür",
     $created['order_status'] === 'Hazırlanıyor' && $created['payment_method'] === 'Gel-Al (Teslimde)' &&
     $created['payment_status'] === 'Bekliyor' && $stockAfterOrder === $stockBefore - 2 &&
     (float)$created['items'][0]['unit_price'] === $catalogPrice && (float)$created['final_amount'] === round($catalogPrice * 2, 2) &&
@@ -1008,7 +1134,7 @@ assertTest(
 (new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'İptal edildi');
 $cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn($o) => $o['id'] === $createdId))[0] ?? [];
 assertTest(
-    "Yerel mod: durum değişikliği kalıcıdır ve iptalde stok geri eklenir (önceki SQLite 'received' sorunu yok)",
+    "Sipariş durum değişikliği kalıcıdır ve iptalde stok geri eklenir (önceki SQLite 'received' sorunu yok)",
     $localOrders->findById($createdId)['order_status'] === 'İptal edildi' &&
     ($cancelledSummary['order_status'] ?? null) === 'İptal edildi' &&
     (float)(new Product())->find(1, 1)['current_stock'] === $stockBefore &&
@@ -1017,7 +1143,7 @@ assertTest(
 
 $localReturnId = (new \App\Services\ReturnService())->createRequest($studentActor, 1, 1, 'Ucu kırık geldi');
 assertTest(
-    "Yerel mod: teslim edilmiş mock siparişte iade açılır; başkasının siparişi bulunamaz",
+    "Teslim edilmiş siparişte iade açılır; başkasının siparişi bulunamaz",
     $localReturnId > 0 &&
     expectDomainError(fn() => (new \App\Services\ReturnService())->createRequest($otherStudent, 1, 3, 'Deneme'), 404)
 );
@@ -1027,7 +1153,7 @@ assertTest(
     "Order yerel veritabanı kullanmaz (PDO, Database, ensureTableExists yok)",
     !str_contains($orderSrc, 'PDO') && !str_contains($orderSrc, 'Database') && !str_contains($orderSrc, 'ensureTableExists')
 );
-MockDataService::reset();
+resetTestData();
 
 // --- 5. aşama: yerel veritabanı katmanı kaldırıldı ---
 $root = dirname(__DIR__);
@@ -1047,8 +1173,8 @@ assertTest(
 );
 
 // --- 6a. aşama: mağaza sunucu tarafı (ShopService, teslimat türü, fiyatın sunucuda belirlenmesi, yetki) ---
-MockDataService::reset();
-$_SESSION['campus_mock_carts'] = [];
+resetTestData();
+$inMemoryData->carts = [];
 use App\Enums\DeliveryType;
 use App\Enums\PaymentMethod;
 use App\Services\ShopService;
@@ -1216,6 +1342,7 @@ assertTest(
 
 $shopControllerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/ShopController.php');
 $orderModelSrc = (string)file_get_contents(__DIR__ . '/../app/Models/Order.php');
+$supabaseOrderSrc = (string)file_get_contents(__DIR__ . '/../app/Repositories/SupabaseOrderRepository.php');
 $orderServiceSrc = (string)file_get_contents(__DIR__ . '/../app/Services/OrderService.php');
 assertTest(
     "ShopController ince: model veya OrderService'e doğrudan erişmez; servisler oturum okumaz; dağınık ödeme metinleri kalmadı",
@@ -1226,9 +1353,9 @@ assertTest(
 );
 assertTest(
     "Supabase siparişi geçersiz öğrenci kimliğiyle yazılmaz (ilk kullanıcıya düşme kalktı); öğrenci süzgeci UUID değilse liste boş",
-    str_contains($orderModelSrc, 'requireKullaniciUuid') && !str_contains($orderModelSrc, 'resolveKullaniciUuid') &&
-    !str_contains($orderModelSrc, "select('kullanici', ['select' => 'kullanici_id', 'limit' => 1])") &&
-    str_contains($orderModelSrc, "if (!self::isUuid(\$filters['student_id'])) {") &&
+    str_contains($supabaseOrderSrc, 'requireUuid($order[\'student_id\'])') && !str_contains($supabaseOrderSrc, 'resolveKullaniciUuid') &&
+    !str_contains($supabaseOrderSrc, "select('kullanici', ['select' => 'kullanici_id', 'limit' => 1])") &&
+    str_contains($supabaseOrderSrc, "if (!self::isUuid(\$filters['student_id'])) {") &&
     (new \App\Models\Order())->getAll(['student_id' => 'yok']) === []
 );
 $returnOrders->orders[15] = ['id' => 15, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'pickup', 'items' => []];
@@ -1261,10 +1388,11 @@ assertTest(
     str_contains($sql008, 'CS_PRICE_CHANGED') && str_contains($sql008, 'is distinct from') && str_contains($sql008, 'if v_fiyat is null') &&
     str_contains($sql008, 'insert into public.kargo') &&
     str_contains($sql008, 'delete from public.sepet_urun') && !str_contains($sql008, "'unit_price'") &&
-    str_contains($orderModelSrc, "'p_expected_subtotal'") && !str_contains($orderModelSrc, "'unit_price' => (float)")
+    preg_match('/public function create\(.*?\n    \}\n/s', $supabaseOrderSrc, $orderCreateBody) === 1 &&
+    str_contains($orderCreateBody[0], "'p_expected_subtotal'") && !str_contains($orderCreateBody[0], 'unit_price')
 );
-$_SESSION['campus_mock_carts'] = [];
-MockDataService::reset();
+$inMemoryData->carts = [];
+resetTestData();
 
 // --- 6b. aşama: shop/index.php partial'lara bölündü, satır içi JS/CSS dosyalara taşındı, Sesli Oku eklendi ---
 $shopViewDir = $root . '/app/Views/shop';
@@ -1357,15 +1485,15 @@ assertTest(
 );
 
 // --- 6c. aşama: kart sahibi ve son 4 hane, erişilebilirlik ---
-MockDataService::reset();
-$_SESSION['campus_mock_carts'] = [];
+resetTestData();
+$inMemoryData->carts = [];
 $shop6c = new ShopService();
 $shop6c->addToCart('3', 1, 1, 1, 1);
 $cardOrder = $shop6c->checkout('3', 1, 1, DeliveryType::Shipping, PaymentMethod::CardDemo, ' Ali Kaya ', '4242');
-$cardRow = array_values(array_filter(MockDataService::all('orders'), fn(array $r): bool => (int)$r['id'] === (int)$cardOrder['id']))[0] ?? [];
+$cardRow = $inMemoryData->orders[(int)$cardOrder['id']] ?? [];
 $shop6c->addToCart('3', 1, 1, 1, 1);
 $cashOrder = $shop6c->checkout('3', 1, 1, DeliveryType::Pickup, PaymentMethod::PayOnDelivery, 'Ali Kaya', '4242');
-$cashRow = array_values(array_filter(MockDataService::all('orders'), fn(array $r): bool => (int)$r['id'] === (int)$cashOrder['id']))[0] ?? [];
+$cashRow = $inMemoryData->orders[(int)$cashOrder['id']] ?? [];
 assertTest(
     "Demo kartta kart sahibi (kırpılmış) ve son 4 hane kaydedilir; teslimde ödemede kart bilgisi kaydedilmez; eksik/uzun/tam numara reddedilir",
     $cardErrors && ($cardRow['card_holder'] ?? null) === 'Ali Kaya' && ($cardRow['card_last4'] ?? null) === '4242' &&
@@ -1384,11 +1512,11 @@ assertTest(
     str_contains($sql009, 'drop function if exists public.campusstock_create_student_order(uuid, bigint, jsonb, numeric, text, numeric, text, boolean);') &&
     str_contains($sql009, "p_card_last4 !~ '^[0-9]{4}$'") && str_contains($sql009, 'kart_sahibi, kart_son4)') &&
     str_contains($sql009, "elsif p_card_holder is not null or p_card_last4 is not null then") &&
-    str_contains((string)file_get_contents($root . '/app/Models/Order.php'), "'p_card_last4'") &&
+    str_contains((string)file_get_contents($root . '/app/Repositories/SupabaseOrderRepository.php'), "'p_card_last4'") &&
     str_contains($checkoutFormSrc, 'pattern="[ ]*([0-9][ ]*){4,}"')
 );
 // 009 çalıştırılmadan kod yayınlansa da teslimde ödeme 008 imzasıyla çalışır: kart anahtarları yalnızca kartla ödemede gider
-$withCard = new ReflectionMethod(\App\Models\Order::class, 'withCardDetails');
+$withCard = new ReflectionMethod(\App\Repositories\SupabaseOrderRepository::class, 'withCardDetails');
 $baseParams = ['p_clear_cart' => true];
 $cashParams = $withCard->invoke(null, ['payment_method' => PaymentMethod::PayOnDelivery, 'card_holder' => null, 'card_last4' => null], $baseParams);
 $cardParams = $withCard->invoke(null, ['payment_method' => PaymentMethod::CardDemo, 'card_holder' => 'Ali Kaya', 'card_last4' => '4242'], $baseParams);
@@ -1404,7 +1532,7 @@ assertTest(
 $allowedPaymentStatuses = ['Bekliyor', 'Ödendi', 'Başarısız', 'İade edildi'];
 $sql010 = (string)file_get_contents($root . '/database/supabase/010_card_payment_status.sql');
 $sql010Body = substr($sql010, (int)strpos($sql010, 'create or replace function'));
-$mockPaymentStatuses = array_unique(array_column(MockDataService::all('orders'), 'payment_status'));
+$mockPaymentStatuses = array_unique(array_column($inMemoryData->orders, 'payment_status'));
 assertTest(
     "Ödeme durumları odeme_durumu_check'e uyar: enum, örnek veri ve 010 RPC'si 'Simülasyon' yazmaz",
     in_array(PaymentMethod::CardDemo->initialStatus(), $allowedPaymentStatuses, true) &&
@@ -1466,7 +1594,7 @@ $sql013 = (string)file_get_contents($root . '/database/supabase/013_review_fixes
 $orderModel013 = new \App\Models\Order();
 $orderModel013->changeStatus((int)$cardOrder['id'], \App\Enums\OrderStatus::Cancelled, null);
 $orderModel013->changeStatus((int)$cashOrder['id'], \App\Enums\OrderStatus::Delivered, null);
-$mockOrders013 = array_column(MockDataService::all('orders'), null, 'id');
+$mockOrders013 = $inMemoryData->orders;
 assertTest(
     "013: teslim edilen teslimde ödeme 'Ödendi', iptal edilen ödenmiş sipariş 'İade edildi'; kargo 'Hazırlanıyor' başlar; stok koruması pg_trigger_depth ister",
     PaymentMethod::statusAfterOrderChange(\App\Enums\OrderStatus::Delivered, 'Bekliyor') === 'Ödendi' &&
@@ -1484,13 +1612,116 @@ assertTest(
     substr_count($sql013, 'grant execute on function') === 2 && str_ends_with(trim($sql013), 'commit;'),
     json_encode([$mockOrders013[$cardOrder['id']]['payment_status'] ?? null, $mockOrders013[$cashOrder['id']]['payment_status'] ?? null])
 );
-// Stok kaydı olmayan kırtasiyede yalnızca miktar gönderilirse ürün alanları yazılmadan reddedilir (Supabase dalı)
-$productSrc013 = (string)file_get_contents($root . '/app/Models/Product.php');
+// 7. aşama: taşınan modellerin verisi yalnızca repository'den gelir.
+// model dosyası => [Repositories getter'ı, setter'ı, Supabase uygulaması]
+$migratedModels7 = [
+    'Product'  => ['products', 'useProducts', \App\Repositories\SupabaseProductRepository::class],
+    'Category' => ['categories', 'useCategories', \App\Repositories\SupabaseCategoryRepository::class],
+    'University' => ['universities', 'useUniversities', \App\Repositories\SupabaseUniversityRepository::class],
+    'Store'    => ['stores', 'useStores', \App\Repositories\SupabaseStoreRepository::class],
+    'StockMovement' => ['stockMovements', 'useStockMovements', \App\Repositories\SupabaseStockMovementRepository::class],
+    'Cart'     => ['carts', 'useCarts', \App\Repositories\SupabaseCartRepository::class],
+    'Order'    => ['orders', 'useOrders', \App\Repositories\SupabaseOrderRepository::class],
+    'OrderSummary' => ['orders', 'useOrders', \App\Repositories\SupabaseOrderRepository::class],
+    'ReturnRequest' => ['returns', 'useReturns', \App\Repositories\SupabaseReturnRepository::class],
+    'User'     => ['users', 'useUsers', \App\Repositories\SupabaseUserRepository::class],
+    'Customer' => ['users', 'useUsers', \App\Repositories\SupabaseUserRepository::class],
+];
+resetTestData();
+$modelProblems7 = [];
+foreach ($migratedModels7 as $model7 => [$getter7, $setter7, $supabaseClass7]) {
+    $src7 = (string)file_get_contents($root . '/app/Models/' . $model7 . '.php');
+    if (str_contains($src7, 'isEnabled') || str_contains($src7, 'SupabaseClient') || str_contains($src7, 'MockDataService') ||
+        preg_match('/->(select|insert|update|upsert|delete|findOne|rpc)\(\s*\x27/', $src7)) {
+        $modelProblems7[] = $model7 . ': Supabase dalı veya doğrudan tablo çağrısı';
+    }
+    $testRepo7 = Repositories::$getter7();
+    Repositories::$setter7(null);
+    if (!(Repositories::$getter7() instanceof $supabaseClass7)) {
+        $modelProblems7[] = $model7 . ': varsayılan repository Supabase değil';
+    }
+    Repositories::$setter7($testRepo7);
+}
+$productSrc7 = (string)file_get_contents($root . '/app/Models/Product.php');
+$supabaseProductSrc7 = (string)file_get_contents($root . '/app/Repositories/SupabaseProductRepository.php');
+$appRefsToInMemory7 = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/app', FilesystemIterator::SKIP_DOTS)) as $phpFile) {
+    if ($phpFile->getExtension() === 'php' && str_contains((string)file_get_contents($phpFile->getPathname()), 'InMemory')) {
+        $appRefsToInMemory7[] = basename($phpFile->getPathname());
+    }
+}
 assertTest(
-    "Ürün güncellemesinde stok kaydı yokken yalnızca miktar gelirse, ürün yazılmadan önce anlaşılır mesajla reddedilir",
-    str_contains($productSrc013, 'if ($hasStock && !$hasPrice && $existingStock === null)') &&
-    strpos($productSrc013, 'önce satış fiyatını girin') < strpos($productSrc013, '$sb->update(\'urun\', [\'urun_id\' => \'eq.\' . $id], $payload);')
+    "Taşınan modellerde Supabase/mock dalı ve doğrudan tablo çağrısı yok; uygulama varsayılan olarak Supabase repository'lerini kullanır, bellek içi repository'ler yalnızca testlerde",
+    $modelProblems7 === [] && !str_contains($productSrc7, 'Stok sayımı') &&
+    !str_contains((string)file_get_contents($root . '/app/Controllers/Api/CategoryApiController.php'), 'getTree') &&
+    !array_key_exists('kategori_id', (new Category())->getAll()[0] ?? []) &&
+    !array_key_exists('kirtasiye_id', (new Store())->find(1) ?? ['kirtasiye_id' => 1]) && (new Store())->find(1)['university_name'] === (new University())->find(1)['name'] &&
+    !array_key_exists('ad', (new University())->find(1) ?? ['ad' => 1]) && count((new Store())->getAll(1)) === 2 &&
+    array_keys((new StockMovement())->getRecent(1)[0] ?? []) === ['id', 'product_id', 'product_name', 'store_id', 'store_name', 'movement_type', 'quantity', 'notes', 'created_at'] &&
+    str_contains($supabaseProductSrc7, "'urun_adi'") && $appRefsToInMemory7 === [],
+    implode(', ', array_merge($modelProblems7, $appRefsToInMemory7)) ?: null
 );
+// Kırtasiye × ürün: aynı ürün iki kırtasiyede; toplam, kırtasiye ve kritik satır doğru gelir
+$productModel7 = new Product();
+$noStockRowCaught7 = false;
+try {
+    $productModel7->adjustStock(1, 5, 'purchase', 'manual', null, null, null, 2);
+} catch (Throwable $e) {
+    $noStockRowCaught7 = str_contains($e->getMessage(), 'stok kaydı yok');
+}
+$productModel7->update(1, ['sale_price' => 190, 'store_id' => 2]);
+$productModel7->adjustStock(1, 2, 'purchase', 'manual', null, null, null, 2);
+$critical7 = array_column($productModel7->getCriticalStock(50), null, 'id');
+$negativeCaught7 = false;
+try {
+    $productModel7->adjustStock(1, -3, 'adjustment', 'manual', null, null, null, 2);
+} catch (Throwable $e) {
+    $negativeCaught7 = str_contains($e->getMessage(), 'Yetersiz stok');
+}
+assertTest(
+    "Stok satırı olmayan kırtasiyede hareket reddedilir; fiyat satırı açar; toplam, kırtasiye ve kritik satır ayrı hesaplanır; miktar hiçbir hareketle sıfırın altına inmez",
+    $noStockRowCaught7 && $negativeCaught7 &&
+    (float)$productModel7->find(1)['current_stock'] === 47.0 &&
+    (float)$productModel7->find(1, 1)['current_stock'] === 45.0 && (float)$productModel7->find(1, 1)['sale_price'] === 185.0 &&
+    (float)$productModel7->find(1, 2)['current_stock'] === 2.0 && (float)$productModel7->find(1, 2)['sale_price'] === 190.0 &&
+    (int)($critical7[1]['store_id'] ?? 0) === 2 && (float)($critical7[1]['current_stock'] ?? -1) === 2.0 &&
+    $productModel7->getStoreStockSnapshot(2) === [1 => 2] &&
+    abs($productModel7->getInventoryValue(2) - 380.0) < 0.001 &&
+    count((new Category())->getAll()) === 5 && (int)(array_column((new Category())->getAll(), null, 'id')[1]['product_count'] ?? 0) === 4
+);
+resetTestData();
+// Sipariş tek işlemdir: fiyat değiştiyse (409) veya stok yetmiyorsa (422) hiçbir şey yazılmaz
+$order7 = new \App\Models\Order();
+$orderPayload7 = [
+    'student_id' => '3', 'store_id' => 1, 'subtotal' => 185.0 * 2, 'shipping_fee' => 0.0,
+    'delivery_type' => DeliveryType::Pickup, 'payment_method' => PaymentMethod::PayOnDelivery,
+    'clear_cart' => false, 'card_holder' => null, 'card_last4' => null,
+];
+$ordersBefore7 = count($inMemoryData->orders);
+$movementsBefore7 = count($inMemoryData->movements);
+$stockBefore7 = $inMemoryData->stocks['1:1']['quantity'];
+$orderErrors7 = [];
+foreach ([
+    [['subtotal' => 999.0] + $orderPayload7, [['product_id' => 1, 'quantity' => 2]]],
+    [['subtotal' => 185.0 + 160.0 * 7] + $orderPayload7, [['product_id' => 1, 'quantity' => 1], ['product_id' => 2, 'quantity' => 7]]],
+] as [$payload7, $items7]) {
+    try {
+        $order7->createOrder($payload7, $items7);
+    } catch (DomainException $e) {
+        $orderErrors7[] = $e->getCode();
+    }
+}
+$placed7 = $order7->createOrder($orderPayload7, [['product_id' => 1, 'quantity' => 2]]);
+$order7->changeStatus((int)$placed7['id'], \App\Enums\OrderStatus::Cancelled, null);
+assertTest(
+    "Sipariş tek işlemde yazılır: fiyat değiştiyse 409, stok yetmiyorsa 422 ve hiçbir şey yazılmaz; iptal stoğu geri ekler",
+    $orderErrors7 === [409, 422] &&
+    count($inMemoryData->orders) === $ordersBefore7 + 1 && count($inMemoryData->movements) === $movementsBefore7 + 2 &&
+    $inMemoryData->stocks['1:1']['quantity'] === $stockBefore7 &&
+    ($placed7['order_no'] ?? null) === 'SIP-' . str_pad((string)$placed7['id'], 5, '0', STR_PAD_LEFT) &&
+    ($placed7['pickup_code'] ?? null) !== null && (float)$placed7['total_amount'] === 370.0
+);
+resetTestData();
 
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
 [$a11yHtml, $a11yWarnings] = $renderShop([
@@ -1539,8 +1770,104 @@ assertTest(
     preg_match('#aria-live="polite">[^<]*</div>\s*<small id="stock-sync-time"#', $shopHtml) === 1 &&
     str_contains($shopJs6c, 'lastCheck.textContent')
 );
-$_SESSION['campus_mock_carts'] = [];
-MockDataService::reset();
+$inMemoryData->carts = [];
+resetTestData();
+
+// --- 7. aşama: gün sınırları Europe/Istanbul saatinde, ofsetli gönderilir ---
+$tzOrder = static fn(int $id, string $createdAt): array => ['id' => $id, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Teslim edildi',
+    'payment_method' => 'Gel-Al (Teslimde)', 'payment_status' => 'Ödendi', 'card_holder' => null, 'card_last4' => null,
+    'shipping_fee' => null, 'shipment_status' => null, 'total_amount' => 10.0, 'created_at' => $createdAt, 'items' => []];
+$inMemoryData->orders[201] = $tzOrder(201, '2026-03-14 23:59:59');
+$inMemoryData->orders[202] = $tzOrder(202, '2026-03-15 00:30:00'); // UTC'de hâlâ 14 Mart (21:30)
+$inMemoryData->orders[203] = $tzOrder(203, '2026-03-15 02:59:00');
+$inMemoryData->orders[204] = $tzOrder(204, '2026-03-16 00:00:00');
+$tzSummary = new \App\Models\OrderSummary();
+$tzDaily = $tzSummary->getDailySummary('2026-03-15', 2);
+$tzMonthly = $tzSummary->getMonthlySummary('2026-03', 2);
+$tzIstanbul = new DateTimeZone('Europe/Istanbul');
+$tzFilter = \App\Repositories\SupabaseOrderRepository::dateRangeFilter(
+    new DateTimeImmutable('2026-03-15 00:00:00', $tzIstanbul),
+    new DateTimeImmutable('2026-03-16 00:00:00', $tzIstanbul)
+);
+$badCalendarDate = false;
+try {
+    $tzSummary->getDailySummary('2026-02-30');
+} catch (InvalidArgumentException) {
+    $badCalendarDate = true;
+}
+assertTest(
+    "Günlük özet İstanbul gece yarısından sayar (00:30'daki sipariş o güne girer); Supabase'e sınırlar ofsetli ve tırnaklı gider",
+    $tzDaily['total_orders_count'] === 2 && $tzMonthly['total_orders_count'] === 4 &&
+    $tzFilter === ['and' => '(tarih.gte."2026-03-15T00:00:00+03:00",tarih.lt."2026-03-16T00:00:00+03:00")'] &&
+    \App\Repositories\SupabaseOrderRepository::dateRangeFilter(new DateTimeImmutable('2026-03-15 00:00:00', $tzIstanbul), null) === ['tarih' => 'gte.2026-03-15T00:00:00+03:00'] &&
+    $badCalendarDate && date_default_timezone_get() === 'Europe/Istanbul',
+    'gün: ' . $tzDaily['total_orders_count'] . ', ay: ' . $tzMonthly['total_orders_count']
+);
+resetTestData();
+
+// --- 7. aşama (code-review): büyük tablolar 1000 satır sınırına takılmadan sayfalı okunur ---
+$pagingClient = SupabaseClient::getInstance();
+$pagingClient->clearCache();
+$pagingBuilder = new ReflectionMethod(SupabaseClient::class, 'buildQueryString');
+$pagingBuilder->setAccessible(true);
+$pagingCache = new ReflectionProperty(SupabaseClient::class, 'requestCache');
+$pagingCache->setAccessible(true);
+$pagingQuery = ['select' => 'urun_id', 'order' => 'urun_id.asc'];
+$pagingRows = [];
+foreach ([[0, 1000], [1000, 5]] as [$pageOffset, $pageSize]) {
+    $pageKey = 'urun:' . hash('sha256', $pagingBuilder->invoke($pagingClient, $pagingQuery + ['limit' => SupabaseClient::PAGE_SIZE, 'offset' => $pageOffset]));
+    $pagingRows[$pageKey] = array_map(static fn(int $i): array => ['urun_id' => $i], range($pageOffset + 1, $pageOffset + $pageSize));
+}
+$pagingCache->setValue($pagingClient, $pagingRows);
+$pagedRows = $pagingClient->selectAllPages('urun', $pagingQuery, 0, true);
+$pagingClient->clearCache();
+$unpagedReads = [];
+foreach (glob($root . '/app/Repositories/Supabase*Repository.php') as $repoFile) {
+    if (preg_match_all("/->select\(\s*'(urun|stok|kategori|kullanici|yonetici|genel_admin|kadmin|iade)'/", (string)file_get_contents($repoFile), $m)) {
+        $unpagedReads[] = basename($repoFile) . ': ' . implode(',', $m[1]);
+    }
+}
+assertTest(
+    "1000'den fazla satır sayfalarla eksiksiz okunur; ürün, stok, kategori sayımı, kullanıcı ve iade okumaları sayfalı",
+    count($pagedRows) === 1005 && $pagedRows[1004]['urun_id'] === 1005 &&
+    $unpagedReads === ['SupabaseUserRepository.php: kadmin'], // yalnızca tek yöneticinin atamaları (managerStoreIds)
+    implode('; ', $unpagedReads) ?: null
+);
+
+// --- 7. aşama (K7): yerel mod yok; Supabase ayarı eksikse uygulama açılmaz ---
+$savedSupabaseUrl = getenv('SUPABASE_URL');
+$savedSupabaseKey = getenv('SUPABASE_SERVICE_KEY');
+putenv('SUPABASE_URL=');
+putenv('SUPABASE_SERVICE_KEY=');
+$missingBoth = SupabaseClient::missingSettings();
+putenv('SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co');
+putenv('SUPABASE_SERVICE_KEY=sb_secret_test');
+$placeholderUrl = SupabaseClient::missingSettings();
+putenv('SUPABASE_URL=https://ornek.supabase.co');
+$configComplete = SupabaseClient::missingSettings();
+putenv($savedSupabaseUrl === false ? 'SUPABASE_URL' : 'SUPABASE_URL=' . $savedSupabaseUrl);
+putenv($savedSupabaseKey === false ? 'SUPABASE_SERVICE_KEY' : 'SUPABASE_SERVICE_KEY=' . $savedSupabaseKey);
+unset($savedSupabaseKey);
+$indexSrcK7 = (string)file_get_contents($root . '/index.php');
+$bootCheckAt = strpos($indexSrcK7, 'SupabaseClient::missingSettings()');
+$localModeRefs = [];
+foreach (['app', 'routes'] as $dirK7) {
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $dirK7, FilesystemIterator::SKIP_DOTS)) as $fileK7) {
+        $srcK7 = (string)file_get_contents($fileK7->getPathname());
+        if (preg_match('/MockDataService|isEnabled\(\)|DB_CONNECTION/', $srcK7) === 1) {
+            $localModeRefs[] = substr($fileK7->getPathname(), strlen($root) + 1);
+        }
+    }
+}
+assertTest(
+    "Yerel mod yok: Supabase ayarı eksikse uygulama 503 ve açıklayıcı mesajla açılmaz; MockDataService ve isEnabled() dalları kalmadı",
+    $missingBoth === ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY'] && $placeholderUrl === ['SUPABASE_URL'] && $configComplete === [] &&
+    $bootCheckAt !== false && $bootCheckAt < strpos($indexSrcK7, 'session_start()') && $bootCheckAt < strpos($indexSrcK7, 'routes/web.php') &&
+    str_contains($indexSrcK7, 'http_response_code(503)') && str_contains($indexSrcK7, "header('Content-Type: application/json; charset=utf-8')") && !str_contains($indexSrcK7, 'SUPABASE_SERVICE_KEY\')') &&
+    !class_exists('App\\Services\\MockDataService') && !method_exists(SupabaseClient::class, 'isEnabled') && $localModeRefs === [] &&
+    !str_contains((string)file_get_contents($root . '/.env.example'), 'DB_CONNECTION'),
+    implode(', ', $localModeRefs) ?: null
+);
 
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";

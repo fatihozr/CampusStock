@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Repositories;
+
+use App\Repositories\UserRepository;
+use RuntimeException;
+
+/** Testler için bellek içi kullanıcılar; Supabase Auth'u e-posta + şifre eşleşmesiyle taklit eder. */
+final class InMemoryUserRepository implements UserRepository
+{
+    public function __construct(private InMemoryData $db)
+    {
+    }
+
+    public function findManagers(): array
+    {
+        $rows = [];
+        foreach ($this->db->users as $user) {
+            if ($user['is_manager']) {
+                $storeIds = array_values(array_unique($user['store_ids']));
+                sort($storeIds, SORT_NUMERIC);
+                $rows[] = [
+                    'id'               => (string)$user['id'],
+                    'first_name'       => $user['first_name'],
+                    'last_name'        => $user['last_name'],
+                    'email'            => $user['email'],
+                    'is_general_admin' => $user['is_general_admin'],
+                    'store_ids'        => $storeIds,
+                ];
+            }
+        }
+        return $rows;
+    }
+
+    public function findMembers(): array
+    {
+        $rows = [];
+        foreach ($this->db->users as $user) {
+            if (!$user['is_manager']) {
+                $rows[] = [
+                    'id'            => (string)$user['id'],
+                    'first_name'    => $user['first_name'],
+                    'last_name'     => $user['last_name'],
+                    'email'         => $user['email'],
+                    'phone'         => $user['phone'],
+                    'city'          => $user['city'],
+                    'district'      => $user['district'],
+                    'neighborhood'  => $user['neighborhood'],
+                    'street'        => $user['street'],
+                    'zip_code'      => $user['zip_code'],
+                    'university_id' => $user['university_id'],
+                ];
+            }
+        }
+        return $rows;
+    }
+
+    public function signIn(string $email, string $password): ?array
+    {
+        $user = $this->byEmail($email);
+        if ($user === null || !hash_equals($user['password'], $password)) {
+            return null;
+        }
+        return ['id' => (string)$user['id'], 'email' => $user['email']];
+    }
+
+    public function create(array $user): string
+    {
+        if ($this->emailExists($user['email'])) {
+            throw new RuntimeException('Bu e-posta adresiyle kayıtlı bir hesap var.');
+        }
+
+        $id = (string)(max(array_map('intval', array_keys($this->db->users)) ?: [0]) + 1);
+        $isManager = $user['role_id'] === 1 || $user['role_id'] === 2;
+        $this->db->users[$id] = [
+            'id'               => $id,
+            'is_manager'       => $isManager,
+            'is_general_admin' => $user['role_id'] === 1,
+            'store_ids'        => $user['role_id'] === 2 ? $user['store_ids'] : [],
+            'first_name'       => $user['first_name'],
+            'last_name'        => $user['last_name'],
+            'email'            => $user['email'],
+            'password'         => $user['password'],
+            'phone'            => $isManager ? null : $user['phone'],
+            'city'             => $isManager ? null : $user['city'],
+            'district'         => $isManager ? null : $user['district'],
+            'neighborhood'     => $isManager ? null : $user['neighborhood'],
+            'street'           => $isManager ? null : $user['street'],
+            'zip_code'         => $isManager ? null : $user['zip_code'],
+            'university_id'    => $isManager ? null : $user['university_id'],
+        ];
+        return $id;
+    }
+
+    public function emailExists(string $email): bool
+    {
+        return $this->byEmail($email) !== null;
+    }
+
+    public function updateManager(string $id, string $firstName, string $lastName, ?array $storeIds): bool
+    {
+        if (!isset($this->db->users[$id]) || !$this->db->users[$id]['is_manager']) {
+            return false;
+        }
+        $this->db->users[$id]['first_name'] = $firstName;
+        $this->db->users[$id]['last_name'] = $lastName;
+        if ($storeIds !== null) {
+            $this->db->users[$id]['store_ids'] = $storeIds;
+        }
+        return true;
+    }
+
+    public function updateMember(string $id, string $firstName, string $lastName, string $phone): bool
+    {
+        if (!isset($this->db->users[$id]) || $this->db->users[$id]['is_manager']) {
+            return false;
+        }
+        $this->db->users[$id]['first_name'] = $firstName;
+        $this->db->users[$id]['last_name'] = $lastName;
+        $this->db->users[$id]['phone'] = $phone;
+        return true;
+    }
+
+    public function setMemberUniversity(string $id, int $universityId): bool
+    {
+        if (!isset($this->db->users[$id]) || $this->db->users[$id]['is_manager']) {
+            return false;
+        }
+        $this->db->users[$id]['university_id'] = $universityId;
+        return true;
+    }
+
+    public function createMemberProfile(string $id, string $firstName, string $lastName, string $email, int $universityId): bool
+    {
+        $existing = $this->db->users[$id] ?? null;
+        $this->db->users[$id] = [
+            'id' => $id, 'is_manager' => false, 'is_general_admin' => false, 'store_ids' => [],
+            'first_name' => $firstName, 'last_name' => $lastName, 'email' => $email,
+            'password' => $existing['password'] ?? '', 'phone' => null, 'city' => null, 'district' => null,
+            'neighborhood' => null, 'street' => null, 'zip_code' => null, 'university_id' => $universityId,
+        ];
+        return true;
+    }
+
+    public function setPassword(string $id, string $password): void
+    {
+        if (isset($this->db->users[$id])) {
+            $this->db->users[$id]['password'] = $password;
+        }
+    }
+
+    public function managerStoreIds(string $id): array
+    {
+        $user = $this->db->users[$id] ?? null;
+        if ($user === null || !$user['is_manager']) {
+            return [];
+        }
+        $storeIds = array_values(array_unique(array_filter($user['store_ids'], static fn(int $s): bool => $s > 0)));
+        sort($storeIds, SORT_NUMERIC);
+        return $storeIds;
+    }
+
+    public function delete(string $id, bool $isManager): void
+    {
+        unset($this->db->users[$id]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function byEmail(string $email): ?array
+    {
+        $email = mb_strtolower(trim($email), 'UTF-8');
+        foreach ($this->db->users as $user) {
+            if (mb_strtolower($user['email'], 'UTF-8') === $email) {
+                return $user;
+            }
+        }
+        return null;
+    }
+}

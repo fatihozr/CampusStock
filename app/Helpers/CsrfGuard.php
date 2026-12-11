@@ -101,7 +101,7 @@ final class CsrfGuard
     /**
      * Reddedilen isteğin yanıt kodu ve mesajı. Bearer token taşıyan bir API isteği, token
      * reddedildiği için değil de doğrulanamadığı için muaf sayılmadıysa 403 yerine bunu söyler:
-     * Supabase Auth'a ulaşılamadıysa 502, yerel moddaysa 503.
+     * Supabase Auth'a ulaşılamadıysa 502.
      *
      * @param array<string, mixed> $server
      * @return array{0: int, 1: string}
@@ -110,14 +110,8 @@ final class CsrfGuard
     {
         if (str_starts_with($uri, '/api/')) {
             $bearer = self::bearerToken($server);
-            if ($bearer !== null) {
-                $status = BearerAuth::status($bearer);
-                if ($status === BearerAuth::DISABLED) {
-                    return [503, BearerAuth::MESSAGE_DISABLED];
-                }
-                if ($status === BearerAuth::UNAVAILABLE) {
-                    return [502, BearerAuth::MESSAGE_UNAVAILABLE];
-                }
+            if ($bearer !== null && BearerAuth::status($bearer) === BearerAuth::UNAVAILABLE) {
+                return [502, BearerAuth::MESSAGE_UNAVAILABLE];
             }
         }
         return [403, 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.'];

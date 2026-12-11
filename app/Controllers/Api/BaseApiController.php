@@ -120,31 +120,13 @@ class BaseApiController
         $user = $this->getAuthUser();
         if (!$user) {
             $token = $this->getBearerToken();
-            if ($token !== null) {
-                // Token reddedilmedi ama doğrulanamadıysa 401 verilmez: istemci geçerli token'ını silmesin.
-                match (\App\Services\BearerAuth::status($token)) {
-                    \App\Services\BearerAuth::DISABLED => $this->apiAuthUnavailable(),
-                    \App\Services\BearerAuth::UNAVAILABLE => $this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502),
-                    default => null,
-                };
+            // Token reddedilmedi ama doğrulanamadıysa 401 verilmez: istemci geçerli token'ını silmesin.
+            if ($token !== null && \App\Services\BearerAuth::status($token) === \App\Services\BearerAuth::UNAVAILABLE) {
+                $this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502);
             }
             $this->error('Yetkisiz erişim. Lütfen geçerli bir Bearer token veya oturum ile giriş yapınız.', 401);
         }
         return $user;
-    }
-
-    /** Yerel modda (Supabase kapalı) Bearer token girişi yoktur: 503. */
-    protected function requireApiAuthAvailable(): void
-    {
-        if (!\App\Services\BearerAuth::isAvailable()) {
-            $this->apiAuthUnavailable();
-        }
-    }
-
-    private function apiAuthUnavailable(): never
-    {
-        $this->error(\App\Services\BearerAuth::MESSAGE_DISABLED, 503);
-        exit;
     }
 
     protected function requireRoleUser(string|array $roles): array

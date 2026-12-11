@@ -36,6 +36,8 @@ Hata durumunda:
 
 ## 📦 2. Ürün ve Stok API'leri (`/products`)
 
+> **Not:** 2.3–2.6'daki yazma uçları şu an `403` döner; yönetici hesapları ürünleri API'den yalnızca okur. Stok giriş/çıkışı panelden (`POST /products/stock-in`, `/products/stock-out`) yalnızca kırtasiyeye atanmış KAdmin tarafından yapılır; Genel Admin stok hareketi yapmaz.
+
 ### 2.1 Tüm Ürünleri Listele & Filtrele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/products`
@@ -129,7 +131,20 @@ Hata durumunda:
 
 ### 3.1 Kategorileri Listele
 - **Metot:** `GET`
-- **Endpoint:** `/api/v1/categories` (Hiyerarşik ağaç için: `?tree=true`)
+- **Endpoint:** `/api/v1/categories`
+- Kategoriler düzdür; eski `?tree=true` parametresi kaldırıldı (var olmayan bir metodu çağırıp 500 dönüyordu) ve yok sayılır.
+
+**Başarılı Yanıt Örneği (`200 OK`):**
+```json
+{
+  "success": true,
+  "message": "Kategoriler listelendi",
+  "data": [
+    { "id": 1, "name": "Kalem & Yazı Gereçleri", "slug": "kalem-yaz-gere-leri", "description": "", "product_count": 4 }
+  ]
+}
+```
+`description` Supabase'de tutulmuyor, boş döner. Yanıtta artık `kategori_id` / `kategori_adi` tekrarı yoktur.
 
 ---
 
@@ -181,7 +196,7 @@ Veritabanında boş olan alanlar `null` döner.
 
 ## 📊 6. Raporlar API'si
 
-- **Günlük sipariş raporu:** `GET /api/v1/reports/daily-z-report?date=2026-11-18` → `{"date": "2026-11-18", "total_orders_count": 2, "total_revenue": 1050.0}`. İptal edilen siparişler sayılmaz. Tarih `YYYY-AA-GG` değilse `422`.
+- **Günlük sipariş raporu:** `GET /api/v1/reports/daily-z-report?date=2026-11-18` → `{"date": "2026-11-18", "total_orders_count": 2, "total_revenue": 1050.0}`. İptal edilen siparişler sayılmaz. Gün Europe/Istanbul saatiyle 00:00'dan ertesi 00:00'a kadardır. Tarih `YYYY-AA-GG` değilse veya takvimde yoksa (ör. `2026-02-30`) `422`.
 - **En Çok Satan Ürünler:** `GET /api/v1/reports/top-selling?limit=10` (iptal edilen siparişler hariç; adı bulunamayan ürünün `product_name` değeri `null`)
 - **Tahmini Stok Satış Değeri:** `GET /api/v1/reports/inventory-valuation` (`estimated_retail_value`: her stok satırının miktarı × o kırtasiyedeki fiyatı)
 
@@ -194,8 +209,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Token nedir:** Supabase Auth'un verdiği oturum token'ıdır (JWT). Sunucu token saklamaz; her istekte token Supabase Auth'a sorulur (istek başına bir kez). Biçimi bozuk veya süresi dolmuş token Supabase'e sorulmadan reddedilir.
 - **Süre:** Token **1 saat** geçerlidir (`expires_in`, `expires_at`). Süre dolunca `POST /api/v1/auth/refresh` ile yenilenir.
 - **Giriş yalnızca e-posta ve şifreyle** yapılır; kullanıcı adıyla giriş desteklenmez (`username` alanı yok sayılır).
-- **Yanıt kodları (Bearer token ile gelen korumalı istekler):** `401` token geçersiz, süresi dolmuş veya çıkışla kapatılmış; yenileyin ya da yeniden giriş yapın. `502` Supabase Auth'a ulaşılamadı; token'ın geçerliliği bilinmiyor, **token'ı silmeyin**, biraz sonra tekrar deneyin. `503` yerel mod. Bu kodlar okuma ve yazma isteklerinde aynıdır; yazma isteğinde CSRF'in `403`'ü yerine bunlar döner.
-- **Yerel mod (Supabase kapalı):** API token girişi yoktur. `login`, `refresh` ve Bearer token taşıyan korumalı istekler `503` döner: *"API token girişi yalnızca Supabase bağlantısıyla çalışır. Yerel modda tarayıcıdan /login ile giriş yapın."*
+- **Yanıt kodları (Bearer token ile gelen korumalı istekler):** `401` token geçersiz, süresi dolmuş veya çıkışla kapatılmış; yenileyin ya da yeniden giriş yapın. `502` Supabase Auth'a ulaşılamadı; token'ın geçerliliği bilinmiyor, **token'ı silmeyin**, biraz sonra tekrar deneyin. Bu kodlar okuma ve yazma isteklerinde aynıdır; yazma isteğinde CSRF'in `403`'ü yerine bunlar döner.
 - **Eski token'lar:** 5. aşamadan önce verilen `cs_...` biçimindeki token'ların hiçbiri artık geçerli değildir (`401`). İstemciler yeniden giriş yapmalıdır.
 
 ### 7.1 Giriş Yap (Login)
@@ -239,7 +253,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 }
 ```
 - **Yanıt değişikliği (5. aşama):** `token` artık Supabase oturum token'ıdır (önceden 30 gün geçerli `cs_...`). `expires_at` ISO 8601 biçimindedir (önceden `2026-12-23 19:58:25`). Yeni alanlar: `expires_in` (saniye) ve `refresh_token`.
-- **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel mod.
+- **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.1a Token Yenile (Refresh)
 - **Metot:** `POST`
@@ -251,7 +265,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 ```
 - **200:** Girişle aynı biçimde yeni `token` ve yeni `refresh_token` döner. Her yenilemede dönen yeni `refresh_token`'ı saklayın; Supabase yenileme token'larını tek kullanımlık sayar (rotation). Gerçek Supabase'de aynı yenileme token'ı hemen ikinci kez denendiğinde kabul edildi (Supabase'in kısa tekrar kullanım aralığı); istemci buna güvenmemeli.
 - **Eski token:** Yenileme, aynı oturumun önceki token'ını kapatmaz; o token kendi süresi dolana kadar geçerli kalır (gerçek Supabase'de doğrulandı).
-- **401:** Yenileme token'ı geçersiz, kullanılmış veya oturum çıkışla kapatılmış. **422:** `refresh_token` boş. **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel mod.
+- **401:** Yenileme token'ı geçersiz, kullanılmış veya oturum çıkışla kapatılmış. **422:** `refresh_token` boş. **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.2 Öğrenci / Müşteri Kaydı (Register)
 - **Metot:** `POST`
@@ -289,7 +303,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/auth/me`
 - **Header:** `Authorization: Bearer <token>`
-- **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel modda Bearer token ile çağrıldı.
+- **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.4 Çıkış Yap (Logout)
 - **Metot:** `POST`
@@ -315,6 +329,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 ### 8.2 Üniversite Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/universities/{id}`
+- **Alanlar:** `id`, `name`, `city`, `address`, `phone`, `code` (addan türetilir), `is_active` (Supabase'de kolonu yok, her zaman `1`). Türkçe tekrarlar (`universite_id`, `ad`, `il`, `adres`, `telefon`) 7. aşamada kaldırıldı.
 
 ### 8.3 Üniversiteye Ait Mağazaları Listele
 - **Metot:** `GET`
@@ -334,6 +349,7 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 ### 9.2 Mağaza Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores/{id}`
+- **Alanlar:** `id`, `university_id`, `university_name`, `name`, `address`, `phone`, `tax_number`, `opens_at`, `closes_at` (Supabase'deki `calisma_saatleri` "08:30 - 19:00" metninden ayrılır), `is_active` (her zaman `1`). Türkçe tekrarlar (`kirtasiye_id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`) ve `calisma_saatleri` 7. aşamada kaldırıldı.
 
 ### 9.3 Mağazadaki Ürünleri Listele (Vitrin / Arama)
 - **Metot:** `GET`
@@ -413,6 +429,7 @@ Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/orders` (Öğrenci yalnızca kendi siparişlerini, KAdmin yalnızca atandığı kırtasiyelerin siparişlerini, Genel Admin tümünü görür)
 - **Query Parametreleri:** `?status=Hazırlanıyor`, `?store_id=1`, `?page=1`, `?per_page=30` (en fazla 100). `?search` desteklenmez.
+- **Yanıt:** Sipariş satırında Türkçe tekrar `siparis_id` yok (7. aşamada kaldırıldı); kimlik `id`'dedir.
 - **KAdmin:** Birden fazla kırtasiyeye atandıysa hepsinin siparişleri listelenir. Atanmadığı bir `store_id` isterse veya hiçbir kırtasiyeye atanmamışsa boş liste döner. `GET /api/v1/orders/{id}` atandığı her kırtasiyenin siparişini gösterir, diğerlerine `404` döner.
 
 ### 10.4 Sipariş Durumunu Güncelle
@@ -645,5 +662,12 @@ Temizlik planının 5. aşamasında yerel veritabanı (SQLite/MySQL) kaldırıld
 - API girişi parolanın başındaki ve sonundaki boşluğu web girişi gibi kırpar.
 - `GET /api/health` yanıtındaki `database` alanı yerel modda `mock` döner (önceden `.env`'deki `DB_CONNECTION` değeri, ör. `sqlite`).
 - Yerel modda siparişler (`/orders`, `/account/orders`, `GET /api/v1/orders`, iadeler, dashboard, raporlar) tek kaynaktan (örnek veri) okunur; yeni siparişler `Hazırlanıyor` durumuyla başlar.
+
+Temizlik planının 7. aşamasında yerel mod kaldırıldı (K7). Davranış değişiklikleri:
+- Uygulama yalnızca Supabase ile çalışır. `.env` içinde `SUPABASE_URL` veya `SUPABASE_SERVICE_KEY` eksikse her istek `503` alır: API istekleri (`/api/...`) her zamanki JSON hata biçiminde (`errors.missing_settings` eksik ayarların adları), diğer sayfalar açıklayıcı bir HTML sayfası; `DB_CONNECTION` ayarı artık okunmaz.
+- API'de `503` (yerel mod) yanıtı kalktı: `login`, `refresh` ve Bearer token'lı istekler her zaman Supabase Auth'a gider.
+- `GET /api/health` yanıtındaki `database` alanı her zaman `supabase`.
+- Web girişi (`POST /login`) yalnızca `email` alanını okur; kullanıcı adıyla giriş (`username_or_email`) kalktı.
+- Günlük ve aylık sipariş özetleri (`daily-z-report`, dashboard, raporlar) gün sınırını Europe/Istanbul saatiyle hesaplar. Önceden sınır UTC gece yarısıydı ve 00:00–03:00 arasındaki siparişler önceki güne sayılıyordu. Takvimde olmayan tarih (`2026-02-30`) artık `422` döner (önceden 2 Mart sayılıyordu).
 
 `GET /api/v1/reports/daily-z-report` yanıtı değişti: `total_sales_count` → `total_orders_count`; `cash_total` ve `card_total` kaldırıldı (ödeme yöntemine göre uydurma bir nakit/kart ayrımıydı); iptal edilen siparişler artık sayılmıyor.

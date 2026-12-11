@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\MockDataService;
-use App\Services\SupabaseClient;
+use App\Repositories\Repositories;
+use App\Repositories\UserRepository;
 
 /**
- * Üyeler (öğrenciler). Supabase'deki `kullanici` tablosunu okur.
+ * Üyeler (öğrenciler). Veri UserRepository'den (Supabase: `kullanici`) gelir.
  * Cari hesap, bakiye, iskonto ve kredi limiti alan modelinde olmadığı için tutulmaz.
  */
 final class Customer
 {
-    private const TABLE = 'customers';
+    private UserRepository $repository;
+
+    public function __construct(?UserRepository $repository = null)
+    {
+        $this->repository = $repository ?? Repositories::users();
+    }
 
     /**
      * @param array{search?: ?string} $filters
@@ -21,9 +26,14 @@ final class Customer
      */
     public function getAll(array $filters = []): array
     {
-        $members = SupabaseClient::isEnabled()
-            ? $this->fetchFromSupabase()
-            : $this->fetchFromMock();
+        $universityNames = [];
+        foreach ((new University())->getAll(false) as $u) {
+            $universityNames[(int)$u['id']] = (string)($u['name'] ?? '');
+        }
+        $members = array_map(
+            fn(array $row): array => $this->formatMember($row, $universityNames),
+            $this->repository->findMembers()
+        );
 
         $search = trim((string)($filters['search'] ?? ''));
         if ($search === '') {
@@ -60,54 +70,6 @@ final class Customer
             }
         }
         return null;
-    }
-
-    /** @return list<array<string, mixed>> */
-    private function fetchFromSupabase(): array
-    {
-        $sb = SupabaseClient::getInstance();
-        $rows = $sb->select('kullanici', [
-            'select' => 'kullanici_id,ad,soyad,email,telefon,il,ilce,mahalle,sokak,zipcode,universite_id',
-        ]);
-        $universities = $sb->select('universite', ['select' => 'universite_id,ad']);
-
-        $universityNames = [];
-        foreach ($universities as $u) {
-            $universityNames[(int)$u['universite_id']] = (string)($u['ad'] ?? '');
-        }
-
-        $members = [];
-        foreach ($rows as $r) {
-            $members[] = $this->formatMember([
-                'id'            => $r['kullanici_id'],
-                'first_name'    => $r['ad'] ?? null,
-                'last_name'     => $r['soyad'] ?? null,
-                'university_id' => $r['universite_id'] ?? null,
-                'email'         => $r['email'] ?? null,
-                'phone'         => $r['telefon'] ?? null,
-                'city'          => $r['il'] ?? null,
-                'district'      => $r['ilce'] ?? null,
-                'neighborhood'  => $r['mahalle'] ?? null,
-                'street'        => $r['sokak'] ?? null,
-                'zip_code'      => $r['zipcode'] ?? null,
-            ], $universityNames);
-        }
-        return $members;
-    }
-
-    /** @return list<array<string, mixed>> */
-    private function fetchFromMock(): array
-    {
-        $universityNames = [];
-        foreach (MockDataService::all('universities') as $u) {
-            $universityNames[(int)$u['id']] = (string)($u['name'] ?? '');
-        }
-
-        $members = [];
-        foreach (MockDataService::all(self::TABLE) as $row) {
-            $members[] = $this->formatMember($row, $universityNames);
-        }
-        return $members;
     }
 
     /**

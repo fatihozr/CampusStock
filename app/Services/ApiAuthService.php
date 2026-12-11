@@ -5,19 +5,15 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\User;
-use LogicException;
 
 /**
  * API girişi: Supabase Auth oturum token'ı verir, yeniler ve kapatır. Token sunucuda saklanmaz.
  * PHP oturumu açılmaz; tarayıcıdan giriş POST /login formuyla yapılır.
- *
- * Supabase kapalıyken (yerel mod) API girişi yoktur: isAvailable() false döner ve
- * controller 503 verir.
  */
 final class ApiAuthService
 {
     public function __construct(
-        private readonly ?AuthServer $server,
+        private readonly AuthServer $server,
         private readonly User $users = new User()
     ) {
     }
@@ -25,11 +21,6 @@ final class ApiAuthService
     public static function fromEnvironment(): self
     {
         return new self(BearerAuth::server());
-    }
-
-    public function isAvailable(): bool
-    {
-        return $this->server !== null;
     }
 
     /**
@@ -41,7 +32,7 @@ final class ApiAuthService
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || $password === '') {
             return null;
         }
-        $session = $this->server()->signInWithPassword($email, $password);
+        $session = $this->server->signInWithPassword($email, $password);
         return $session === null ? null : $this->tokenResponse($session);
     }
 
@@ -54,20 +45,15 @@ final class ApiAuthService
         if ($refreshToken === '') {
             return null;
         }
-        $session = $this->server()->refreshSession($refreshToken);
+        $session = $this->server->refreshSession($refreshToken);
         return $session === null ? null : $this->tokenResponse($session);
     }
 
     /** Token'ın Supabase oturumunu kapatır; aynı istekte de artık geçerli sayılmaz. */
     public function logout(string $accessToken): void
     {
-        $this->server()->signOut($accessToken);
+        $this->server->signOut($accessToken);
         BearerAuth::forget($accessToken);
-    }
-
-    private function server(): AuthServer
-    {
-        return $this->server ?? throw new LogicException('API girişi yalnızca Supabase modunda kullanılabilir.');
     }
 
     /**

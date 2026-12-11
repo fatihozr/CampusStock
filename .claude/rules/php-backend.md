@@ -13,8 +13,8 @@ paths:
 ## Katmanlar
 - **Controller:** İsteği okur ve doğrular, bir Service çağırır, view ya da JSON döndürür. İş kuralı, hesaplama veya veri dönüştürme içermez. Bir metot ~40 satırı geçerse mantık Service'e taşınır.
 - **Service (`app/Services/`):** İş kuralları burada yaşar: stok düşme, sipariş durum geçişi, iade, tutar hesabı. Service `$_GET`, `$_POST` veya `$_SESSION` okumaz; bunları parametre olarak alır.
-- **Repository (`app/Repositories/`):** Veri erişiminin tek yeridir. Supabase veya test için bellek içi kaynak burada seçilir. Model ve controller içinde `SupabaseClient::isEnabled()` dalı açılmaz.
-- PDO ve yerel veritabanı (SQLite/MySQL, `App\Config\Database`) 5. aşamada kaldırıldı; geri getirilmez. Supabase kapalıyken (yerel mod) veri `MockDataService`'ten gelir.
+- **Repository (`app/Repositories/`):** Veri erişiminin tek yeridir. Uygulama `Repositories` üzerinden Supabase uygulamasını alır; testler `tests/Repositories/` altındaki bellek içi uygulamaları yerleştirir. Model ve controller `SupabaseClient`'ı doğrudan çağırmaz.
+- PDO ve yerel veritabanı (SQLite/MySQL, `App\Config\Database`) 5. aşamada kaldırıldı; geri getirilmez. Yerel mod (`MockDataService`) 7. aşamada kaldırıldı; uygulama yalnızca Supabase ile çalışır, bellek içi repository'ler yalnızca testlerdedir.
 - API Bearer token'ı Supabase Auth oturum token'ıdır ve yalnızca `App\Services\BearerAuth` ile doğrulanır; token sunucuda saklanmaz.
 
 ## Alan sınırı

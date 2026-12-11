@@ -47,6 +47,34 @@ if (file_exists($autoloadPath)) {
 // Initialize Application Configuration & Environment
 \App\Config\App::init();
 
+// Uygulama yalnızca Supabase ile çalışır; ayar eksikse açılmaz (yerel mod yok).
+$missingSettings = \App\Services\SupabaseClient::missingSettings();
+if ($missingSettings !== []) {
+    error_log('CampusStock açılamadı, eksik Supabase ayarı: ' . implode(', ', $missingSettings));
+    http_response_code(503);
+    $requestPath = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    if (preg_match('#(^|/)api/#', $requestPath) === 1) {
+        // API istemcileri her hatada olduğu gibi JSON alır (BaseApiController::error biçimi).
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'success'   => false,
+            'message'   => 'Sunucu yapılandırılmamış: Supabase ayarları eksik.',
+            'errors'    => ['missing_settings' => $missingSettings],
+            'timestamp' => date('c'),
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    header('Content-Type: text/html; charset=utf-8');
+    $missingList = htmlspecialchars(implode(', ', $missingSettings), ENT_QUOTES, 'UTF-8');
+    echo '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>CampusStock yapılandırılmamış</title></head><body>'
+        . '<h1>CampusStock yapılandırılmamış</h1>'
+        . '<p>Uygulama yalnızca Supabase ile çalışır. Proje kökündeki <code>.env</code> dosyasında şu ayarlar eksik: '
+        . '<strong>' . $missingList . '</strong>.</p>'
+        . '<p>Örnek için <code>.env.example</code> dosyasına ve README\'deki "Supabase bağlantısı" bölümüne bakın.</p>'
+        . '</body></html>';
+    exit;
+}
+
 $secure = filter_var(\App\Config\App::get('SESSION_SECURE', false), FILTER_VALIDATE_BOOLEAN) 
           || (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on');
 

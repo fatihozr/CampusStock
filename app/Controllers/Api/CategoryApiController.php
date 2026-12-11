@@ -19,13 +19,8 @@ class CategoryApiController extends BaseApiController
      */
     public function index(): void
     {
-        $asTree = isset($_GET['tree']) ? filter_var($_GET['tree'], FILTER_VALIDATE_BOOLEAN) : false;
-
-        $categories = $asTree 
-            ? $this->categoryModel->getTree()
-            : $this->categoryModel->getAll(true);
-
-        $this->success($categories, 'Kategoriler listelendi');
+        // Kategoriler düzdür (alan modelinde üst kategori yok); eski ?tree parametresi yok sayılır.
+        $this->success($this->categoryModel->getAll(), 'Kategoriler listelendi');
     }
 
     /**

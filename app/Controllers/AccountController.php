@@ -161,11 +161,6 @@ class AccountController
     {
         Auth::requireAuth();
 
-        if (!SupabaseClient::isEnabled()) {
-            $_SESSION['flash_error'] = 'E-posta değişikliği yalnızca Supabase oturumlarında kullanılabilir.';
-            redirect('/account/email');
-        }
-
         $currentEmail = trim((string)($_POST['current_email'] ?? ''));
         $currentPassword = (string)($_POST['current_password'] ?? '');
         $newEmail = trim((string)($_POST['new_email'] ?? ''));

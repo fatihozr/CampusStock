@@ -6,19 +6,17 @@ namespace App\Services;
 
 use App\Enums\DeliveryType;
 use App\Enums\PaymentMethod;
-use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Product;
 use DomainException;
-use Throwable;
 
 /**
  * Öğrenci siparişi oluşturma. Birim fiyat ve stok her zaman sunucuda stok tablosundan
  * (kırtasiye × ürün) okunur; istekte gelen fiyat, indirim veya tutar kullanılmaz.
  * Kargo ücreti DeliveryType kuralıyla burada belirlenir.
  *
- * Supabase'de sipariş, kalemler, stok düşme, kargo, ödeme ve sepet temizliği tek RPC'de (008)
- * atomik yapılır; RPC fiyatı kilit altında yeniden okur ve buradaki ara toplamla uyuşmazsa reddeder.
+ * Sipariş, kalemler, stok düşme, kargo, ödeme ve sepet temizliği tek işlemde yazılır (Supabase'de
+ * RPC, 009); fiyat kilit altında yeniden okunur ve buradaki ara toplamla uyuşmazsa reddedilir.
  *
  * DomainException mesajları kullanıcıya gösterilebilir.
  */
@@ -73,11 +71,7 @@ final class OrderService
             'card_last4'     => $cardLast4,
         ];
 
-        if (SupabaseClient::isEnabled()) {
-            return $this->orderModel->createOrder($orderPayload, $validatedItems);
-        }
-
-        return $this->createLocalOrder($orderPayload, $validatedItems);
+        return $this->orderModel->createOrder($orderPayload, $validatedItems);
     }
 
     /**
@@ -160,48 +154,5 @@ final class OrderService
             ];
         }
         return $validated;
-    }
-
-    /**
-     * Yerel mod (mock): stok düşülür, hata olursa geri eklenir; sipariş mock tabloya yazılır.
-     * Supabase'deki RPC'nin atomikliğinin yerel karşılığıdır.
-     */
-    private function createLocalOrder(array $orderPayload, array $validatedItems): array
-    {
-        $storeId = (int)$orderPayload['store_id'];
-        $reservedItems = [];
-        try {
-            foreach ($validatedItems as $item) {
-                if (!$this->productModel->decreaseStock($item['product_id'], $item['quantity'], 'order', null, $storeId)) {
-                    throw new DomainException("Stok güncellenemedi: {$item['product_name']}.", 422);
-                }
-                $reservedItems[] = $item;
-            }
-            $order = $this->orderModel->createOrder($orderPayload, $validatedItems);
-        } catch (Throwable $e) {
-            foreach (array_reverse($reservedItems) as $item) {
-                try {
-                    if (!$this->productModel->increaseStock($item['product_id'], $item['quantity'], 'order_rollback', null, $storeId)) {
-                        error_log("Sipariş stoku geri alınamadı: {$item['product_name']}.");
-                    }
-                } catch (Throwable $rollbackError) {
-                    error_log('Sipariş stoku geri alınamadı: ' . $rollbackError->getMessage());
-                }
-            }
-            throw $e;
-        }
-
-        if ($orderPayload['clear_cart']) {
-            // Sipariş yazıldı; sepet temizlenemezse sipariş yine başarılıdır, hata loglanır.
-            try {
-                $cart = new Cart();
-                foreach ($validatedItems as $item) {
-                    $cart->removeItem((string)$orderPayload['student_id'], $storeId, $item['product_id']);
-                }
-            } catch (Throwable $e) {
-                error_log('Sipariş #' . ($order['id'] ?? '?') . ' sonrası sepet temizlenemedi: ' . $e->getMessage());
-            }
-        }
-        return $order;
     }
 }

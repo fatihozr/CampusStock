@@ -17,11 +17,9 @@
             <a class="btn btn-outline-primary" href="<?= base_url('account/orders') ?>">
                 <i class="bi bi-receipt me-1"></i> Siparişlerim
             </a>
-            <?php if (\App\Services\SupabaseClient::isEnabled()): ?>
-                <a class="btn btn-outline-primary" href="<?= base_url('account/email') ?>">
-                    <i class="bi bi-person-gear me-1"></i> Hesabım
-                </a>
-            <?php endif; ?>
+            <a class="btn btn-outline-primary" href="<?= base_url('account/email') ?>">
+                <i class="bi bi-person-gear me-1"></i> Hesabım
+            </a>
             <?php $logoutButtonClass = 'btn btn-outline-secondary'; $logoutLabel = 'Çıkış'; $logoutFormClass = 'd-inline'; include dirname(__DIR__) . '/partials/logout-form.php'; ?>
         </div>
     </header>

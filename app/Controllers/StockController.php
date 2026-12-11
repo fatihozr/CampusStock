@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Helpers\Actor;
 use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\Category;
@@ -169,7 +170,7 @@ class StockController
         Auth::denyManagementWrite();
         $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
         if ($id > 0) {
-            $this->productModel->delete($id, false);
+            $this->productModel->delete($id);
             $_SESSION['flash_success'] = "Ürün sistemden silindi.";
         }
         redirect('/products');
@@ -177,49 +178,31 @@ class StockController
 
     public function stockIn(): void
     {
-        Auth::requireRole('kadmin');
-        Auth::requirePermission('stocks');
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            redirect('/products');
-            return;
-        }
-
-        try {
-            $productId = (int)($_POST['product_id'] ?? 0);
-            $quantity  = (float)($_POST['quantity'] ?? 0);
-            $notes     = trim($_POST['notes'] ?? $_POST['description'] ?? 'Stok Girişi');
-            $storeId = $this->selectedStoreId();
-
-            if ($quantity <= 0) {
-                throw new Exception("Miktar 0'dan büyük olmalıdır.");
-            }
-            if ($productId <= 0 || !$this->productModel->find($productId, $storeId)) {
-                throw new Exception('Bu ürün seçili kırtasiyede bulunamadı.');
-            }
-
-            $this->productModel->adjustStock($productId, $quantity, 'purchase', 'manual', null, $notes, Auth::user()['id'] ?? null, $storeId);
-            $_SESSION['flash_success'] = "Stok girişi başarıyla kaydedildi.";
-        } catch (Exception $e) {
-            $_SESSION['flash_error'] = $e->getMessage();
-        }
-
-        redirect($_SERVER['HTTP_REFERER'] ?? '/products');
+        $this->recordManualMovement(1, 'purchase', 'Stok Girişi', 'Stok girişi başarıyla kaydedildi.');
     }
 
     public function stockOut(): void
     {
-        Auth::requireRole('kadmin');
-        Auth::requirePermission('stocks');
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            redirect('/products');
-            return;
+        $this->recordManualMovement(-1, 'sale', 'Stok Çıkışı', 'Stok çıkışı başarıyla kaydedildi.');
+    }
+
+    /**
+     * Panelden elle stok giriş/çıkışı (Admin Hareket). Yetki tek yerde: Actor::canAdjustStock
+     * (KAdmin + 'stocks' yetkisi + kırtasiye ataması). Hareketi yapan yöneticinin kimliği kaydedilir.
+     */
+    private function recordManualMovement(int $sign, string $type, string $defaultNote, string $successMessage): void
+    {
+        $storeId = $this->selectedStoreId();
+        if (!(Actor::fromAuth()?->canAdjustStock($storeId) ?? false)) {
+            http_response_code(403);
+            echo '403 - Stok giriş/çıkışını yalnızca kırtasiyeye atanmış yönetici (KAdmin) yapabilir.';
+            exit;
         }
 
         try {
             $productId = (int)($_POST['product_id'] ?? 0);
             $quantity  = (float)($_POST['quantity'] ?? 0);
-            $notes     = trim($_POST['notes'] ?? $_POST['description'] ?? 'Stok Çıkışı');
-            $storeId = $this->selectedStoreId();
+            $notes     = trim((string)($_POST['notes'] ?? $_POST['description'] ?? $defaultNote));
 
             if ($quantity <= 0) {
                 throw new Exception("Miktar 0'dan büyük olmalıdır.");
@@ -228,8 +211,8 @@ class StockController
                 throw new Exception('Bu ürün seçili kırtasiyede bulunamadı.');
             }
 
-            $this->productModel->adjustStock($productId, -$quantity, 'sale', 'manual', null, $notes, Auth::user()['id'] ?? null, $storeId);
-            $_SESSION['flash_success'] = "Stok çıkışı başarıyla kaydedildi.";
+            $this->productModel->adjustStock($productId, $sign * $quantity, $type, 'manual', null, $notes, Auth::user()['id'] ?? null, $storeId);
+            $_SESSION['flash_success'] = $successMessage;
         } catch (Exception $e) {
             $_SESSION['flash_error'] = $e->getMessage();
         }

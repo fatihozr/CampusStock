@@ -4,12 +4,15 @@ namespace App\Config;
 
 class App
 {
+    /** Uygulamanın saat dilimi: tarih sınırları ve "bugün" bu dilimde hesaplanır. */
+    public const TIMEZONE = 'Europe/Istanbul';
+
     private static array $config = [];
 
     public static function init(): void
     {
         // Set default timezone
-        date_default_timezone_set('Europe/Istanbul');
+        date_default_timezone_set(self::TIMEZONE);
 
         // Load env variables FIRST
         self::loadEnv();

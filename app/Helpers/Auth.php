@@ -4,7 +4,6 @@ namespace App\Helpers;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Services\SupabaseClient;
 
 class Auth
 {
@@ -202,30 +201,9 @@ class Auth
             return self::$storeIdsCache;
         }
 
-        $user = self::user() ?? [];
-        if (SupabaseClient::isEnabled()) {
-            $rows = SupabaseClient::getInstance()->select('kadmin', [
-                'select'      => 'kirtasiye_id',
-                'yonetici_id' => 'eq.' . (string)$user['id'],
-            ], false);
-            $storeIds = array_column($rows, 'kirtasiye_id');
-        } else {
-            $storeIds = $user['kirtasiye_ids'] ?? [];
-            if (!is_array($storeIds)) {
-                $storeIds = [$storeIds];
-            }
-            if ($storeIds === [] && !empty($user['kirtasiye_id'])) {
-                $storeIds[] = $user['kirtasiye_id'];
-            }
-        }
-
-        $storeIds = array_values(array_unique(array_filter(
-            array_map('intval', $storeIds),
-            fn(int $id): bool => $id > 0
-        )));
-        sort($storeIds, SORT_NUMERIC);
-        self::$storeIdsCache = $storeIds;
-        return self::$storeIdsCache;
+        // Atamalar oturumdan değil depodan okunur; geri alınan yetki bir sonraki istekte geçerli olur.
+        // Depo sonucu benzersiz, pozitif ve artan sıralıdır (UserRepository::managerStoreIds).
+        return self::$storeIdsCache = (new User())->managerStoreIds((string)(self::user()['id'] ?? ''));
     }
 
     public static function resolveStoreId(?int $requestedId = null): ?int
@@ -250,11 +228,13 @@ class Auth
         return $storeId;
     }
 
-    public static function canAdjustStoreStock(): bool
+    /**
+     * Oturumdaki kullanıcı bu kırtasiyede (verilmezse seçili ilk kırtasiyede) stok giriş/çıkışı
+     * yapabilir mi. Karar Actor::canAdjustStock'tadır; burası yalnızca görünümler içindir.
+     */
+    public static function canAdjustStoreStock(?int $storeId = null): bool
     {
-        return self::hasRole('kadmin')
-            && self::hasPermission('stocks')
-            && self::storeIds() !== [];
+        return \App\Helpers\Actor::fromAuth()?->canAdjustStock($storeId ?? self::resolveStoreId()) ?? false;
     }
 
     /**
