@@ -86,24 +86,8 @@ class BaseApiController
      */
     protected function getBearerToken(): ?string
     {
-        $headers = '';
-        if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
-            $headers = trim($_SERVER['HTTP_AUTHORIZATION']);
-        } elseif (isset($_SERVER['Authorization'])) {
-            $headers = trim($_SERVER['Authorization']);
-        } elseif (function_exists('apache_request_headers')) {
-            $requestHeaders = apache_request_headers();
-            $requestHeaders = array_combine(array_map('ucwords', array_keys($requestHeaders)), array_values($requestHeaders));
-            if (isset($requestHeaders['Authorization'])) {
-                $headers = trim($requestHeaders['Authorization']);
-            }
-        }
-
-        if (!empty($headers) && preg_match('/Bearer\s(\S+)/i', $headers, $matches)) {
-            return $matches[1];
-        }
-
-        return null;
+        // Merkezi CSRF korumasıyla aynı okuma: ikisi aynı token'ı görür.
+        return \App\Helpers\CsrfGuard::bearerToken($_SERVER);
     }
 
     /**

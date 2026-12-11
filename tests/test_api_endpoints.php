@@ -700,17 +700,37 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . 
     }
 }
 $formsWithoutToken = [];
+$postFormTotal = 0;
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS)) as $file) {
-    $src = (string)file_get_contents($file->getPathname());
-    if (preg_match_all('/<form\b[^\n]*method="post"/i', $src) !== substr_count($src, 'Csrf::field()')) {
-        $formsWithoutToken[] = $file->getFilename();
+    // Her POST formu ayrı ayrı: açılış etiketinden </form>'a kadar Csrf::field() olmalı (tırnak ve satır sonu fark etmez).
+    preg_match_all('/<form\b(?:<\?.*?\?>|[^>])*?method\s*=\s*["\']?post\b.*?<\/form>/is', (string)file_get_contents($file->getPathname()), $postForms);
+    $postFormTotal += count($postForms[0]);
+    foreach ($postForms[0] as $i => $formHtml) {
+        if (!str_contains($formHtml, 'Csrf::field()')) {
+            $formsWithoutToken[] = $file->getFilename() . '#' . ($i + 1);
+        }
     }
 }
 $authApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
 preg_match('/public function login\(\).*?\n    \}\n/s', $authApiSrc, $loginBody);
 assertTest(
     "CSRF: Router merkezi kontrolü çağırır, controller'larda tekil kontrol kalmadı, her POST formunda belirteç var",
-    str_contains($routerSrc, 'CsrfGuard::allows(') && $perControllerChecks === [] && $formsWithoutToken === []
+    str_contains($routerSrc, 'CsrfGuard::allows(') && $perControllerChecks === [] && $formsWithoutToken === [] && $postFormTotal >= 20
+);
+assertTest(
+    "CSRF: Bearer token korumayla controller'da aynı okunur (Apache başlık yedeği, büyük/küçük harf, ek boşluk)",
+    $csrfGuard::bearerToken(['HTTP_AUTHORIZATION' => 'Bearer abc']) === 'abc' &&
+    $csrfGuard::bearerToken(['REDIRECT_HTTP_AUTHORIZATION' => 'bearer abc ']) === 'abc' &&
+    $csrfGuard::bearerToken([], ['authorization' => 'Bearer xyz']) === 'xyz' &&
+    $csrfGuard::bearerToken([], []) === null && $csrfGuard::bearerToken(['HTTP_AUTHORIZATION' => 'Basic abc']) === null &&
+    str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/BaseApiController.php'), 'CsrfGuard::bearerToken($_SERVER)')
+);
+assertTest(
+    "CSRF: _method yalnızca PUT/PATCH/DELETE'e çevirir (GET ile atlatılamaz); geri dönüş bağlantısı başka siteye gitmez",
+    preg_match("/in_array\(strtoupper\(\\\$override\), \['PUT', 'PATCH', 'DELETE'\], true\)/", $routerSrc) === 1 &&
+    $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kampus.test/products?x=1']) === '/products?x=1' &&
+    $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kampus.test//kotu.example/p']) === base_url('/') &&
+    $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kotu.example/p']) === base_url('/')
 );
 assertTest(
     "CSRF: header meta etiketi basar; muaf API girişi oturum açmaz",

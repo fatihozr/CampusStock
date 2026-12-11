@@ -75,9 +75,11 @@ class Router
             $uri = '/';
         }
 
-        // Support PUT/DELETE through POST method override if submitted via HTML form
-        if ($requestMethod === 'POST' && isset($_POST['_method'])) {
-            $requestMethod = strtoupper($_POST['_method']);
+        // HTML formundan PUT/PATCH/DELETE: yalnızca bu üçüne izin verilir. "_method=GET" ile
+        // bir POST güvenli yönteme çevrilip CSRF kontrolü atlatılamaz.
+        $override = $_POST['_method'] ?? null;
+        if ($requestMethod === 'POST' && is_string($override) && in_array(strtoupper($override), ['PUT', 'PATCH', 'DELETE'], true)) {
+            $requestMethod = strtoupper($override);
         }
 
         // Automatic CORS Support for API routes

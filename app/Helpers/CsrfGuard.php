@@ -69,14 +69,32 @@ final class CsrfGuard
         return is_string($header) && $header !== '' ? $header : null;
     }
 
-    /** @param array<string, mixed> $server */
-    public static function bearerToken(array $server): ?string
+    /**
+     * Authorization başlığındaki Bearer token. Hem bu koruma hem BaseApiController bunu kullanır;
+     * böylece controller'ın kabul ettiği token'ı koruma da görür.
+     *
+     * @param array<string, mixed> $server
+     * @param array<string, string>|null $requestHeaders apache_request_headers() sonucu (yoksa okunur)
+     */
+    public static function bearerToken(array $server, ?array $requestHeaders = null): ?string
     {
-        $header = $server['HTTP_AUTHORIZATION'] ?? $server['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+        $header = $server['HTTP_AUTHORIZATION'] ?? $server['REDIRECT_HTTP_AUTHORIZATION'] ?? $server['Authorization'] ?? null;
+        if (!is_string($header) || $header === '') {
+            if ($requestHeaders === null && function_exists('apache_request_headers')) {
+                $requestHeaders = apache_request_headers() ?: [];
+            }
+            $header = null;
+            foreach ($requestHeaders ?? [] as $name => $value) {
+                if (strcasecmp((string)$name, 'Authorization') === 0) {
+                    $header = $value;
+                    break;
+                }
+            }
+        }
         if (!is_string($header) || $header === '') {
             return null;
         }
-        return preg_match('/^Bearer\s+(\S+)$/i', trim($header), $m) === 1 ? $m[1] : null;
+        return preg_match('/Bearer\s+(\S+)/i', trim($header), $m) === 1 ? $m[1] : null;
     }
 
     /** Reddedilen isteğe 403 döner: API ve AJAX isteklerine JSON, formlara açıklayıcı sayfa. */
@@ -105,7 +123,7 @@ final class CsrfGuard
      * Geri dönüş bağlantısı yalnızca aynı sunucudan gelen referer'dan kurulur (açık yönlendirme olmasın).
      * @param array<string, mixed> $server
      */
-    private static function sameOriginReferer(array $server): string
+    public static function sameOriginReferer(array $server): string
     {
         $fallback = base_url('/');
         $referer = $server['HTTP_REFERER'] ?? null;
@@ -114,11 +132,16 @@ final class CsrfGuard
             return $fallback;
         }
         $parts = parse_url($referer);
-        $refHost = ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '');
-        if ($parts === false || strcasecmp($refHost, $host) !== 0) {
+        if ($parts === false) {
             return $fallback;
         }
-        return ($parts['path'] ?? '/') . (isset($parts['query']) ? '?' . $parts['query'] : '');
+        $refHost = ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $path = $parts['path'] ?? '/';
+        // "//başka-site" veya "/\başka-site" yolu tarayıcıda başka bir siteye gider.
+        if (strcasecmp($refHost, $host) !== 0 || !str_starts_with($path, '/') || str_starts_with($path, '//') || str_starts_with($path, '/\\')) {
+            return $fallback;
+        }
+        return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
     /** @return Closure(string): bool */
