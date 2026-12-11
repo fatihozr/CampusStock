@@ -409,6 +409,15 @@ assertTest(
     $phase3Products !== [] && $leakedProductKeys === [],
     implode(', ', array_unique($leakedProductKeys))
 );
+// Aynı veri iki anahtarla gelmez: miktar current_stock, fiyat sale_price, görsel image_url.
+$aliasProductKeys = ['quantity', 'unit_price', 'image_path'];
+$leakedAliasKeys = array_intersect($aliasProductKeys, array_keys($phase3Products[0] ?? []));
+assertTest(
+    "Ürün çıktısında tekrar anahtar yok (quantity, unit_price, image_path)",
+    $leakedAliasKeys === [] && array_key_exists('current_stock', $phase3Products[0]) &&
+    array_key_exists('sale_price', $phase3Products[0]) && array_key_exists('image_url', $phase3Products[0]),
+    implode(', ', $leakedAliasKeys)
+);
 
 $threshold = Product::CRITICAL_STOCK_THRESHOLD;
 $expectedCriticalIds = [];

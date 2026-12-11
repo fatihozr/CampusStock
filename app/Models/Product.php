@@ -234,10 +234,7 @@ class Product
         $min   = self::CRITICAL_STOCK_THRESHOLD;
 
         $row['current_stock']      = $stock;
-        $row['quantity']           = $stock;
         $row['sale_price']         = (float)($row['sale_price'] ?? 0);
-        $row['unit_price']         = $row['sale_price'];
-        $row['image_path']         = $row['image_url'] ?? '';
         $row['stock_status_label'] = $stock <= 0 ? 'Tükendi' : ($stock <= $min ? 'Kritik' : 'Yeterli');
         $row['badge_class']        = $stock <= 0 ? 'bg-danger-subtle text-danger' : ($stock <= $min ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success');
 
