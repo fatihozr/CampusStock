@@ -37,19 +37,20 @@ use App\Models\User;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 use App\Repositories\Repositories;
+use Tests\Repositories\InMemoryCategoryRepository;
+use Tests\Repositories\InMemoryData;
 use Tests\Repositories\InMemoryProductRepository;
 
 // Testler yalnızca bellek içi repository'lerle çalışır; Supabase'e bağlanılmaz.
-$inMemoryProducts = new InMemoryProductRepository(
-    fn(): array => array_column(MockDataService::all('categories'), 'name', 'id')
-);
-Repositories::useProducts($inMemoryProducts);
+$inMemoryData = new InMemoryData();
+Repositories::useProducts(new InMemoryProductRepository($inMemoryData));
+Repositories::useCategories(new InMemoryCategoryRepository($inMemoryData));
 
 function resetTestData(): void
 {
-    global $inMemoryProducts;
+    global $inMemoryData;
     MockDataService::reset();
-    $inMemoryProducts->reset();
+    $inMemoryData->reset();
 }
 
 resetTestData();
@@ -1501,13 +1502,29 @@ assertTest(
     substr_count($sql013, 'grant execute on function') === 2 && str_ends_with(trim($sql013), 'commit;'),
     json_encode([$mockOrders013[$cardOrder['id']]['payment_status'] ?? null, $mockOrders013[$cashOrder['id']]['payment_status'] ?? null])
 );
-// 7. aşama: Product verisi yalnızca repository'den gelir
+// 7. aşama: taşınan modellerin verisi yalnızca repository'den gelir.
+// model dosyası => [Repositories getter'ı, setter'ı, Supabase uygulaması]
+$migratedModels7 = [
+    'Product'  => ['products', 'useProducts', \App\Repositories\SupabaseProductRepository::class],
+    'Category' => ['categories', 'useCategories', \App\Repositories\SupabaseCategoryRepository::class],
+];
 resetTestData();
+$modelProblems7 = [];
+foreach ($migratedModels7 as $model7 => [$getter7, $setter7, $supabaseClass7]) {
+    $src7 = (string)file_get_contents($root . '/app/Models/' . $model7 . '.php');
+    if (str_contains($src7, 'isEnabled') || str_contains($src7, 'SupabaseClient') || str_contains($src7, 'MockDataService') ||
+        preg_match("/'(urun|stok|kirtasiye|kategori|universite|siparis|sepet|kullanici|iade|odeme|kargo)'/", $src7)) {
+        $modelProblems7[] = $model7 . ': Supabase/mock dalı veya Türkçe tablo adı';
+    }
+    $testRepo7 = Repositories::$getter7();
+    Repositories::$setter7(null);
+    if (!(Repositories::$getter7() instanceof $supabaseClass7)) {
+        $modelProblems7[] = $model7 . ': varsayılan repository Supabase değil';
+    }
+    Repositories::$setter7($testRepo7);
+}
 $productSrc7 = (string)file_get_contents($root . '/app/Models/Product.php');
 $supabaseProductSrc7 = (string)file_get_contents($root . '/app/Repositories/SupabaseProductRepository.php');
-Repositories::useProducts(null);
-$defaultProductRepo7 = Repositories::products();
-Repositories::useProducts($inMemoryProducts);
 $appRefsToInMemory7 = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/app', FilesystemIterator::SKIP_DOTS)) as $phpFile) {
     if ($phpFile->getExtension() === 'php' && str_contains((string)file_get_contents($phpFile->getPathname()), 'InMemory')) {
@@ -1515,13 +1532,12 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/
     }
 }
 assertTest(
-    "Product modelinde Supabase/mock dalı ve Türkçe tablo adı yok; uygulama varsayılan olarak Supabase repository'sini kullanır, bellek içi repository yalnızca testlerde",
-    !str_contains($productSrc7, 'isEnabled') && !str_contains($productSrc7, 'SupabaseClient') &&
-    !str_contains($productSrc7, 'MockDataService') && !preg_match("/'(urun|stok|kirtasiye|kategori)'/", $productSrc7) &&
-    !str_contains($productSrc7, 'Stok sayımı') &&
-    $defaultProductRepo7 instanceof \App\Repositories\SupabaseProductRepository &&
+    "Taşınan modellerde Supabase/mock dalı ve Türkçe tablo adı yok; uygulama varsayılan olarak Supabase repository'lerini kullanır, bellek içi repository'ler yalnızca testlerde",
+    $modelProblems7 === [] && !str_contains($productSrc7, 'Stok sayımı') &&
+    !str_contains((string)file_get_contents($root . '/app/Controllers/Api/CategoryApiController.php'), 'getTree') &&
+    !array_key_exists('kategori_id', (new Category())->getAll()[0] ?? []) &&
     str_contains($supabaseProductSrc7, "'urun_adi'") && $appRefsToInMemory7 === [],
-    implode(', ', $appRefsToInMemory7) ?: null
+    implode(', ', array_merge($modelProblems7, $appRefsToInMemory7)) ?: null
 );
 // Kırtasiye × ürün: aynı ürün iki kırtasiyede; toplam, kırtasiye ve kritik satır doğru gelir
 $productModel7 = new Product();

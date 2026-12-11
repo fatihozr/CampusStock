@@ -129,7 +129,20 @@ Hata durumunda:
 
 ### 3.1 Kategorileri Listele
 - **Metot:** `GET`
-- **Endpoint:** `/api/v1/categories` (Hiyerarşik ağaç için: `?tree=true`)
+- **Endpoint:** `/api/v1/categories`
+- Kategoriler düzdür; eski `?tree=true` parametresi kaldırıldı (var olmayan bir metodu çağırıp 500 dönüyordu) ve yok sayılır.
+
+**Başarılı Yanıt Örneği (`200 OK`):**
+```json
+{
+  "success": true,
+  "message": "Kategoriler listelendi",
+  "data": [
+    { "id": 1, "name": "Kalem & Yazı Gereçleri", "slug": "kalem-yaz-gere-leri", "description": "", "product_count": 4 }
+  ]
+}
+```
+`description` Supabase'de tutulmuyor, boş döner. Yanıtta artık `kategori_id` / `kategori_adi` tekrarı yoktur.
 
 ---
 

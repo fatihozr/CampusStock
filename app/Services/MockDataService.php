@@ -142,13 +142,6 @@ final class MockDataService
                     'is_active'       => 1
                 ]
             ],
-            'categories' => [
-                ['id' => 1, 'name' => 'Kalem & Yazı Gereçleri', 'slug' => 'kalem-yazi', 'description' => 'Versatil, tükenmez, dolma ve fosforlu kalemler', 'product_count' => 4],
-                ['id' => 2, 'name' => 'Defter & Kağıt Ürünleri', 'slug' => 'defter-kagit', 'description' => 'Spiralli defterler, bloknotlar, A4 fotokopi kağıtları', 'product_count' => 3],
-                ['id' => 3, 'name' => 'Boya & Teknik Çizim', 'slug' => 'boya-cizim', 'description' => 'Kuru boya, guaj, T-cetveli ve teknik çizim setleri', 'product_count' => 2],
-                ['id' => 4, 'name' => 'Dosyalama & Arşivleme', 'slug' => 'dosyalama', 'description' => 'Klasörler, sunum dosyaları ve ayraçlar', 'product_count' => 2],
-                ['id' => 5, 'name' => 'Ofis & Okul Gereçleri', 'slug' => 'ofis-okul', 'description' => 'Hesap makineleri, yapıştırıcı, silgi ve zımba', 'product_count' => 3]
-            ],
             'stock_movements' => [
                 ['id' => 1, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'purchase', 'quantity' => 50, 'prev_stock' => 0, 'next_stock' => 50, 'notes' => 'Açılış toptan tedarik girişi', 'created_at' => date('Y-m-d 09:15:00', strtotime('-2 days'))],
                 ['id' => 2, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'sale', 'quantity' => -5, 'prev_stock' => 50, 'next_stock' => 45, 'notes' => 'Öğrenci siparişi çıkışı', 'created_at' => date('Y-m-d 14:20:00', strtotime('-1 day'))],
