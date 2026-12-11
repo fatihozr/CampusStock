@@ -50,5 +50,6 @@ Kaldırma sırası ve bekleyen kararlar: `docs/temizlik-plani.md`. Bir adım bit
 ## Dikkat
 - Proje kökü web köküdür. Yeni bir statik dosya türü eklenirse hem `.htaccess` hem `router.php` içindeki izin listesi güncellenir.
 - `database/supabase/` altındaki numaralı betikler Supabase'de çalıştırıldı. Değişiklik için yeni numaralı dosya açılır.
+- Supabase MCP salt okunurdur. Şemayı ve veriyi kontrol etmek için kullan; tahmin etme, sorgula. Betik çalıştırmaz: `database/supabase/` altındaki yeni betikleri kullanıcı SQL Editor'da çalıştırır.
 - Yerel veritabanı (SQLite/MySQL, PDO) yoktur. Supabase kapalıyken (yerel mod) tüm veri `MockDataService`'ten gelir ve API token girişi 503 döner.
 - API Bearer token'ı Supabase Auth oturum token'ıdır; yalnızca `BearerAuth` ile doğrulanır, sunucuda saklanmaz. Gerçek Supabase'e karşı elle kontrol: `tests/supabase_auth_check.php`.
