@@ -73,6 +73,23 @@ final class Actor
         return $this->isStoreManager() && $storeId !== null && in_array($storeId, $this->storeIds, true);
     }
 
+    /**
+     * Sipariş durumu ve iade kararı yetkisinin tek kontrol noktası: rolün 'order_management'
+     * yetkisi (Role) ve kırtasiye ataması birlikte aranır. Genel Admin her kırtasiyeyi, KAdmin
+     * yalnızca atandıklarını yönetir; öğrenci hiçbirini.
+     */
+    public function canManageOrders(?int $storeId): bool
+    {
+        return $this->hasPermission('order_management') && $this->canManageStore($storeId);
+    }
+
+    /** Rolün yetki listesinde bu modül var mı (Role tek kaynak). */
+    public function hasPermission(string $module): bool
+    {
+        $role = (new \App\Models\Role())->findBySlug($this->role);
+        return in_array($module, $role['permissions'] ?? [], true);
+    }
+
     /** RPC'lere gönderilecek yönetici kimliği: KAdmin için kendi kimliği, Genel Admin için null. */
     public function managerIdForRpc(): ?string
     {

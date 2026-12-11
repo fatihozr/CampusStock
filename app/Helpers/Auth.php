@@ -184,6 +184,15 @@ class Auth
         return self::hasPermission('manage_catalog');
     }
 
+    /**
+     * Oturumdaki kullanıcı bu kırtasiyenin sipariş durumunu ve iade kararını yönetebilir mi.
+     * Karar Actor::canManageOrders'tadır (rol yetkisi + kırtasiye ataması); burası yalnızca görünümler içindir.
+     */
+    public static function canManageOrders(?int $storeId): bool
+    {
+        return \App\Helpers\Actor::fromAuth()?->canManageOrders($storeId) ?? false;
+    }
+
     public static function storeIds(): array
     {
         if (!self::hasRole('kadmin')) {

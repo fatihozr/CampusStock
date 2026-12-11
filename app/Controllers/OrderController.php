@@ -63,7 +63,7 @@ final class OrderController
             'pageTitle'    => 'Sipariş ' . ($order['order_no'] ?? ''),
             'order'        => $order,
             'nextStatuses' => $current?->allowedNext() ?? [],
-            'canWrite'     => Auth::canWriteManagementData(),
+            'canWrite'     => $actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null),
         ]);
     }
 
@@ -75,7 +75,7 @@ final class OrderController
         $back = $v->fails() ? '/orders' : '/orders/detail?id=' . (int)$input['id'];
 
         $actor = Actor::fromAuth();
-        if ($v->fails() || $actor === null || !Auth::canWriteManagementData()) {
+        if ($v->fails() || $actor === null) {
             $this->flash('danger', 'Geçersiz sipariş işlemi.', $back);
         }
 

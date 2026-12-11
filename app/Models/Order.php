@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
+use DomainException;
 use Exception;
+use RuntimeException;
 
 /**
- * Öğrenci siparişleri. Supabase: siparis, siparis_detay, siparis_toplam, odeme.
+ * Öğrenci siparişleri. Supabase: siparis, siparis_detay, siparis_toplam, odeme, kargo.
+ * Kargo kaydı olan sipariş kargolu, olmayan Gel-Al'dır (DeliveryType).
  * Supabase kapalıyken (yerel mod) siparişler MockDataService'teki 'orders' tablosundan okunur;
  * böylece /orders, /account/orders, iadeler, dashboard ve raporlar (OrderSummary) aynı veriyi gösterir.
  */
@@ -19,15 +24,13 @@ class Order
     private const MOCK_TABLE = 'orders';
 
     /**
-     * Ödeme yöntemi kodunun görünen adı ve başlangıç ödeme durumu. Supabase'de aynı eşlemeyi
-     * campusstock_create_student_order (003) yapar; yerel mod bununla aynı değerleri yazar.
+     * Siparişi kalemleri, ödemesi ve (kargoysa) kargo kaydıyla yazar. Tutarlar OrderService'te
+     * stok tablosundan hesaplanmıştır. Supabase'de campusstock_create_student_order (008) fiyatı
+     * kilit altında yeniden okur, ara toplam uyuşmazsa ya da stok yetmezse hiçbir şey yazmaz.
+     *
+     * @param array{student_id: string, store_id: int, subtotal: float, shipping_fee: float,
+     *              delivery_type: DeliveryType, payment_method: PaymentMethod, clear_cart: bool} $orderData
      */
-    private const MOCK_PAYMENT = [
-        'cash_pickup'      => ['method' => 'Gel-Al (Teslimde)', 'status' => 'Bekliyor'],
-        'online_card_demo' => ['method' => 'Kart (Demo)', 'status' => 'Simülasyon'],
-    ];
-
-    /** Create an order with its item and payment records. */
     public function createOrder(array $orderData, array $items): array
     {
         if (!SupabaseClient::isEnabled()) {
@@ -35,26 +38,35 @@ class Order
         }
 
         $sb = SupabaseClient::getInstance();
-        $storeId = (int)($orderData['store_id'] ?? 1);
-        $kullaniciId = $this->resolveKullaniciUuid($orderData['student_id'] ?? null);
-        $paymentMethod = (string)($orderData['payment_method'] ?? 'cash_pickup');
-        $rpcResult = $sb->rpc('campusstock_create_student_order', [
-            'p_kullanici_id' => $kullaniciId,
-            'p_kirtasiye_id' => $storeId,
-            'p_items' => array_map(static fn(array $item): array => [
-                'product_id' => (int)$item['product_id'],
-                'quantity'   => (int)round((float)$item['quantity']),
-                'unit_price' => (float)$item['unit_price'],
-            ], $items),
-            'p_payment_method' => $paymentMethod,
-            'p_final_amount'   => (float)($orderData['final_amount'] ?? 0),
-        ]);
+        try {
+            $rpcResult = $sb->rpc('campusstock_create_student_order', [
+                'p_kullanici_id'      => $this->requireKullaniciUuid($orderData['student_id']),
+                'p_kirtasiye_id'      => (int)$orderData['store_id'],
+                'p_items'             => array_map(static fn(array $item): array => [
+                    'product_id' => (int)$item['product_id'],
+                    'quantity'   => (int)$item['quantity'],
+                ], $items),
+                'p_expected_subtotal' => (float)$orderData['subtotal'],
+                'p_delivery_type'     => $orderData['delivery_type']->value,
+                'p_shipping_fee'      => (float)$orderData['shipping_fee'],
+                'p_payment_method'    => $orderData['payment_method']->value,
+                'p_clear_cart'        => (bool)$orderData['clear_cart'],
+            ]);
+        } catch (RuntimeException $e) {
+            if (str_contains($e->getMessage(), 'CS_PRICE_CHANGED')) {
+                throw new DomainException('Sepetinizdeki bazı ürünlerin fiyatı değişti. Sepeti kontrol edip tekrar deneyin.', 409, $e);
+            }
+            if (str_contains($e->getMessage(), 'Yetersiz stok')) {
+                throw new DomainException('Sepetinizdeki bir ürünün stoğu yetersiz. Sepeti güncelleyip tekrar deneyin.', 422, $e);
+            }
+            throw $e;
+        }
         $orderId = is_numeric($rpcResult) ? (int)$rpcResult : 0;
         if ($orderId <= 0) {
             throw new Exception('Supabase sipariş işlemi geçerli bir sipariş kimliği döndürmedi.');
         }
 
-        foreach (['siparis', 'siparis_detay', 'odeme', 'stok', 'stok_hareket', 'siparis_hareket'] as $table) {
+        foreach (['siparis', 'siparis_detay', 'odeme', 'kargo', 'stok', 'stok_hareket', 'siparis_hareket', 'sepet_urun'] as $table) {
             $sb->clearCache($table);
         }
 
@@ -88,10 +100,11 @@ class Order
         return preg_match('/(\d+)$/', trim($orderNo), $m) ? $this->findById((int)$m[1]) : null;
     }
 
-    /** Teslim kodu (CS-0012) sonundaki sayı sipariş kimliğidir. */
+    /** Teslim kodu (CS-0012) sonundaki sayı sipariş kimliğidir. Kargolu siparişin Gel-Al kodu yoktur. */
     public function findByPickupCode(string $code): ?array
     {
-        return preg_match('/(\d+)$/', trim($code), $m) ? $this->findById((int)$m[1]) : null;
+        $order = preg_match('/(\d+)$/', trim($code), $m) ? $this->findById((int)$m[1]) : null;
+        return $order !== null && $order['pickup_code'] !== null ? $order : null;
     }
 
     public function getOrderItems(int $orderId): array
@@ -151,7 +164,11 @@ class Order
         if (!empty($filters['siparis_id'])) {
             $query['siparis_id'] = 'eq.' . (int)$filters['siparis_id'];
         }
-        if (!empty($filters['student_id']) && str_contains((string)$filters['student_id'], '-')) {
+        // Öğrenci süzgeci verildiyse geçerli bir UUID olmalı; değilse hiçbir sipariş dönmez (süzgeç kalkmış sayılmaz).
+        if (array_key_exists('student_id', $filters)) {
+            if (!self::isUuid($filters['student_id'])) {
+                return [];
+            }
             $query['kullanici_id'] = 'eq.' . $filters['student_id'];
         }
         if (!empty($filters['store_id'])) {
@@ -176,6 +193,11 @@ class Order
         $users = $sb->select('kullanici', ['select' => 'kullanici_id,ad,soyad,telefon,email']);
         $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']);
         $payments = $sb->select('odeme', ['select' => '*']);
+        $orderIds = array_map(static fn(array $o): int => (int)$o['siparis_id'], $orders);
+        $shipments = $orderIds === [] ? [] : $sb->select('kargo', [
+            'select'     => 'siparis_id,kargo_ucreti',
+            'siparis_id' => 'in.(' . implode(',', $orderIds) . ')',
+        ], false);
 
         $totalMap = [];
         foreach ($totals as $t) {
@@ -193,20 +215,30 @@ class Order
         foreach ($payments as $p) {
             $payMap[(int)$p['siparis_id']] = $p;
         }
+        $shipmentMap = [];
+        foreach ($shipments as $k) {
+            $shipmentMap[(int)$k['siparis_id']] = $k;
+        }
 
-        return array_map(function (array $o) use ($totalMap, $userMap, $storeMap, $payMap) {
+        return array_map(function (array $o) use ($totalMap, $userMap, $storeMap, $payMap, $shipmentMap) {
             $id = (int)$o['siparis_id'];
             $uid = (string)($o['kullanici_id'] ?? '');
             $sid = (int)($o['kirtasiye_id'] ?? 1);
             $u = $userMap[$uid] ?? null;
             $p = $payMap[$id] ?? null;
             $total = $totalMap[$id] ?? 0.0;
+            $delivery = isset($shipmentMap[$id]) ? DeliveryType::Shipping : DeliveryType::Pickup;
+            $shippingFee = $delivery === DeliveryType::Shipping
+                ? (isset($shipmentMap[$id]['kargo_ucreti']) ? (float)$shipmentMap[$id]['kargo_ucreti'] : null)
+                : 0.0;
 
             return [
                 'id'                => $id,
                 'siparis_id'        => $id,
                 'order_no'          => self::orderNo($id),
-                'pickup_code'       => self::pickupCode($id),
+                'pickup_code'       => $delivery === DeliveryType::Pickup ? self::pickupCode($id) : null,
+                'delivery_type'     => $delivery->value,
+                'shipping_fee'      => $shippingFee,
                 'student_id'        => $uid,
                 'student_full_name' => $u ? trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? '')) : 'Misafir Kullanıcı',
                 'student_phone'     => $u['telefon'] ?? '',
@@ -215,7 +247,7 @@ class Order
                 'store_name'        => $storeMap[$sid] ?? ('Şube #' . $sid),
                 'total_amount'      => $total,
                 'discount_amount'   => 0.0,
-                'final_amount'      => $total,
+                'final_amount'      => round($total + ($shippingFee ?? 0.0), 2),
                 'payment_status'    => $p['odeme_durumu'] ?? 'Bekliyor',
                 'payment_method'    => $p['odeme_yontemi'] ?? 'Nakit',
                 'order_status'      => $o['siparis_durum'] ?? 'Hazırlanıyor',
@@ -277,10 +309,10 @@ class Order
      */
     private function createMockOrder(array $orderData, array $items): array
     {
-        $paymentMethod = (string)($orderData['payment_method'] ?? 'cash_pickup');
-        $payment = self::MOCK_PAYMENT[$paymentMethod] ?? throw new Exception('Desteklenmeyen ödeme yöntemi.');
-        $storeId = (int)($orderData['store_id'] ?? 1);
-        $studentId = $orderData['student_id'] ?? null;
+        $delivery = $orderData['delivery_type'];
+        $payment = $orderData['payment_method'];
+        $storeId = (int)$orderData['store_id'];
+        $studentId = $orderData['student_id'];
         $student = $studentId !== null ? ($this->mockUsersById()[(string)$studentId] ?? null) : null;
         $store = (new Store())->find($storeId);
 
@@ -292,10 +324,12 @@ class Order
             'student_name'   => $student !== null ? self::fullName($student) : null,
             'store_id'       => $storeId,
             'store_name'     => $store['name'] ?? null,
-            'payment_method' => $payment['method'],
-            'payment_status' => $payment['status'],
+            'payment_method' => $payment->recordedName($delivery),
+            'payment_status' => $payment->initialStatus(),
             'order_status'   => OrderStatus::Preparing->value,
-            'total_amount'   => round((float)($orderData['final_amount'] ?? 0), 2),
+            'delivery_type'  => $delivery->value,
+            'shipping_fee'   => round((float)$orderData['shipping_fee'], 2),
+            'total_amount'   => round((float)$orderData['subtotal'], 2),
             'created_at'     => date('Y-m-d H:i:s'),
             'items'          => array_map(static fn(array $item): array => [
                 'product_id'   => (int)$item['product_id'],
@@ -352,11 +386,16 @@ class Order
         $studentId = $row['student_id'] ?? null;
         $student = $studentId !== null ? ($users[(string)$studentId] ?? null) : null;
         $total = (float)($row['total_amount'] ?? 0);
+        // Mock'ta da kargo kaydı (delivery_type = shipping) olmayan sipariş Gel-Al'dır.
+        $delivery = DeliveryType::tryFrom((string)($row['delivery_type'] ?? '')) ?? DeliveryType::Pickup;
+        $shippingFee = $delivery === DeliveryType::Shipping ? (float)($row['shipping_fee'] ?? 0) : 0.0;
 
         return [
             'id'                => $id,
             'order_no'          => self::orderNo($id),
-            'pickup_code'       => self::pickupCode($id),
+            'pickup_code'       => $delivery === DeliveryType::Pickup ? self::pickupCode($id) : null,
+            'delivery_type'     => $delivery->value,
+            'shipping_fee'      => $shippingFee,
             'student_id'        => $studentId !== null ? (string)$studentId : null,
             'student_full_name' => $row['student_name'] ?? ($student !== null ? self::fullName($student) : null),
             'student_phone'     => $student['phone'] ?? null,
@@ -365,7 +404,7 @@ class Order
             'store_name'        => $row['store_name'] ?? null,
             'total_amount'      => $total,
             'discount_amount'   => 0.0,
-            'final_amount'      => $total,
+            'final_amount'      => round($total + $shippingFee, 2),
             'payment_status'    => $row['payment_status'] ?? null,
             'payment_method'    => $row['payment_method'] ?? null,
             'order_status'      => $row['order_status'] ?? null,
@@ -431,12 +470,21 @@ class Order
         return 'CS-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT);
     }
 
-    private function resolveKullaniciUuid(mixed $studentId): ?string
+    /**
+     * Supabase'de öğrenci kimliği UUID'dir. Geçersiz kimlikle sipariş yazılmaz
+     * (önceden başka bir kullanıcının kimliğine düşülüyordu).
+     */
+    private function requireKullaniciUuid(mixed $studentId): string
     {
-        if (is_string($studentId) && preg_match('/^[0-9a-f\-]{36}$/i', $studentId)) {
-            return $studentId;
+        if (!self::isUuid($studentId)) {
+            throw new DomainException('Oturum açmış öğrenci bulunamadı.', 403);
         }
-        $rows = SupabaseClient::getInstance()->select('kullanici', ['select' => 'kullanici_id', 'limit' => 1]);
-        return $rows[0]['kullanici_id'] ?? null;
+        return (string)$studentId;
+    }
+
+    private static function isUuid(mixed $value): bool
+    {
+        return is_string($value)
+            && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) === 1;
     }
 }

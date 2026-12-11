@@ -342,65 +342,62 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 
 ---
 
-## 📦 10. Öğrenci Online Siparişleri & Gel-Al Motoru (`/orders`)
+## 📦 10. Öğrenci Siparişleri: Gel-Al ve Kargo (`/orders`)
 
-Öğrenciler ders aralarında sıraya girmemek için sepetlerindeki ürünleri sipariş verir, kendilerine verilen kısa **Gel-Al Teslimat Kodu (Örn: `CS-1310`)** ile kırtasiyeden teslim alırlar.
+Öğrenci sipariş verirken teslimat türünü seçer (K2):
+- **Gel-Al (`pickup`):** Ücretsiz. Sipariş kırtasiyeden kısa **Gel-Al kodu** (`CS-0012`) ile teslim alınır.
+- **Kargo (`shipping`):** Kargo ücreti **49,90 TL**; ara toplam **500 TL ve üstündeyse ücretsiz**. Ücret yalnızca sunucuda belirlenir (`App\Enums\DeliveryType`). Kargolu siparişin Gel-Al kodu yoktur (`pickup_code: null`).
 
-### 10.1 Yeni Sipariş Oluştur (Gel-Al Checkout)
+Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün) okunur. İstekte gelen `unit_price`, `line_total`, `discount_amount`, `final_amount` gibi alanlar **yok sayılır**. Supabase'de sipariş, kalemler, stok düşme, kargo kaydı ve ödeme `campusstock_create_student_order` RPC'sinde (008) tek işlemde yazılır; RPC fiyatı kilit altında yeniden okur ve fiyat bu arada değiştiyse siparişi reddeder (`409`).
+
+### 10.1 Yeni Sipariş Oluştur
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/orders`
-- **Header:** `Authorization: Bearer <token>` *(isteğe bağlı, misafir öğrenci için varsayılan öğrenci kullanılır)*
+- **Yetki:** Yalnızca `uye`. `Authorization: Bearer <token>` (yoksa oturum + `X-CSRF-Token`). Kırtasiye öğrencinin üniversitesinde ve aktif olmalı, yoksa `403`.
 - **Request Body:**
 ```json
 {
   "store_id": 1,
-  "payment_method": "cash_pickup",
-  "notes": "Ders çıkışı 14:00 gibi gelip teslim alacağım.",
+  "delivery_type": "shipping",
   "items": [
-    {
-      "product_id": 1,
-      "quantity": 2
-    },
-    {
-      "product_id": 5,
-      "quantity": 1
-    }
+    { "product_id": 1, "quantity": 2 },
+    { "product_id": 5, "quantity": 1 }
   ]
 }
 ```
+- `delivery_type`: `pickup` (varsayılan) veya `shipping`. Başka değer `422`.
+- API'de ödeme teslimde yapılır: Gel-Al'da kırtasiyede (`Gel-Al (Teslimde)`), kargoda kapıda (`Kapıda Ödeme`). `payment_method` alanı yok sayılır. Demo kart yalnızca `/shop` formunda vardır.
+- Aynı ürün birden fazla kez gelirse adetleri tek kalemde toplanır. Miktar pozitif tam sayı olmalı.
+- **Hatalar:** `422` geçersiz kalem, bilinmeyen ürün, yetersiz stok; `409` fiyat sipariş sırasında değişti; `500` beklenmeyen hata (teknik ayrıntı dönmez, sunucu logunda).
 
 **Başarılı Yanıt Örneği (`201 Created`):**
 ```json
 {
   "success": true,
-  "message": "Siparişiniz başarıyla alındı. Kampüs kırtasiyesinden Gel-Al kodunuzla teslim alabilirsiniz.",
+  "message": "Siparişiniz alındı. Kargoyla gönderilecek; ödeme kapıda yapılacak.",
   "data": {
     "id": 12,
-    "order_no": "ORD-20261123-5D521",
-    "student_id": 1,
+    "order_no": "SIP-00012",
+    "pickup_code": null,
+    "delivery_type": "shipping",
+    "shipping_fee": 49.9,
+    "student_id": "2f6c…",
     "store_id": 1,
-    "total_amount": 330.00,
-    "discount_amount": 0.00,
-    "final_amount": 330.00,
-    "payment_status": "pending",
-    "payment_method": "cash_pickup",
-    "order_status": "received",
-    "pickup_code": "CS-1310",
-    "notes": "Ders çıkışı 14:00 gibi gelip teslim alacağım.",
+    "store_name": "Merkez Kırtasiye",
+    "total_amount": 115.0,
+    "discount_amount": 0.0,
+    "final_amount": 164.9,
+    "payment_status": "Bekliyor",
+    "payment_method": "Kapıda Ödeme",
+    "order_status": "Hazırlanıyor",
     "items": [
-      {
-        "id": 24,
-        "product_id": 1,
-        "product_name": "Faber-Castell Grip 2011",
-        "quantity": 2.0,
-        "unit_price": 165.00,
-        "line_total": 330.00
-      }
+      { "product_id": 1, "product_name": "Tükenmez Kalem", "quantity": 2, "unit_price": 25.0, "line_total": 50.0 }
     ]
   }
 }
 ```
-
+- `total_amount` kalemlerin toplamıdır, `final_amount` = `total_amount` + `shipping_fee`. Gel-Al'da `shipping_fee` `0`. Kargo ücreti bilinmeyen (eski) bir kargo kaydında `null`.
+- Sipariş listesi ve detayı (`GET /api/v1/orders`, `GET /api/v1/orders/{id}`) da aynı `delivery_type`, `shipping_fee` ve `pickup_code` alanlarını döner.
 ### 10.2 Gel-Al Teslimat Kodunu Doğrula (Kasiyer Ekranı İçin)
 Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 - **Metot:** `POST`
@@ -421,9 +418,17 @@ Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 ### 10.4 Sipariş Durumunu Güncelle
 - **Metot:** `PUT` veya `POST`
 - **Endpoint:** `/api/v1/orders/{id}/status`
-- Bu uç nokta API üzerinden kapalıdır ve her zaman `403` döner. Sipariş durumu panelden (`/orders/detail` → `POST /orders/status`) değiştirilir.
+- **Yetki:** `admin` veya `kadmin` (`order_management` yetkisi). KAdmin yalnızca atandığı kırtasiyenin siparişini, Genel Admin hepsini değiştirir. Öğrenci `403`; atanmadığı kırtasiyenin siparişi `404`. Panel (`/orders/detail` → `POST /orders/status`) aynı kuralları kullanır (`OrderStatusService`).
+- Geçerli Bearer token yoksa (oturumla çağrılıyorsa) `X-CSRF-Token` başlığı zorunludur.
+- **Request Body:** `{"status": "Kargoya verildi"}`
+- **200:** `{"id": 12, "order_status": "Kargoya verildi"}` · **422** geçersiz durum veya izin verilmeyen geçiş.
 - **Durumlar** (Supabase `siparis_durum_check`): `Beklemede`, `Onaylandı`, `Hazırlanıyor`, `Kargoya verildi`, `Teslim edildi`, `İptal edildi`. Yeni siparişler `Hazırlanıyor` ile başlar.
 - **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir.
+
+### 10.4b Mağaza formu (`POST /shop/checkout`, web)
+`/shop` sayfasındaki sipariş formu öğrencinin sunucudaki sepetinden sipariş verir. Alanlar: `store_id`, `delivery_type` (`pickup` | `shipping`), `payment_method` (`pay_on_delivery` | `online_card_demo`; eski `cash_pickup` kodu kaldırıldı), demo kartta `demo_payment_confirmed=1`. Kart numarası ve CVV sunucuya gönderilmez. Sipariş edilen ürünler sepetten aynı işlemde silinir.
+
+Ödeme kaydı (`odeme.odeme_yontemi`): Gel-Al + teslimde → `Gel-Al (Teslimde)`, kargo + teslimde → `Kapıda Ödeme`, demo kart → `Kart (Demo)` (durum `Simülasyon`).
 
 ### 10.5 İade Talebi Oluştur (Öğrenci)
 - **Metot:** `POST`
@@ -560,7 +565,7 @@ async function getMyProfile() {
     return await res.json();
 }
 
-// 3. Gel-Al Siparişi Oluşturma:
+// 3. Sipariş Oluşturma (Gel-Al veya kargo):
 async function submitCampusOrder(storeId, cartItems) {
     const token = localStorage.getItem("token");
     const res = await fetch(`${API_URL}/orders`, {
@@ -571,13 +576,15 @@ async function submitCampusOrder(storeId, cartItems) {
         },
         body: JSON.stringify({
             store_id: storeId,
-            payment_method: "cash_pickup",
+            delivery_type: "pickup", // veya "shipping" (kargo ücreti sunucuda eklenir)
             items: cartItems.map(item => ({ product_id: item.id, quantity: item.qty }))
         })
     });
     const data = await res.json();
     if (data.success) {
-        alert(`Siparişiniz alındı! Gel-Al Teslimat Kodunuz: ${data.data.pickup_code}`);
+        alert(data.data.pickup_code
+            ? `Siparişiniz alındı! Gel-Al Teslimat Kodunuz: ${data.data.pickup_code}`
+            : `Siparişiniz alındı! Ödenecek tutar (kargo dahil): ${data.data.final_amount} ₺`);
     }
 }
 ```

@@ -10,8 +10,8 @@ use App\Models\Order;
 use DomainException;
 
 /**
- * Sipariş durum geçişleri. KAdmin yalnızca atandığı kırtasiyenin siparişini, Genel Admin hepsini
- * değiştirir. Geçişler OrderStatus::allowedNext() ile sınırlıdır (ör. Teslim edildi son durumdur).
+ * Sipariş durum geçişleri. Yetki Actor::canManageOrders'tadır: KAdmin yalnızca atandığı kırtasiyenin
+ * siparişini, Genel Admin hepsini değiştirir; öğrenci hiçbirini. Geçişler OrderStatus::allowedNext() ile sınırlıdır (ör. Teslim edildi son durumdur).
  * Supabase'de 007 RPC'si aynı kuralları kilit altında yeniden uygular; iptalde stok geri eklenir.
  *
  * DomainException mesajları kullanıcıya gösterilebilir.
@@ -27,7 +27,7 @@ final class OrderStatusService
 
     public function changeStatus(Actor $actor, int $orderId, string $newStatus): OrderStatus
     {
-        if (!$actor->isAdmin() && !$actor->isStoreManager()) {
+        if (!$actor->hasPermission('order_management')) {
             throw new DomainException('Sipariş durumunu değiştirme yetkiniz yok.', 403);
         }
         $next = OrderStatus::tryFrom($newStatus);
@@ -36,7 +36,7 @@ final class OrderStatusService
         }
 
         $order = $orderId > 0 ? $this->orders()->findById($orderId) : null;
-        if (!$order || !$actor->canManageStore(isset($order['store_id']) ? (int)$order['store_id'] : null)) {
+        if (!$order || !$actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null)) {
             throw new DomainException('Sipariş bulunamadı.', 404);
         }
 

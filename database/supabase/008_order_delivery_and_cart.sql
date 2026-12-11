@@ -1,0 +1,164 @@
+-- 008: Öğrenci siparişi teslimat türü (Gel-Al / Kargo) ve sepet temizliğiyle tek işlemde.
+--
+-- 003'teki campusstock_create_student_order(uuid, bigint, jsonb, text, numeric) kaldırılır,
+-- yerine aynı adla yeni imza gelir. Yeni sürüm:
+--   * Birim fiyatı istekten değil, kilitlenmiş stok satırından (stok.fiyat) okur.
+--   * Ara toplamı kendisi hesaplar; PHP'nin gösterdiği ara toplamla (p_expected_subtotal)
+--     uyuşmazsa 'CS_PRICE_CHANGED' hatasıyla tüm işlemi geri alır.
+--   * Kargo seçildiyse kargo kaydını (kargo_ucreti ile) aynı işlemde yazar. Teslimat türü ayrı bir
+--     kolonda tutulmaz: kargo kaydı olan sipariş kargolu, olmayan Gel-Al'dır.
+--   * Ödeme tutarı = ara toplam + kargo ücreti.
+--   * p_clear_cart true ise öğrencinin bu kırtasiyedeki sepetinden sipariş edilen ürünleri siler.
+--
+-- Kodlar PHP'deki App\Enums\DeliveryType ve App\Enums\PaymentMethod ile aynıdır; biri değişirse
+-- diğeri de değişmelidir. Kargo ücretinin kuralı (sabit ücret, ücretsiz kargo eşiği) PHP'dedir;
+-- RPC yalnızca negatif olmadığını ve Gel-Al'da sıfır olduğunu kontrol eder.
+
+begin;
+
+-- Güvenlik: kargo_id otomatik artan değilse kargo kaydı yazılamaz; betik hiçbir şey değiştirmeden durur.
+do $$
+begin
+    if not exists (
+        select 1
+          from information_schema.columns
+         where table_schema = 'public'
+           and table_name = 'kargo'
+           and column_name = 'kargo_id'
+           and (is_identity = 'YES' or column_default is not null)
+    ) then
+        raise exception 'kargo.kargo_id otomatik artan değil (identity/default yok); 008 uygulanmadı.';
+    end if;
+end;
+$$;
+
+drop function if exists public.campusstock_create_student_order(uuid, bigint, jsonb, text, numeric);
+
+create or replace function public.campusstock_create_student_order(
+    p_kullanici_id uuid,
+    p_kirtasiye_id bigint,
+    p_items jsonb,
+    p_expected_subtotal numeric,
+    p_delivery_type text,
+    p_shipping_fee numeric,
+    p_payment_method text,
+    p_clear_cart boolean
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    v_siparis_id bigint;
+    v_item jsonb;
+    v_urun_id bigint;
+    v_adet bigint;
+    v_fiyat numeric;
+    v_ara_toplam numeric := 0;
+    v_urun_idleri bigint[] := '{}';
+begin
+    if p_kullanici_id is null then
+        raise exception 'Sipariş için öğrenci kimliği gerekli.';
+    end if;
+    if p_kirtasiye_id is null or p_kirtasiye_id <= 0 then
+        raise exception 'Sipariş için kırtasiye kimliği gerekli.';
+    end if;
+    if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+        raise exception 'Siparişte en az bir ürün bulunmalıdır.';
+    end if;
+    if p_delivery_type is null or p_delivery_type not in ('pickup', 'shipping') then
+        raise exception 'Desteklenmeyen teslimat türü.';
+    end if;
+    if p_shipping_fee is null or p_shipping_fee < 0
+        or (p_delivery_type = 'pickup' and p_shipping_fee <> 0) then
+        raise exception 'Kargo ücreti geçersiz.';
+    end if;
+    if p_payment_method is null or p_payment_method not in ('pay_on_delivery', 'online_card_demo') then
+        raise exception 'Desteklenmeyen ödeme yöntemi.';
+    end if;
+    if p_expected_subtotal is null or p_expected_subtotal < 0 then
+        raise exception 'Sipariş tutarı geçersiz.';
+    end if;
+
+    insert into public.siparis (kullanici_id, kirtasiye_id, tarih, siparis_durum)
+    values (p_kullanici_id, p_kirtasiye_id, now(), 'Hazırlanıyor')
+    returning siparis_id into v_siparis_id;
+
+    for v_item in select value from jsonb_array_elements(p_items)
+    loop
+        v_urun_id := (v_item->>'product_id')::bigint;
+        v_adet := (v_item->>'quantity')::bigint;
+        if v_urun_id is null or v_urun_id <= 0 or v_adet is null or v_adet <= 0 then
+            raise exception 'Sipariş kalemi geçersiz.';
+        end if;
+        if v_urun_id = any(v_urun_idleri) then
+            raise exception 'Aynı ürün siparişte birden fazla kez geçiyor (urun_id=%).', v_urun_id;
+        end if;
+        v_urun_idleri := v_urun_idleri || v_urun_id;
+
+        -- Fiyat kilit altında stok satırından okunur; stok düşme aynı satırı yeniden kilitler.
+        select fiyat
+          into v_fiyat
+          from public.stok
+         where urun_id = v_urun_id
+           and kirtasiye_id = p_kirtasiye_id
+         for update;
+        if not found then
+            raise exception 'Ürün için kırtasiye stok kaydı bulunamadı (urun_id=%).', v_urun_id;
+        end if;
+
+        insert into public.siparis_detay (siparis_id, urun_id, kirtasiye_id, adet, birim_fiyat)
+        values (v_siparis_id, v_urun_id, p_kirtasiye_id, v_adet, v_fiyat);
+
+        v_ara_toplam := v_ara_toplam + round(v_fiyat * v_adet, 2);
+
+        perform public.campusstock_record_order_stock_movement(
+            v_urun_id,
+            p_kirtasiye_id,
+            -v_adet,
+            'Satış',
+            'Öğrenci siparişi #' || v_siparis_id,
+            v_siparis_id
+        );
+    end loop;
+
+    if round(v_ara_toplam, 2) <> round(p_expected_subtotal, 2) then
+        raise exception 'CS_PRICE_CHANGED: ara toplam %, beklenen %.', v_ara_toplam, p_expected_subtotal;
+    end if;
+
+    if p_delivery_type = 'shipping' then
+        insert into public.kargo (siparis_id, kargo_ucreti)
+        values (v_siparis_id, p_shipping_fee);
+    end if;
+
+    insert into public.odeme (siparis_id, odeme_tarihi, odeme_durumu, odeme_yontemi, odeme_tutar)
+    values (
+        v_siparis_id,
+        now(),
+        case when p_payment_method = 'online_card_demo' then 'Simülasyon' else 'Bekliyor' end,
+        case
+            when p_payment_method = 'online_card_demo' then 'Kart (Demo)'
+            when p_delivery_type = 'shipping' then 'Kapıda Ödeme'
+            else 'Gel-Al (Teslimde)'
+        end,
+        v_ara_toplam + p_shipping_fee
+    );
+
+    if p_clear_cart then
+        delete from public.sepet_urun
+         where kullanici_id = p_kullanici_id
+           and kirtasiye_id = p_kirtasiye_id
+           and urun_id = any(v_urun_idleri);
+    end if;
+
+    return v_siparis_id;
+end;
+$$;
+
+revoke all on function public.campusstock_create_student_order(uuid, bigint, jsonb, numeric, text, numeric, text, boolean)
+    from public, anon, authenticated;
+grant execute on function public.campusstock_create_student_order(uuid, bigint, jsonb, numeric, text, numeric, text, boolean)
+    to service_role;
+
+commit;

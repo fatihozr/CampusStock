@@ -44,7 +44,7 @@ final class ReturnController
         $input = ['id' => $_POST['id'] ?? null, 'status' => $_POST['status'] ?? null];
         $v = Validator::make($input, ['id' => 'required|int', 'status' => 'required|max:30'], ['id' => 'İade', 'status' => 'Karar']);
         $actor = Actor::fromAuth();
-        if ($v->fails() || $actor === null || !Auth::canWriteManagementData()) {
+        if ($v->fails() || $actor === null) {
             $this->flash('danger', 'Geçersiz iade işlemi.');
         }
 

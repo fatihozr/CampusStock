@@ -83,7 +83,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <td class="fs-7"><?= e(!empty($ret['created_at']) ? date('d.m.Y H:i', strtotime((string)$ret['created_at'])) : '—') ?></td>
                                             <td><span class="badge <?= e($badgeClass) ?>"><?= e($status ?? '—') ?></span></td>
                                             <td class="text-end">
-                                                <?php if ($status === $pendingStatus && Auth::canWriteManagementData()): ?>
+                                                <?php if ($status === $pendingStatus && Auth::canManageOrders(isset($ret['store_id']) ? (int)$ret['store_id'] : null)): ?>
                                                     <form action="<?= e(base_url('returns/status')) ?>" method="POST" class="d-inline-flex gap-1">
                                                         <?= Csrf::field() ?>
                                                         <input type="hidden" name="id" value="<?= e((string)$ret['id']) ?>">
