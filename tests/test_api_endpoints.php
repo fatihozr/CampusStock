@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * CampusStock Kırtasiye API ve Güvenlik Test Süiti (bellek içi repository'lerle)
  * (docs/er-diyagrami.drawio sınırlarıyla uyumlu)
@@ -493,7 +495,7 @@ foreach ($phase3Products as $p) {
         $expectedCriticalIds[] = (int)$p['id'];
     }
 }
-$criticalIds = array_map(fn($p) => (int)$p['id'], (new Product())->getCriticalStock(50));
+$criticalIds = array_map(fn(array $p): int => (int)$p['id'], (new Product())->getCriticalStock(50));
 sort($expectedCriticalIds);
 sort($criticalIds);
 assertTest(
@@ -516,14 +518,14 @@ assertTest(
 resetTestData();
 
 $inventoryProducts = (new Product())->getAll();
-$expectedInventoryValue = array_sum(array_map(fn($p) => (float)$p['current_stock'] * (float)$p['sale_price'], $inventoryProducts));
+$expectedInventoryValue = array_sum(array_map(fn(array $p): float => (float)$p['current_stock'] * (float)$p['sale_price'], $inventoryProducts));
 assertTest(
     "Envanter değeri her stok satırının kendi fiyatıyla hesaplanır",
     abs((new Product())->getInventoryValue() - $expectedInventoryValue) < 0.001 &&
     (new Product())->getInventoryValue(2) === 0.0
 );
 
-$idRule = fn($value) => !\App\Helpers\Validator::make(['id' => $value], ['id' => 'required|id'])->fails();
+$idRule = fn(mixed $value): bool => !\App\Helpers\Validator::make(['id' => $value], ['id' => 'required|id'])->fails();
 assertTest(
     "Validator id kuralı pozitif tam sayı ve UUID kabul eder; dizi, sıfır ve rastgele metni reddeder",
     $idRule('5') && $idRule('3f2b8c1e-9a4d-4e2b-8c6f-1a2b3c4d5e6f') &&
@@ -581,7 +583,7 @@ assertTest(
 
 require_once dirname(__DIR__) . '/routes/web.php';
 $registeredRoutes = array_map(
-    fn($r) => $r['method'] . ' ' . $r['path'],
+    fn(array $r): string => $r['method'] . ' ' . $r['path'],
     \App\Config\Router::getRoutes()
 );
 $removedRoutes = ['POST /customers/store', 'POST /customers/payment', 'POST /api/v1/customers', 'POST /api/v1/customers/{id}/payment'];
@@ -659,7 +661,7 @@ $adminActor = new \App\Helpers\Actor('1', 'admin');
 
 $newReturnId = $returnService->createRequest($studentActor, 10, 1, '  Kalem ucu kırık geldi  ');
 $createdReturn = (new \App\Models\ReturnRequest())->findById($newReturnId);
-$createdRow = array_values(array_filter((new \App\Models\ReturnRequest())->getAll(), fn($r) => $r['id'] === $newReturnId))[0] ?? [];
+$createdRow = array_values(array_filter((new \App\Models\ReturnRequest())->getAll(), fn(array $r): bool => $r['id'] === $newReturnId))[0] ?? [];
 assertTest(
     "Öğrenci kendi teslim edilmiş siparişindeki satır için iade talebi açar (satırın tamamı)",
     $createdReturn !== null && $createdReturn['status'] === 'Talep edildi' && $createdReturn['store_id'] === 1 &&
@@ -771,14 +773,14 @@ $sqlFile = file_get_contents(dirname(__DIR__) . '/database/supabase/007_order_st
 preg_match_all("/when '([^']+)'\s+then p_yeni_durum (?:in \(([^)]*)\)|= '([^']+)')/u", $sqlFile, $sqlRules, PREG_SET_ORDER);
 $sqlTransitions = [];
 foreach ($sqlRules as $rule) {
-    $targets = isset($rule[3]) && $rule[3] !== '' ? [$rule[3]] : array_map(fn($t) => trim($t, " '"), explode(',', $rule[2]));
+    $targets = isset($rule[3]) && $rule[3] !== '' ? [$rule[3]] : array_map(fn(string $t): string => trim($t, " '"), explode(',', $rule[2]));
     sort($targets);
     $sqlTransitions[$rule[1]] = $targets;
 }
 $phpTransitions = [];
 foreach (\App\Enums\OrderStatus::cases() as $case) {
     if (!$case->isFinal()) {
-        $targets = array_map(fn($c) => $c->value, $case->allowedNext());
+        $targets = array_map(fn(\App\Enums\OrderStatus $c): string => $c->value, $case->allowedNext());
         sort($targets);
         $phpTransitions[$case->value] = $targets;
     }
@@ -809,7 +811,7 @@ assertTest(
     "İade talebi açılmış satırda buton yerine iade durumu gösterilir",
     str_contains($statusHtml, 'İade: Talep edildi') && !str_contains($statusHtml, '<form') && !str_contains($statusHtml, 'İade talebi</summary>')
 );
-$phase4Routes = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+$phase4Routes = array_map(fn(array $r): string => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
 assertTest(
     "İade talebi rotaları kayıtlı (web formu ve API)",
     in_array('POST /account/orders/{id}/returns', $phase4Routes, true) &&
@@ -821,7 +823,7 @@ assertTest(
     "POS kaldırıldı: sınıflar ve rotalar yok, Siparişler ekranı rotaları kayıtlı",
     !class_exists(\App\Services\PosService::class) && !class_exists(\App\Controllers\PosController::class) &&
     !class_exists(\App\Controllers\SaleController::class) && !class_exists(\App\Controllers\Api\PosApiController::class) &&
-    array_filter($phase4Routes, fn($r) => str_contains($r, "/pos") || str_contains($r, " /sales")) === [] &&
+    array_filter($phase4Routes, fn(string $r): bool => str_contains($r, "/pos") || str_contains($r, " /sales")) === [] &&
     in_array("GET /orders", $phase4Routes, true) && in_array("GET /orders/detail", $phase4Routes, true) &&
     in_array("POST /orders/status", $phase4Routes, true)
 );
@@ -948,15 +950,15 @@ assertTest(
     $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kampus.test//kotu.example/p']) === base_url('/') &&
     $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kotu.example/p']) === base_url('/')
 );
-$getRoutes = array_values(array_filter(\App\Config\Router::getRoutes(), fn($r) => $r['method'] === 'GET'));
-$getLogout = array_values(array_filter($getRoutes, fn($r) => $r['path'] === '/logout'))[0] ?? null;
+$getRoutes = array_values(array_filter(\App\Config\Router::getRoutes(), fn(array $r): bool => $r['method'] === 'GET'));
+$getLogout = array_values(array_filter($getRoutes, fn(array $r): bool => $r['path'] === '/logout'))[0] ?? null;
 $getLogoutSrc = '';
 if ($getLogout !== null && $getLogout['handler'] instanceof Closure) {
     $closureRef = new ReflectionFunction($getLogout['handler']);
     $routeLines = file($closureRef->getFileName());
     $getLogoutSrc = implode('', array_slice($routeLines, $closureRef->getStartLine() - 1, $closureRef->getEndLine() - $closureRef->getStartLine() + 1));
 }
-$stateChangingGet = array_filter($getRoutes, fn($r) => is_array($r['handler']) &&
+$stateChangingGet = array_filter($getRoutes, fn(array $r): bool => is_array($r['handler']) &&
     preg_match('/^(delete|destroy|remove|store|update|approve|reject|logout|install|setup|cancel)(?![a-z])/', $r['handler'][1]) === 1);
 $logoutLinks = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -964,7 +966,7 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . 
         $logoutLinks[] = $file->getFilename();
     }
 }
-$allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+$allRouteKeys = array_map(fn(array $r): string => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
 assertTest(
     "GET durum değiştirmez: çıkış POST /logout (CSRF), GET /logout yalnızca yönlendirir, /setup kaldırıldı, çıkış bağlantısı kalmadı",
     in_array('POST /logout', $allRouteKeys, true) &&
@@ -1236,7 +1238,7 @@ assertTest(
     str_contains($authApiSrc, "? trim(\$body['password']) : ''")
 );
 
-$allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+$allRouteKeys = array_map(fn(array $r): string => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
 assertTest(
     "API girişi yerel veritabanına bağlı değil: ApiToken yok, refresh rotası kayıtlı, giriş oturum açmaz",
     !class_exists('App\Models\ApiToken') && in_array('POST /api/v1/auth/refresh', $allRouteKeys, true) &&
@@ -1328,7 +1330,7 @@ assertTest(
 );
 
 (new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'İptal edildi');
-$cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn($o) => $o['id'] === $createdId))[0] ?? [];
+$cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn(array $o): bool => $o['id'] === $createdId))[0] ?? [];
 assertTest(
     "Sipariş durum değişikliği kalıcıdır ve iptalde stok geri eklenir (önceki SQLite 'received' sorunu yok)",
     $localOrders->findById($createdId)['order_status'] === 'İptal edildi' &&
@@ -1952,7 +1954,7 @@ assertTest(
     $brokenAnchors === [] && substr_count($a11yHtml, '<legend') === 2 && str_contains($a11yHtml, 'aria-current="true"') &&
     preg_match('/<button[^>]*data-shop-filter="\*"[^>]*aria-pressed="true"/', $a11yHtml) === 1 &&
     str_contains($a11yHtml, 'ürününü sepetten çıkar'),
-    implode('; ', array_merge(array_map(fn($f) => 'etiketsiz: ' . substr($f, 0, 60), $unlabelled), array_map(fn($a) => 'kırık #' . $a, $brokenAnchors)))  ?: null
+    implode('; ', array_merge(array_map(fn(string $f): string => 'etiketsiz: ' . substr($f, 0, 60), $unlabelled), array_map(fn(string $a): string => 'kırık #' . $a, $brokenAnchors)))  ?: null
 );
 [$noStoreHtml] = $renderShop([
     'currentUser' => ['id' => '3', 'university_id' => 1], 'stores' => [], 'selectedStore' => null, 'products' => [],
