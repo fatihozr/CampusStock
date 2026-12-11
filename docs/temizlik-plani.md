@@ -119,10 +119,14 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 
 ### 6c. Uçtan uca kontrol
 - [ ] Öğrenci akışı denenir: kırtasiye seç → ürün ara → sepete ekle → adet değiştir → sipariş ver → `/account/orders`'da gör. Aynı sipariş KAdmin panelinde görülür ve durumu güncellenir.
+  - Durum (6c, 2026-12-11): yerel modda (mock) testlerle uçtan uca doğrulandı. Supabase'de 008'den sonra hiç sipariş yazılmamış (son sipariş #10, 008'den önce); Supabase'de Gel-Al + kargo akışı ve KAdmin durum güncellemesi 009 çalıştırıldıktan sonra denenecek, yazılan kayıtlar salt okunur sorguyla kontrol edilecek.
 - [ ] Erişilebilirlik kontrolü: etiketler, `alt` metinleri, klavyeyle kullanım, Sesli Oku (K6). Öğrenci akışı hem Gel-Al hem kargo ile denenir (K2).
-- [ ] README ve `docs/file-guide.md` güncellenir
-- [ ] Demo kartta kart sahibi ve son 4 hane sunucuya gitmiyor (alanların `name`'i yok), bu yüzden `odeme.kart_sahibi` / `kart_son4` boş kalıyor. Kart sahibi alanına `name`, JS ile yalnızca son 4 haneyi taşıyan gizli alan eklenir ve 008'in yerine geçen yeni bir RPC sürümü bunları yazar (tam numara ve CVV yine gönderilmez). (6b code-review, önceden vardı)
-- [ ] Üniversitesi olmayan veya kırtasiyesi bulunmayan öğrencide karşılama bölümündeki "Kırtasiyeni seç" bağlantısı var olmayan `#store-select-heading`'e gidiyor; erişilebilirlik kontrolünde düzeltilir. (6b code-review, önceden vardı)
+  - Kodda yapıldı (testli): her görünür alanın etiketi var (arama kutusuna `for` eklendi); ödeme seçenekleri `fieldset`/`legend` içinde; seçili kırtasiye `aria-current`; ürün ve sepet görsellerinde `alt=""` (ad hemen yanında metin olarak var, ekran okuyucu iki kez okumuyordu); sayfa içi bağlantıların hepsi var olan yere gider; stok durumu canlı bölgesi her 15 saniyede bir okunmaz (rutin metin sabit, saat `title`'da). Kalan: tarayıcıda klavyeyle gezinme ve Sesli Oku'nun Türkçe sesle denenmesi.
+- [x] README ve `docs/file-guide.md` güncellenir
+- [x] Demo kartta kart sahibi ve son 4 hane sunucuya gitmiyor (alanların `name`'i yok), bu yüzden `odeme.kart_sahibi` / `kart_son4` boş kalıyor. Kart sahibi alanına `name`, JS ile yalnızca son 4 haneyi taşıyan gizli alan eklenir ve 008'in yerine geçen yeni bir RPC sürümü bunları yazar (tam numara ve CVV yine gönderilmez). (6b code-review, önceden vardı)
+  - Yapıldı: `009_order_card_details.sql` (008 imzasını kaldırır, `p_card_holder`/`p_card_last4` ekler; demo kartta zorunlu, teslimde ödemede null). Formda `card_holder` ve gizli `card_last4`; JS kart numarasından yalnızca son 4 rakamı yazar. Kurallar `OrderService::cardDetails`'te de var.
+- [x] Üniversitesi olmayan veya kırtasiyesi bulunmayan öğrencide karşılama bölümündeki "Kırtasiyeni seç" bağlantısı var olmayan `#store-select-heading`'e gidiyor; erişilebilirlik kontrolünde düzeltilir. (6b code-review, önceden vardı)
+  - Yapıldı: üniversitesi yoksa "Üniversiteni seç" (`/account/university`), kırtasiye yoksa bağlantı gösterilmez. Karşılamadaki "gel-al olarak tamamla" metni "Gel-Al veya kargoyla teslim al" oldu.
 
 ## 7. Mimari
 

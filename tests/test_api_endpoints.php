@@ -1129,7 +1129,13 @@ assertTest(
 
 // Gel-Al + demo kart
 $shop->addToCart($studentA, $uni1, 1, 1, 1);
-$pickupOrder = $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo);
+$cardErrors = expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo), 422) &&
+    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, '  ', '1111'), 422) &&
+    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, 'Ali Kaya', '4111111111111111'), 422) &&
+    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, str_repeat('a', 101), '1111'), 422);
+$shop->removeFromCart($studentA, $uni1, 1, 1);
+$shop->addToCart($studentA, $uni1, 1, 1, 1);
+$pickupOrder = $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, '  Ali Kaya ', '1111');
 assertTest(
     "Gel-Al siparişi ücretsizdir, Gel-Al kodu vardır; demo kart 'Kart (Demo)' / 'Simülasyon' yazılır",
     $pickupOrder['delivery_type'] === 'pickup' && (float)$pickupOrder['shipping_fee'] === 0.0 &&
@@ -1348,6 +1354,88 @@ assertTest(
         str_contains($shopHtml, '/logout') ? [] : ['çıkış formu yok']
     )) ?: null
 );
+
+// --- 6c. aşama: kart sahibi ve son 4 hane, erişilebilirlik ---
+MockDataService::reset();
+$_SESSION['campus_mock_carts'] = [];
+$shop6c = new ShopService();
+$shop6c->addToCart('3', 1, 1, 1, 1);
+$cardOrder = $shop6c->checkout('3', 1, 1, DeliveryType::Shipping, PaymentMethod::CardDemo, ' Ali Kaya ', '4242');
+$cardRow = array_values(array_filter(MockDataService::all('orders'), fn(array $r): bool => (int)$r['id'] === (int)$cardOrder['id']))[0] ?? [];
+$shop6c->addToCart('3', 1, 1, 1, 1);
+$cashOrder = $shop6c->checkout('3', 1, 1, DeliveryType::Pickup, PaymentMethod::PayOnDelivery, 'Ali Kaya', '4242');
+$cashRow = array_values(array_filter(MockDataService::all('orders'), fn(array $r): bool => (int)$r['id'] === (int)$cashOrder['id']))[0] ?? [];
+assertTest(
+    "Demo kartta kart sahibi (kırpılmış) ve son 4 hane kaydedilir; teslimde ödemede kart bilgisi kaydedilmez; eksik/uzun/tam numara reddedilir",
+    $cardErrors && ($cardRow['card_holder'] ?? null) === 'Ali Kaya' && ($cardRow['card_last4'] ?? null) === '4242' &&
+    !array_key_exists('card_number', $cardRow) && array_key_exists('card_holder', $cashRow) && $cashRow['card_holder'] === null &&
+    array_key_exists('card_last4', $cashRow) && $cashRow['card_last4'] === null
+);
+$checkoutFormSrc = (string)file_get_contents($shopViewDir . '/partials/checkout-form.php');
+preg_match_all('/<input\b[^>]*>/i', $checkoutFormSrc, $checkoutInputs6c);
+$namedCardInputs = array_values(array_filter($checkoutInputs6c[0], fn(string $tag): bool => (bool)preg_match('/\sname="card_/', $tag)));
+$shopJs6c = (string)file_get_contents($root . '/public/assets/js/shop.js');
+$sql009 = (string)file_get_contents($root . '/database/supabase/009_order_card_details.sql');
+assertTest(
+    "Formdan yalnızca card_holder ve card_last4 gider (JS son 4 rakamı yazar); 009 RPC'si bunları doğrulayıp odeme'ye yazar, 008 imzasını kaldırır",
+    count($namedCardInputs) === 2 && str_contains($checkoutFormSrc, 'name="card_holder"') && str_contains($checkoutFormSrc, 'name="card_last4"') &&
+    $cardInputsHaveNoName && str_contains($shopJs6c, '.replace(/\D/g, "").slice(-4)') &&
+    str_contains($sql009, 'drop function if exists public.campusstock_create_student_order(uuid, bigint, jsonb, numeric, text, numeric, text, boolean);') &&
+    str_contains($sql009, "p_card_last4 !~ '^[0-9]{4}$'") && str_contains($sql009, 'kart_sahibi, kart_son4)') &&
+    str_contains($sql009, "elsif p_card_holder is not null or p_card_last4 is not null then") &&
+    str_contains((string)file_get_contents($root . '/app/Models/Order.php'), "'p_card_last4'")
+);
+
+// Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
+[$a11yHtml, $a11yWarnings] = $renderShop([
+    'currentUser' => ['id' => '3', 'universite_id' => 1],
+    'stores' => [['id' => 1, 'name' => 'Merkez', 'address' => null], ['id' => 2, 'name' => 'Kuzey', 'address' => 'B']],
+    'selectedStore' => ['id' => 1, 'name' => 'Merkez'],
+    'products' => [['id' => 1, 'name' => 'Kalem', 'category_name' => 'Yazı', 'image_url' => 'k.jpg', 'sale_price' => 25.5, 'current_stock' => 7]],
+    'cart' => ['cart_id' => 9, 'total' => 25.5, 'quantity' => 1, 'items' => [
+        1 => ['id' => 1, 'name' => 'Kalem', 'image_url' => 'k.jpg', 'sale_price' => 25.5, 'current_stock' => 7, 'quantity' => 1, 'line_total' => 25.5, 'available' => true],
+    ]],
+    'deliveryOptions' => (new ShopService())->deliveryOptions(25.5),
+    'shopFlash' => null,
+]);
+preg_match_all('/<(input|select)\b[^>]*>/i', $a11yHtml, $formFields);
+$unlabelled = [];
+foreach ($formFields[0] as $field) {
+    if (preg_match('/type="(hidden|radio)"/', $field)) {
+        continue; // radyolar <label> içinde; gizli alanlar görünmez
+    }
+    $id = preg_match('/\bid="([^"]+)"/', $field, $m) ? $m[1] : null;
+    if ($id === null || (!str_contains($a11yHtml, 'for="' . $id . '"') && !str_contains($field, 'aria-label'))) {
+        $unlabelled[] = $field;
+    }
+}
+preg_match_all('/<img\b[^>]*>/i', $a11yHtml, $images);
+preg_match_all('/href="#([^"]+)"/', $a11yHtml, $anchors);
+$brokenAnchors = array_values(array_filter(array_unique($anchors[1]), fn(string $id): bool => !str_contains($a11yHtml, 'id="' . $id . '"')));
+assertTest(
+    "Erişilebilirlik: her görünür alanın etiketi var, görsellerin alt özniteliği var, sayfa içi bağlantılar var olan yere gider, gruplar fieldset/legend",
+    $a11yWarnings === [] && $unlabelled === [] && count($images[0]) >= 2 &&
+    array_filter($images[0], fn(string $img): bool => !str_contains($img, 'alt=')) === [] &&
+    $brokenAnchors === [] && substr_count($a11yHtml, '<legend') === 2 && str_contains($a11yHtml, 'aria-current="true"') &&
+    preg_match('/<button[^>]*data-shop-filter="\*"[^>]*aria-pressed="true"/', $a11yHtml) === 1 &&
+    str_contains($a11yHtml, 'ürününü sepetten çıkar'),
+    implode('; ', array_merge(array_map(fn($f) => 'etiketsiz: ' . substr($f, 0, 60), $unlabelled), array_map(fn($a) => 'kırık #' . $a, $brokenAnchors)))  ?: null
+);
+[$noUniHtml] = $renderShop([
+    'currentUser' => ['id' => '3', 'universite_id' => null], 'stores' => [], 'selectedStore' => null, 'products' => [],
+    'cart' => ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0], 'deliveryOptions' => [], 'shopFlash' => null,
+]);
+[$noStoreHtml] = $renderShop([
+    'currentUser' => ['id' => '3', 'universite_id' => 1], 'stores' => [], 'selectedStore' => null, 'products' => [],
+    'cart' => ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0], 'deliveryOptions' => [], 'shopFlash' => null,
+]);
+assertTest(
+    "Üniversitesi veya kırtasiyesi olmayan öğrencide karşılama bağlantısı var olmayan #store-select-heading'e gitmez",
+    !str_contains($noUniHtml, '#store-select-heading') && str_contains($noUniHtml, 'account/university') &&
+    !str_contains($noStoreHtml, '#store-select-heading')
+);
+$_SESSION['campus_mock_carts'] = [];
+MockDataService::reset();
 
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";

@@ -18,7 +18,8 @@
         <?php foreach ($stores as $store): ?>
             <div class="col-12 col-md-6 col-xl-4">
                 <a class="card shop-store-card h-100 text-decoration-none <?= $selectedStore && (int)$selectedStore['id'] === (int)$store['id'] ? 'is-selected' : '' ?>"
-                   href="<?= base_url('shop?store_id=' . (int)$store['id']) ?>">
+                   href="<?= base_url('shop?store_id=' . (int)$store['id']) ?>"
+                   <?= $selectedStore && (int)$selectedStore['id'] === (int)$store['id'] ? 'aria-current="true"' : '' ?>>
                     <div class="card-body">
                         <span class="shop-store-icon"><i class="bi bi-shop-window" aria-hidden="true"></i></span>
                         <div>

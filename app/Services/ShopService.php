@@ -153,7 +153,15 @@ final class ShopService
      * Öğrencinin bu kırtasiyedeki sepetinden sipariş oluşturur. Fiyat ve stok sunucuda stok
      * tablosundan okunur; sipariş edilen ürünler sepetten aynı işlemde silinir.
      */
-    public function checkout(string $userId, int $universityId, int $storeId, DeliveryType $delivery, PaymentMethod $payment): array
+    public function checkout(
+        string $userId,
+        int $universityId,
+        int $storeId,
+        DeliveryType $delivery,
+        PaymentMethod $payment,
+        ?string $cardHolder = null,
+        ?string $cardLast4 = null
+    ): array
     {
         $this->requireStore($universityId, $storeId);
 
@@ -170,7 +178,7 @@ final class ShopService
             $items[] = ['product_id' => (int)$item['id'], 'quantity' => (int)$item['quantity']];
         }
 
-        return $this->orders->createOrder($userId, $storeId, $items, $delivery, $payment, true);
+        return $this->orders->createOrder($userId, $storeId, $items, $delivery, $payment, true, $cardHolder, $cardLast4);
     }
 
     /**

@@ -28,6 +28,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `OrderController.php`, `ReturnController.php`: Panelde öğrenci siparişleri (liste, detay, durum güncelleme) ve iade talepleri (onay/ret).
 - `CustomerController.php`, `StoreController.php`, `UserController.php`: Üye listesi (salt okunur), mağaza ve kullanıcı yönetimi.
 - `ReportController.php`: Rapor ekranları ve dışa aktarma.
+- `ShopController.php`: Öğrenci mağazası (`/shop`): kırtasiye seçimi, sepet, sipariş verme ve stok anlık görüntüsü. İnce bir katmandır; kurallar `ShopService`'tedir.
 
 `Controllers/Api/` içindeki denetleyiciler auth, üniversite, mağaza, ürün, kategori, sipariş (iade talebi dahil), üye ve rapor API'lerini sunar. Endpoint listesi için [API rehberine](api.md) bakın.
 
@@ -35,21 +36,25 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 
 - `Core/`: Hata yakalayıcı (`ErrorHandler.php`).
 - `Middleware/`: İstek ara katmanları için ayrılmış klasör.
-- `Enums/`: Sipariş (`OrderStatus`) ve iade (`ReturnStatus`) durumları; değerler Supabase CHECK kurallarıyla aynıdır.
-- `Helpers/`: Oturum doğrulama, CSRF (`Csrf` belirteç üretir; `CsrfGuard` router'da durum değiştiren her isteği doğrular), doğrulama, işlemi yapan kullanıcı (`Actor`), yönlendirme ve görünüm gibi ortak yardımcılar.
+- `Enums/`: Sipariş (`OrderStatus`) ve iade (`ReturnStatus`) durumları (değerler Supabase CHECK kurallarıyla aynı); teslimat türü ve kargo ücreti kuralı (`DeliveryType`: Gel-Al / kargo, 49,90 TL, 500 TL ve üstü ücretsiz); ödeme yöntemi (`PaymentMethod`: teslimde ödeme / demo kart).
+- `Helpers/`: Oturum doğrulama, CSRF (`Csrf` belirteç üretir; `CsrfGuard` router'da durum değiştiren her isteği doğrular), doğrulama, işlemi yapan kullanıcı ve sipariş/iade yönetim yetkisinin tek kontrol noktası (`Actor::canManageOrders`), yönlendirme ve görünüm gibi ortak yardımcılar.
 - `Models/`: Ürün, sipariş, sipariş özetleri (`OrderSummary`, dashboard ve raporlar için), iade, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
 - `Repositories/`: Veri erişim katmanı için ayrılmış klasör.
-- `Services/`: Sipariş oluşturma (`OrderService`), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı), mock veri yönetimi ve Supabase istemcisi.
-- `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir.
+- `Services/`: Öğrenci mağazası kuralları (`ShopService`: kırtasiye yetkisi, sepet, sipariş verme, teslimat seçenekleri), sipariş oluşturma (`OrderService`: fiyat ve stok yalnızca stok tablosundan, kargo ücreti, demo kart bilgisi), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı), mock veri yönetimi ve Supabase istemcisi.
+- `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir. `shop/index.php` bölümleri `shop/partials/` altındadır (üst çubuk, karşılama, kırtasiye seçimi, sepet, sepet satırı, sipariş özeti, ürün listesi, ürün kartı, sepet düğmesi). Sayfaya özel stil ve modüller `$pageStyles` / `$pageModules` ile `partials/header.php` ve `partials/footer.php` üzerinden yüklenir.
 
 ## `database/`
 
-- `supabase/`: Supabase veritabanı betikleri. `001_sync_auth_profile_email.sql`, Auth e-postasındaki değişiklikleri profil tablolarına eşitleyen trigger'ı kurar; `007_order_status_and_returns.sql` sipariş durum geçişleri ve iade talebi/onayı RPC'lerini tanımlar.
+- `supabase/`: Supabase veritabanı betikleri. `001_sync_auth_profile_email.sql`, Auth e-postasındaki değişiklikleri profil tablolarına eşitleyen trigger'ı kurar; `007_order_status_and_returns.sql` sipariş durum geçişleri ve iade talebi/onayı RPC'lerini tanımlar; `008_order_delivery_and_cart.sql` ve onun yerine geçen `009_order_card_details.sql` öğrenci siparişini (fiyat stoktan, kargo kaydı, sepet temizliği, demo kartta kart sahibi ve son 4 hane) tek işlemde yazan `campusstock_create_student_order` RPC'sini tanımlar. Numaralı betikler sırayla çalıştırılır ve değiştirilmez.
 
 ## Diğer klasörler
 
 - `docs/`: API, gereksinim ve proje rehberleri. `er-diyagrami.drawio` alan modelinin (ER diyagramı) tek kopyasıdır.
 - `public/assets/`: Tarayıcıda kullanılan stil, JavaScript ve görseller.
+  - `js/api.js`: Sunucuya giden her isteğin geçtiği tek fonksiyon (CSRF başlığı, hata mesajları).
+  - `js/shop.js`: Mağaza sayfası (ES modülü): arama/süzme, sepet uyarıları, 15 saniyede bir stok yenileme, teslimat/ödeme seçimi.
+  - `js/sesli-oku.js` ve `app/Views/partials/sesli-oku.php`: Sesli Oku; tarayıcının Türkçe sesiyle `data-sesli` işaretli öğeleri okur (mağazada ürün adı, fiyatı, stoğu).
+  - `css/shop.css`: Mağaza sayfasının stilleri.
 - `routes/web.php`: Web rotaları ve `/api/v1` JSON API rotaları.
 - `tests/`: Otomatik test paketi (`test_api_endpoints.php`) ve gerçek Supabase Auth'a karşı elle çalıştırılan API token kontrolü (`supabase_auth_check.php`).
 - `storage/`: Uygulama günlükleri ve yüklemeler için dizin.

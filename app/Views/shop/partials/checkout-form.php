@@ -12,6 +12,7 @@
     <?= \App\Helpers\Csrf::field() ?>
     <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
     <input type="hidden" name="demo_payment_confirmed" id="demo-payment-confirmed" value="0">
+    <input type="hidden" name="card_last4" id="demo-card-last4" value="">
     <div class="card-body">
         <fieldset class="mb-4">
             <legend class="h6 fw-bold mb-3">Teslimat</legend>
@@ -44,7 +45,8 @@
             </div>
         </fieldset>
 
-        <h3 class="h6 fw-bold mb-3">Ödeme yöntemi</h3>
+        <fieldset>
+        <legend class="h6 fw-bold mb-3">Ödeme yöntemi</legend>
         <div class="row g-3">
             <div class="col-12 col-md-6">
                 <label class="card h-100 p-3">
@@ -69,15 +71,16 @@
                 </label>
             </div>
         </div>
+        </fieldset>
 
         <div id="demo-card-fields" class="d-none mt-3">
             <div class="alert alert-warning small" role="note">
-                Demo ekranıdır: gerçek kart bilgisi girmeyin. Kart numarası ve güvenlik kodu sunucuya gönderilmez veya veritabanına kaydedilmez.
+                Demo ekranıdır: gerçek kart bilgisi girmeyin. Kart numarası ve güvenlik kodu sunucuya gönderilmez; yalnızca kart üzerindeki ad ve kartın son 4 hanesi kaydedilir.
             </div>
             <div class="row g-3">
                 <div class="col-12">
                     <label class="form-label" for="demo-cardholder">Kart üzerindeki ad</label>
-                    <input id="demo-cardholder" class="form-control" type="text" maxlength="100" autocomplete="off">
+                    <input id="demo-cardholder" class="form-control" type="text" name="card_holder" maxlength="100" autocomplete="off">
                 </div>
                 <div class="col-12 col-md-6">
                     <label class="form-label" for="demo-card-number">Kart numarası</label>

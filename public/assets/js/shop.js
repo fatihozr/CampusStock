@@ -7,7 +7,8 @@
  * - Ödeme ve teslimat seçimi: ödenecek tutar ve kargo ücreti sunucudan gelir, burada hesaplanmaz.
  * - Sesli Oku (K6): data-sesli işaretli ürün bilgilerini okur.
  *
- * Kart numarası ve güvenlik kodu sunucuya gönderilmez: demo kart alanlarının name özelliği yoktur.
+ * Kart numarası ve güvenlik kodu sunucuya gönderilmez: bu alanların name özelliği yoktur. Demo kartta
+ * yalnızca kart üzerindeki ad ve numaranın son 4 hanesi (gizli card_last4 alanı) gönderilir.
  */
 
 import { api } from "./api.js";
@@ -145,7 +146,7 @@ function sepetStoklariniGuncelle(miktarAlanlari, stoklar) {
 
 function stokDurumuYaz(durum, metin, hata = false) {
     if (!durum) return;
-    durum.textContent = metin;
+    if (durum.textContent !== metin) durum.textContent = metin;
     durum.classList.toggle("text-danger", hata);
     durum.classList.toggle("text-muted", !hata);
 }
@@ -176,9 +177,11 @@ function stokYenilemeKur(miktarAlanlari) {
             const gecersiz = sepetStoklariniGuncelle(miktarAlanlari, stoklar);
             if (siparisDugmesi) siparisDugmesi.disabled = gecersiz;
             sepetUyarisi?.classList.toggle("d-none", !gecersiz);
+            // Rutin yenilemede metin değişmez; ekran okuyucu her 15 saniyede bir okumaz. Son kontrol saati title'da.
             stokDurumuYaz(durum, yeniUrun
                 ? "Yeni stok bulundu; sepet değişikliklerinizi kaydedip sayfayı yenileyin."
-                : "Stok güncel: " + new Date(anlik.updated_at).toLocaleTimeString("tr-TR"));
+                : "Stoklar güncel.");
+            if (durum) durum.title = "Son kontrol: " + new Date(anlik.updated_at).toLocaleTimeString("tr-TR");
         } catch (hata) {
             console.error("Mağaza stok bilgileri yenilenemedi:", hata);
             stokDurumuYaz(durum, "Stok yenilenemedi; gösterilen değerler son alınan bilgilerdir.", true);
@@ -198,7 +201,9 @@ function siparisFormuKur(miktarAlanlari) {
     const form = document.getElementById("checkout-form");
     const demoAlanlari = document.getElementById("demo-card-fields");
     const demoOnay = document.getElementById("demo-payment-confirmed");
-    if (!form || !demoAlanlari || !demoOnay) return;
+    const son4 = document.getElementById("demo-card-last4");
+    const kartNumarasi = document.getElementById("demo-card-number");
+    if (!form || !demoAlanlari || !demoOnay || !son4 || !kartNumarasi) return;
 
     const demoGirdileri = demoAlanlari.querySelectorAll("input");
     const odenecek = document.getElementById("checkout-total");
@@ -225,6 +230,8 @@ function siparisFormuKur(miktarAlanlari) {
             return;
         }
         demoOnay.value = demoSecili() ? "1" : "0";
+        // Tam numara hiçbir zaman gönderilmez; yalnızca son 4 rakam.
+        son4.value = demoSecili() ? kartNumarasi.value.replace(/\D/g, "").slice(-4) : "";
     });
     odemeAlanlariniGuncelle();
 }

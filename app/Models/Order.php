@@ -25,11 +25,12 @@ class Order
 
     /**
      * Siparişi kalemleri, ödemesi ve (kargoysa) kargo kaydıyla yazar. Tutarlar OrderService'te
-     * stok tablosundan hesaplanmıştır. Supabase'de campusstock_create_student_order (008) fiyatı
+     * stok tablosundan hesaplanmıştır. Supabase'de campusstock_create_student_order (009) fiyatı
      * kilit altında yeniden okur, ara toplam uyuşmazsa ya da stok yetmezse hiçbir şey yazmaz.
      *
      * @param array{student_id: string, store_id: int, subtotal: float, shipping_fee: float,
-     *              delivery_type: DeliveryType, payment_method: PaymentMethod, clear_cart: bool} $orderData
+     *              delivery_type: DeliveryType, payment_method: PaymentMethod, clear_cart: bool,
+     *              card_holder: ?string, card_last4: ?string} $orderData
      */
     public function createOrder(array $orderData, array $items): array
     {
@@ -51,6 +52,8 @@ class Order
                 'p_shipping_fee'      => (float)$orderData['shipping_fee'],
                 'p_payment_method'    => $orderData['payment_method']->value,
                 'p_clear_cart'        => (bool)$orderData['clear_cart'],
+                'p_card_holder'       => $orderData['card_holder'] ?? null,
+                'p_card_last4'        => $orderData['card_last4'] ?? null,
             ]);
         } catch (RuntimeException $e) {
             if (str_contains($e->getMessage(), 'CS_PRICE_CHANGED')) {
@@ -333,6 +336,8 @@ class Order
             'store_name'     => $store['name'] ?? null,
             'payment_method' => $payment->recordedName($delivery),
             'payment_status' => $payment->initialStatus(),
+            'card_holder'    => $orderData['card_holder'] ?? null,
+            'card_last4'     => $orderData['card_last4'] ?? null,
             'order_status'   => OrderStatus::Preparing->value,
             'delivery_type'  => $delivery->value,
             'shipping_fee'   => round((float)$orderData['shipping_fee'], 2),

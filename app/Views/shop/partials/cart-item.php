@@ -9,7 +9,7 @@
 <div class="d-flex flex-wrap align-items-center gap-3 py-3 border-bottom">
     <?php if (!empty($cartItem['image_url'])): ?>
         <img src="<?= e($cartItem['image_url']) ?>"
-             alt="<?= e($cartItem['name']) ?>"
+             alt=""
              width="64"
              height="64"
              class="rounded object-fit-contain bg-light p-1"

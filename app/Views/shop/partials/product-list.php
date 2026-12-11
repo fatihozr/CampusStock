@@ -42,7 +42,7 @@ foreach ($products as $product) {
                     <button class="shop-filter" type="button" data-shop-filter="<?= e($categoryName) ?>" aria-pressed="false"><?= e($categoryName) ?></button>
                 <?php endforeach; ?>
             </div>
-            <label class="shop-search">
+            <label class="shop-search" for="shop-search">
                 <span class="visually-hidden">Ürün ara</span>
                 <i class="bi bi-search" aria-hidden="true"></i>
                 <input id="shop-search" class="form-control" type="search" placeholder="Ürünlerde ara">
