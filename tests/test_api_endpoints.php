@@ -188,6 +188,7 @@ assertTest(
 $createdKadmin = $userModel->storeUser([
     'username'       => 'test-kadmin',
     'email'          => 'test-kadmin@example.test',
+    'password'       => 'Yonetici.2026',
     'role_id'        => 2,
     'first_name'     => 'Test',
     'last_name'      => 'Manager',
@@ -200,19 +201,41 @@ assertTest(
 );
 $invalidStoreRejected = false;
 try {
-    $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'kirtasiye_ids' => [1, 999]]);
+    $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'kirtasiye_ids' => [1, 999]]);
 } catch (RuntimeException $e) {
     $invalidStoreRejected = str_contains($e->getMessage(), 'bulunamadı');
 }
 $noStoreRejected = false;
 try {
-    $userModel->storeUser(['email' => 'subesiz@kampus.test', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B']);
+    $userModel->storeUser(['email' => 'subesiz@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B']);
 } catch (RuntimeException $e) {
     $noStoreRejected = str_contains($e->getMessage(), 'en az bir');
 }
 assertTest(
     "KAdmin olmayan kırtasiyeye veya kırtasiyesiz atanamaz; hesap açılmaz",
     $invalidStoreRejected && $noStoreRejected && !$userModel->emailExists('gecersiz-sube@kampus.test') && !$userModel->emailExists('subesiz@kampus.test')
+);
+$passwordErrors = [];
+foreach (['', '   ', 'kisa1', 'sadeceharf', '12345678', str_repeat('a1', 37)] as $badPassword) {
+    try {
+        $userModel->storeUser(['email' => 'zayif-sifre@kampus.test', 'password' => $badPassword, 'role_id' => 3, 'first_name' => 'A', 'last_name' => 'B']);
+        $passwordErrors[] = 'kabul edildi: ' . strlen($badPassword);
+    } catch (RuntimeException) {
+    }
+}
+$shortUpdateRejected = false;
+try {
+    $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'kirtasiye_ids' => [1, 2]]);
+} catch (RuntimeException $e) {
+    $shortUpdateRejected = str_contains($e->getMessage(), 'Şifre');
+}
+assertTest(
+    "Panelden hesap şifresiz veya zayıf şifreyle açılamaz (sabit ilk şifre yok); düzenlemede kısa şifre reddedilir",
+    $passwordErrors === [] && !$userModel->emailExists('zayif-sifre@kampus.test') && $shortUpdateRejected &&
+    $inMemoryData->users[$createdKadmin['id']]['password'] === 'Yonetici.2026' &&
+    !defined(User::class . '::DEFAULT_PASSWORD') &&
+    str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php'), "'required|' . User::PASSWORD_RULE"),
+    implode(', ', $passwordErrors) ?: null
 );
 $kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'kirtasiye_ids' => [2]]);
 $emailChangeRejected = false;
@@ -279,6 +302,7 @@ assertTest(
 );
 $multiStoreManager = $userModel->storeUser([
     'email'         => 'cok-subeli@kampus.test',
+    'password'      => 'Yonetici.2026',
     'role_id'       => 2,
     'first_name'    => 'Çok',
     'last_name'     => 'Şubeli',

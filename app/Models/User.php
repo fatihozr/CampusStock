@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Helpers\Validator;
 use App\Repositories\Repositories;
 use App\Repositories\UserRepository;
 use RuntimeException;
@@ -16,8 +17,8 @@ use Throwable;
  */
 class User
 {
-    /** Panelden şifresiz açılan hesabın ilk şifresi (Supabase dalından aynen taşındı). */
-    private const DEFAULT_PASSWORD = 'Campus123!';
+    /** Şifre kuralı (Validator): kayıt formu ve panelden açılan hesaplar aynı kuralı kullanır. */
+    public const PASSWORD_RULE = 'password|min:8|max:72';
 
     private UserRepository $repository;
 
@@ -170,7 +171,8 @@ class User
     public function storeUser(array $data): array
     {
         $email = trim((string)($data['email'] ?? ''));
-        $password = !empty($data['password']) ? trim((string)$data['password']) : self::DEFAULT_PASSWORD;
+        $password = trim((string)($data['password'] ?? ''));
+        self::assertValidPassword($password);
         $firstName = trim((string)($data['first_name'] ?? $data['ad'] ?? ''));
         $lastName = trim((string)($data['last_name'] ?? $data['soyad'] ?? ''));
         $roleId = (int)($data['role_id'] ?? 3);
@@ -224,6 +226,11 @@ class User
         if ($submittedEmail !== '' && strcasecmp($submittedEmail, $existingEmail) !== 0) {
             throw new RuntimeException('E-posta adresi hesap sahibinin e-posta ayarlarından doğrulanarak değiştirilmelidir.');
         }
+        // Boş şifre mevcut şifreyi korur; dolu ise yeni hesaptaki kuralın aynısı uygulanır.
+        $newPassword = trim((string)($data['password'] ?? ''));
+        if ($newPassword !== '') {
+            self::assertValidPassword($newPassword);
+        }
 
         if (($existing['user_type'] ?? '') === 'yonetici') {
             $storeIds = ($existing['role_slug'] ?? '') === 'kadmin' ? $this->normalizeStoreIds($data) : null;
@@ -236,10 +243,19 @@ class User
             return false;
         }
 
-        if (!empty($data['password'])) {
-            $this->repository->setPassword($uuid, trim((string)$data['password']));
+        if ($newPassword !== '') {
+            $this->repository->setPassword($uuid, $newPassword);
         }
         return true;
+    }
+
+    /** Şifre boşsa veya kurala uymuyorsa (en az 8, en fazla 72 karakter; harf ve rakam) hata verir. */
+    private static function assertValidPassword(string $password): void
+    {
+        $validator = Validator::make(['password' => $password], ['password' => 'required|' . self::PASSWORD_RULE], ['password' => 'Şifre']);
+        if ($validator->fails()) {
+            throw new RuntimeException($validator->errors()['password']);
+        }
     }
 
     /**

@@ -322,7 +322,8 @@ include dirname(__DIR__) . '/partials/header.php';
                         <!-- Şifre -->
                         <div class="col-12 col-md-6">
                             <label for="u_password" class="form-label fw-semibold fs-7 text-secondary">Şifre</label>
-                            <input type="password" class="form-control" id="u_password" name="password" placeholder="Boş bırakılırsa ilk şifre: Campus123!">
+                            <input type="password" class="form-control" id="u_password" name="password" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="u_password_help" required>
+                            <div class="form-text" id="u_password_help">En az 8 karakter; harf ve rakam içermeli.</div>
                         </div>
 
                         <!-- Atanan Yetki Rolü -->
@@ -410,6 +411,8 @@ function prepareAddUserForm() {
     document.getElementById('u_email').readOnly = false;
     document.getElementById('u_email_help').classList.remove('d-none');
     document.getElementById('u_password').value = '';
+    document.getElementById('u_password').required = true;
+    document.getElementById('u_password_help').innerText = 'En az 8 karakter; harf ve rakam içermeli.';
     document.getElementById('u_role_id').value = '3';
     document.getElementById('u_role_id').disabled = false;
     Array.from(document.getElementById('u_kirtasiye_ids').options).forEach(option => option.selected = false);
@@ -428,6 +431,8 @@ function prepareEditUserForm(u) {
     document.getElementById('u_email').readOnly = true;
     document.getElementById('u_email_help').classList.add('d-none');
     document.getElementById('u_password').value = '';
+    document.getElementById('u_password').required = false;
+    document.getElementById('u_password_help').innerText = 'Değiştirmek istemiyorsanız boş bırakın. Yeni şifre en az 8 karakter; harf ve rakam içermeli.';
     document.getElementById('u_role_id').value = u.role_id;
     document.getElementById('u_role_id').disabled = true;
     const assignedStoreIds = (u.kirtasiye_ids || (u.kirtasiye_id ? [u.kirtasiye_id] : [])).map(String);

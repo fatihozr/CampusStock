@@ -97,7 +97,7 @@ class AuthApiController extends BaseApiController
             'first_name'            => 'required|max:50',
             'last_name'             => 'required|max:50',
             'email'                 => 'required|email|max:254',
-            'password'              => 'required|password|min:8|max:72',
+            'password'              => 'required|' . User::PASSWORD_RULE,
             'password_confirmation' => 'required|same:password',
             'phone'                 => 'required|phone',
             'university_id'         => 'required|int',
