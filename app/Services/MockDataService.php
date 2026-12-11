@@ -256,7 +256,7 @@ final class MockDataService
                     'store_id' => 1,
                     'store_name' => 'İTÜ Ayazağa Merkez Kırtasiye',
                     'payment_method' => 'Kart (Demo)',
-                    'payment_status' => 'Simülasyon',
+                    'payment_status' => 'Ödendi',
                     'order_status' => 'Teslim edildi',
                     'total_amount' => 300.00,
                     'created_at' => "{$today} 09:30:00",

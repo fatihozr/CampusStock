@@ -428,7 +428,7 @@ Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 ### 10.4b Mağaza formu (`POST /shop/checkout`, web)
 `/shop` sayfasındaki sipariş formu öğrencinin sunucudaki sepetinden sipariş verir. Alanlar: `store_id`, `delivery_type` (`pickup` | `shipping`), `payment_method` (`pay_on_delivery` | `online_card_demo`; eski `cash_pickup` kodu kaldırıldı), demo kartta `demo_payment_confirmed=1`, `card_holder` (1-100 karakter) ve `card_last4` (4 rakam; tarayıcı kart numarasından yalnızca son 4 haneyi gönderir). Teslimde ödemede kart alanları yok sayılır. Tam kart numarası ve CVV sunucuya gönderilmez. Sipariş edilen ürünler sepetten aynı işlemde silinir.
 
-Ödeme kaydı (`odeme.odeme_yontemi`): Gel-Al + teslimde → `Gel-Al (Teslimde)`, kargo + teslimde → `Kapıda Ödeme`, demo kart → `Kart (Demo)` (durum `Simülasyon`; `kart_sahibi` ve `kart_son4` dolu).
+Ödeme kaydı (`odeme.odeme_yontemi`): Gel-Al + teslimde → `Gel-Al (Teslimde)`, kargo + teslimde → `Kapıda Ödeme`, demo kart → `Kart (Demo)` (durum `Ödendi`; `kart_sahibi` ve `kart_son4` dolu). Teslimde ödemede durum `Bekliyor`.
 
 ### 10.5 İade Talebi Oluştur (Öğrenci)
 - **Metot:** `POST`

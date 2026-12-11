@@ -29,6 +29,7 @@ enum PaymentMethod: string
     /** odeme.odeme_durumu başlangıç değeri. */
     public function initialStatus(): string
     {
-        return $this === self::CardDemo ? 'Simülasyon' : 'Bekliyor';
+        // odeme_durumu_check: Bekliyor, Ödendi, Başarısız, İade edildi. Demo kart anında tamamlanmış sayılır (010).
+        return $this === self::CardDemo ? 'Ödendi' : 'Bekliyor';
     }
 }

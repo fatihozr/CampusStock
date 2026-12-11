@@ -1064,7 +1064,7 @@ assertTest(
     PaymentMethod::PayOnDelivery->recordedName(DeliveryType::Pickup) === 'Gel-Al (Teslimde)' &&
     PaymentMethod::PayOnDelivery->recordedName(DeliveryType::Shipping) === 'Kapıda Ödeme' &&
     PaymentMethod::CardDemo->recordedName(DeliveryType::Shipping) === 'Kart (Demo)' &&
-    PaymentMethod::PayOnDelivery->initialStatus() === 'Bekliyor' && PaymentMethod::CardDemo->initialStatus() === 'Simülasyon' &&
+    PaymentMethod::PayOnDelivery->initialStatus() === 'Bekliyor' && PaymentMethod::CardDemo->initialStatus() === 'Ödendi' &&
     PaymentMethod::tryFrom('cash_pickup') === null
 );
 
@@ -1138,11 +1138,11 @@ $shop->removeFromCart($studentA, $uni1, 1, 1);
 $shop->addToCart($studentA, $uni1, 1, 1, 1);
 $pickupOrder = $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, '  Ali Kaya ', '1111');
 assertTest(
-    "Gel-Al siparişi ücretsizdir, Gel-Al kodu vardır; demo kart 'Kart (Demo)' / 'Simülasyon' yazılır",
+    "Gel-Al siparişi ücretsizdir, Gel-Al kodu vardır; demo kart 'Kart (Demo)' / 'Ödendi' yazılır",
     $pickupOrder['delivery_type'] === 'pickup' && (float)$pickupOrder['shipping_fee'] === 0.0 &&
     $pickupOrder['pickup_code'] === 'CS-' . str_pad((string)$pickupOrder['id'], 4, '0', STR_PAD_LEFT) &&
     (float)$pickupOrder['final_amount'] === round($price1, 2) &&
-    $pickupOrder['payment_method'] === 'Kart (Demo)' && $pickupOrder['payment_status'] === 'Simülasyon'
+    $pickupOrder['payment_method'] === 'Kart (Demo)' && $pickupOrder['payment_status'] === 'Ödendi'
 );
 
 // İstekte fiyat/tutar değiştirilirse sunucu kabul etmez
@@ -1398,6 +1398,22 @@ assertTest(
     $cardParams === $baseParams + ['p_card_holder' => 'Ali Kaya', 'p_card_last4' => '4242'] &&
     str_contains($sql009, 'p_card_holder text default null') && str_contains($sql009, 'p_card_last4 text default null') &&
     str_contains($sql009, "column_name in ('kart_sahibi', 'kart_son4')") && !str_contains($sql009, '008 uygulanmadı')
+);
+
+// 010: ödeme durumları Supabase'deki odeme_durumu_check ile uyumlu (Simülasyon kısıtı ihlal ediyordu)
+$allowedPaymentStatuses = ['Bekliyor', 'Ödendi', 'Başarısız', 'İade edildi'];
+$sql010 = (string)file_get_contents($root . '/database/supabase/010_card_payment_status.sql');
+$sql010Body = substr($sql010, (int)strpos($sql010, 'create or replace function'));
+$mockPaymentStatuses = array_unique(array_column(MockDataService::all('orders'), 'payment_status'));
+assertTest(
+    "Ödeme durumları odeme_durumu_check'e uyar: enum, örnek veri ve 010 RPC'si 'Simülasyon' yazmaz",
+    in_array(PaymentMethod::CardDemo->initialStatus(), $allowedPaymentStatuses, true) &&
+    in_array(PaymentMethod::PayOnDelivery->initialStatus(), $allowedPaymentStatuses, true) &&
+    array_diff($mockPaymentStatuses, $allowedPaymentStatuses) === [] &&
+    str_contains($sql010Body, "then 'Ödendi' else 'Bekliyor' end") && !str_contains($sql010Body, 'Simülasyon') &&
+    str_contains($sql010Body, 'p_card_holder text default null') &&
+    str_contains($sql010, "conname = 'odeme_durumu_check'"),
+    implode(', ', array_diff($mockPaymentStatuses, $allowedPaymentStatuses)) ?: null
 );
 
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
