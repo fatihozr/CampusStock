@@ -2,7 +2,7 @@
 
 /**
  * CampusStock Kırtasiye API, Güvenlik & Mock Veri Test Süiti
- * (CampusStockDb.drawio sınırlarıyla %100 uyumlu)
+ * (docs/er-diyagrami.drawio sınırlarıyla uyumlu)
  */
 
 $autoloadPath = dirname(__DIR__) . '/vendor/autoload.php';
@@ -393,7 +393,7 @@ assertTest(
 // 13. Aşama 4: sipariş bazlı iade ve sipariş durum geçişleri
 MockDataService::reset();
 
-/** Testler için bellek içi sipariş kaynağı (yerel SQLite'a bağlanmaz). */
+/** Testler için bellek içi sipariş kaynağı (mock tabloya dokunmaz). */
 final class InMemoryOrderForTests extends \App\Models\Order
 {
     /** @var list<array{0:int, 1:\App\Enums\OrderStatus, 2:?string}> */
@@ -688,8 +688,9 @@ foreach (\App\Config\Router::getRoutes() as $route) {
     }
 }
 assertTest(
-    "CSRF: durum değiştiren tüm rotalar korunur; tek muafiyet POST /api/v1/auth/login",
-    $unprotected === ['POST /api/v1/auth/login'] && $csrfGuard::EXEMPT_ROUTES === ['POST /api/v1/auth/login']
+    "CSRF: durum değiştiren tüm rotalar korunur; muafiyetler yalnızca API girişi ve token yenileme",
+    $unprotected === ['POST /api/v1/auth/login', 'POST /api/v1/auth/refresh'] &&
+    $csrfGuard::EXEMPT_ROUTES === ['POST /api/v1/auth/login', 'POST /api/v1/auth/refresh']
 );
 
 $routerSrc = file_get_contents(__DIR__ . '/../app/Config/Router.php');
@@ -763,21 +764,283 @@ assertTest(
     isset($loginBody[0]) && !str_contains($loginBody[0], 'Auth::login(')
 );
 
-// --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
-if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
-    echo " [- SKIP] SQLite yedeği dosya yokken oluşturulur (pdo_sqlite sürücüsü yüklü değil)\n";
-} else {
-    $missingSqlite = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'campusstock_test_' . bin2hex(random_bytes(6)) . '.sqlite';
-    $sqliteOpener = new ReflectionMethod(\App\Config\Database::class, 'openSqlite');
-    $sqliteOpener->setAccessible(true);
-    $sqlitePdo = $sqliteOpener->invoke(null, $missingSqlite, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-    assertTest(
-        "SQLite yedeği dosya yokken oluşturulur",
-        $sqlitePdo instanceof PDO && file_exists($missingSqlite)
-    );
-    $sqlitePdo = null;
-    @unlink($missingSqlite);
+// --- 5. aşama: API girişi Supabase Auth oturum token'ıyla (BearerAuth + ApiAuthService) ---
+
+/** Testler için sahte Supabase Auth: token'lar bellekte, yenileme token'ı tek kullanımlık. */
+final class FakeAuthServerForTests implements \App\Services\AuthServer
+{
+    public int $getUserCalls = 0;
+    public int $signInCalls = 0;
+    public bool $failNetwork = false;
+    /** @var array<string, array<string, mixed>> erişim token'ı => Auth kullanıcısı */
+    private array $sessions = [];
+    /** @var array<string, array<string, mixed>> yenileme token'ı => Auth kullanıcısı */
+    private array $refreshTokens = [];
+
+    public function __construct(private array $accounts) {}
+
+    public static function jwt(int $exp): string
+    {
+        $b64 = fn(array $d): string => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
+        return $b64(['alg' => 'HS256', 'typ' => 'JWT']) . '.' . $b64(['exp' => $exp, 'jti' => bin2hex(random_bytes(4))]) . '.imza';
+    }
+
+    public function signInWithPassword(string $email, string $password): ?array
+    {
+        $this->signInCalls++;
+        $account = $this->accounts[$email] ?? null;
+        return $account !== null && $account['password'] === $password ? $this->newSession($account['user']) : null;
+    }
+
+    public function refreshSession(string $refreshToken): ?array
+    {
+        $user = $this->refreshTokens[$refreshToken] ?? null;
+        unset($this->refreshTokens[$refreshToken]);
+        return $user === null ? null : $this->newSession($user);
+    }
+
+    public function getUser(string $accessToken): ?array
+    {
+        $this->getUserCalls++;
+        if ($this->failNetwork) {
+            throw new RuntimeException('Supabase bağlantı hatası: zaman aşımı');
+        }
+        return $this->sessions[$accessToken] ?? null;
+    }
+
+    public function signOut(string $accessToken): void
+    {
+        unset($this->sessions[$accessToken]);
+    }
+
+    private function newSession(array $user): array
+    {
+        $access = self::jwt(time() + 3600);
+        $refresh = 'yenile-' . bin2hex(random_bytes(6));
+        $this->sessions[$access] = $user;
+        $this->refreshTokens[$refresh] = $user;
+        return ['access_token' => $access, 'refresh_token' => $refresh, 'expires_in' => 3600, 'expires_at' => time() + 3600, 'user' => $user];
+    }
 }
+
+MockDataService::reset();
+$savedApiSession = $_SESSION ?? [];
+$apiCsrfToken = \App\Helpers\Csrf::token();
+$bearerAuth = \App\Services\BearerAuth::class;
+
+// Yerel mod: Bearer girişi yok (controller 503 döner)
+$bearerAuth::useServer(null);
+$localJwt = FakeAuthServerForTests::jwt(time() + 3600);
+assertTest(
+    "Yerel modda API token girişi kapalı: sunucu yok, token kimseye ait değil, Bearer CSRF muafiyeti sağlamaz",
+    !$bearerAuth::isAvailable() && !\App\Services\ApiAuthService::fromEnvironment()->isAvailable() &&
+    $bearerAuth::user($localJwt) === null &&
+    !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt], [])
+);
+$authApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
+$baseApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/BaseApiController.php');
+$localWrite = $csrfGuard::rejection('/api/v1/orders', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt]);
+assertTest(
+    "Yerel modda giriş ve yenileme 503 döner; Bearer ile gelen okuma ve yazma istekleri de 503 alır (yazmada CSRF 403'ü değil)",
+    preg_match('/function login\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
+    preg_match('/function refresh\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
+    str_contains($baseApiSrc, '$this->error(\App\Services\BearerAuth::MESSAGE_DISABLED, 503)') &&
+    str_contains($baseApiSrc, '\App\Services\BearerAuth::DISABLED => $this->apiAuthUnavailable()') &&
+    $bearerAuth::status($localJwt) === $bearerAuth::DISABLED &&
+    $localWrite === [503, $bearerAuth::MESSAGE_DISABLED] &&
+    $csrfGuard::rejection('/products/delete', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt])[0] === 403 &&
+    $csrfGuard::rejection('/api/v1/orders', [])[0] === 403
+);
+
+// Supabase modu (sahte Auth sunucusu)
+$fakeAuth = new FakeAuthServerForTests([
+    'ogrenci@kampus.test' => ['password' => 'Dogru.123', 'user' => ['id' => '3', 'email' => 'ogrenci@kampus.test']],
+]);
+$bearerAuth::useServer($fakeAuth);
+$apiAuth = \App\Services\ApiAuthService::fromEnvironment();
+
+$login = $apiAuth->login('ogrenci@kampus.test', 'Dogru.123');
+$wrongPassword = $apiAuth->login('ogrenci@kampus.test', 'yanlis');
+$callsBefore = $fakeAuth->signInCalls;
+$notEmail = $apiAuth->login('ogrenci', 'Dogru.123');
+assertTest(
+    "API girişi: doğru şifre Supabase oturum token'ı, yenileme token'ı ve kullanıcıyı döndürür; yanlış şifre ve kullanıcı adı reddedilir",
+    is_array($login) && $login['token_type'] === 'Bearer' && $bearerAuth::isUnexpiredJwt($login['token'], time()) &&
+    str_starts_with($login['refresh_token'], 'yenile-') && $login['expires_in'] === 3600 &&
+    DateTimeImmutable::createFromFormat(DATE_ATOM, $login['expires_at']) !== false &&
+    (string)$login['user']['id'] === '3' && $login['user']['email'] === 'ogrenci@kampus.test' &&
+    !array_key_exists('password_hash', $login['user']) &&
+    $wrongPassword === null && $notEmail === null && $fakeAuth->signInCalls === $callsBefore
+);
+
+$accessToken = $login['token'];
+$bearerServer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $accessToken];
+$fakeAuth->getUserCalls = 0;
+$exemptWithToken = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', $bearerServer, []);
+$meUser = $bearerAuth::user($accessToken);
+assertTest(
+    "API me: geçerli token kullanıcıyı verir; CsrfGuard ve controller aynı sonucu kullanır, token istekte bir kez doğrulanır",
+    $exemptWithToken && is_array($meUser) && (string)$meUser['id'] === '3' && $fakeAuth->getUserCalls === 1
+);
+
+$expiredJwt = FakeAuthServerForTests::jwt(time() - 10);
+$unknownJwt = FakeAuthServerForTests::jwt(time() + 3600);
+$fakeAuth->getUserCalls = 0;
+$expiredExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $expiredJwt], []);
+$oldTokenExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer cs_' . str_repeat('a', 64)], []);
+$callsForLocalReject = $fakeAuth->getUserCalls;
+$unknownExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $unknownJwt], []);
+assertTest(
+    "CSRF: süresi dolmuş, eski (cs_) veya Supabase'in tanımadığı token muaf değil; süresi dolmuş ve bozuk token Supabase'e sorulmaz",
+    !$expiredExempt && !$oldTokenExempt && $callsForLocalReject === 0 && !$unknownExempt && $fakeAuth->getUserCalls === 1 &&
+    $bearerAuth::user($expiredJwt) === null &&
+    $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $expiredJwt, 'HTTP_X_CSRF_TOKEN' => $apiCsrfToken], []) &&
+    !$bearerAuth::isUnexpiredJwt('a.b', time()) && !$bearerAuth::isUnexpiredJwt('a..c', time())
+);
+
+$fakeAuth->failNetwork = true;
+$networkJwt = FakeAuthServerForTests::jwt(time() + 3600);
+$networkServer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $networkJwt];
+$networkExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', $networkServer, []);
+$fakeAuth->failNetwork = false;
+assertTest(
+    "Supabase Auth'a ulaşılamazsa token kabul edilmez (CSRF muafiyeti yok) ama reddedilmiş de sayılmaz: 401 değil 502",
+    !$networkExempt && $bearerAuth::user($networkJwt) === null &&
+    $bearerAuth::status($networkJwt) === $bearerAuth::UNAVAILABLE &&
+    $csrfGuard::rejection('/api/v1/orders/{id}/returns', $networkServer) === [502, $bearerAuth::MESSAGE_UNAVAILABLE] &&
+    $bearerAuth::status($expiredJwt) === $bearerAuth::REJECTED && $bearerAuth::status($unknownJwt) === $bearerAuth::REJECTED &&
+    $csrfGuard::rejection('/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $expiredJwt])[0] === 403 &&
+    str_contains($baseApiSrc, '\App\Services\BearerAuth::UNAVAILABLE => $this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502)')
+);
+
+$refreshed = $apiAuth->refresh($login['refresh_token']);
+$reused = $apiAuth->refresh($login['refresh_token']);
+assertTest(
+    "API refresh: yenileme token'ı yeni token çifti verir, aynı yenileme token'ı ikinci kez kullanılamaz, boş token reddedilir",
+    is_array($refreshed) && $refreshed['token'] !== $accessToken && $refreshed['refresh_token'] !== $login['refresh_token'] &&
+    (string)$refreshed['user']['id'] === '3' && $bearerAuth::user($refreshed['token']) !== null &&
+    $reused === null && $apiAuth->refresh('   ') === null
+);
+
+$apiAuth->logout($accessToken);
+$fakeAuth->getUserCalls = 0;
+assertTest(
+    "API logout: oturum kapanır, aynı token aynı istekte bile artık geçerli değil ve CSRF muafiyeti sağlamaz; diğer oturum açık kalır",
+    $bearerAuth::user($accessToken) === null && $fakeAuth->getUserCalls === 1 &&
+    !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', $bearerServer, []) &&
+    $bearerAuth::user($refreshed['token']) !== null
+);
+
+preg_match('/public function logout\(\): void\s*\{(.*?)\n    \}/s', $authApiSrc, $logoutBody);
+assertTest(
+    "API logout PHP oturumunu Supabase çağrısından önce kapatır; API girişi parolayı web girişi gibi kırpar",
+    isset($logoutBody[1]) && strpos($logoutBody[1], 'Auth::logout()') < strpos($logoutBody[1], '->logout($token)') &&
+    str_contains($authApiSrc, "? trim(\$body['password']) : ''")
+);
+
+$allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+assertTest(
+    "API girişi yerel veritabanına bağlı değil: ApiToken yok, refresh rotası kayıtlı, giriş oturum açmaz",
+    !class_exists('App\Models\ApiToken') && in_array('POST /api/v1/auth/refresh', $allRouteKeys, true) &&
+    !str_contains($authApiSrc, 'Auth::login(') && !str_contains($authApiSrc, 'ApiToken') &&
+    !str_contains((string)file_get_contents(__DIR__ . '/../app/Helpers/CsrfGuard.php'), 'ApiToken')
+);
+
+$bearerAuth::reset();
+$_SESSION = $savedApiSession;
+
+// --- 5. aşama: yerel modda siparişler tek kaynaktan (mock) okunur ---
+MockDataService::reset();
+$localOrders = new \App\Models\Order();
+$listed = $localOrders->getAll();
+$summaryIds = array_column((new \App\Models\OrderSummary())->getAll(), 'id');
+$firstOrder = $localOrders->findById(1);
+assertTest(
+    "Yerel mod: /orders, /account/orders ve raporlar aynı mock siparişleri gösterir",
+    array_column($listed, 'id') === $summaryIds && $summaryIds === [2, 1] &&
+    $listed[0]['order_no'] === 'SIP-00002' && $listed[0]['pickup_code'] === 'CS-0002' &&
+    is_array($firstOrder) && count($firstOrder['items']) === 2 && $firstOrder['student_full_name'] === 'Ali Kaya' &&
+    $firstOrder['student_email'] === 'ali.kaya@itu.edu.tr' && $firstOrder['order_status'] === 'Teslim edildi' &&
+    $localOrders->findByOrderNo('SIP-00001')['id'] === 1 && $localOrders->findByPickupCode('CS-0002')['id'] === 2 &&
+    $localOrders->findById(999) === null && $localOrders->getOrderItems(999) === []
+);
+assertTest(
+    "Yerel mod: öğrenci yalnızca kendi siparişlerini görür; boş öğrenci kimliği hiçbir sipariş döndürmez",
+    array_column($localOrders->getAll(['student_id' => 3]), 'id') === [1] &&
+    array_column($localOrders->getAll(['student_id' => '3']), 'id') === [1] &&
+    $localOrders->getAll(['student_id' => '']) === [] &&
+    array_column($localOrders->getAll(['order_status' => 'Hazırlanıyor']), 'id') === [2] &&
+    $localOrders->getAll(['store_id' => 2]) === []
+);
+$orderApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/OrderApiController.php');
+assertTest(
+    "KAdmin yalnızca atandığı kırtasiyelerin siparişlerini görür: çoklu atama süzülür, boş atama hiçbir sipariş döndürmez",
+    array_column($localOrders->getAll(['store_ids' => [1, 2]]), 'id') === [2, 1] &&
+    $localOrders->getAll(['store_ids' => [2]]) === [] && $localOrders->getAll(['store_ids' => []]) === [] &&
+    $localOrders->getAll(['store_ids' => [0]]) === [] &&
+    str_contains($orderApiSrc, "\$filters['store_ids'] = \$requestedStore !== null ? [\$requestedStore] : \$actor->storeIds;") &&
+    str_contains($orderApiSrc, '$actor->storeIds === [] || ($requestedStore !== null && !$actor->canManageStore($requestedStore))') &&
+    str_contains($orderApiSrc, '$managesStore = $actor->canManageStore(') &&
+    !str_contains($orderApiSrc, "'search'")
+);
+
+$stockBefore = (float)(new Product())->find(1, 1)['current_stock'];
+$created = (new \App\Services\OrderService())->createOrder(3, [
+    'store_id' => 1, 'payment_method' => 'cash_pickup',
+    'items' => [['product_id' => 1, 'quantity' => 2, 'unit_price' => 0.01]],
+]);
+$stockAfterOrder = (float)(new Product())->find(1, 1)['current_stock'];
+$createdId = (int)$created['id'];
+$catalogPrice = (float)(new Product())->find(1, 1)['sale_price'];
+assertTest(
+    "Yerel mod: yeni sipariş mock'a yazılır, 'Hazırlanıyor' ile başlar, stok düşer, fiyat istekten değil stoktan gelir; her ekranda görünür",
+    $created['order_status'] === 'Hazırlanıyor' && $created['payment_method'] === 'Gel-Al (Teslimde)' &&
+    $created['payment_status'] === 'Bekliyor' && $stockAfterOrder === $stockBefore - 2 &&
+    (float)$created['items'][0]['unit_price'] === $catalogPrice && (float)$created['final_amount'] === round($catalogPrice * 2, 2) &&
+    in_array($createdId, array_column($localOrders->getAll(['student_id' => 3]), 'id'), true) &&
+    in_array($createdId, array_column((new \App\Models\OrderSummary())->getAll(), 'id'), true)
+);
+
+(new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'İptal edildi');
+$cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn($o) => $o['id'] === $createdId))[0] ?? [];
+assertTest(
+    "Yerel mod: durum değişikliği kalıcıdır ve iptalde stok geri eklenir (önceki SQLite 'received' sorunu yok)",
+    $localOrders->findById($createdId)['order_status'] === 'İptal edildi' &&
+    ($cancelledSummary['order_status'] ?? null) === 'İptal edildi' &&
+    (float)(new Product())->find(1, 1)['current_stock'] === $stockBefore &&
+    expectDomainError(fn() => (new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'Hazırlanıyor'), 422)
+);
+
+$localReturnId = (new \App\Services\ReturnService())->createRequest($studentActor, 1, 1, 'Ucu kırık geldi');
+assertTest(
+    "Yerel mod: teslim edilmiş mock siparişte iade açılır; başkasının siparişi bulunamaz",
+    $localReturnId > 0 &&
+    expectDomainError(fn() => (new \App\Services\ReturnService())->createRequest($otherStudent, 1, 3, 'Deneme'), 404)
+);
+
+$orderSrc = (string)file_get_contents(__DIR__ . '/../app/Models/Order.php');
+assertTest(
+    "Order yerel veritabanı kullanmaz (PDO, Database, ensureTableExists yok)",
+    !str_contains($orderSrc, 'PDO') && !str_contains($orderSrc, 'Database') && !str_contains($orderSrc, 'ensureTableExists')
+);
+MockDataService::reset();
+
+// --- 5. aşama: yerel veritabanı katmanı kaldırıldı ---
+$root = dirname(__DIR__);
+$removedPaths = ['app/Config/Database.php', 'app/Models/ApiToken.php', 'database/schema.sql', 'database/seeders',
+    'database/install.php', 'database.sqlite', 'database/schema.drawio', 'CampusStokDb.drawio'];
+$pdoUsers = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/app', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (preg_match('/\bnew PDO\b|\bPDO::|App\\\\Config\\\\Database|Database::getConnection/', (string)file_get_contents($file->getPathname()))) {
+        $pdoUsers[] = $file->getFilename();
+    }
+}
+assertTest(
+    "Yerel veritabanı dosyaları silindi, app/ içinde PDO kullanan kod yok, ER diyagramı tek kopya (docs/er-diyagrami.drawio)",
+    array_filter($removedPaths, fn(string $p): bool => file_exists($root . '/' . $p)) === [] && $pdoUsers === [] &&
+    file_exists($root . '/docs/er-diyagrami.drawio') &&
+    !preg_match('/^DB_(HOST|PORT|DATABASE|USERNAME|PASSWORD)=/m', (string)file_get_contents($root . '/.env.example'))
+);
 
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";

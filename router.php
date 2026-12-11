@@ -5,9 +5,9 @@
  *
  * Proje kökü web kökü olduğu için yalnızca izin listesindeki statik dosyalar doğrudan sunulur:
  * public/ altındaki görsel, stil ve betik dosyaları ile robots.txt ve sitemap.xml.
- * .env, .git, database.sqlite, app/ ve database/ gibi her şey uygulamaya gider ve orada
+ * .env, .git, app/, database/ ve tests/ gibi her şey uygulamaya gider ve orada
  * rota olmadığı için 404 döner. Böylece gizli anahtar indirilemez, app/ veya
- * database/install.php gibi PHP dosyaları rota ve yetki kontrolü atlanarak çalıştırılamaz.
+ * tests/ altındaki PHP dosyaları rota ve yetki kontrolü atlanarak çalıştırılamaz.
  * Canlıdaki karşılığı .htaccess içindeki kurallardır.
  */
 

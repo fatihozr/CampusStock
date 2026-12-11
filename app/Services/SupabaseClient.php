@@ -318,6 +318,34 @@ final class SupabaseClient
         return is_array($res['body']) ? $res['body'] : [];
     }
 
+    /** Yenileme token'ıyla yeni oturum alır. Supabase yenileme token'ını tek kullanımlık sayar. */
+    public function authRefreshSession(string $refreshToken): array
+    {
+        $res = $this->request('POST', '/auth/v1/token?grant_type=refresh_token', [
+            'refresh_token' => $refreshToken,
+        ]);
+        return is_array($res['body']) ? $res['body'] : [];
+    }
+
+    /** Oturum token'ının sahibi olan Auth kullanıcısı. Token geçersizse Supabase 401/403 döner (istisna). */
+    public function authGetUser(string $accessToken): array
+    {
+        if (trim($accessToken) === '') {
+            throw new RuntimeException('Supabase kullanıcı oturumu bulunamadı.');
+        }
+        $res = $this->request('GET', '/auth/v1/user', null, [], $accessToken);
+        return is_array($res['body']) ? $res['body'] : [];
+    }
+
+    /** Yalnızca bu token'ın oturumunu kapatır (scope=local); kullanıcının diğer oturumları açık kalır. */
+    public function authSignOut(string $accessToken): void
+    {
+        if (trim($accessToken) === '') {
+            throw new RuntimeException('Supabase kullanıcı oturumu bulunamadı.');
+        }
+        $this->request('POST', '/auth/v1/logout?scope=local', null, [], $accessToken);
+    }
+
     public function authUpdateCurrentUserWithAccessToken(string $accessToken, array $attributes): array
     {
         if (trim($accessToken) === '') {

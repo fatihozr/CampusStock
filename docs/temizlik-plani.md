@@ -68,13 +68,23 @@ Panel tarafındaki POST işlemleri CSRF doğrulamıyor. Örneğin `products/dele
 ## 5. Yerel veritabanı katmanının kaldırılması (risk: yüksek, API girişi buna bağlı)
 
 `database/schema.sql` genel bir perakende şeması (brands, suppliers, customers, stock_counts, cash_movements, audit_logs, print_jobs); gerçek Supabase şemasıyla eşleşmiyor.
-- [ ] Supabase kapalıyken (yerel mod) raporlar ve iadeler `MockDataService`'ten, `Order` (`/orders`, `/account/orders`) SQLite'tan okuyor; iki kaynak farklı siparişler gösteriyor. SQLite siparişleri `received` durumuyla oluşuyor, `OrderStatus` bunu tanımadığı için durum değişmiyor ve iade açılamıyor. `Order`'ın PDO dalı kalkınca yerel mod tek kaynağa (mock) bağlanır. (4. aşama code-review)
-- [ ] `ApiToken` Supabase'e taşınır (yeni numaralı betik veya Supabase Auth oturum token'ı). API girişi testle doğrulanır.
-- [ ] Bearer token'lı her API yazma isteğinde token iki kez sorgulanıyor (`CsrfGuard` ve `BaseApiController::getAuthUser`). ApiToken taşınırken doğrulanan kullanıcı istek boyunca bir kez bulunup iki yerde kullanılır. (4b code-review)
-- [ ] `Order` içindeki PDO dalı ve çalışma anında tablo oluşturan `ensureTableExists` kaldırılır
-- [ ] Bu iki adım bitince `app/Config/Database.php`, `database/schema.sql`, `database/seeders/`, `database/install.php`, `database.sqlite` silinir
-- [ ] `.env.example` içindeki `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` ve `DB_PASSWORD` kaldırılır, README güncellenir
-- [ ] İki kopya ER diyagramı teke iner: `CampusStokDb.drawio` → `docs/er-diyagrami.drawio`, `database/schema.drawio` silinir
+- [x] Supabase kapalıyken (yerel mod) raporlar ve iadeler `MockDataService`'ten, `Order` (`/orders`, `/account/orders`) SQLite'tan okuyor; iki kaynak farklı siparişler gösteriyor. SQLite siparişleri `received` durumuyla oluşuyor, `OrderStatus` bunu tanımadığı için durum değişmiyor ve iade açılamıyor. `Order`'ın PDO dalı kalkınca yerel mod tek kaynağa (mock) bağlanır. (4. aşama code-review)
+  - Yapıldı: yerel modda `Order` mock `orders` tablosundan okur ve yazar (`OrderSummary` ile aynı kaynak). Yeni siparişler "Hazırlanıyor" ile başlar, iptalde stok geri eklenir. Öğrenci filtresi boş kimlikle gelirse hiçbir sipariş dönmez.
+- [x] `ApiToken` Supabase'e taşınır (yeni numaralı betik veya Supabase Auth oturum token'ı). API girişi testle doğrulanır.
+  - Karar (verildi): **Supabase Auth oturum token'ı** (yeni tablo/betik yok). `ApiToken` silindi. `ApiAuthService` giriş/yenileme/çıkış yapar, `AuthServer` arayüzü (`SupabaseAuthServer`) Supabase Auth'a bağlanır. Giriş yanıtına `refresh_token` ve `expires_in` eklendi, `expires_at` ISO 8601 oldu. Yeni uç `POST /api/v1/auth/refresh` (CSRF muafiyeti onaylandı, `CsrfGuard::EXEMPT_ROUTES`). Çıkış `scope=local`.
+  - Doğrulama: çıkıştan sonra token'ın geçersiz olduğu gerçek Supabase'de `tests/supabase_auth_check.php` ile görüldü (Supabase `403` "Session from session_id claim in JWT does not exist"). Yenileme aynı oturumun eski token'ını kapatmıyor; o token süresi dolana kadar geçerli.
+  - Karar gereği: yerel modda API token girişi `503` döner (`login`, `refresh` ve Bearer taşıyan korumalı istekler). Eski `cs_...` token'ları geçersiz (`docs/api.md`).
+- [x] Bearer token'lı her API yazma isteğinde token iki kez sorgulanıyor (`CsrfGuard` ve `BaseApiController::getAuthUser`). ApiToken taşınırken doğrulanan kullanıcı istek boyunca bir kez bulunup iki yerde kullanılır. (4b code-review)
+  - Yapıldı: `App\Services\BearerAuth` tek doğrulama noktası; sonuç istek boyunca saklanır. Bozuk veya süresi dolmuş JWT Supabase'e sorulmadan reddedilir; Supabase'e ulaşılamazsa token geçersiz sayılır. Geçersiz/süresi dolmuş/kapatılmış token CSRF muafiyeti sağlamaz (testli).
+- [x] `Order` içindeki PDO dalı ve çalışma anında tablo oluşturan `ensureTableExists` kaldırılır
+- [x] Bu iki adım bitince `app/Config/Database.php`, `database/schema.sql`, `database/seeders/`, `database/install.php`, `database.sqlite` silinir
+- [x] `.env.example` içindeki `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` ve `DB_PASSWORD` kaldırılır, README güncellenir
+  - `DB_CONNECTION` kalır (`supabase` veya yerel mod için `mock`). `GET /api/health` yerel modda `database: "mock"` döner.
+- [x] İki kopya ER diyagramı teke iner: `CampusStokDb.drawio` → `docs/er-diyagrami.drawio`, `database/schema.drawio` silinir
+  - İki dosya aynı değildi: `database/schema.drawio` eski bir taslaktı (soru notları, alan modeli dışı "Kart Numarası" ve "Şifre" alanları). CLAUDE.md'nin tek doğru kaynak saydığı `CampusStokDb.drawio` taşındı; CLAUDE.md ve `.claude/rules/database.md` yolu güncellendi.
+  - Not: `database/migrations/` boş ve takip edilmeyen bir klasör olarak duruyor; 8. aşamadaki boş klasör maddesine eklenebilir.
+- 5. aşama code-review düzeltmeleri: Supabase Auth'a ulaşılamazsa Bearer istekleri `401` yerine `502` alır (`BearerAuth::status`); yerel modda Bearer'lı yazma istekleri de `503` alır (CSRF `403`'ü değil); API çıkışı PHP oturumunu her durumda kapatır; API girişi parolayı kırpar; `GET /api/v1/orders` KAdmin'i atandığı tüm kırtasiyelerle süzer, ataması yoksa boş liste döner (önceden tüm siparişler); belgelenmemiş `?search` kaldırıldı.
+  - Ertelenen bulgular: `Order` dizisindeki `total_amount`/`final_amount` (ve Supabase dalında `id`/`siparis_id`) çift anahtarı ile uydurma `discount_amount`, "Misafir Kullanıcı", "Nakit" varsayılanları → 8. aşama. `Order`'daki `SupabaseClient::isEnabled()` dalları → 7. aşama (repository).
 
 ## 6. Öğrenci mağazasının (`/shop`) düzenlenmesi (K2 sonrası)
 

@@ -29,23 +29,26 @@ class OrderApiController extends BaseApiController
     public function index(): void
     {
         $authUser = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
-        $role = strtolower((string)($authUser['role_slug'] ?? ''));
-        if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
+        $actor = Actor::fromUser($authUser);
+        $requestedStore = !empty($_GET['store_id']) ? (int)$_GET['store_id'] : null;
 
         $filters = [
-            'store_id'     => !empty($_GET['store_id']) ? (int)$_GET['store_id'] : null,
+            'store_id'     => $requestedStore,
             'order_status' => $_GET['status'] ?? null,
-            'search'       => $_GET['search'] ?? null,
             'page'         => max(1, (int)($_GET['page'] ?? 1)),
             'per_page'     => min(100, max(1, (int)($_GET['per_page'] ?? 30)))
         ];
 
-        if ($role === 'uye') {
-            $filters['student_id'] = $authUser['id'];
+        if ($actor->isStudent()) {
+            $filters['student_id'] = $actor->id;
             unset($filters['store_id']);
-        } elseif ($role === 'kadmin') {
-            $filters['store_id'] = (int)($authUser['kirtasiye_id'] ?? 0);
-            unset($filters['student_id']);
+        } elseif ($actor->isStoreManager()) {
+            // KAdmin yalnızca atandığı kırtasiyeleri görür; ataması yoksa ya da başka kırtasiye isterse boş liste.
+            if ($actor->storeIds === [] || ($requestedStore !== null && !$actor->canManageStore($requestedStore))) {
+                $this->success([], 'Siparişler başarıyla listelendi.');
+            }
+            unset($filters['store_id']);
+            $filters['store_ids'] = $requestedStore !== null ? [$requestedStore] : $actor->storeIds;
         } elseif (!empty($_GET['student_id'])) {
             $filters['student_id'] = $_GET['student_id'];
         }
@@ -104,11 +107,10 @@ class OrderApiController extends BaseApiController
         if (!$order) {
             $this->error('Sipariş bulunamadı.', 404);
         }
-        $role = strtolower((string)($user['role_slug'] ?? ''));
-        if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
-        $ownsOrder = $role === 'uye' && (string)($order['student_id'] ?? '') === (string)$user['id'];
-        $ownsStore = $role === 'kadmin' && (int)($order['store_id'] ?? 0) === (int)($user['kirtasiye_id'] ?? 0);
-        if ($role !== 'admin' && !$ownsOrder && !$ownsStore) {
+        $actor = Actor::fromUser($user);
+        $ownsOrder = $actor->isStudent() && (string)($order['student_id'] ?? '') === $actor->id;
+        $managesStore = $actor->canManageStore(isset($order['store_id']) ? (int)$order['store_id'] : null);
+        if (!$ownsOrder && !$managesStore) {
             $this->error('Sipariş bulunamadı.', 404);
         }
 

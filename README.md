@@ -2,7 +2,7 @@
 
 CampusStock, üniversite kampüslerindeki kırtasiye mağazalarının ürün ve stoklarını, öğrenci siparişlerini, iadelerini ve kullanıcılarını yönetmek için geliştirilen PHP tabanlı bir uygulamadır. Yönetim paneline ek olarak, öğrenci mağazaları, ürünleri ve Gel-Al siparişlerini kullanabilsin diye REST API uç noktaları sunar.
 
-Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veriler ve SQLite/MySQL seçenekleri kullanılabilir; bulut verisi için Supabase REST API ve Supabase Auth entegrasyonu bulunur.
+Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur (Supabase REST API ve Supabase Auth). Supabase bağlantısı yokken uygulama yerel modda, oturumda tutulan örnek (mock) verilerle çalışır; yerel veritabanı (SQLite/MySQL) kullanılmaz.
 
 ## Özellikler
 
@@ -21,7 +21,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 - PHP 8.2+
 - MVC düzeninde PHP uygulaması
 - Supabase REST API ve Supabase Auth
-- Yerel geliştirme için SQLite veya MySQL
+- Yerel geliştirme için örnek (mock) veri; kurulum gerekmez
 - Bootstrap 5, Bootstrap Icons ve JavaScript
 
 ## Dosya Düzeni
@@ -29,7 +29,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 ```text
 .
 ├── app/
-│   ├── Config/          # Uygulama, yönlendirme ve veritabanı ayarları
+│   ├── Config/          # Uygulama ve yönlendirme ayarları
 │   ├── Controllers/     # Web ve Api denetleyicileri
 │   ├── Core/            # Uygulama çekirdeği
 │   ├── Helpers/         # Auth, CSRF ve görünüm yardımcıları
@@ -39,11 +39,8 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 │   ├── Services/        # Sipariş, iade, mock veri ve Supabase servisleri
 │   └── Views/           # Yönetim paneli ve hesap görünümleri
 ├── database/
-│   ├── seeders/         # Başlangıç verileri
-│   ├── supabase/        # Supabase SQL betikleri
-│   ├── install.php      # Yerel kurulum aracı
-│   └── schema.sql       # Yerel veritabanı şeması
-├── docs/                # API, gereksinim ve dosya rehberleri
+│   └── supabase/        # Supabase SQL betikleri (numaralı, sırayla çalıştırılır)
+├── docs/                # API, gereksinim ve dosya rehberleri; ER diyagramı (er-diyagrami.drawio)
 ├── public/assets/       # CSS, JavaScript ve görseller
 ├── routes/web.php       # Web ve API rotaları
 ├── tests/               # Otomatik testler
@@ -57,7 +54,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 ### Gereksinimler
 
 - PHP 8.2 veya üzeri
-- Yerel SQLite kullanımı için `pdo_sqlite`; MySQL için `pdo_mysql`
+- Supabase bağlantısı için `curl` eklentisi (yoksa PHP akışlarıyla bağlanılır)
 - Proje kökünde `.env` yapılandırma dosyası
 
 ### Yerel başlatma
@@ -75,7 +72,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
    Copy-Item .env.example .env
    ```
 
-3. `.env` içinde `DB_CONNECTION` değerini `sqlite` veya `mysql` olarak ayarlayın. SQLite, yerel `database.sqlite` dosyasını kullanır. Bu dosya Git'te tutulmaz; yoksa ilk bağlantıda boş olarak oluşturulur. `mysql` veya `supabase` seçiliyken MySQL'e bağlanılamazsa da API token'ları ve siparişler için aynı SQLite dosyası kullanılır.
+3. Yerel mod için `.env` içinde `DB_CONNECTION=mock` bırakın. Bu modda ürün, sipariş, iade ve kullanıcı verisi oturumda tutulan örnek veridir; tarayıcı oturumu kapanınca sıfırlanır. API token girişi (`/api/v1/auth/login`) yalnızca Supabase modunda çalışır; yerel modda `503` döner, panele tarayıcıdan `/login` ile girilir.
 
 4. Geliştirme sunucusunu başlatın:
 
@@ -90,7 +87,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 1. `.env` içinde `DB_CONNECTION=supabase` seçin.
 2. `SUPABASE_URL` alanına Supabase proje URL'sini girin; `/rest/v1/` eklemeyin.
 3. `SUPABASE_SERVICE_KEY` alanına sunucuda saklanacak secret anahtarı girin. Bu anahtarı Git'e eklemeyin veya tarayıcıya göndermeyin.
-4. Kullanıcı girişi Supabase Authentication'da oluşturulmuş e-posta ve şifreyle yapılır. Kullanıcı profil kaydının UUID'si Auth UUID'siyle eşleşmelidir.
+4. Kullanıcı girişi Supabase Authentication'da oluşturulmuş e-posta ve şifreyle yapılır. Kullanıcı profil kaydının UUID'si Auth UUID'siyle eşleşmelidir. API istemcileri `POST /api/v1/auth/login` ile Supabase Auth oturum token'ı alır (bkz. [API rehberi](docs/api.md)); token sunucuda saklanmaz.
 
 E-posta değişikliği hesabın kendisi tarafından başlatılır ve yeni adresin doğrulanmasını gerektirir. `database/supabase/001_sync_auth_profile_email.sql`, Auth e-postası değişince profil e-postasını eşitleyen trigger kurulum betiğidir.
 
@@ -110,6 +107,12 @@ Bu hesaplar yalnızca yerel mock modunda kullanılabilir. Supabase modunda Supab
 
 ```bash
 php tests/test_api_endpoints.php
+```
+
+Gerçek Supabase Auth'a karşı API token yaşam döngüsü (giriş, yenileme, çıkış sonrası token'ın reddedilmesi) elle kontrol edilir. Bir test hesabıyla, Supabase modunda:
+
+```powershell
+$env:CAMPUSSTOCK_TEST_EMAIL='test@ornek.com'; $env:CAMPUSSTOCK_TEST_PASSWORD='...'; php tests/supabase_auth_check.php
 ```
 
 ## Dokümantasyon

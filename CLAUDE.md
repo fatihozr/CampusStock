@@ -7,7 +7,7 @@
 - Testler: `php tests/test_api_endpoints.php` (çıkış kodu 0 = geçti)
 - Tek dosya söz dizimi kontrolü: `php -l <dosya>`
 
-## Alan modeli (tek doğru kaynak: `CampusStokDb.drawio`)
+## Alan modeli (tek doğru kaynak: `docs/er-diyagrami.drawio`)
 Projede yalnızca şu kavramlar vardır:
 - **Kullanıcı** rolleri: Üye (öğrenci), KAdmin (kırtasiye yöneticisi), Genel Admin
 - **Üniversite** → **Kırtasiye** (bir üniversitede birden fazla olabilir)
@@ -50,4 +50,5 @@ Kaldırma sırası ve bekleyen kararlar: `docs/temizlik-plani.md`. Bir adım bit
 ## Dikkat
 - Proje kökü web köküdür. Yeni bir statik dosya türü eklenirse hem `.htaccess` hem `router.php` içindeki izin listesi güncellenir.
 - `database/supabase/` altındaki numaralı betikler Supabase'de çalıştırıldı. Değişiklik için yeni numaralı dosya açılır.
-- `ApiToken` ve `Order` hâlâ yerel PDO (SQLite) kullanıyor. API girişi buna bağlı olduğu için bu kod, Supabase karşılığı yazılmadan silinmez.
+- Yerel veritabanı (SQLite/MySQL, PDO) yoktur. Supabase kapalıyken (yerel mod) tüm veri `MockDataService`'ten gelir ve API token girişi 503 döner.
+- API Bearer token'ı Supabase Auth oturum token'ıdır; yalnızca `BearerAuth` ile doğrulanır, sunucuda saklanmaz. Gerçek Supabase'e karşı elle kontrol: `tests/supabase_auth_check.php`.

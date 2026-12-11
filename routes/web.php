@@ -120,7 +120,7 @@ Router::get('/api/health', function() {
     echo json_encode([
         'durum'     => 'çalışıyor',
         'service'   => 'CampusStock Backend',
-        'database'  => \App\Services\SupabaseClient::isEnabled() ? 'supabase' : \App\Config\App::get('DB_CONNECTION', 'sqlite'),
+        'database'  => \App\Services\SupabaseClient::isEnabled() ? 'supabase' : 'mock',
         'timestamp' => date('c')
     ], JSON_UNESCAPED_UNICODE);
     exit;
@@ -128,6 +128,7 @@ Router::get('/api/health', function() {
 
 // Kimlik Doğrulama & Kullanıcı API (Auth)
 Router::post('/api/v1/auth/login', [AuthApiController::class, 'login']);
+Router::post('/api/v1/auth/refresh', [AuthApiController::class, 'refresh']);
 Router::post('/api/v1/auth/register', [AuthApiController::class, 'register']);
 Router::get('/api/v1/auth/me', [AuthApiController::class, 'me']);
 Router::post('/api/v1/auth/logout', [AuthApiController::class, 'logout']);

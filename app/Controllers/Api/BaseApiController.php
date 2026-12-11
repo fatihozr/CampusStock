@@ -91,15 +91,15 @@ class BaseApiController
     }
 
     /**
-     * Get authenticated user via Token or Session
+     * Bearer token (Supabase Auth oturum token'ı) ya da PHP oturumundaki kullanıcı.
+     * Token, CsrfGuard'la aynı yerde (BearerAuth) ve istek boyunca bir kez doğrulanır.
      */
     protected function getAuthUser(): ?array
     {
         $token = $this->getBearerToken();
-        if ($token) {
-            $tokenModel = new \App\Models\ApiToken();
-            $user = $tokenModel->findUserByToken($token);
-            if ($user) {
+        if ($token !== null) {
+            $user = \App\Services\BearerAuth::user($token);
+            if ($user !== null) {
                 return $user;
             }
         }
@@ -119,9 +119,32 @@ class BaseApiController
     {
         $user = $this->getAuthUser();
         if (!$user) {
+            $token = $this->getBearerToken();
+            if ($token !== null) {
+                // Token reddedilmedi ama doğrulanamadıysa 401 verilmez: istemci geçerli token'ını silmesin.
+                match (\App\Services\BearerAuth::status($token)) {
+                    \App\Services\BearerAuth::DISABLED => $this->apiAuthUnavailable(),
+                    \App\Services\BearerAuth::UNAVAILABLE => $this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502),
+                    default => null,
+                };
+            }
             $this->error('Yetkisiz erişim. Lütfen geçerli bir Bearer token veya oturum ile giriş yapınız.', 401);
         }
         return $user;
+    }
+
+    /** Yerel modda (Supabase kapalı) Bearer token girişi yoktur: 503. */
+    protected function requireApiAuthAvailable(): void
+    {
+        if (!\App\Services\BearerAuth::isAvailable()) {
+            $this->apiAuthUnavailable();
+        }
+    }
+
+    private function apiAuthUnavailable(): never
+    {
+        $this->error(\App\Services\BearerAuth::MESSAGE_DISABLED, 503);
+        exit;
     }
 
     protected function requireRoleUser(string|array $roles): array

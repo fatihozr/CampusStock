@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Helpers;
 
-use App\Models\ApiToken;
+use App\Services\BearerAuth;
 use Closure;
-use Throwable;
 
 /**
  * Merkezi CSRF koruması. Router, eşleşen her rotayı çalıştırmadan önce buraya sorar.
@@ -24,8 +23,10 @@ final class CsrfGuard
      * Açıkça muaf tutulan rotalar ("YÖNTEM /yol", rota tanımındaki haliyle).
      * POST /api/v1/auth/login: API istemcisinin elinde henüz ne oturum ne token vardır;
      * token almanın tek yolu budur. Bu uç oturum açmaz, yalnızca token döndürür.
+     * POST /api/v1/auth/refresh: token'ının süresi dolan istemcinin elinde geçerli token ya da
+     * oturum yoktur; yalnızca gövdedeki yenileme token'ı kullanılır, çerez okunmaz, oturum açılmaz.
      */
-    public const EXEMPT_ROUTES = ['POST /api/v1/auth/login'];
+    public const EXEMPT_ROUTES = ['POST /api/v1/auth/login', 'POST /api/v1/auth/refresh'];
 
     public static function requiresCheck(string $method): bool
     {
@@ -97,11 +98,36 @@ final class CsrfGuard
         return preg_match('/Bearer\s+(\S+)/i', trim($header), $m) === 1 ? $m[1] : null;
     }
 
-    /** Reddedilen isteğe 403 döner: API ve AJAX isteklerine JSON, formlara açıklayıcı sayfa. */
+    /**
+     * Reddedilen isteğin yanıt kodu ve mesajı. Bearer token taşıyan bir API isteği, token
+     * reddedildiği için değil de doğrulanamadığı için muaf sayılmadıysa 403 yerine bunu söyler:
+     * Supabase Auth'a ulaşılamadıysa 502, yerel moddaysa 503.
+     *
+     * @param array<string, mixed> $server
+     * @return array{0: int, 1: string}
+     */
+    public static function rejection(string $uri, array $server): array
+    {
+        if (str_starts_with($uri, '/api/')) {
+            $bearer = self::bearerToken($server);
+            if ($bearer !== null) {
+                $status = BearerAuth::status($bearer);
+                if ($status === BearerAuth::DISABLED) {
+                    return [503, BearerAuth::MESSAGE_DISABLED];
+                }
+                if ($status === BearerAuth::UNAVAILABLE) {
+                    return [502, BearerAuth::MESSAGE_UNAVAILABLE];
+                }
+            }
+        }
+        return [403, 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.'];
+    }
+
+    /** Reddedilen isteğe yanıt verir (bkz. rejection): API ve AJAX isteklerine JSON, formlara açıklayıcı sayfa. */
     public static function reject(string $uri): never
     {
-        http_response_code(403);
-        $message = 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.';
+        [$code, $message] = self::rejection($uri, $_SERVER);
+        http_response_code($code);
         if (str_starts_with($uri, '/api/') || self::wantsJson($_SERVER)) {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['success' => false, 'message' => $message, 'errors' => null, 'timestamp' => date('c')], JSON_UNESCAPED_UNICODE);
@@ -144,16 +170,14 @@ final class CsrfGuard
         return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
-    /** @return Closure(string): bool */
+    /**
+     * Controller'la aynı doğrulama (BearerAuth): bulunan kullanıcı istek boyunca saklanır,
+     * controller token'ı yeniden sormaz. Geçersiz, süresi dolmuş veya kapatılmış token muaf değildir.
+     *
+     * @return Closure(string): bool
+     */
     private static function defaultBearerValidator(): Closure
     {
-        return static function (string $token): bool {
-            try {
-                return (new ApiToken())->findUserByToken($token) !== null;
-            } catch (Throwable $e) {
-                error_log('API token doğrulanamadı: ' . $e->getMessage());
-                return false;
-            }
-        };
+        return static fn(string $token): bool => BearerAuth::user($token) !== null;
     }
 }
