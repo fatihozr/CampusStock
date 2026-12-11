@@ -1,0 +1,111 @@
+/**
+ * Genel yönetici panosu: sayaç animasyonu ve grafikler.
+ * Grafik verisi sunucudan canvas'ın data-labels ve data-values özniteliklerinde gelir.
+ */
+
+const PRIMARY_COLOR = '#367f75';
+const TOOLTIP = { padding: 12, cornerRadius: 8, backgroundColor: 'rgba(15, 23, 42, 0.9)' };
+
+function readJsonAttribute(element, name) {
+    try {
+        const value = JSON.parse(element.getAttribute(name) || '[]');
+        return Array.isArray(value) ? value : [];
+    } catch {
+        return [];
+    }
+}
+
+function animateCounters() {
+    document.querySelectorAll('.counter-up').forEach((counter) => {
+        const target = Number(counter.getAttribute('data-count')) || 0;
+        const increment = target / (1500 / 16);
+        let current = 0;
+
+        const step = () => {
+            current += increment;
+            if (current < target) {
+                counter.innerText = Math.ceil(current).toLocaleString('tr-TR');
+                requestAnimationFrame(step);
+            } else {
+                counter.innerText = target.toLocaleString('tr-TR');
+            }
+        };
+
+        if (target > 0) step();
+    });
+}
+
+function drawTrendChart(canvas) {
+    const context = canvas.getContext('2d');
+    const gradient = context.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(54, 127, 117, 0.4)');
+    gradient.addColorStop(1, 'rgba(54, 127, 117, 0.0)');
+
+    new Chart(context, {
+        type: 'line',
+        data: {
+            labels: readJsonAttribute(canvas, 'data-labels'),
+            datasets: [{
+                label: 'Hareket Sayısı',
+                data: readJsonAttribute(canvas, 'data-values'),
+                borderColor: PRIMARY_COLOR,
+                backgroundColor: gradient,
+                borderWidth: 3,
+                pointBackgroundColor: '#FFFFFF',
+                pointBorderColor: PRIMARY_COLOR,
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: TOOLTIP },
+            scales: {
+                y: { beginAtZero: true, border: { display: false }, grid: { borderDash: [4, 4], color: 'rgba(0,0,0,0.05)' } },
+                x: { border: { display: false }, grid: { display: false } }
+            },
+            animation: { duration: 2000, easing: 'easeOutQuart' }
+        }
+    });
+}
+
+function drawCategoryChart(canvas) {
+    new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: readJsonAttribute(canvas, 'data-labels'),
+            datasets: [{
+                label: 'Ürün Sayısı',
+                data: readJsonAttribute(canvas, 'data-values'),
+                backgroundColor: PRIMARY_COLOR,
+                borderRadius: 6,
+                barPercentage: 0.6
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: TOOLTIP },
+            scales: {
+                x: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                y: { border: { display: false }, grid: { display: false } }
+            },
+            animation: { duration: 1500 }
+        }
+    });
+}
+
+animateCounters();
+
+if (typeof Chart !== 'undefined') {
+    const trendCanvas = document.getElementById('trendChart');
+    if (trendCanvas) drawTrendChart(trendCanvas);
+
+    const categoryCanvas = document.getElementById('categoryChart');
+    if (categoryCanvas) drawCategoryChart(categoryCanvas);
+}

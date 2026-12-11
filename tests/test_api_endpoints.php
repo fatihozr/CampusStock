@@ -464,11 +464,14 @@ function renderPanelView(string $view, array $vars): array
         $warnings[] = $msg;
         return true;
     });
+    $viewFile = __DIR__ . '/../app/Views/' . $view . '.php';
     $code = preg_replace(
         "#<\?php include dirname\(__DIR__\) \. '/partials/[a-z]+\.php'; \?>|include dirname\(__DIR__\) \. '/partials/[a-z]+\.php';#",
         '',
-        (string)file_get_contents(__DIR__ . '/../app/Views/' . $view . '.php')
+        (string)file_get_contents($viewFile)
     );
+    // Geçici dosyaya kopyalandığı için view'ın kendi partial'ları (__DIR__ . '/partials/...') asıl klasörden okunur.
+    $code = str_replace('__DIR__', var_export(dirname((string)realpath($viewFile)), true), (string)$code);
     $tmp = tempnam(sys_get_temp_dir(), 'panelview');
     file_put_contents($tmp, $code);
     $html = (static function (string $__file, array $__vars): string {
@@ -2150,8 +2153,35 @@ assertTest(
     implode("\n   ", array_slice(array_unique($smokeProblems), 0, 25)) ?: null
 );
 
+// Pano: grafik verisi inline script yerine canvas özniteliklerinde, kaçışlı JSON olarak gelir;
+// sayaç ve grafikler public/assets/js/dashboard.js modülündedir.
+[$dashboardHtml, $dashboardWarnings] = renderPanelView('dashboard/index', [
+    'stats'               => ['total_stock_items' => 3],
+    'recentActivities'    => [['type' => 'in', 'product_name' => null, 'description' => null, 'quantity' => 2, 'created_at' => null]],
+    'criticalStocks'      => [],
+    'criticalThreshold'   => 5,
+    'chartTrendLabels'    => ['2026-10', '2026-11'],
+    'chartTrendData'      => [1, 4],
+    'chartCategoryLabels' => ['Defter "A4"</script>'],
+    'chartCategoryData'   => [7],
+]);
+$dashboardCategoryAttr = preg_match('#<canvas id="categoryChart" data-labels="([^"]*)"#', $dashboardHtml, $dashboardMatch)
+    ? json_decode(html_entity_decode($dashboardMatch[1], ENT_QUOTES, 'UTF-8'), true)
+    : null;
+assertTest(
+    'Pano: grafik verisi data özniteliğinde kaçışlı JSON, inline script yok, bilinmeyen ürün adı "—"',
+    $dashboardWarnings === []
+        && $dashboardCategoryAttr === ['Defter "A4"</script>']
+        && str_contains($dashboardHtml, 'data-values="[1,4]"')
+        && !str_contains($dashboardHtml, '<script')
+        && !str_contains($dashboardHtml, '</script>"')
+        && str_contains($dashboardHtml, 'me-1" aria-hidden="true"></i>—')
+        && str_contains($dashboardHtml, 'data-count="3"'),
+    implode("\n   ", $dashboardWarnings) ?: null
+);
+
 echo "\n-----------------------------------------------\n";
-echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
+echo "SONUÇ:{$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
 echo "===============================================\n";
 
 exit($testsFailed > 0 ? 1 : 0);

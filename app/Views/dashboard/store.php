@@ -126,7 +126,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                                     <?php if ($recentActivities): ?>
                                         <?php foreach ($recentActivities as $activity): ?>
                                             <tr>
-                                                <td><?= e($activity['product_name']) ?></td>
+                                                <td><?= e($activity['product_name'] ?? '—') ?></td>
                                                 <td><?= $activity['type'] === 'in' ? 'Giriş' : 'Çıkış' ?></td>
                                                 <td><?= e($activity['quantity']) ?></td>
                                                 <td><?= e(!empty($activity['created_at']) ? date('d.m.Y H:i', strtotime((string)$activity['created_at'])) : '—') ?></td>

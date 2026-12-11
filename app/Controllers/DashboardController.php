@@ -93,7 +93,7 @@ class DashboardController
             $isIncome = (float)($m['quantity'] ?? 0) >= 0;
             $recentActivities[] = [
                 'type'            => $isIncome ? 'in' : 'out',
-                'product_name'    => $m['product_name'] ?? 'Kırtasiye Ürünü',
+                'product_name'    => $m['product_name'] ?? null,
                 'description'     => !empty($m['notes']) ? $m['notes'] : ($isIncome ? 'Stok girişi' : 'Stok çıkışı'),
                 'quantity'        => abs((float)($m['quantity'] ?? 0)),
                 'created_at'      => $m['created_at'] ?? null
@@ -122,10 +122,10 @@ class DashboardController
                 $monthlyMovementCounts[$month]++;
             }
         }
-        $chartTrendLabels = json_encode(array_keys($monthlyMovementCounts));
-        $chartTrendData   = json_encode(array_values($monthlyMovementCounts));
-        $chartCategoryLabels = json_encode($dLabels);
-        $chartCategoryData   = json_encode($dData);
+        $chartTrendLabels = array_keys($monthlyMovementCounts);
+        $chartTrendData   = array_values($monthlyMovementCounts);
+        $chartCategoryLabels = $dLabels;
+        $chartCategoryData   = $dData;
 
         view('dashboard.index', [
             'pageTitle'        => 'Kırtasiye Kontrol Paneli',
@@ -194,7 +194,7 @@ class DashboardController
             $isIncome = (float)($movement['quantity'] ?? 0) >= 0;
             $recentActivities[] = [
                 'type'         => $isIncome ? 'in' : 'out',
-                'product_name' => $movement['product_name'] ?? 'Kırtasiye Ürünü',
+                'product_name' => $movement['product_name'] ?? null,
                 'quantity'     => abs((float)($movement['quantity'] ?? 0)),
                 'created_at'   => $movement['created_at'] ?? null,
             ];
