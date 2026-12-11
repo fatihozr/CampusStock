@@ -1259,6 +1259,84 @@ assertTest(
 $_SESSION['campus_mock_carts'] = [];
 MockDataService::reset();
 
+// --- 6b. aşama: shop/index.php partial'lara bölündü, satır içi JS/CSS dosyalara taşındı, Sesli Oku eklendi ---
+$shopViewDir = $root . '/app/Views/shop';
+$shopPartials = ['topbar', 'hero', 'store-list', 'cart', 'cart-item', 'checkout-form', 'product-list', 'product-card', 'cart-fab'];
+$shopViewSources = array_map(fn(string $p): string => (string)file_get_contents($p), array_merge(
+    [$shopViewDir . '/index.php'],
+    array_map(fn(string $n): string => $shopViewDir . '/partials/' . $n . '.php', $shopPartials)
+));
+$shopJs = (string)file_get_contents($root . '/public/assets/js/shop.js');
+assertTest(
+    "/shop görünümü partial'lara bölündü; satır içi <style>, <script> ve style özniteliği yok; index 100 satırın altında",
+    array_filter($shopPartials, fn(string $n): bool => !is_file($shopViewDir . '/partials/' . $n . '.php')) === [] &&
+    array_filter($shopViewSources, fn(string $s): bool => (bool)preg_match('/<style|<script|\sstyle="/i', $s)) === [] &&
+    count(file($shopViewDir . '/index.php')) < 100 &&
+    is_file($root . '/public/assets/css/shop.css') && str_contains((string)file_get_contents($root . '/public/assets/css/shop.css'), '.shop-hero')
+);
+assertTest(
+    "shop.js ES modülü: sunucu isteği yalnızca api.js üzerinden (doğrudan fetch yok), Sesli Oku bağlı; kart numarası/CVV alanlarının name'i yok",
+    str_contains($shopJs, 'import { api } from "./api.js";') && str_contains($shopJs, 'import { sesliOkuKur } from "./sesli-oku.js";') &&
+    !str_contains($shopJs, 'fetch(') && str_contains($shopJs, 'api("shop/stock-snapshot?store_id="') &&
+    !preg_match('/id="demo-card-(number|cvc)"[^>]*\sname=/', (string)file_get_contents($shopViewDir . '/partials/checkout-form.php'))
+);
+$headerSrc = (string)file_get_contents($root . '/app/Views/partials/header.php');
+$footerSrc = (string)file_get_contents($root . '/app/Views/partials/footer.php');
+assertTest(
+    "Layout sayfaya özel stil/modül alır ve api.js için app-base meta etiketini basar",
+    str_contains($headerSrc, '<meta name="app-base"') && str_contains($headerSrc, '$pageStyles ?? []') &&
+    str_contains($footerSrc, '$pageModules ?? []') && str_contains($footerSrc, 'type="module"')
+);
+
+// Görünüm örnek veriyle çizilir: uyarı yok, davranışın bağlı olduğu kimlikler ve Sesli Oku yerinde
+$renderShop = function (array $vars) use ($shopViewDir): array {
+    $warnings = [];
+    set_error_handler(function (int $no, string $msg, string $file, int $line) use (&$warnings): bool {
+        $warnings[] = $msg . ' @ ' . basename($file) . ':' . $line;
+        return true;
+    });
+    $code = preg_replace("#include dirname\(__DIR__\) \. '/partials/(header|footer)\.php';#", '', (string)file_get_contents($shopViewDir . '/index.php'));
+    $code = str_replace("__DIR__ . '/partials/", "'" . $shopViewDir . "/partials/", $code);
+    $tmp = tempnam(sys_get_temp_dir(), 'shopview');
+    file_put_contents($tmp, $code);
+    extract($vars);
+    ob_start();
+    include $tmp;
+    $html = (string)ob_get_clean();
+    unlink($tmp);
+    restore_error_handler();
+    return [$html, $warnings];
+};
+[$shopHtml, $shopWarnings] = $renderShop([
+    'currentUser' => ['id' => '3', 'universite_id' => 1],
+    'stores' => [['id' => 1, 'name' => 'Merkez', 'address' => 'A']],
+    'selectedStore' => ['id' => 1, 'name' => 'Merkez'],
+    'products' => [['id' => 1, 'name' => 'Kalem', 'category_name' => 'Yazı', 'image_url' => '', 'sale_price' => 25.5, 'current_stock' => 7]],
+    'cart' => ['cart_id' => 9, 'total' => 51.0, 'quantity' => 2, 'items' => [
+        1 => ['id' => 1, 'name' => 'Kalem', 'image_url' => '', 'sale_price' => 25.5, 'current_stock' => 7, 'quantity' => 2, 'line_total' => 51.0, 'available' => true],
+    ]],
+    'deliveryOptions' => (new ShopService())->deliveryOptions(51.0),
+    'shopFlash' => null,
+]);
+$requiredIds = ['main-content', 'store-select-heading', 'cart', 'cart-total', 'cart-unsaved-warning', 'cart-stock-warning',
+    'checkout-form', 'demo-card-fields', 'demo-payment-confirmed', 'checkout-total', 'checkout-submit', 'products',
+    'shop-search', 'shop-product-count', 'stock-sync-status', 'shop-filter-empty', 'cart-quantity-1', 'add-quantity-1'];
+assertTest(
+    "/shop örnek veriyle uyarısız çizilir; JS'in kullandığı kimlikler, formlar ve Sesli Oku yerinde",
+    $shopWarnings === [] &&
+    array_filter($requiredIds, fn(string $id): bool => !str_contains($shopHtml, 'id="' . $id . '"')) === [] &&
+    str_contains($shopHtml, 'data-store-id="1"') && str_contains($shopHtml, 'data-sesli-oku') &&
+    str_contains($shopHtml, 'data-sesli-metin="25,50 Türk lirası"') && substr_count($shopHtml, 'name="_csrf_token"') >= 4 &&
+    preg_match('/name="delivery_type"\s+value="shipping"/', $shopHtml) === 1 && str_contains($shopHtml, '/logout'),
+    implode('; ', array_merge(
+        array_slice($shopWarnings, 0, 3),
+        array_map(fn(string $id): string => 'eksik #' . $id, array_values(array_filter($requiredIds, fn(string $id): bool => !str_contains($shopHtml, 'id="' . $id . '"')))),
+        str_contains($shopHtml, 'data-sesli-metin="25,50 Türk lirası"') ? [] : ['fiyat okuma metni yok'],
+        substr_count($shopHtml, 'name="_csrf_token"') >= 4 ? [] : ['csrf alanı ' . substr_count($shopHtml, 'name="_csrf_token"')],
+        str_contains($shopHtml, '/logout') ? [] : ['çıkış formu yok']
+    )) ?: null
+);
+
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
 echo "===============================================\n";

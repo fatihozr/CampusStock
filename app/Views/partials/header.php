@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e(\App\Helpers\Csrf::token()) ?>">
+    <meta name="app-base" content="<?= e(rtrim(base_url(), '/') . '/') ?>">
     <title><?= e($pageTitle ?? 'CampusStock Kırtasiye | Kampüs Stok & Sipariş Yönetim Sistemi') ?></title>
     <meta name="description" content="<?= e($pageDescription ?? 'CampusStock — Üniversite kampüs kırtasiyeleri için stok takibi, öğrenci siparişleri ve iade yönetim platformu.') ?>">
     <meta name="robots" content="index, follow">
@@ -31,6 +32,10 @@
 
     <!-- Custom Application CSS -->
     <link rel="stylesheet" href="<?= asset('css/style.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/style.css') ?>">
+    <?php /* Sayfaya özel stiller: $pageStyles = ['css/shop.css'] (public/assets altına göre). */ ?>
+    <?php foreach ($pageStyles ?? [] as $pageStyle): ?>
+        <link rel="stylesheet" href="<?= asset($pageStyle) ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/' . $pageStyle) ?>">
+    <?php endforeach; ?>
 
     <script>
         window.BASE_URL = '<?= rtrim(base_url(), '/') ?>';

@@ -107,10 +107,14 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
   - Karar (verildi): KAdmin'e sipariş durumu ve iade kararı yetkisi verildi. Önceden `Auth::canWriteManagementData()` (`manage_catalog`, hiçbir rolde yok) herkes için false döndüğünden panelde `/orders/status` ve `/returns/status` KAdmin dahil herkese kapalıydı. Yetki tek yerde: `Role.php`'de `order_management` (Genel Admin, KAdmin) + `Actor::canManageOrders(storeId)` (rol yetkisi ve kırtasiye ataması). Panel, API ve görünümler (`Auth::canManageOrders`) bunu kullanır. Ürün kataloğu ve kırtasiye yazma işlemleri `canWriteManagementData` ile kapalı kalır.
 
 ### 6b. `shop/index.php`'nin bölünmesi (davranış değişmez)
-- [ ] 1229 satırlık view partial'lara bölünür (kırtasiye seçimi, ürün listesi, ürün kartı, sepet, sipariş özeti)
-- [ ] Inline `<script>` `public/assets/js/shop.js` dosyasına, inline `<style>` CSS dosyasına taşınır
-- [ ] JS'teki doğrudan `fetch` çağrıları `api.js` üzerinden yapılır
-- [ ] Sesli Oku (K6) `/shop`'a eklenir: `partials/sesli-oku.php` ve `sesli-oku.js`
+- [x] 1229 satırlık view partial'lara bölünür (kırtasiye seçimi, ürün listesi, ürün kartı, sepet, sipariş özeti)
+  - Yapıldı: `app/Views/shop/partials/` altında `topbar`, `hero`, `store-list`, `cart`, `cart-item`, `checkout-form`, `product-list`, `product-card`, `cart-fab`; `index.php` 66 satır. Eski ve yeni görünüm aynı örnek veriyle çizilip karşılaştırıldı: görünen metin aynı, fark yalnızca aşağıdaki eklemeler. Partial'a taşınırken bozulan çıkış formu yolu (`dirname(__DIR__)`) bu karşılaştırmayla bulunup düzeltildi.
+- [x] Inline `<script>` `public/assets/js/shop.js` dosyasına, inline `<style>` CSS dosyasına taşınır
+  - `public/assets/css/shop.css` ve ES modülü `public/assets/js/shop.js` (fonksiyonlar bölündü, global değişken yok). İki satır içi `style` özniteliği de sınıfa çevrildi. Layout'a sayfaya özel `$pageStyles` / `$pageModules` ve `api.js`'in kullandığı `<meta name="app-base">` eklendi (önceden yalnızca kayıt sayfasında vardı).
+- [x] JS'teki doğrudan `fetch` çağrıları `api.js` üzerinden yapılır
+  - Tek çağrı stok anlık görüntüsüydü: `api("shop/stock-snapshot?store_id=…", {oturumYonlendir: false})`. Oturum düşerse önceki gibi hata metni gösterilir, girişe yönlendirilmez. Ürün bölümü artık tam adres yerine `data-store-id` taşır.
+- [x] Sesli Oku (K6) `/shop`'a eklenir: `partials/sesli-oku.php` ve `sesli-oku.js`
+  - Denetim ürün başlığının altında; görünen ürünlerin adı, fiyatı ("25,50 Türk lirası") ve stoğu (`data-sesli`) okunur. Süzgeçle gizlenen ürünler okunmaz. Stok yenilenince okunacak stok metni de güncellenir. Tarayıcıda Türkçe ses yoksa denetim gizli kalır. Elle deneme 6c'de.
 
 ### 6c. Uçtan uca kontrol
 - [ ] Öğrenci akışı denenir: kırtasiye seç → ürün ara → sepete ekle → adet değiştir → sipariş ver → `/account/orders`'da gör. Aynı sipariş KAdmin panelinde görülür ve durumu güncellenir.

@@ -67,6 +67,10 @@
 
     <!-- Vanilla JS Custom Application Logic -->
     <script src="<?= asset('js/app.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/app.js') ?>" defer></script>
+    <?php /* Sayfaya özel ES modülleri: $pageModules = ['js/shop.js'] (public/assets altına göre). */ ?>
+    <?php foreach ($pageModules ?? [] as $pageModule): ?>
+        <script type="module" src="<?= asset($pageModule) ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/' . $pageModule) ?>"></script>
+    <?php endforeach; ?>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             if (typeof TomSelect !== 'undefined') {
