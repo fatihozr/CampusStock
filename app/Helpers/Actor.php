@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Helpers;
+
+/**
+ * İşlemi yapan kullanıcı. Controller oturumdan oluşturur, Service'ler parametre olarak alır;
+ * böylece Service'ler $_SESSION okumadan yetki kontrolü yapar.
+ */
+final class Actor
+{
+    /** @param list<int> $storeIds KAdmin'e atanmış kırtasiyeler */
+    public function __construct(
+        public readonly string $id,
+        public readonly string $role,
+        public readonly array $storeIds = []
+    ) {
+    }
+
+    /** Oturumdaki kullanıcıdan oluşturur; oturum yoksa null. */
+    public static function fromAuth(): ?self
+    {
+        $user = Auth::user();
+        if (!is_array($user) || !isset($user['id'])) {
+            return null;
+        }
+        return self::fromUser($user, Auth::storeIds());
+    }
+
+    /**
+     * API token'ı veya oturumdan gelen kullanıcı dizisinden oluşturur.
+     *
+     * @param array<string, mixed> $user
+     * @param list<int>|null $storeIds verilmezse kullanıcı dizisindeki atamalar kullanılır
+     */
+    public static function fromUser(array $user, ?array $storeIds = null): self
+    {
+        $role = strtolower((string)($user['role_slug'] ?? ''));
+        if (in_array($role, ['student', 'customer'], true)) {
+            $role = 'uye';
+        }
+        if ($storeIds === null) {
+            $raw = $user['kirtasiye_ids'] ?? (isset($user['kirtasiye_id']) ? [$user['kirtasiye_id']] : []);
+            $storeIds = is_array($raw) ? $raw : [$raw];
+        }
+        $storeIds = array_values(array_filter(array_map('intval', $storeIds), fn(int $id): bool => $id > 0));
+
+        return new self((string)$user['id'], $role, $storeIds);
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === 'uye';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isStoreManager(): bool
+    {
+        return $this->role === 'kadmin';
+    }
+
+    /** Genel Admin her kırtasiyeyi, KAdmin yalnızca atandıklarını yönetir. */
+    public function canManageStore(?int $storeId): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+        return $this->isStoreManager() && $storeId !== null && in_array($storeId, $this->storeIds, true);
+    }
+
+    /** RPC'lere gönderilecek yönetici kimliği: KAdmin için kendi kimliği, Genel Admin için null. */
+    public function managerIdForRpc(): ?string
+    {
+        return $this->isStoreManager() ? $this->id : null;
+    }
+}

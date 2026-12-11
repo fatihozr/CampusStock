@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Config\Database;
+use App\Enums\OrderStatus;
 use App\Services\SupabaseClient;
 use PDO;
 use Throwable;
@@ -395,38 +396,44 @@ class Order
         }
     }
 
-    public function updateStatus(int $id, string $status, ?string $paymentStatus = null): bool
+    /**
+     * Sipariş durumunu değiştirir. Geçiş ve yetki kuralları OrderStatusService'te kontrol edilir;
+     * Supabase'de campusstock_update_order_status (007) aynı kuralları kilit altında yeniden uygular
+     * ve iptalde stoğu aynı işlemde geri ekler.
+     *
+     * @param string|null $managerId KAdmin kimliği; Genel Admin için null
+     */
+    public function changeStatus(int $id, OrderStatus $next, ?string $managerId): void
     {
         if (SupabaseClient::isEnabled()) {
             $sb = SupabaseClient::getInstance();
-            $sb->update('siparis', ['siparis_id' => 'eq.' . $id], [
-                'siparis_durum' => $status,
+            $sb->rpc('campusstock_update_order_status', [
+                'p_siparis_id'  => $id,
+                'p_yeni_durum'  => $next->value,
+                'p_yonetici_id' => $managerId,
             ]);
-            if ($paymentStatus !== null) {
-                $sb->update('odeme', ['siparis_id' => 'eq.' . $id], [
-                    'odeme_durumu' => $paymentStatus === 'paid' ? 'Ödendi' : $paymentStatus,
-                ]);
+            foreach (['siparis', 'stok', 'stok_hareket', 'siparis_hareket'] as $table) {
+                $sb->clearCache($table);
             }
-            return true;
+            return;
         }
 
-        try {
-            $sql = "UPDATE orders SET order_status = :status";
-            $params = ['id' => $id, 'status' => $status];
-
-            if ($paymentStatus !== null) {
-                $sql .= ", payment_status = :payment_status";
-                $params['payment_status'] = $paymentStatus;
+        // Yerel SQLite yedeği (5. aşamada kalkacak): iptalde stok geri eklenir.
+        if ($next === OrderStatus::Cancelled) {
+            $order = $this->findById($id);
+            $productModel = new Product();
+            foreach ($order['items'] ?? [] as $item) {
+                $productModel->increaseStock(
+                    (int)$item['product_id'],
+                    (float)$item['quantity'],
+                    'cancel',
+                    (string)$id,
+                    isset($order['store_id']) ? (int)$order['store_id'] : null
+                );
             }
-
-            $sql .= ", updated_at = :now WHERE id = :id";
-            $params['now'] = date('Y-m-d H:i:s');
-
-            $stmt = $this->db->prepare($sql);
-            return $stmt->execute($params);
-        } catch (Throwable) {
-            return false;
         }
+        $stmt = $this->db->prepare("UPDATE orders SET order_status = :status, updated_at = :now WHERE id = :id");
+        $stmt->execute(['id' => $id, 'status' => $next->value, 'now' => date('Y-m-d H:i:s')]);
     }
 
     private function resolveKullaniciUuid(mixed $studentId): ?string

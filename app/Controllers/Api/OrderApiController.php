@@ -2,9 +2,15 @@
 
 namespace App\Controllers\Api;
 
+use App\Enums\ReturnStatus;
+use App\Helpers\Actor;
+use App\Helpers\Csrf;
+use App\Helpers\Validator;
 use App\Services\OrderService;
+use App\Services\ReturnService;
 use App\Models\Order;
 use App\Models\Store;
+use DomainException;
 use Throwable;
 
 class OrderApiController extends BaseApiController
@@ -108,6 +114,55 @@ class OrderApiController extends BaseApiController
         }
 
         $this->success($order, 'Sipariş detayları.');
+    }
+
+    /**
+     * POST /api/v1/orders/{id}/returns
+     * Gövde: {"product_id": int, "reason": string}. Öğrenci kendi teslim edilmiş siparişindeki
+     * bir ürün satırının tamamı için iade talebi açar. Oturumla (Bearer token olmadan) gelen
+     * isteklerde X-CSRF-Token başlığı zorunludur.
+     */
+    public function createReturn(mixed $id = null): void
+    {
+        $authUser = $this->requireRoleUser('uye');
+        if ($this->getBearerToken() === null) {
+            $header = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+            if (!Csrf::verify(is_string($header) ? $header : null)) {
+                $this->error('Güvenlik doğrulaması geçersiz.', 403);
+            }
+        }
+
+        $body = $this->getJsonBody();
+        $input = ['order_id' => $id, 'product_id' => $body['product_id'] ?? null, 'reason' => $body['reason'] ?? null];
+        $v = Validator::make($input, [
+            'order_id'   => 'required|int',
+            'product_id' => 'required|int',
+            'reason'     => 'required|max:' . ReturnService::REASON_MAX_LENGTH,
+        ], ['order_id' => 'Sipariş', 'product_id' => 'Ürün', 'reason' => 'İade nedeni']);
+        if ($v->fails()) {
+            $this->error('İade talebi geçersiz.', 422, $v->errors());
+        }
+
+        try {
+            $returnId = (new ReturnService())->createRequest(
+                Actor::fromUser($authUser),
+                (int)$input['order_id'],
+                (int)$input['product_id'],
+                (string)$input['reason']
+            );
+        } catch (DomainException $e) {
+            $status = in_array($e->getCode(), [403, 404, 422], true) ? $e->getCode() : 422;
+            $this->error($e->getMessage(), $status);
+        } catch (Throwable $e) {
+            error_log('API iade talebi oluşturulamadı: ' . $e->getMessage());
+            $this->error('İade talebi kaydedilemedi. Lütfen daha sonra tekrar deneyin.', 500);
+        }
+
+        $this->success(
+            ['id' => $returnId, 'order_id' => (int)$input['order_id'], 'product_id' => (int)$input['product_id'], 'status' => ReturnStatus::Requested->value],
+            'İade talebin alındı.',
+            201
+        );
     }
 
     /**

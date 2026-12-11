@@ -39,6 +39,7 @@ Router::post('/account/email', [AccountController::class, 'requestEmailChange'])
 Router::get('/account/university', [AccountController::class, 'university']);
 Router::post('/account/university', [AccountController::class, 'updateUniversity']);
 Router::get('/account/orders', [AccountController::class, 'orders']);
+Router::post('/account/orders/{id}/returns', [AccountController::class, 'requestReturn']);
 
 Router::get('/', function () {
     if (\App\Helpers\Auth::check()) {
@@ -148,6 +149,7 @@ Router::get('/api/v1/orders', [OrderApiController::class, 'index']);
 Router::post('/api/v1/orders', [OrderApiController::class, 'store']);
 Router::post('/api/v1/orders/verify-pickup', [OrderApiController::class, 'verifyPickup']);
 Router::get('/api/v1/orders/{id}', [OrderApiController::class, 'show']);
+Router::post('/api/v1/orders/{id}/returns', [OrderApiController::class, 'createReturn']);
 Router::put('/api/v1/orders/{id}/status', [OrderApiController::class, 'updateStatus']);
 Router::post('/api/v1/orders/{id}/status', [OrderApiController::class, 'updateStatus']);
 

@@ -2,12 +2,17 @@
 
 namespace App\Controllers;
 
+use App\Enums\OrderStatus;
+use App\Helpers\Actor;
 use App\Helpers\Auth;
 use App\Helpers\Csrf;
+use App\Helpers\Validator;
 use App\Models\Order;
 use App\Models\University;
 use App\Models\User;
+use App\Services\ReturnService;
 use App\Services\SupabaseClient;
+use DomainException;
 use RuntimeException;
 use Throwable;
 
@@ -88,15 +93,63 @@ class AccountController
         $ordersFlash = $_SESSION['orders_flash'] ?? null;
         unset($_SESSION['orders_flash']);
 
-        view('account.orders', [
-            'pageTitle'   => 'Siparişlerim | CampusStock',
-            'currentUser' => $user,
-            'orders'      => (new Order())->getAll([
-                'student_id' => $user['id'] ?? '',
-                'per_page'   => 100,
-            ]),
-            'ordersFlash' => $ordersFlash,
+        $orderModel = new Order();
+        $orders = $orderModel->getAll([
+            'student_id' => $user['id'] ?? '',
+            'per_page'   => 100,
         ]);
+        // İade yalnızca teslim edilmiş siparişlerin ürün satırlarından başlatılır
+        foreach ($orders as &$order) {
+            $order['items'] = ($order['order_status'] ?? null) === OrderStatus::Delivered->value
+                ? $orderModel->getOrderItems((int)$order['id'])
+                : [];
+        }
+        unset($order);
+
+        view('account.orders', [
+            'pageTitle'      => 'Siparişlerim | CampusStock',
+            'currentUser'    => $user,
+            'orders'         => $orders,
+            'returnStatuses' => (new ReturnService())->statusesForOrders($orders),
+            'ordersFlash'    => $ordersFlash,
+        ]);
+    }
+
+    /** POST /account/orders/{id}/returns: öğrencinin kendi siparişindeki bir satır için iade talebi. */
+    public function requestReturn(string $id = ''): void
+    {
+        Auth::requireRole('uye');
+
+        if (!Csrf::verify(is_string($_POST['_csrf_token'] ?? null) ? $_POST['_csrf_token'] : null)) {
+            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.'];
+            redirect('/account/orders');
+        }
+
+        $input = ['order_id' => $id, 'product_id' => $_POST['product_id'] ?? null, 'reason' => $_POST['reason'] ?? null];
+        $v = Validator::make($input, [
+            'order_id'   => 'required|int',
+            'product_id' => 'required|int',
+            'reason'     => 'required|max:' . ReturnService::REASON_MAX_LENGTH,
+        ], ['order_id' => 'Sipariş', 'product_id' => 'Ürün', 'reason' => 'İade nedeni']);
+        if ($v->fails()) {
+            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => implode(' ', $v->errors())];
+            redirect('/account/orders');
+        }
+
+        $actor = Actor::fromAuth();
+        try {
+            if ($actor === null) {
+                throw new DomainException('Oturum bulunamadı.', 403);
+            }
+            (new ReturnService())->createRequest($actor, (int)$input['order_id'], (int)$input['product_id'], (string)$input['reason']);
+            $_SESSION['orders_flash'] = ['type' => 'success', 'message' => 'İade talebin alındı. Kırtasiye onayladığında durum burada güncellenir.'];
+        } catch (DomainException $e) {
+            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => $e->getMessage()];
+        } catch (Throwable $e) {
+            error_log('İade talebi oluşturulamadı: ' . $e->getMessage());
+            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => 'İade talebi kaydedilemedi. Lütfen daha sonra tekrar deneyin.'];
+        }
+        redirect('/account/orders');
     }
 
     public function email(): void

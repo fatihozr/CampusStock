@@ -331,12 +331,15 @@ final class MockDataService
             'returns' => [
                 [
                     'id'           => 1,
-                    'sale_id'      => 1,
-                    'receipt_no'   => 'KRT-' . date('Ymd', strtotime('-1 day')) . '-0008',
-                    'product_name' => 'Rotring Tikky 0.7mm Mekanik Kurşun Kalem',
-                    'customer_name'=> 'Mehmet Demir',
-                    'reason'       => 'Yanlış uç kalınlığı (0.5mm yerine 0.7mm alınmış)',
-                    'return_amount'=> 160.00,
+                    'order_id'     => 1,
+                    'product_id'   => 3,
+                    'store_id'     => 1,
+                    'student_id'   => 3,
+                    'quantity'     => 1,
+                    'product_name' => 'Gıpta A4 120 Yaprak PP Kapak Spiralli Kareli Defter',
+                    'customer_name'=> 'Ali Kaya',
+                    'reason'       => 'Kapakta yırtık vardı',
+                    'return_amount'=> 115.00,
                     'status'       => 'Onaylandı',
                     'created_at'   => date('Y-m-d 16:00:00', strtotime('-1 day'))
                 ]
