@@ -1134,6 +1134,20 @@ assertTest(
     !str_contains($userPageHtml, 'name="status"'),
     implode(' | ', $userPageWarnings)
 );
+// Düzenleme verisi düğmenin data-user özniteliğinde kaçışlı JSON; inline betik ve on* işleyicisi yok.
+$userEditPayloads = preg_match_all('#data-user="([^"]*)"#', $userPageHtml, $userEditMatches)
+    ? array_map(fn(string $raw): mixed => json_decode(html_entity_decode($raw, ENT_QUOTES, 'UTF-8'), true), $userEditMatches[1])
+    : [];
+assertTest(
+    "Kullanıcı sayfası: betik users.js'te, düzenleme verisi yalnızca formun alanlarını taşır",
+    count($userEditPayloads) === count($profileRows)
+        && array_filter($userEditPayloads, fn(mixed $p): bool => !is_array($p)
+            || array_keys($p) !== ['id', 'username', 'email', 'role_id', 'store_ids', 'first_name', 'last_name']) === []
+        && !str_contains($userPageHtml, '<script')
+        && preg_match('#\son[a-z]+=#', $userPageHtml) === 0
+        && str_contains($userPageHtml, 'data-slug="kadmin"')
+        && str_contains($userPageHtml, 'data-bs-target="#deleteUserModal"')
+);
 
 // API controller'ı exit etmeden çağırmak için yanıt bir istisnayla yakalanır.
 final class CapturedApiResponse extends RuntimeException

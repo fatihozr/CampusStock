@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Helpers\Auth;
+
+$pageModules = Auth::isAdmin() ? ['js/users.js'] : [];
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
@@ -43,7 +45,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 </div>
                 <?php if (Auth::isAdmin()): ?>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
-                    <button class="btn btn-primary btn-sm rounded-2 d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#userFormModal" onclick="prepareAddUserForm()">
+                    <button class="btn btn-primary btn-sm rounded-2 d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#userFormModal">
                         <i class="bi bi-person-plus"></i> Yeni Kullanıcı Hesabı Ekle
                     </button>
                 </div>
@@ -71,114 +73,10 @@ include dirname(__DIR__) . '/partials/header.php';
                     <div class="tab-content" id="userTabContent">
                         
                         <!-- TAB 1: KULLANICI HESAPLARI -->
-                        <div class="tab-pane fade <?= ($activeTab === 'users') ? 'show active' : '' ?>" id="users-pane" role="tabpanel">
-                            <div class="table-responsive">
-                                <table class="table align-middle table-hover mb-0">
-                                    <thead class="table-light fs-7 text-muted">
-                                        <tr>
-                                            <th>KULLANICI ADI</th>
-                                            <th>AD SOYAD & UNVAN</th>
-                                            <th>E-POSTA</th>
-                                            <th>ERİŞİM / KIRTASİYE</th>
-                                            <th>ATANAN YETKİ ROLÜ</th>
-                                            <th class="text-end pe-4">İŞLEMLER</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="fs-7">
-                                        <?php foreach ($usersList as $u): ?>
-                                            <?php 
-                                                $roleBadge = match($u['role_slug'] ?? '') {
-                                                    'admin'  => 'bg-danger text-white',
-                                                    'kadmin' => 'bg-primary text-white',
-                                                    'uye'    => 'bg-success text-white',
-                                                    default  => 'bg-secondary text-white'
-                                                };
-                                            ?>
-                                            <tr>
-                                                <td><span class="badge bg-light text-dark border font-monospace fs-7"><?= e($u['username']) ?></span></td>
-                                                <td>
-                                                    <div class="fw-bold text-dark"><?= e($u['first_name'] . ' ' . $u['last_name']) ?></div>
-                                                    <small class="text-muted fs-8"><?= e($u['title']) ?></small>
-                                                </td>
-                                                <td class="text-muted"><?= e($u['email']) ?></td>
-                                                <td>
-                                                    <?php if (($u['role_slug'] ?? '') === 'kadmin'): ?>
-                                                        <?php
-                                                            $userStoreIds = $u['store_ids'] ?? [];
-                                                            if (!is_array($userStoreIds)) $userStoreIds = [$userStoreIds];
-                                                            $userStoreNames = [];
-                                                            foreach ($stores as $store) {
-                                                                if (in_array((int)$store['id'], array_map('intval', $userStoreIds), true)) {
-                                                                    $userStoreNames[] = $store['name'];
-                                                                }
-                                                            }
-                                                        ?>
-                                                        <span class="badge bg-light text-dark border"><?= e(implode(', ', $userStoreNames) ?: 'Atama yok') ?></span>
-                                                    <?php else: ?>
-                                                        <span class="badge bg-light text-dark border">
-                                                            <?= ($u['role_slug'] ?? '') === 'admin' ? 'Tüm kırtasiyeler' : 'Öğrenci hesabı' ?>
-                                                        </span>
-                                                    <?php endif; ?>
-                                                </td>
-                                                <td><span class="badge <?= $roleBadge ?> px-2.5 py-1 rounded-pill"><?= e($u['role_name']) ?></span></td>
-                                                <td class="text-end pe-3">
-                                                    <?php if (Auth::isAdmin()): ?>
-                                                    <div class="btn-group btn-group-sm" role="group">
-                                                        <button class="btn btn-outline-primary border-0" onclick='prepareEditUserForm(<?= json_encode($u, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' data-bs-toggle="modal" data-bs-target="#userFormModal" title="Düzenle">
-                                                            <i class="bi bi-pencil fs-6"></i>
-                                                        </button>
-                                                        <?php if ($u['id'] !== $currentUser['id']): ?>
-                                                            <button class="btn btn-outline-danger border-0" onclick="confirmDeleteUser(<?= $u['id'] ?>, '<?= e($u['username']) ?>')" title="Sil">
-                                                                <i class="bi bi-trash fs-6"></i>
-                                                            </button>
-                                                        <?php endif; ?>
-                                                    </div>
-                                                    <?php endif; ?>
-                                                </td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                        <?php include __DIR__ . '/partials/users-table.php'; ?>
 
                         <!-- TAB 2: ROL VE YETKİ MATRİSİ -->
-                        <div class="tab-pane fade <?= ($activeTab === 'roles') ? 'show active' : '' ?>" id="roles-pane" role="tabpanel">
-                            <div class="p-3 bg-light border-bottom text-muted fs-7">
-                                <i class="bi bi-info-circle me-1"></i> Her rolün erişebildiği modüller. Yetkiler kodda tanımlıdır; buradan değiştirilemez.
-                            </div>
-                            
-                            <div class="p-4">
-                                <div class="row g-4">
-                                    <?php foreach ($rolesList as $role): ?>
-                                        <div class="col-12 col-md-6 col-xl-4">
-                                            <div class="card border shadow-sm h-100 rounded-3">
-                                                <div class="card-header bg-primary-subtle py-3 border-bottom d-flex align-items-center justify-content-between rounded-top-3">
-                                                    <h6 class="fw-bold mb-0 text-primary-emphasis"><?= e($role['name']) ?></h6>
-                                                    <span class="badge bg-primary rounded-pill font-monospace"><?= e($role['slug']) ?></span>
-                                                </div>
-                                                <div class="card-body p-3">
-                                                    <small class="text-muted d-block mb-3 fs-8"><?= e($role['description']) ?></small>
-                                                    
-                                                    <div class="fw-semibold fs-7 mb-2 text-dark border-bottom pb-1">Modül Erişim İzinleri:</div>
-                                                    <div class="d-flex flex-column gap-2">
-                                                        <?php foreach ($allModules as $modKey => $modLabel): ?>
-                                                            <?php $hasPerm = in_array($modKey, $role['permissions'], true); ?>
-                                                            <div class="form-check form-switch">
-                                                                <input class="form-check-input" type="checkbox" value="<?= e($modKey) ?>" id="perm_<?= (int)$role['id'] ?>_<?= e($modKey) ?>" <?= $hasPerm ? 'checked' : '' ?> disabled>
-                                                                <label class="form-check-label fs-7" for="perm_<?= (int)$role['id'] ?>_<?= e($modKey) ?>">
-                                                                    <?= e($modLabel) ?>
-                                                                </label>
-                                                            </div>
-                                                        <?php endforeach; ?>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    <?php endforeach; ?>
-                                </div>
-                            </div>
-                        </div>
+                        <?php include __DIR__ . '/partials/roles-matrix.php'; ?>
 
                     </div>
                 </div>
@@ -188,168 +86,9 @@ include dirname(__DIR__) . '/partials/header.php';
     </main>
 </div>
 
-<!-- ========================================== -->
-<!-- 1. KULLANICI EKLE / DÜZENLE MODALI         -->
-<!-- ========================================== -->
 <?php if (Auth::isAdmin()): ?>
-<div class="modal fade" id="userFormModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-dark-blue text-white py-3">
-                <h5 class="modal-title fw-bold fs-6" id="uFormTitle"><i class="bi bi-person-plus me-2"></i>Yeni Kullanıcı Hesabı Ekle</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
-            </div>
-            <form id="userForm" action="<?= base_url('users/store') ?>" method="POST" class="needs-validation" novalidate>
-                <?= \App\Helpers\Csrf::field() ?>
-                <input type="hidden" name="id" id="u_id" value="">
-                
-                <div class="modal-body p-4">
-                    <div class="row g-3">
-                        <!-- Kullanıcı Adı -->
-                        <div class="col-12 col-md-6">
-                            <label for="u_username" class="form-label fw-semibold fs-7 text-secondary">Kullanıcı Adı *</label>
-                            <input type="text" class="form-control" id="u_username" name="username" placeholder="Örn: bt_ahmet" required>
-                        </div>
-
-                        <!-- E-Posta -->
-                        <div class="col-12 col-md-6">
-                            <label for="u_email" class="form-label fw-semibold fs-7 text-secondary">E-Posta Adresi *</label>
-                            <input type="email" class="form-control" id="u_email" name="email" placeholder="isim@universite.edu.tr" required>
-                            <div class="form-text" id="u_email_help">Bu adres Supabase Auth giriş adresi olarak da kullanılır.</div>
-                        </div>
-
-                        <!-- Şifre -->
-                        <div class="col-12 col-md-6">
-                            <label for="u_password" class="form-label fw-semibold fs-7 text-secondary">Şifre</label>
-                            <input type="password" class="form-control" id="u_password" name="password" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="u_password_help" required>
-                            <div class="form-text" id="u_password_help">En az 8 karakter; harf ve rakam içermeli.</div>
-                        </div>
-
-                        <!-- Atanan Yetki Rolü -->
-                        <div class="col-12 col-md-6">
-                            <label for="u_role_id" class="form-label fw-semibold fs-7 text-secondary">Atanacak Yetki Rolü *</label>
-                            <select class="form-select" id="u_role_id" name="role_id" required onchange="toggleStoreAssignment()">
-                                <?php foreach ($rolesList as $role): ?>
-                                    <option value="<?= $role['id'] ?>"><?= e($role['name']) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-
-                        <div class="col-12 d-none" id="u_store_assignment">
-                            <label for="u_store_ids" class="form-label fw-semibold fs-7 text-secondary">Atanacak kırtasiyeler *</label>
-                            <select class="form-select" id="u_store_ids" name="store_ids[]" multiple size="4">
-                                <?php foreach ($stores as $store): ?>
-                                    <option value="<?= (int)$store['id'] ?>"><?= e($store['name']) ?> — <?= e($store['university_name'] ?? '—') ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <div class="form-text">Kırtasiye yöneticisi yalnızca seçilen şubeleri görebilir ve yönetebilir.</div>
-                        </div>
-
-                        <!-- Ad -->
-                        <div class="col-12 col-md-6">
-                            <label for="u_first_name" class="form-label fw-semibold fs-7 text-secondary">Adı *</label>
-                            <input type="text" class="form-control" id="u_first_name" name="first_name" placeholder="Örn: Ahmet" required>
-                        </div>
-
-                        <!-- Soyad -->
-                        <div class="col-12 col-md-6">
-                            <label for="u_last_name" class="form-label fw-semibold fs-7 text-secondary">Soyadı *</label>
-                            <input type="text" class="form-control" id="u_last_name" name="last_name" placeholder="Örn: Yılmaz" required>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="modal-footer bg-light py-2">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">İptal</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold" id="u_btnSubmit">Kaydet</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- ========================================== -->
-<!-- 2. KULLANICI SİLME ONAY MODALI             -->
-<!-- ========================================== -->
-<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-body text-center p-4">
-                <div class="text-danger mb-3"><i class="bi bi-exclamation-octagon fs-1"></i></div>
-                <h6 class="fw-bold mb-2">Kullanıcı Hesabını Sil?</h6>
-                <p class="text-muted fs-7 mb-4"><strong id="deleteUsername"></strong> kullanıcı adlı hesap sistemden silinecektir!</p>
-                <form action="<?= base_url('users/delete') ?>" method="POST">
-                    <?= \App\Helpers\Csrf::field() ?>
-                    <input type="hidden" name="id" id="delete_user_id" value="">
-                    <div class="d-flex gap-2 justify-content-center">
-                        <button type="button" class="btn btn-light btn-sm px-3" data-bs-dismiss="modal">İptal</button>
-                        <button type="submit" class="btn btn-danger btn-sm px-4 fw-semibold">Evet, Sil</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-function prepareAddUserForm() {
-    document.getElementById('uFormTitle').innerHTML = '<i class="bi bi-person-plus me-2"></i>Yeni Kullanıcı Hesabı Ekle';
-    document.getElementById('userForm').action = '<?= base_url('users/store') ?>';
-    document.getElementById('u_id').value = '';
-    document.getElementById('u_username').value = '';
-    document.getElementById('u_email').value = '';
-    document.getElementById('u_email').readOnly = false;
-    document.getElementById('u_email_help').classList.remove('d-none');
-    document.getElementById('u_password').value = '';
-    document.getElementById('u_password').required = true;
-    document.getElementById('u_password_help').innerText = 'En az 8 karakter; harf ve rakam içermeli.';
-    document.getElementById('u_role_id').value = '3';
-    document.getElementById('u_role_id').disabled = false;
-    Array.from(document.getElementById('u_store_ids').options).forEach(option => option.selected = false);
-    document.getElementById('u_first_name').value = '';
-    document.getElementById('u_last_name').value = '';
-    document.getElementById('u_btnSubmit').innerText = 'Kaydet';
-    toggleStoreAssignment();
-}
-
-function prepareEditUserForm(u) {
-    document.getElementById('uFormTitle').innerHTML = '<i class="bi bi-pencil-square me-2"></i>Kullanıcı Hesabını Düzenle (' + u.username + ')';
-    document.getElementById('userForm').action = '<?= base_url('users/update') ?>';
-    document.getElementById('u_id').value = u.id;
-    document.getElementById('u_username').value = u.username;
-    document.getElementById('u_email').value = u.email;
-    document.getElementById('u_email').readOnly = true;
-    document.getElementById('u_email_help').classList.add('d-none');
-    document.getElementById('u_password').value = '';
-    document.getElementById('u_password').required = false;
-    document.getElementById('u_password_help').innerText = 'Değiştirmek istemiyorsanız boş bırakın. Yeni şifre en az 8 karakter; harf ve rakam içermeli.';
-    document.getElementById('u_role_id').value = u.role_id;
-    document.getElementById('u_role_id').disabled = true;
-    const assignedStoreIds = (u.store_ids || (u.store_id ? [u.store_id] : [])).map(String);
-    Array.from(document.getElementById('u_store_ids').options).forEach(option => {
-        option.selected = assignedStoreIds.includes(option.value);
-    });
-    document.getElementById('u_first_name').value = u.first_name;
-    document.getElementById('u_last_name').value = u.last_name;
-    document.getElementById('u_btnSubmit').innerText = 'Güncelle';
-    toggleStoreAssignment();
-}
-
-function toggleStoreAssignment() {
-    const isKadmin = document.getElementById('u_role_id').value === '2';
-    const assignment = document.getElementById('u_store_assignment');
-    const stores = document.getElementById('u_store_ids');
-    assignment.classList.toggle('d-none', !isKadmin);
-    stores.required = isKadmin;
-}
-
-function confirmDeleteUser(id, username) {
-    document.getElementById('delete_user_id').value = id;
-    document.getElementById('deleteUsername').innerText = username;
-    const deleteModal = new bootstrap.Modal(document.getElementById('deleteUserModal'));
-    deleteModal.show();
-}
-</script>
+<?php include __DIR__ . '/partials/user-form-modal.php'; ?>
+<?php include __DIR__ . '/partials/delete-user-modal.php'; ?>
 <?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>
