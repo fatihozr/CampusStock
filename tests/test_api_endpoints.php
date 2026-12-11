@@ -1092,6 +1092,14 @@ assertTest(
     array_key_exists('city', $memberProfile) && in_array('university_id', $sessionProfileKeys, true),
     implode(', ', array_unique($leakedProfileKeys))
 );
+$profileRows = (new User())->getAllUsers();
+$managerRows = array_values(array_filter($profileRows, fn(array $u): bool => $u['user_type'] === 'yonetici'));
+assertTest(
+    "Profilde uydurma değer yok: hesap durumu (status) kalktı, yöneticinin telefonu null",
+    $profileRows !== [] && $managerRows !== [] &&
+    array_filter($profileRows, fn(array $u): bool => array_key_exists('status', $u)) === [] &&
+    array_filter($managerRows, fn(array $u): bool => $u['phone'] !== null) === []
+);
 
 $accessToken = $login['token'];
 $bearerServer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $accessToken];

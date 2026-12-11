@@ -136,7 +136,7 @@ final class OrderService
         $validated = [];
         foreach ($quantities as $productId => $quantity) {
             $product = $this->productModel->find($productId, $storeId);
-            if (!$product || ($product['status'] ?? 'active') !== 'active') {
+            if (!$product) {
                 throw new DomainException("Ürün bu kırtasiyede bulunamadı veya satışta değil (ID: {$productId}).", 422);
             }
             $stock = (int)floor((float)($product['current_stock'] ?? 0));

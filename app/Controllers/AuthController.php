@@ -77,12 +77,6 @@ class AuthController
             return;
         }
 
-        if (($user['status'] ?? 'active') !== 'active') {
-            $_SESSION['flash_error'] = 'Hesabınız pasif durumdadır. Sistem yöneticisi ile iletişime geçiniz.';
-            redirect('/login');
-            return;
-        }
-
         Auth::login($user, $remember);
 
         $_SESSION['flash_success'] = 'Giriş başarılı. Hoş geldiniz, ' . htmlspecialchars($user['first_name'], ENT_QUOTES, 'UTF-8');

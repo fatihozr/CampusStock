@@ -78,7 +78,6 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <th>E-POSTA</th>
                                             <th>ERİŞİM / KIRTASİYE</th>
                                             <th>ATANAN YETKİ ROLÜ</th>
-                                            <th>DURUM</th>
                                             <th class="text-end pe-4">İŞLEMLER</th>
                                         </tr>
                                     </thead>
@@ -119,13 +118,6 @@ include dirname(__DIR__) . '/partials/header.php';
                                                     <?php endif; ?>
                                                 </td>
                                                 <td><span class="badge <?= $roleBadge ?> px-2.5 py-1 rounded-pill"><?= e($u['role_name']) ?></span></td>
-                                                <td>
-                                                    <?php if ($u['status'] === 'active'): ?>
-                                                        <span class="badge bg-success-subtle text-success border border-success-subtle">Aktif</span>
-                                                    <?php else: ?>
-                                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Kilitli</span>
-                                                    <?php endif; ?>
-                                                </td>
                                                 <td class="text-end pe-3">
                                                     <?php if (Auth::isAdmin()): ?>
                                                     <div class="btn-group btn-group-sm" role="group">
@@ -357,15 +349,6 @@ include dirname(__DIR__) . '/partials/header.php';
                             <label for="u_last_name" class="form-label fw-semibold fs-7 text-secondary">Soyadı *</label>
                             <input type="text" class="form-control" id="u_last_name" name="last_name" placeholder="Örn: Yılmaz" required>
                         </div>
-
-                        <!-- Hesap Durumu -->
-                        <div class="col-12 col-md-6">
-                            <label for="u_status" class="form-label fw-semibold fs-7 text-secondary">Hesap Durumu</label>
-                            <select class="form-select" id="u_status" name="status">
-                                <option value="active">Aktif</option>
-                                <option value="inactive">Kilitli / Pasif</option>
-                            </select>
-                        </div>
                     </div>
                 </div>
 
@@ -441,7 +424,6 @@ function prepareEditUserForm(u) {
     });
     document.getElementById('u_first_name').value = u.first_name;
     document.getElementById('u_last_name').value = u.last_name;
-    document.getElementById('u_status').value = u.status;
     document.getElementById('u_btnSubmit').innerText = 'Güncelle';
     toggleStoreAssignment();
 }

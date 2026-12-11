@@ -162,7 +162,6 @@ class AuthApiController extends BaseApiController
                 'zip_code'      => trim((string)$body['zipcode']),
                 'role_id'       => 3, // üye (öğrenci / müşteri)
                 'title'         => 'Öğrenci / Müşteri',
-                'status'        => 'active',
             ]);
         } catch (Throwable $e) {
             $this->handleDuplicateOnRegister($e, $emailTaken);

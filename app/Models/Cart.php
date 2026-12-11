@@ -117,7 +117,7 @@ final class Cart
                 'current_stock' => (int)floor((float)($product['current_stock'] ?? 0)),
                 'quantity'      => $quantity,
                 'line_total'    => $lineTotal,
-                'available'     => $product !== null && ($product['status'] ?? 'active') === 'active',
+                'available'     => $product !== null,
             ];
             $total += $lineTotal;
             $totalQuantity += $quantity;
@@ -134,7 +134,7 @@ final class Cart
     private function requireAvailableProduct(int $productId, int $storeId): array
     {
         $product = $this->productModel->find($productId, $storeId);
-        if (!$product || ($product['status'] ?? 'active') !== 'active') {
+        if (!$product) {
             throw new RuntimeException('Ürün bu kırtasiyede bulunamadı veya satışta değil.');
         }
         return $product;

@@ -74,7 +74,6 @@ class User
             'role_slug'  => 'uye',
             'role_name'  => 'Üye (Öğrenci / Müşteri)',
             'title'      => 'Üye',
-            'status'     => 'active',
         ];
     }
 
@@ -98,9 +97,8 @@ class User
                 'email'         => $email,
                 'first_name'    => $m['first_name'] ?? '',
                 'last_name'     => $m['last_name'] ?? '',
-                'phone'         => '',
+                'phone'         => null,
                 'title'         => $roleName,
-                'status'        => 'active',
             ];
         }
 
@@ -118,14 +116,13 @@ class User
                 'email'         => $email,
                 'first_name'    => $k['first_name'] ?? '',
                 'last_name'     => $k['last_name'] ?? '',
-                'phone'         => $k['phone'] ?? '',
-                'city'          => $k['city'] ?? '',
-                'district'      => $k['district'] ?? '',
-                'neighborhood'  => $k['neighborhood'] ?? '',
-                'street'        => $k['street'] ?? '',
-                'zip_code'      => $k['zip_code'] ?? '',
+                'phone'         => self::nullIfEmpty($k['phone'] ?? null),
+                'city'          => self::nullIfEmpty($k['city'] ?? null),
+                'district'      => self::nullIfEmpty($k['district'] ?? null),
+                'neighborhood'  => self::nullIfEmpty($k['neighborhood'] ?? null),
+                'street'        => self::nullIfEmpty($k['street'] ?? null),
+                'zip_code'      => self::nullIfEmpty($k['zip_code'] ?? null),
                 'title'         => 'Üye (Öğrenci)',
-                'status'        => 'active',
             ];
         }
 
@@ -247,6 +244,12 @@ class User
             $this->repository->setPassword($uuid, $newPassword);
         }
         return true;
+    }
+
+    private static function nullIfEmpty(mixed $value): ?string
+    {
+        $text = trim((string)$value);
+        return $text !== '' ? $text : null;
     }
 
     /** Şifre boşsa veya kurala uymuyorsa (en az 8, en fazla 72 karakter; harf ve rakam) hata verir. */
