@@ -5,7 +5,6 @@ namespace App\Controllers;
 use App\Enums\OrderStatus;
 use App\Helpers\Actor;
 use App\Helpers\Auth;
-use App\Helpers\Csrf;
 use App\Helpers\Validator;
 use App\Models\Order;
 use App\Models\University;
@@ -38,11 +37,6 @@ class AccountController
     public function updateUniversity(): void
     {
         Auth::requireRole('uye');
-
-        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
-            $_SESSION['flash_error'] = 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.';
-            redirect('/account/university');
-        }
 
         $rawUniversityId = $_POST['universite_id'] ?? null;
         $universityId = is_scalar($rawUniversityId)
@@ -120,11 +114,6 @@ class AccountController
     {
         Auth::requireRole('uye');
 
-        if (!Csrf::verify(is_string($_POST['_csrf_token'] ?? null) ? $_POST['_csrf_token'] : null)) {
-            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.'];
-            redirect('/account/orders');
-        }
-
         $input = ['order_id' => $id, 'product_id' => $_POST['product_id'] ?? null, 'reason' => $_POST['reason'] ?? null];
         $v = Validator::make($input, [
             'order_id'   => 'required|int',
@@ -171,11 +160,6 @@ class AccountController
     public function requestEmailChange(): void
     {
         Auth::requireAuth();
-
-        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
-            $_SESSION['flash_error'] = 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.';
-            redirect('/account/email');
-        }
 
         if (!SupabaseClient::isEnabled()) {
             $_SESSION['flash_error'] = 'E-posta değişikliği yalnızca Supabase oturumlarında kullanılabilir.';

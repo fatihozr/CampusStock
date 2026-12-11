@@ -109,6 +109,7 @@ include dirname(__DIR__) . '/partials/header.php';
 <div class="modal fade" id="<?= e($modalId) ?>" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <form action="<?= base_url($modal['action']) ?>" method="POST">
+            <?= \App\Helpers\Csrf::field() ?>
             <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
             <input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>">
             <div class="modal-header"><h5 class="modal-title"><?= e($modal['title']) ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
@@ -128,6 +129,7 @@ include dirname(__DIR__) . '/partials/header.php';
 <div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
         <form action="<?= base_url('products/update') ?>" method="POST">
+            <?= \App\Helpers\Csrf::field() ?>
             <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
             <div class="modal-header"><h5 class="modal-title">Ürün bilgilerini düzenle</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
             <div class="modal-body">

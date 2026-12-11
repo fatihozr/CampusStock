@@ -114,6 +114,11 @@ class Router
             }
 
             if ($isMatch) {
+                // Merkezi CSRF koruması: durum değiştiren her istek burada doğrulanır (bkz. CsrfGuard).
+                if (!\App\Helpers\CsrfGuard::allows($requestMethod, $route['path'], $_SERVER, $_POST)) {
+                    \App\Helpers\CsrfGuard::reject($uri);
+                }
+
                 $handler = $route['handler'];
 
                 if (is_callable($handler)) {

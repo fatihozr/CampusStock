@@ -7,7 +7,6 @@ namespace App\Controllers;
 use App\Enums\OrderStatus;
 use App\Helpers\Actor;
 use App\Helpers\Auth;
-use App\Helpers\Csrf;
 use App\Helpers\Validator;
 use App\Models\Order;
 use App\Models\Store;
@@ -75,9 +74,6 @@ final class OrderController
         $v = Validator::make($input, ['id' => 'required|int', 'status' => 'required|max:30'], ['id' => 'Sipariş', 'status' => 'Durum']);
         $back = $v->fails() ? '/orders' : '/orders/detail?id=' . (int)$input['id'];
 
-        if (!Csrf::verify(is_string($_POST['_csrf_token'] ?? null) ? $_POST['_csrf_token'] : null)) {
-            $this->flash('danger', 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.', $back);
-        }
         $actor = Actor::fromAuth();
         if ($v->fails() || $actor === null || !Auth::canWriteManagementData()) {
             $this->flash('danger', 'Geçersiz sipariş işlemi.', $back);

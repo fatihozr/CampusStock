@@ -142,6 +142,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <?php if (Auth::canWriteManagementData()): ?>
                                                 <button type="button" class="btn btn-sm btn-outline-secondary" data-product="<?= e(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" onclick="editProduct(this)" title="Düzenle"><i class="bi bi-pencil"></i></button>
                                                 <form action="<?= base_url('products/delete') ?>" method="POST" class="d-inline" onsubmit="return confirm('Bu ürünü ve ilişkili stok kaydını silmek istiyor musunuz?')">
+                                                    <?= \App\Helpers\Csrf::field() ?>
                                                     <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
                                                 </form>
@@ -165,6 +166,7 @@ include dirname(__DIR__) . '/partials/header.php';
 <div class="modal fade" id="quickStockModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <form id="quickStockForm" method="POST">
+            <?= \App\Helpers\Csrf::field() ?>
             <input type="hidden" name="product_id">
             <input type="hidden" name="store_id">
             <div class="modal-header"><h5 class="modal-title" id="quickStockTitle">Stok işlemi</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
@@ -207,6 +209,7 @@ document.getElementById('quickStockModal').addEventListener('show.bs.modal', fun
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <form action="<?= base_url('products/store') ?>" method="POST">
+                <?= \App\Helpers\Csrf::field() ?>
                 <div class="modal-header"><h5 class="modal-title">Ürün ekle</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
                 <div class="modal-body">
                     <div class="row g-3">
@@ -232,6 +235,7 @@ document.getElementById('quickStockModal').addEventListener('show.bs.modal', fun
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <form action="<?= base_url('products/update') ?>" method="POST">
+                <?= \App\Helpers\Csrf::field() ?>
                 <input type="hidden" name="id" id="editProductId">
                 <div class="modal-header"><h5 class="modal-title">Ürün bilgilerini düzenle</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
                 <div class="modal-body">

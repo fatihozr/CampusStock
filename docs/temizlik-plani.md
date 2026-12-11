@@ -55,11 +55,14 @@ Bağımlılık: iade işlemi şu an `SaleController::handleReturn` ve `PosServic
 ## 4b. CSRF koruması (risk: orta, güvenlik açığı)
 
 Panel tarafındaki POST işlemleri CSRF doğrulamıyor. Örneğin `products/delete` token olmadan çalışıyor. Bu aşama 3. ve 4. aşamadan sonra yapılır ki silinecek koda (SaleController, tahsilat) koruma eklenmesin.
-- [ ] Durum değiştiren her POST isteğinde CSRF doğrulanır. Şu an doğrulama yapmayan controller'lar: Stock, Category, Customer, Return, Store, User. Doğrulamanın tek yerde mi (ör. `App\Config\Router::dispatch` içinde tüm POST'lar için) yoksa controller'larda mı yapılacağı plan modunda önerilir ve onaylanır.
+- [x] Durum değiştiren her POST isteğinde CSRF doğrulanır. Şu an doğrulama yapmayan controller'lar: Stock, Category, Customer, Return, Store, User. Doğrulamanın tek yerde mi (ör. `App\Config\Router::dispatch` içinde tüm POST'lar için) yoksa controller'larda mı yapılacağı plan modunda önerilir ve onaylanır.
   - Karar (verildi): **merkezi.** Router, durum değiştiren tüm istekleri (POST, PUT, PATCH, DELETE) otomatik doğrular. Yalnızca geçerli Bearer token ile gelen API istekleri muaftır. Controller'lardaki tekil CSRF kontrolleri kaldırılır. Başka bir muafiyet gerekirse açıkça listelenir.
-- [ ] Token alanı olmayan POST formlarına `Csrf::field()` eklenir: `category/index`, `customer/index`, `returns/index`, `stock/detail`, `stock/index`, `stores/index`, `user/index`.
-- [ ] `partials/header.php` `<meta name="csrf-token">` basar. Böylece `api.js`'in gönderdiği `X-CSRF-Token` başlığı canlı sayfalarda dolu gider (şu an bu etiketi yalnızca ölü `layouts/magaza.php` basıyor).
-- [ ] Test: token'sız ve yanlış token'lı POST reddedilir, doğru token'lı POST kabul edilir.
+- [x] Token alanı olmayan POST formlarına `Csrf::field()` eklenir: `category/index`, `customer/index`, `returns/index`, `stock/detail`, `stock/index`, `stores/index`, `user/index`.
+- [x] `partials/header.php` `<meta name="csrf-token">` basar. Böylece `api.js`'in gönderdiği `X-CSRF-Token` başlığı canlı sayfalarda dolu gider (şu an bu etiketi yalnızca ölü `layouts/magaza.php` basıyor).
+- [x] Test: token'sız ve yanlış token'lı POST reddedilir, doğru token'lı POST kabul edilir.
+  - Yapıldı: `App\Helpers\CsrfGuard`, `Router::dispatch` içinde eşleşen her rota için çağrılır (POST, PUT, PATCH, DELETE). Belirteç `_csrf_token` alanı veya `X-CSRF-Token` başlığıyla gelir. Reddedilen istek 403 alır: formlarda `errors/csrf.php` sayfası, API ve AJAX isteklerinde JSON. Controller'lardaki 13 tekil kontrol kaldırıldı. 12 POST formuna `Csrf::field()` eklendi.
+  - Muafiyetler (`CsrfGuard::EXEMPT_ROUTES` ve kural): geçerli Bearer token ile gelen `/api/` istekleri; `POST /api/v1/auth/login` (token almanın tek yolu). Bu yüzden API girişi artık PHP oturumu açmıyor.
+  - Ölü formlar: `user/index.php`'deki `roles/permissions` ve `settings/smtp/store` formlarının rotası yok (404). Belirteç eklendi ama formlar çalışmıyor; 8. aşamada ele alınır.
 
 ## 5. Yerel veritabanı katmanının kaldırılması (risk: yüksek, API girişi buna bağlı)
 
@@ -108,6 +111,7 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 - [ ] Uydurulan varsayılanlar kaldırılır: `Order::getAll` boş sipariş durumuna "Hazırlanıyor", boş ödemeye "Nakit"/"Bekliyor" yazıyor. Bilinmeyen alan `null` döner, görünümde "—" gösterilir; `/orders/detail` bilinmeyen durumu "son durumda" diye göstermez, ayrı belirtir. (4. aşama code-review)
 - [ ] Tüm PHP dosyalarına `declare(strict_types=1)` ve tipler eklenir (şu an 106 dosyanın 17'sinde var)
 - [ ] 300 satırı geçen view'lar partial'lara bölünür; inline `<script>` ve `<style>` dosyalara taşınır
+- [ ] `user/index.php`'deki rotası olmayan `roles/permissions` (rol yetkileri) ve `settings/smtp/store` (SMTP ayarı) formları ya rotaya bağlanır ya silinir (4b'de fark edildi).
 - [ ] Boş klasörler (`app/Middleware/`, `docs/lighthouse/`) ya kullanılır ya silinir. Artık dolu olan klasörlerdeki gereksiz `.gitkeep` dosyaları kaldırılır.
 
 ## 9. Araçlar ve belgeler

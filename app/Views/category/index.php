@@ -84,6 +84,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
             <form action="<?= base_url('categories/store') ?>" method="POST">
+                <?= \App\Helpers\Csrf::field() ?>
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label fs-7 fw-semibold text-dark">Kategori Adı <span class="text-danger">*</span></label>

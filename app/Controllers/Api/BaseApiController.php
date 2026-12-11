@@ -106,21 +106,16 @@ class BaseApiController
         return null;
     }
 
-    /** Son kimlik doğrulama geçerli bir Bearer token ile mi yapıldı (oturum yedeği değil)? */
-    private bool $tokenAuthenticated = false;
-
     /**
      * Get authenticated user via Token or Session
      */
     protected function getAuthUser(): ?array
     {
-        $this->tokenAuthenticated = false;
         $token = $this->getBearerToken();
         if ($token) {
             $tokenModel = new \App\Models\ApiToken();
             $user = $tokenModel->findUserByToken($token);
             if ($user) {
-                $this->tokenAuthenticated = true;
                 return $user;
             }
         }
@@ -131,12 +126,6 @@ class BaseApiController
         }
 
         return null;
-    }
-
-    /** Oturum çerezine düşülen isteklerde CSRF zorunludur; yalnızca geçerli token ile gelenler muaftır. */
-    protected function isTokenAuthenticated(): bool
-    {
-        return $this->tokenAuthenticated;
     }
 
     /**

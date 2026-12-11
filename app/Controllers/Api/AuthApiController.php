@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Models\ApiToken;
 use App\Models\University;
 use App\Helpers\Auth;
-use App\Helpers\Csrf;
 use App\Helpers\Validator;
 use Throwable;
 
@@ -55,10 +54,8 @@ class AuthApiController extends BaseApiController
         // Create API Bearer Token
         $tokenData = $this->tokens()->createToken($user['id'], 'mobile_or_web_app', 30);
 
-        // Also initiate session for seamless hybrid use
-        try {
-            Auth::login($user);
-        } catch (Throwable) {}
+        // Oturum açılmaz: bu uç CSRF'ten muaftır (CsrfGuard::EXEMPT_ROUTES), yalnızca Bearer token döndürür.
+        // Tarayıcıdan giriş POST /login formuyla yapılır.
 
         $userData = [
             'id'           => $user['id'],
@@ -96,9 +93,6 @@ class AuthApiController extends BaseApiController
      */
     public function register(): void
     {
-        if (!Csrf::verify($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
-            $this->error('Güvenlik doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.', 403);
-        }
 
         $body = $this->getJsonBody();
 
