@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 use App\Helpers\Auth;
 include dirname(__DIR__) . '/partials/header.php';
 ?>

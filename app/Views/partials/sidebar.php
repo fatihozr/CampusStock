@@ -1,9 +1,12 @@
 <?php
+
+declare(strict_types=1);
+
 use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\ReturnRequest;
 
-$currentUri = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
+$currentUri = rawurldecode((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH));
 $scriptName = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
 if ($scriptName !== '/' && str_starts_with($currentUri, $scriptName)) {
     $currentUri = substr($currentUri, strlen($scriptName));

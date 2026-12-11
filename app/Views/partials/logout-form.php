@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Çıkış düğmesi: POST /logout'a CSRF belirteciyle gönderilir (GET durum değiştirmez).
  *

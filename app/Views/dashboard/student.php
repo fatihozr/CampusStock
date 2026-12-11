@@ -1,4 +1,8 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+
+declare(strict_types=1);
+
+include dirname(__DIR__) . '/partials/header.php'; ?>
 
 <main id="main-content" class="container py-4">
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">

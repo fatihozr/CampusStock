@@ -1,4 +1,8 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+
+declare(strict_types=1);
+
+include dirname(__DIR__) . '/partials/header.php'; ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -37,7 +41,7 @@
                     <div class="small text-muted">Ürün sayısı</div><div class="fs-3 fw-bold"><?= count($products) ?></div>
                 </div></div></div>
                 <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
-                    <div class="small text-muted">Toplam stok miktarı</div><div class="fs-3 fw-bold"><?= number_format(array_sum(array_map(fn($product) => (float)$product['current_stock'], $products)), 0, ',', '.') ?></div>
+                    <div class="small text-muted">Toplam stok miktarı</div><div class="fs-3 fw-bold"><?= number_format(array_sum(array_map(fn(array $product): float => (float)$product['current_stock'], $products)), 0, ',', '.') ?></div>
                 </div></div></div>
                 <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
                     <div class="small text-muted">Bugünkü sipariş sayısı</div><div class="fs-3 fw-bold"><?= e((string)(int)($dailySummary['total_orders_count'] ?? 0)) ?></div>

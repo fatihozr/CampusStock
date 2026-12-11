@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Mağaza üst çubuğu: marka ve hesap bağlantıları.
  */

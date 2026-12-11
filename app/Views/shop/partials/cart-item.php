@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Sepetteki bir ürün satırı: miktar güncelleme ve çıkarma formları.
  *

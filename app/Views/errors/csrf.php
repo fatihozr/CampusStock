@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * CSRF doğrulaması başarısız olduğunda gösterilir (CsrfGuard::reject, HTTP 403).
  * 500 sayfası gibi bağımsızdır; header/footer parçalarını kullanmaz.

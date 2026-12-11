@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Öğrenci mağazası (/shop). Veri ShopController/ShopService'ten gelir; bölümler shop/partials altında.
  * Stil public/assets/css/shop.css, davranış public/assets/js/shop.js (ES modülü).

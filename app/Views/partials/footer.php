@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
     <footer class="footer bg-white border-top py-3 mt-auto">
         <div class="container-fluid px-4">
             <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small text-muted">

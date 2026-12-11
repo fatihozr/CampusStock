@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Teslim edilmiş bir siparişin tek ürün satırı ve iade durumu / iade talebi formu.
  *

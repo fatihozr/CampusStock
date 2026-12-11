@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Ürün kartı: görsel, ad, fiyat, stok ve sepete ekleme formu.
  *

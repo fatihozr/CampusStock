@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Sepet bölümü: öğrencinin seçili kırtasiyedeki sepeti ve sipariş özeti.
  *

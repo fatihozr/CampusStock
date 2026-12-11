@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * @var array<string, mixed>         $order
  * @var list<\App\Enums\OrderStatus> $nextStatuses
