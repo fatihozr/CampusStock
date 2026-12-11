@@ -154,7 +154,6 @@ final class SupabaseOrderRepository implements OrderRepository
             $qty = (int)($d['adet'] ?? 1);
             $price = (float)($d['birim_fiyat'] ?? 0);
             return [
-                'id'           => $pid,
                 'order_id'     => (int)$d['siparis_id'],
                 'product_id'   => $pid,
                 'product_name' => $products[$pid]['urun_adi'] ?? ('Ürün #' . $pid),

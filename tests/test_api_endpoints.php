@@ -1157,6 +1157,10 @@ assertTest(
     in_array($createdId, array_column($localOrders->getAll(['student_id' => 3]), 'id'), true) &&
     in_array($createdId, array_column((new \App\Models\OrderSummary())->getAll(), 'id'), true)
 );
+assertTest(
+    "Sipariş kaleminde ürün kimliği tek anahtarda (product_id; tekrar eden id yok)",
+    !array_key_exists('id', $created['items'][0]) && (int)$created['items'][0]['product_id'] === 1
+);
 
 (new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'İptal edildi');
 $cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn($o) => $o['id'] === $createdId))[0] ?? [];
