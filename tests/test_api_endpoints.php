@@ -9,7 +9,7 @@ $autoloadPath = dirname(__DIR__) . '/vendor/autoload.php';
 if (file_exists($autoloadPath)) {
     require_once $autoloadPath;
 } else {
-    spl_autoload_register(function ($class) {
+    spl_autoload_register(function (string $class): void {
         $prefixes = ['App\\' => dirname(__DIR__) . '/app/', 'Tests\\' => __DIR__ . '/'];
         foreach ($prefixes as $prefix => $baseDir) {
             $len = strlen($prefix);

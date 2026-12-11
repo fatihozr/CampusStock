@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Config\Router;
 use App\Controllers\AuthController;
 use App\Controllers\AccountController;
@@ -33,7 +35,7 @@ Router::get('/register', [AuthController::class, 'register']);
 Router::post('/login', [AuthController::class, 'handleLogin']);
 Router::post('/logout', [AuthController::class, 'logout']);
 // Eski GET bağlantıları/yer imleri: hiçbir şey yapmadan girişe yönlendirir (GET durum değiştirmez).
-Router::get('/logout', function () { redirect('/login'); });
+Router::get('/logout', function (): void { redirect('/login'); });
 Router::get('/account/email', [AccountController::class, 'email']);
 Router::post('/account/email', [AccountController::class, 'requestEmailChange']);
 Router::get('/account/university', [AccountController::class, 'university']);
@@ -41,7 +43,7 @@ Router::post('/account/university', [AccountController::class, 'updateUniversity
 Router::get('/account/orders', [AccountController::class, 'orders']);
 Router::post('/account/orders/{id}/returns', [AccountController::class, 'requestReturn']);
 
-Router::get('/', function () {
+Router::get('/', function (): void {
     if (\App\Helpers\Auth::check()) {
         redirect('/dashboard');
     } else {
@@ -115,7 +117,7 @@ Router::post('/users/delete', [UserController::class, 'deleteUser']);
 // ==========================================================
 
 // Sistem Sağlık Kontrolü (Healthcheck)
-Router::get('/api/health', function() {
+Router::get('/api/health', function (): void {
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode([
         'durum'     => 'çalışıyor',
@@ -176,5 +178,5 @@ Router::get('/api/v1/reports/top-selling', [ReportApiController::class, 'topSell
 Router::get('/api/v1/reports/inventory-valuation', [ReportApiController::class, 'inventoryValuation']);
 
 // Kısayol Yönlendirmeleri
-Router::get('/stock', function() { redirect('/products'); });
-Router::get('/stocks', function() { redirect('/products'); });
+Router::get('/stock', function (): void { redirect('/products'); });
+Router::get('/stocks', function (): void { redirect('/products'); });

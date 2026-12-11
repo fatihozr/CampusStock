@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * PHP yerel geliştirme sunucusu yönlendiricisi: php -S 127.0.0.1:8000 router.php
  *

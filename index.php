@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * CampusStock — Üniversite Kırtasiye Stok & Satış Platformu
  * Front Controller (Giriş Noktası)
@@ -20,7 +22,7 @@ if (file_exists($autoloadPath)) {
     require_once $autoloadPath;
 } else {
     // PSR-4 Autoload Fallback when vendor directory is not generated yet via composer
-    spl_autoload_register(function ($class) {
+    spl_autoload_register(function (string $class): void {
         $prefix = 'App\\';
         $baseDir = __DIR__ . '/app/';
 
@@ -80,7 +82,7 @@ $secure = filter_var(\App\Config\App::get('SESSION_SECURE', false), FILTER_VALID
 
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
-        'lifetime' => \App\Config\App::get('SESSION_LIFETIME', 7200),
+        'lifetime' => (int)\App\Config\App::get('SESSION_LIFETIME', 7200),
         'secure'   => $secure,
         'httponly' => true,
         'samesite' => 'Lax',
