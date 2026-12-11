@@ -40,7 +40,7 @@ class Order
 
         $sb = SupabaseClient::getInstance();
         try {
-            $rpcResult = $sb->rpc('campusstock_create_student_order', [
+            $rpcResult = $sb->rpc('campusstock_create_student_order', self::withCardDetails($orderData, [
                 'p_kullanici_id'      => $this->requireKullaniciUuid($orderData['student_id']),
                 'p_kirtasiye_id'      => (int)$orderData['store_id'],
                 'p_items'             => array_map(static fn(array $item): array => [
@@ -52,9 +52,7 @@ class Order
                 'p_shipping_fee'      => (float)$orderData['shipping_fee'],
                 'p_payment_method'    => $orderData['payment_method']->value,
                 'p_clear_cart'        => (bool)$orderData['clear_cart'],
-                'p_card_holder'       => $orderData['card_holder'] ?? null,
-                'p_card_last4'        => $orderData['card_last4'] ?? null,
-            ]);
+            ]));
         } catch (RuntimeException $e) {
             if (str_contains($e->getMessage(), 'CS_PRICE_CHANGED')) {
                 throw new DomainException('Sepetinizdeki bazı ürünlerin fiyatı değişti. Sepeti kontrol edip tekrar deneyin.', 409, $e);
@@ -480,6 +478,22 @@ class Order
     private static function pickupCode(int $id): string
     {
         return 'CS-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Kart bilgisi yalnızca kartla ödemede RPC'ye eklenir (009'da varsayılanı null). Teslimde ödemede
+     * parametreler hiç gönderilmez; böylece kod 009'dan önce yayınlansa da 008'in imzası çalışır.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    private static function withCardDetails(array $orderData, array $params): array
+    {
+        if ($orderData['payment_method'] === PaymentMethod::CardDemo) {
+            $params['p_card_holder'] = $orderData['card_holder'];
+            $params['p_card_last4'] = $orderData['card_last4'];
+        }
+        return $params;
     }
 
     /**

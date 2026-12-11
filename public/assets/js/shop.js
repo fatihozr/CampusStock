@@ -155,6 +155,7 @@ function stokYenilemeKur(miktarAlanlari) {
     const bolum = document.getElementById("products");
     if (!bolum) return;
     const durum = document.getElementById("stock-sync-status");
+    const lastCheck = document.getElementById("stock-sync-time");
     const siparisDugmesi = document.getElementById("checkout-submit");
     const sepetUyarisi = document.getElementById("cart-stock-warning");
     let calisiyor = false;
@@ -177,11 +178,11 @@ function stokYenilemeKur(miktarAlanlari) {
             const gecersiz = sepetStoklariniGuncelle(miktarAlanlari, stoklar);
             if (siparisDugmesi) siparisDugmesi.disabled = gecersiz;
             sepetUyarisi?.classList.toggle("d-none", !gecersiz);
-            // Rutin yenilemede metin değişmez; ekran okuyucu her 15 saniyede bir okumaz. Son kontrol saati title'da.
+            // Rutin yenilemede metin değişmez; ekran okuyucu her 15 saniyede bir okumaz. Saat canlı bölgenin dışında.
             stokDurumuYaz(durum, yeniUrun
                 ? "Yeni stok bulundu; sepet değişikliklerinizi kaydedip sayfayı yenileyin."
                 : "Stoklar güncel.");
-            if (durum) durum.title = "Son kontrol: " + new Date(anlik.updated_at).toLocaleTimeString("tr-TR");
+            if (lastCheck) lastCheck.textContent = "Son kontrol: " + new Date(anlik.updated_at).toLocaleTimeString("tr-TR");
         } catch (hata) {
             console.error("Mağaza stok bilgileri yenilenemedi:", hata);
             stokDurumuYaz(durum, "Stok yenilenemedi; gösterilen değerler son alınan bilgilerdir.", true);
@@ -201,9 +202,9 @@ function siparisFormuKur(miktarAlanlari) {
     const form = document.getElementById("checkout-form");
     const demoAlanlari = document.getElementById("demo-card-fields");
     const demoOnay = document.getElementById("demo-payment-confirmed");
-    const son4 = document.getElementById("demo-card-last4");
-    const kartNumarasi = document.getElementById("demo-card-number");
-    if (!form || !demoAlanlari || !demoOnay || !son4 || !kartNumarasi) return;
+    const cardLast4 = document.getElementById("demo-card-last4");
+    const cardNumber = document.getElementById("demo-card-number");
+    if (!form || !demoAlanlari || !demoOnay || !cardLast4 || !cardNumber) return;
 
     const demoGirdileri = demoAlanlari.querySelectorAll("input");
     const odenecek = document.getElementById("checkout-total");
@@ -212,7 +213,8 @@ function siparisFormuKur(miktarAlanlari) {
     function odemeAlanlariniGuncelle() {
         const secili = demoSecili();
         demoAlanlari.classList.toggle("d-none", !secili);
-        demoGirdileri.forEach((girdi) => { girdi.required = secili; });
+        // Seçili değilken devre dışı: gizli alan doğrulanmaz, formu engellemez ve gönderilmez.
+        demoGirdileri.forEach((girdi) => { girdi.required = secili; girdi.disabled = !secili; });
         demoOnay.value = "0";
     }
 
@@ -231,7 +233,7 @@ function siparisFormuKur(miktarAlanlari) {
         }
         demoOnay.value = demoSecili() ? "1" : "0";
         // Tam numara hiçbir zaman gönderilmez; yalnızca son 4 rakam.
-        son4.value = demoSecili() ? kartNumarasi.value.replace(/\D/g, "").slice(-4) : "";
+        cardLast4.value = demoSecili() ? cardNumber.value.replace(/\D/g, "").slice(-4) : "";
     });
     odemeAlanlariniGuncelle();
 }

@@ -31,6 +31,7 @@ foreach ($products as $product) {
             <div id="stock-sync-status" class="small text-muted mt-1" role="status" aria-live="polite">
                 Stoklar 15 saniyede bir yenilenir.
             </div>
+            <small id="stock-sync-time" class="d-block text-muted"></small>
         </div>
     </div>
 

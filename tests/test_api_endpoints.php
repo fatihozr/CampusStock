@@ -415,12 +415,12 @@ final class InMemoryOrderForTests extends \App\Models\Order
     }
 }
 
-function expectDomainError(callable $fn, int $code): bool
+function expectDomainError(callable $fn, int $code, ?string $message = null): bool
 {
     try {
         $fn();
     } catch (DomainException $e) {
-        return $e->getCode() === $code;
+        return $e->getCode() === $code && ($message === null || $e->getMessage() === $message);
     }
     return false;
 }
@@ -1129,10 +1129,11 @@ assertTest(
 
 // Gel-Al + demo kart
 $shop->addToCart($studentA, $uni1, 1, 1, 1);
-$cardErrors = expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo), 422) &&
-    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, '  ', '1111'), 422) &&
-    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, 'Ali Kaya', '4111111111111111'), 422) &&
-    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, str_repeat('a', 101), '1111'), 422);
+$cardErrors = expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo), 422, 'Kart üzerindeki adı girin (en fazla 100 karakter).') &&
+    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, '  ', '1111'), 422, 'Kart üzerindeki adı girin (en fazla 100 karakter).') &&
+    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, 'Ali Kaya', '4111111111111111'), 422, 'Kart numarasını kontrol edin.') &&
+    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, 'Ali Kaya', null), 422, 'Kart numarasını kontrol edin.') &&
+    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, str_repeat('a', 101), '1111'), 422, 'Kart üzerindeki adı girin (en fazla 100 karakter).');
 $shop->removeFromCart($studentA, $uni1, 1, 1);
 $shop->addToCart($studentA, $uni1, 1, 1, 1);
 $pickupOrder = $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, '  Ali Kaya ', '1111');
@@ -1383,7 +1384,20 @@ assertTest(
     str_contains($sql009, 'drop function if exists public.campusstock_create_student_order(uuid, bigint, jsonb, numeric, text, numeric, text, boolean);') &&
     str_contains($sql009, "p_card_last4 !~ '^[0-9]{4}$'") && str_contains($sql009, 'kart_sahibi, kart_son4)') &&
     str_contains($sql009, "elsif p_card_holder is not null or p_card_last4 is not null then") &&
-    str_contains((string)file_get_contents($root . '/app/Models/Order.php'), "'p_card_last4'")
+    str_contains((string)file_get_contents($root . '/app/Models/Order.php'), "'p_card_last4'") &&
+    str_contains($checkoutFormSrc, 'pattern="[0-9 ]*([0-9][0-9 ]*){4,}"')
+);
+// 009 çalıştırılmadan kod yayınlansa da teslimde ödeme 008 imzasıyla çalışır: kart anahtarları yalnızca kartla ödemede gider
+$withCard = new ReflectionMethod(\App\Models\Order::class, 'withCardDetails');
+$baseParams = ['p_clear_cart' => true];
+$cashParams = $withCard->invoke(null, ['payment_method' => PaymentMethod::PayOnDelivery, 'card_holder' => null, 'card_last4' => null], $baseParams);
+$cardParams = $withCard->invoke(null, ['payment_method' => PaymentMethod::CardDemo, 'card_holder' => 'Ali Kaya', 'card_last4' => '4242'], $baseParams);
+assertTest(
+    "RPC'ye kart parametreleri yalnızca kartla ödemede eklenir; 009'da varsayılanları null, odeme kolonları ve kargo_id korumayla denetlenir",
+    $cashParams === $baseParams &&
+    $cardParams === $baseParams + ['p_card_holder' => 'Ali Kaya', 'p_card_last4' => '4242'] &&
+    str_contains($sql009, 'p_card_holder text default null') && str_contains($sql009, 'p_card_last4 text default null') &&
+    str_contains($sql009, "column_name in ('kart_sahibi', 'kart_son4')") && !str_contains($sql009, '008 uygulanmadı')
 );
 
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
@@ -1421,18 +1435,17 @@ assertTest(
     str_contains($a11yHtml, 'ürününü sepetten çıkar'),
     implode('; ', array_merge(array_map(fn($f) => 'etiketsiz: ' . substr($f, 0, 60), $unlabelled), array_map(fn($a) => 'kırık #' . $a, $brokenAnchors)))  ?: null
 );
-[$noUniHtml] = $renderShop([
-    'currentUser' => ['id' => '3', 'universite_id' => null], 'stores' => [], 'selectedStore' => null, 'products' => [],
-    'cart' => ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0], 'deliveryOptions' => [], 'shopFlash' => null,
-]);
 [$noStoreHtml] = $renderShop([
     'currentUser' => ['id' => '3', 'universite_id' => 1], 'stores' => [], 'selectedStore' => null, 'products' => [],
     'cart' => ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0], 'deliveryOptions' => [], 'shopFlash' => null,
 ]);
 assertTest(
-    "Üniversitesi veya kırtasiyesi olmayan öğrencide karşılama bağlantısı var olmayan #store-select-heading'e gitmez",
-    !str_contains($noUniHtml, '#store-select-heading') && str_contains($noUniHtml, 'account/university') &&
-    !str_contains($noStoreHtml, '#store-select-heading')
+    // Üniversitesi olmayan öğrenci görünüme gelmez; ShopController onu /account/university'ye yönlendirir.
+    "Kırtasiyesi olmayan öğrencide karşılama bağlantısı var olmayan #store-select-heading'e gitmez; görünür son kontrol saati canlı bölgenin dışında",
+    !str_contains($noStoreHtml, '#store-select-heading') &&
+    str_contains((string)file_get_contents($root . '/app/Controllers/ShopController.php'), "redirect('/account/university')") &&
+    preg_match('#aria-live="polite">[^<]*</div>\s*<small id="stock-sync-time"#', $shopHtml) === 1 &&
+    str_contains($shopJs6c, 'lastCheck.textContent')
 );
 $_SESSION['campus_mock_carts'] = [];
 MockDataService::reset();

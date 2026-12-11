@@ -4,7 +4,6 @@
  *
  * @var array|null $selectedStore
  * @var list<array> $stores
- * @var array $currentUser
  */
 ?>
 <section class="shop-hero mb-3" aria-labelledby="shop-hero-title">
@@ -13,9 +12,8 @@
         <h1 id="shop-hero-title">Fikirlerin için<br><span>iyi bir başlangıç.</span></h1>
         <p>Notlarını, kalemlerini ve dönem boyunca işine yarayacakları kampüsündeki kırtasiyede bul.</p>
         <div class="shop-hero-cta">
-            <?php if (empty($currentUser['universite_id'])): ?>
-                <a class="btn btn-primary" href="<?= base_url('account/university') ?>">Üniversiteni seç</a>
-            <?php elseif ($stores): ?>
+            <?php /* Kırtasiye yoksa seçim bölümü çizilmez; bağlantı da gösterilmez. Üniversitesi olmayan öğrenci ShopController'da /account/university'ye yönlendirilir. */ ?>
+            <?php if ($stores): ?>
                 <a class="btn btn-primary" href="<?= $selectedStore ? '#products' : '#store-select-heading' ?>">
                     <?= $selectedStore ? 'Ürünlere göz at' : 'Kırtasiyeni seç' ?> <i class="bi bi-arrow-down-right ms-1" aria-hidden="true"></i>
                 </a>

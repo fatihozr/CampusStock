@@ -8,6 +8,8 @@
 -- Kurallar: demo kartta (online_card_demo) kart sahibi 1-100 karakter ve son 4 hane tam 4 rakam olmalı;
 -- teslimde ödemede ikisi de boş (null) olmalı. Tam kart numarası ve güvenlik kodu hiçbir zaman gelmez.
 -- odeme.kart_son4 char(4), odeme.kart_sahibi text (tablo değişmez).
+-- Yeni parametrelerin varsayılanı null: uygulama kart bilgisini yalnızca kartla ödemede gönderir, böylece
+-- kod 009'dan önce yayınlansa da teslimde ödemeli siparişler 008'in fonksiyonuyla çalışır.
 begin;
 
 -- Güvenlik: kargo_id otomatik artan değilse kargo kaydı yazılamaz; betik hiçbir şey değiştirmeden durur.
@@ -21,7 +23,16 @@ begin
            and column_name = 'kargo_id'
            and (is_identity = 'YES' or column_default is not null)
     ) then
-        raise exception 'kargo.kargo_id otomatik artan değil (identity/default yok); 008 uygulanmadı.';
+        raise exception 'kargo.kargo_id otomatik artan değil (identity/default yok); 009 uygulanmadı.';
+    end if;
+    if (
+        select count(*)
+          from information_schema.columns
+         where table_schema = 'public'
+           and table_name = 'odeme'
+           and column_name in ('kart_sahibi', 'kart_son4')
+    ) <> 2 then
+        raise exception 'odeme tablosunda kart_sahibi ve kart_son4 kolonları yok; 009 uygulanmadı.';
     end if;
 end;
 $$;
@@ -38,8 +49,8 @@ create or replace function public.campusstock_create_student_order(
     p_shipping_fee numeric,
     p_payment_method text,
     p_clear_cart boolean,
-    p_card_holder text,
-    p_card_last4 text
+    p_card_holder text default null,
+    p_card_last4 text default null
 )
 returns bigint
 language plpgsql
