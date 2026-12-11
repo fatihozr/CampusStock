@@ -29,35 +29,49 @@ class User
         try {
             $sb = SupabaseClient::getInstance();
             $auth = $sb->authSignInWithPassword($email, $password);
-            $uuid = $auth['user']['id'] ?? null;
-            $authEmail = trim((string)($auth['user']['email'] ?? $email));
-            if (!$uuid) {
+            if (!is_array($auth['user'] ?? null) || empty($auth['user']['id'])) {
                 return null;
             }
-
-            $profile = $this->find($uuid);
-            if ($profile) {
-                $profile['email'] = $authEmail;
-                return $profile;
-            }
-
-            // Auth'da var ama yonetici/kullanici tablosunda henüz kaydı yoksa temel profil döndür
-            return [
-                'id'         => $uuid,
-                'username'   => explode('@', $authEmail)[0],
-                'email'      => $authEmail,
-                'first_name' => $auth['user']['user_metadata']['first_name'] ?? explode('@', $authEmail)[0],
-                'last_name'  => $auth['user']['user_metadata']['last_name'] ?? '',
-                'role_id'    => 3,
-                'role_slug'  => 'uye',
-                'role_name'  => 'Üye (Öğrenci / Müşteri)',
-                'title'      => 'Üye',
-                'status'     => 'active',
-            ];
+            return $this->profileForAuthUser($auth['user']);
         } catch (Throwable $e) {
             error_log('Supabase Auth giriş hatası: ' . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * Supabase Auth kullanıcısının (id = UUID) uygulamadaki profili. Web girişi ve API token
+     * doğrulaması aynı profili kullanır.
+     *
+     * @param array<string, mixed> $authUser Auth'un döndürdüğü kullanıcı (en az id)
+     */
+    public function profileForAuthUser(array $authUser): array
+    {
+        $uuid = (string)$authUser['id'];
+        $authEmail = trim((string)($authUser['email'] ?? ''));
+
+        $profile = $this->find($uuid);
+        if ($profile) {
+            if ($authEmail !== '') {
+                $profile['email'] = $authEmail;
+            }
+            return $profile;
+        }
+
+        // Auth'da var ama yonetici/kullanici tablosunda henüz kaydı yoksa temel profil döndür
+        $localPart = explode('@', $authEmail)[0];
+        return [
+            'id'         => $uuid,
+            'username'   => $localPart,
+            'email'      => $authEmail,
+            'first_name' => $authUser['user_metadata']['first_name'] ?? $localPart,
+            'last_name'  => $authUser['user_metadata']['last_name'] ?? '',
+            'role_id'    => 3,
+            'role_slug'  => 'uye',
+            'role_name'  => 'Üye (Öğrenci / Müşteri)',
+            'title'      => 'Üye',
+            'status'     => 'active',
+        ];
     }
 
     public function findByUsernameOrEmail(string $identifier): ?array

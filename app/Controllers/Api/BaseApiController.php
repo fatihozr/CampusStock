@@ -91,15 +91,15 @@ class BaseApiController
     }
 
     /**
-     * Get authenticated user via Token or Session
+     * Bearer token (Supabase Auth oturum token'ı) ya da PHP oturumundaki kullanıcı.
+     * Token, CsrfGuard'la aynı yerde (BearerAuth) ve istek boyunca bir kez doğrulanır.
      */
     protected function getAuthUser(): ?array
     {
         $token = $this->getBearerToken();
-        if ($token) {
-            $tokenModel = new \App\Models\ApiToken();
-            $user = $tokenModel->findUserByToken($token);
-            if ($user) {
+        if ($token !== null) {
+            $user = \App\Services\BearerAuth::user($token);
+            if ($user !== null) {
                 return $user;
             }
         }
@@ -119,9 +119,26 @@ class BaseApiController
     {
         $user = $this->getAuthUser();
         if (!$user) {
+            if ($this->getBearerToken() !== null && !\App\Services\BearerAuth::isAvailable()) {
+                $this->apiAuthUnavailable();
+            }
             $this->error('Yetkisiz erişim. Lütfen geçerli bir Bearer token veya oturum ile giriş yapınız.', 401);
         }
         return $user;
+    }
+
+    /** Yerel modda (Supabase kapalı) Bearer token girişi yoktur: 503. */
+    protected function requireApiAuthAvailable(): void
+    {
+        if (!\App\Services\BearerAuth::isAvailable()) {
+            $this->apiAuthUnavailable();
+        }
+    }
+
+    private function apiAuthUnavailable(): never
+    {
+        $this->error('API token girişi yalnızca Supabase bağlantısıyla çalışır. Yerel modda tarayıcıdan /login ile giriş yapın.', 503);
+        exit;
     }
 
     protected function requireRoleUser(string|array $roles): array

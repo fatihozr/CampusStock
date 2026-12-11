@@ -688,8 +688,9 @@ foreach (\App\Config\Router::getRoutes() as $route) {
     }
 }
 assertTest(
-    "CSRF: durum değiştiren tüm rotalar korunur; tek muafiyet POST /api/v1/auth/login",
-    $unprotected === ['POST /api/v1/auth/login'] && $csrfGuard::EXEMPT_ROUTES === ['POST /api/v1/auth/login']
+    "CSRF: durum değiştiren tüm rotalar korunur; muafiyetler yalnızca API girişi ve token yenileme",
+    $unprotected === ['POST /api/v1/auth/login', 'POST /api/v1/auth/refresh'] &&
+    $csrfGuard::EXEMPT_ROUTES === ['POST /api/v1/auth/login', 'POST /api/v1/auth/refresh']
 );
 
 $routerSrc = file_get_contents(__DIR__ . '/../app/Config/Router.php');
@@ -762,6 +763,173 @@ assertTest(
     str_contains((string)file_get_contents(__DIR__ . '/../app/Views/partials/header.php'), '<meta name="csrf-token"') &&
     isset($loginBody[0]) && !str_contains($loginBody[0], 'Auth::login(')
 );
+
+// --- 5. aşama: API girişi Supabase Auth oturum token'ıyla (BearerAuth + ApiAuthService) ---
+
+/** Testler için sahte Supabase Auth: token'lar bellekte, yenileme token'ı tek kullanımlık. */
+final class FakeAuthServerForTests implements \App\Services\AuthServer
+{
+    public int $getUserCalls = 0;
+    public int $signInCalls = 0;
+    public bool $failNetwork = false;
+    /** @var array<string, array<string, mixed>> erişim token'ı => Auth kullanıcısı */
+    private array $sessions = [];
+    /** @var array<string, array<string, mixed>> yenileme token'ı => Auth kullanıcısı */
+    private array $refreshTokens = [];
+
+    public function __construct(private array $accounts) {}
+
+    public static function jwt(int $exp): string
+    {
+        $b64 = fn(array $d): string => rtrim(strtr(base64_encode(json_encode($d)), '+/', '-_'), '=');
+        return $b64(['alg' => 'HS256', 'typ' => 'JWT']) . '.' . $b64(['exp' => $exp, 'jti' => bin2hex(random_bytes(4))]) . '.imza';
+    }
+
+    public function signInWithPassword(string $email, string $password): ?array
+    {
+        $this->signInCalls++;
+        $account = $this->accounts[$email] ?? null;
+        return $account !== null && $account['password'] === $password ? $this->newSession($account['user']) : null;
+    }
+
+    public function refreshSession(string $refreshToken): ?array
+    {
+        $user = $this->refreshTokens[$refreshToken] ?? null;
+        unset($this->refreshTokens[$refreshToken]);
+        return $user === null ? null : $this->newSession($user);
+    }
+
+    public function getUser(string $accessToken): ?array
+    {
+        $this->getUserCalls++;
+        if ($this->failNetwork) {
+            throw new RuntimeException('Supabase bağlantı hatası: zaman aşımı');
+        }
+        return $this->sessions[$accessToken] ?? null;
+    }
+
+    public function signOut(string $accessToken): void
+    {
+        unset($this->sessions[$accessToken]);
+    }
+
+    private function newSession(array $user): array
+    {
+        $access = self::jwt(time() + 3600);
+        $refresh = 'yenile-' . bin2hex(random_bytes(6));
+        $this->sessions[$access] = $user;
+        $this->refreshTokens[$refresh] = $user;
+        return ['access_token' => $access, 'refresh_token' => $refresh, 'expires_in' => 3600, 'expires_at' => time() + 3600, 'user' => $user];
+    }
+}
+
+MockDataService::reset();
+$savedApiSession = $_SESSION ?? [];
+$apiCsrfToken = \App\Helpers\Csrf::token();
+$bearerAuth = \App\Services\BearerAuth::class;
+
+// Yerel mod: Bearer girişi yok (controller 503 döner)
+$bearerAuth::useServer(null);
+$localJwt = FakeAuthServerForTests::jwt(time() + 3600);
+assertTest(
+    "Yerel modda API token girişi kapalı: sunucu yok, token kimseye ait değil, Bearer CSRF muafiyeti sağlamaz",
+    !$bearerAuth::isAvailable() && !\App\Services\ApiAuthService::fromEnvironment()->isAvailable() &&
+    $bearerAuth::user($localJwt) === null &&
+    !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt], [])
+);
+$authApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
+$baseApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/BaseApiController.php');
+assertTest(
+    "Yerel modda giriş ve yenileme 503 döner; Bearer ile gelen korumalı istek de 503 alır",
+    preg_match('/function login\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
+    preg_match('/function refresh\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
+    preg_match("/function apiAuthUnavailable\(\): never\s*\{\s*\\\$this->error\('[^']+', 503\)/", $baseApiSrc) === 1 &&
+    str_contains($baseApiSrc, '!\App\Services\BearerAuth::isAvailable()) {' . "\n" . '                $this->apiAuthUnavailable();')
+);
+
+// Supabase modu (sahte Auth sunucusu)
+$fakeAuth = new FakeAuthServerForTests([
+    'ogrenci@kampus.test' => ['password' => 'Dogru.123', 'user' => ['id' => '3', 'email' => 'ogrenci@kampus.test']],
+]);
+$bearerAuth::useServer($fakeAuth);
+$apiAuth = \App\Services\ApiAuthService::fromEnvironment();
+
+$login = $apiAuth->login('ogrenci@kampus.test', 'Dogru.123');
+$wrongPassword = $apiAuth->login('ogrenci@kampus.test', 'yanlis');
+$callsBefore = $fakeAuth->signInCalls;
+$notEmail = $apiAuth->login('ogrenci', 'Dogru.123');
+assertTest(
+    "API girişi: doğru şifre Supabase oturum token'ı, yenileme token'ı ve kullanıcıyı döndürür; yanlış şifre ve kullanıcı adı reddedilir",
+    is_array($login) && $login['token_type'] === 'Bearer' && $bearerAuth::isUnexpiredJwt($login['token'], time()) &&
+    str_starts_with($login['refresh_token'], 'yenile-') && $login['expires_in'] === 3600 &&
+    DateTimeImmutable::createFromFormat(DATE_ATOM, $login['expires_at']) !== false &&
+    (string)$login['user']['id'] === '3' && $login['user']['email'] === 'ogrenci@kampus.test' &&
+    !array_key_exists('password_hash', $login['user']) &&
+    $wrongPassword === null && $notEmail === null && $fakeAuth->signInCalls === $callsBefore
+);
+
+$accessToken = $login['token'];
+$bearerServer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $accessToken];
+$fakeAuth->getUserCalls = 0;
+$exemptWithToken = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', $bearerServer, []);
+$meUser = $bearerAuth::user($accessToken);
+assertTest(
+    "API me: geçerli token kullanıcıyı verir; CsrfGuard ve controller aynı sonucu kullanır, token istekte bir kez doğrulanır",
+    $exemptWithToken && is_array($meUser) && (string)$meUser['id'] === '3' && $fakeAuth->getUserCalls === 1
+);
+
+$expiredJwt = FakeAuthServerForTests::jwt(time() - 10);
+$unknownJwt = FakeAuthServerForTests::jwt(time() + 3600);
+$fakeAuth->getUserCalls = 0;
+$expiredExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $expiredJwt], []);
+$oldTokenExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer cs_' . str_repeat('a', 64)], []);
+$callsForLocalReject = $fakeAuth->getUserCalls;
+$unknownExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $unknownJwt], []);
+assertTest(
+    "CSRF: süresi dolmuş, eski (cs_) veya Supabase'in tanımadığı token muaf değil; süresi dolmuş ve bozuk token Supabase'e sorulmaz",
+    !$expiredExempt && !$oldTokenExempt && $callsForLocalReject === 0 && !$unknownExempt && $fakeAuth->getUserCalls === 1 &&
+    $bearerAuth::user($expiredJwt) === null &&
+    $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $expiredJwt, 'HTTP_X_CSRF_TOKEN' => $apiCsrfToken], []) &&
+    !$bearerAuth::isUnexpiredJwt('a.b', time()) && !$bearerAuth::isUnexpiredJwt('a..c', time())
+);
+
+$fakeAuth->failNetwork = true;
+$networkJwt = FakeAuthServerForTests::jwt(time() + 3600);
+$networkExempt = $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $networkJwt], []);
+$fakeAuth->failNetwork = false;
+assertTest(
+    "Supabase Auth'a ulaşılamazsa token geçersiz sayılır (CSRF muafiyeti yok)",
+    !$networkExempt && $bearerAuth::user($networkJwt) === null
+);
+
+$refreshed = $apiAuth->refresh($login['refresh_token']);
+$reused = $apiAuth->refresh($login['refresh_token']);
+assertTest(
+    "API refresh: yenileme token'ı yeni token çifti verir, aynı yenileme token'ı ikinci kez kullanılamaz, boş token reddedilir",
+    is_array($refreshed) && $refreshed['token'] !== $accessToken && $refreshed['refresh_token'] !== $login['refresh_token'] &&
+    (string)$refreshed['user']['id'] === '3' && $bearerAuth::user($refreshed['token']) !== null &&
+    $reused === null && $apiAuth->refresh('   ') === null
+);
+
+$apiAuth->logout($accessToken);
+$fakeAuth->getUserCalls = 0;
+assertTest(
+    "API logout: oturum kapanır, aynı token aynı istekte bile artık geçerli değil ve CSRF muafiyeti sağlamaz; diğer oturum açık kalır",
+    $bearerAuth::user($accessToken) === null && $fakeAuth->getUserCalls === 1 &&
+    !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', $bearerServer, []) &&
+    $bearerAuth::user($refreshed['token']) !== null
+);
+
+$allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+assertTest(
+    "API girişi yerel veritabanına bağlı değil: ApiToken yok, refresh rotası kayıtlı, giriş oturum açmaz",
+    !class_exists('App\Models\ApiToken') && in_array('POST /api/v1/auth/refresh', $allRouteKeys, true) &&
+    !str_contains($authApiSrc, 'Auth::login(') && !str_contains($authApiSrc, 'ApiToken') &&
+    !str_contains((string)file_get_contents(__DIR__ . '/../app/Helpers/CsrfGuard.php'), 'ApiToken')
+);
+
+$bearerAuth::reset();
+$_SESSION = $savedApiSession;
 
 // --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
 if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {

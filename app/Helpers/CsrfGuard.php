@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Helpers;
 
-use App\Models\ApiToken;
+use App\Services\BearerAuth;
 use Closure;
-use Throwable;
 
 /**
  * Merkezi CSRF koruması. Router, eşleşen her rotayı çalıştırmadan önce buraya sorar.
@@ -24,8 +23,10 @@ final class CsrfGuard
      * Açıkça muaf tutulan rotalar ("YÖNTEM /yol", rota tanımındaki haliyle).
      * POST /api/v1/auth/login: API istemcisinin elinde henüz ne oturum ne token vardır;
      * token almanın tek yolu budur. Bu uç oturum açmaz, yalnızca token döndürür.
+     * POST /api/v1/auth/refresh: token'ının süresi dolan istemcinin elinde geçerli token ya da
+     * oturum yoktur; yalnızca gövdedeki yenileme token'ı kullanılır, çerez okunmaz, oturum açılmaz.
      */
-    public const EXEMPT_ROUTES = ['POST /api/v1/auth/login'];
+    public const EXEMPT_ROUTES = ['POST /api/v1/auth/login', 'POST /api/v1/auth/refresh'];
 
     public static function requiresCheck(string $method): bool
     {
@@ -144,16 +145,14 @@ final class CsrfGuard
         return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
-    /** @return Closure(string): bool */
+    /**
+     * Controller'la aynı doğrulama (BearerAuth): bulunan kullanıcı istek boyunca saklanır,
+     * controller token'ı yeniden sormaz. Geçersiz, süresi dolmuş veya kapatılmış token muaf değildir.
+     *
+     * @return Closure(string): bool
+     */
     private static function defaultBearerValidator(): Closure
     {
-        return static function (string $token): bool {
-            try {
-                return (new ApiToken())->findUserByToken($token) !== null;
-            } catch (Throwable $e) {
-                error_log('API token doğrulanamadı: ' . $e->getMessage());
-                return false;
-            }
-        };
+        return static fn(string $token): bool => BearerAuth::user($token) !== null;
     }
 }

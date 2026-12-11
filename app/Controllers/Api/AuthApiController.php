@@ -3,81 +3,79 @@
 namespace App\Controllers\Api;
 
 use App\Models\User;
-use App\Models\ApiToken;
 use App\Models\University;
 use App\Helpers\Auth;
 use App\Helpers\Validator;
+use App\Services\ApiAuthService;
 use Throwable;
 
 class AuthApiController extends BaseApiController
 {
     private User $userModel;
-    private ?ApiToken $tokenModel = null;
+    private ?ApiAuthService $apiAuth = null;
 
     public function __construct()
     {
         $this->userModel = new User();
     }
 
-    /**
-     * Belirteç modeli yalnızca gerektiğinde oluşturulur: ApiToken yerel veritabanı bağlantısı açar,
-     * kayıt ucunun buna ihtiyacı yoktur ve Supabase modunda bu bağlantı kurulamayabilir.
-     */
-    private function tokens(): ApiToken
+    private function apiAuth(): ApiAuthService
     {
-        return $this->tokenModel ??= new ApiToken();
+        return $this->apiAuth ??= ApiAuthService::fromEnvironment();
     }
 
     /**
-     * POST /api/v1/auth/login
+     * POST /api/v1/auth/login — Supabase Auth oturum token'ı döndürür.
+     * Oturum açılmaz: bu uç CSRF'ten muaftır (CsrfGuard::EXEMPT_ROUTES). Tarayıcıdan giriş POST /login formuyla yapılır.
      */
     public function login(): void
     {
+        $this->requireApiAuthAvailable();
         $body = $this->getJsonBody();
-        $identifier = trim($body['email'] ?? $body['username'] ?? '');
-        $password = trim($body['password'] ?? '');
+        $email = is_string($body['email'] ?? null) ? trim($body['email']) : '';
+        $password = is_string($body['password'] ?? null) ? $body['password'] : '';
 
-        if (empty($identifier) || empty($password)) {
+        if ($email === '' || $password === '') {
             $this->error('E-posta ve şifre zorunludur.', 422);
         }
 
-        $user = $this->userModel->authenticate($identifier, $password);
-        if (!$user) {
+        try {
+            $tokens = $this->apiAuth()->login($email, $password);
+        } catch (Throwable $e) {
+            error_log('API girişi tamamlanamadı: ' . $e->getMessage());
+            $this->error('Giriş şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.', 502);
+        }
+        if ($tokens === null) {
             $this->error('Geçersiz e-posta veya şifre.', 401);
         }
 
-        // Update last login
+        $this->success($tokens, 'Giriş başarılı');
+    }
+
+    /**
+     * POST /api/v1/auth/refresh — yenileme token'ıyla yeni token çifti döndürür.
+     * CSRF'ten muaftır (süresi dolmuş istemcinin elinde ne geçerli token ne oturum vardır); oturum açmaz.
+     */
+    public function refresh(): void
+    {
+        $this->requireApiAuthAvailable();
+        $body = $this->getJsonBody();
+        $refreshToken = is_string($body['refresh_token'] ?? null) ? trim($body['refresh_token']) : '';
+        if ($refreshToken === '') {
+            $this->error('refresh_token zorunludur.', 422);
+        }
+
         try {
-            $this->userModel->updateLastLogin($user['id']);
-        } catch (Throwable) {}
+            $tokens = $this->apiAuth()->refresh($refreshToken);
+        } catch (Throwable $e) {
+            error_log('API token yenilenemedi: ' . $e->getMessage());
+            $this->error('Oturum şu anda yenilenemiyor. Lütfen daha sonra tekrar deneyin.', 502);
+        }
+        if ($tokens === null) {
+            $this->error('Oturum yenilenemedi. Lütfen tekrar giriş yapın.', 401);
+        }
 
-        // Create API Bearer Token
-        $tokenData = $this->tokens()->createToken($user['id'], 'mobile_or_web_app', 30);
-
-        // Oturum açılmaz: bu uç CSRF'ten muaftır (CsrfGuard::EXEMPT_ROUTES), yalnızca Bearer token döndürür.
-        // Tarayıcıdan giriş POST /login formuyla yapılır.
-
-        $userData = [
-            'id'           => $user['id'],
-            'username'     => $user['username'] ?? '',
-            'email'        => $user['email'],
-            'first_name'   => $user['first_name'],
-            'last_name'    => $user['last_name'],
-            'phone'        => $user['phone'] ?? null,
-            'title'        => $user['title'] ?? 'Kullanıcı',
-            'role_id'      => (int)($user['role_id'] ?? 3),
-            'role_slug'    => $user['role_slug'] ?? 'uye',
-            'role_name'    => $user['role_name'] ?? 'Üye',
-            'kirtasiye_id' => $user['kirtasiye_id'] ?? null,
-            'kirtasiye_ids'=> $user['kirtasiye_ids'] ?? (!empty($user['kirtasiye_id']) ? [(int)$user['kirtasiye_id']] : []),
-        ];
-
-        $this->success([
-            'token'      => $tokenData['token'],
-            'token_type' => 'Bearer',
-            'expires_at' => $tokenData['expires_at'],
-            'user'       => $userData
-        ], 'Giriş başarılı');
+        $this->success($tokens, 'Oturum yenilendi');
     }
 
     /**
@@ -221,8 +219,13 @@ class AuthApiController extends BaseApiController
     public function logout(): void
     {
         $token = $this->getBearerToken();
-        if ($token) {
-            $this->tokens()->revokeToken($token);
+        if ($token !== null && $this->apiAuth()->isAvailable()) {
+            try {
+                $this->apiAuth()->logout($token);
+            } catch (Throwable $e) {
+                error_log('API çıkışı tamamlanamadı: ' . $e->getMessage());
+                $this->error('Çıkış şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.', 502);
+            }
         }
 
         Auth::logout();

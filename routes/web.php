@@ -128,6 +128,7 @@ Router::get('/api/health', function() {
 
 // Kimlik Doğrulama & Kullanıcı API (Auth)
 Router::post('/api/v1/auth/login', [AuthApiController::class, 'login']);
+Router::post('/api/v1/auth/refresh', [AuthApiController::class, 'refresh']);
 Router::post('/api/v1/auth/register', [AuthApiController::class, 'register']);
 Router::get('/api/v1/auth/me', [AuthApiController::class, 'me']);
 Router::post('/api/v1/auth/logout', [AuthApiController::class, 'logout']);
