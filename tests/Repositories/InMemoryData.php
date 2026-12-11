@@ -29,6 +29,9 @@ final class InMemoryData
     /** @var array<int, array{id: int, product_id: int, store_id: int, movement_type: string, quantity: int, notes: string, reference_type: string, reference_id: string|null, user_id: string|null, created_at: string}> */
     public array $movements = [];
 
+    /** @var array<int, array{id: int, user_id: string, store_id: int, lines: array<int, int>}> */
+    public array $carts = [];
+
     public function __construct()
     {
         $this->reset();
@@ -76,6 +79,7 @@ final class InMemoryData
 
         // Tohum hareketleri stoğu değiştirmez; yalnızca geçmişi gösterir.
         $today = date('Y-m-d');
+        $this->carts = [];
         $this->movements = [];
         foreach ([
             [1, 1, 'Giriş', 50, 'Açılış girişi', date('Y-m-d 09:15:00', strtotime('-2 days'))],

@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Services\SupabaseClient;
+use App\Repositories\CartRepository;
+use App\Repositories\Repositories;
 use RuntimeException;
 
+/**
+ * Öğrenci sepeti: kırtasiye başına ayrı, sunucuda tutulur. Fiyat ve stok her okumada
+ * kırtasiyenin güncel stok satırından gelir. Veri erişimi CartRepository'dedir.
+ */
 final class Cart
 {
     private Product $productModel;
+    private CartRepository $repository;
 
-    public function __construct()
+    public function __construct(?CartRepository $repository = null, ?Product $productModel = null)
     {
-        $this->productModel = new Product();
+        $this->repository = $repository ?? Repositories::carts();
+        $this->productModel = $productModel ?? new Product();
     }
 
     public function getForStore(int|string $userId, int $storeId): array
@@ -23,35 +30,8 @@ final class Cart
             throw new RuntimeException('Geçerli bir kırtasiye seçilmelidir.');
         }
 
-        if (!SupabaseClient::isEnabled()) {
-            $cart = $this->getMockCart($userId, $storeId);
-            return $this->formatCartItems($cart, $storeId, null);
-        }
-
-        $cartRow = $this->findStoreCart($userId, $storeId);
-        if ($cartRow === null) {
-            return ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0];
-        }
-
-        $cartId = (int)$cartRow['sepet_id'];
-        $lines = SupabaseClient::getInstance()->select('sepet_urun', [
-            'select'       => 'urun_id,adet',
-            'kullanici_id' => 'eq.' . $userId,
-            'sepet_id'     => 'eq.' . $cartId,
-            'kirtasiye_id' => 'eq.' . $storeId,
-            'limit'        => 1000,
-        ], false);
-
-        $quantities = [];
-        foreach ($lines as $line) {
-            $productId = (int)($line['urun_id'] ?? 0);
-            $quantity = (int)($line['adet'] ?? 0);
-            if ($productId > 0 && $quantity > 0) {
-                $quantities[$productId] = $quantity;
-            }
-        }
-
-        return $this->formatCartItems($quantities, $storeId, $cartId);
+        $cart = $this->repository->find($userId, $storeId);
+        return $this->formatCartItems($cart['quantities'], $storeId, $cart['cart_id']);
     }
 
     public function addItem(int|string $userId, int $storeId, int $productId, int $quantity): void
@@ -62,33 +42,11 @@ final class Cart
         }
 
         $product = $this->requireAvailableProduct($productId, $storeId);
-        $cart = $this->getForStore($userId, $storeId);
-        $newQuantity = (int)($cart['items'][$productId]['quantity'] ?? 0) + $quantity;
+        $current = $this->repository->find($userId, $storeId)['quantities'][$productId] ?? 0;
+        $newQuantity = $current + $quantity;
         $this->assertStockAvailable($product, $newQuantity);
 
-        if (!SupabaseClient::isEnabled()) {
-            $mockCart =& $this->getMockCart($userId, $storeId);
-            $mockCart[$productId] = $newQuantity;
-            return;
-        }
-
-        $cartRow = $this->getOrCreateStoreCart($userId, $storeId);
-        $filters = $this->lineFilters($userId, (int)$cartRow['sepet_id'], $productId, $storeId);
-        $supabase = SupabaseClient::getInstance();
-        $existing = $supabase->findOne('sepet_urun', $filters, 'urun_id');
-
-        if ($existing) {
-            $supabase->update('sepet_urun', $filters, ['adet' => $newQuantity], false);
-            return;
-        }
-
-        $supabase->insert('sepet_urun', [
-            'kullanici_id' => $userId,
-            'sepet_id'     => (int)$cartRow['sepet_id'],
-            'urun_id'      => $productId,
-            'kirtasiye_id' => $storeId,
-            'adet'         => $newQuantity,
-        ], false);
+        $this->repository->setQuantity($userId, $storeId, $productId, $newQuantity);
     }
 
     public function setQuantity(int|string $userId, int $storeId, int $productId, int $quantity): void
@@ -98,7 +56,6 @@ final class Cart
             throw new RuntimeException('Sepet miktarı geçersiz.');
         }
 
-        $cart = $this->getForStore($userId, $storeId);
         if ($quantity === 0) {
             $this->removeItem($userId, $storeId, $productId);
             return;
@@ -107,32 +64,7 @@ final class Cart
         $product = $this->requireAvailableProduct($productId, $storeId);
         $this->assertStockAvailable($product, $quantity);
 
-        if (!SupabaseClient::isEnabled()) {
-            $mockCart =& $this->getMockCart($userId, $storeId);
-            $mockCart[$productId] = $quantity;
-            return;
-        }
-
-        $cartId = (int)($cart['cart_id'] ?? 0);
-        if ($cartId <= 0) {
-            throw new RuntimeException('Sepet bulunamadı. Lütfen sayfayı yenileyip tekrar deneyin.');
-        }
-
-        $filters = $this->lineFilters($userId, $cartId, $productId, $storeId);
-        $supabase = SupabaseClient::getInstance();
-        $existing = $supabase->findOne('sepet_urun', $filters, 'urun_id');
-        if ($existing) {
-            $supabase->update('sepet_urun', $filters, ['adet' => $quantity], false);
-            return;
-        }
-
-        $supabase->insert('sepet_urun', [
-            'kullanici_id' => $userId,
-            'sepet_id'     => $cartId,
-            'urun_id'      => $productId,
-            'kirtasiye_id' => $storeId,
-            'adet'         => $quantity,
-        ], false);
+        $this->repository->setQuantity($userId, $storeId, $productId, $quantity);
     }
 
     public function removeItem(int|string $userId, int $storeId, int $productId): void
@@ -142,21 +74,7 @@ final class Cart
             throw new RuntimeException('Sepetten çıkarılacak ürün geçersiz.');
         }
 
-        if (!SupabaseClient::isEnabled()) {
-            $mockCart =& $this->getMockCart($userId, $storeId);
-            unset($mockCart[$productId]);
-            return;
-        }
-
-        $cartRow = $this->findStoreCart($userId, $storeId);
-        if ($cartRow === null) {
-            return;
-        }
-
-        SupabaseClient::getInstance()->delete(
-            'sepet_urun',
-            $this->lineFilters($userId, (int)$cartRow['sepet_id'], $productId, $storeId)
-        );
+        $this->repository->removeItem($userId, $storeId, $productId);
     }
 
     public function clearStore(int|string $userId, int $storeId): void
@@ -166,37 +84,10 @@ final class Cart
             throw new RuntimeException('Geçerli bir kırtasiye seçilmelidir.');
         }
 
-        if (!SupabaseClient::isEnabled()) {
-            $mockCart =& $this->getMockCart($userId, $storeId);
-            $mockCart = [];
-            return;
-        }
-
-        $cartRow = $this->findStoreCart($userId, $storeId);
-        if ($cartRow === null) {
-            return;
-        }
-
-        SupabaseClient::getInstance()->delete('sepet_urun', [
-            'kullanici_id' => 'eq.' . $userId,
-            'sepet_id'     => 'eq.' . (int)$cartRow['sepet_id'],
-            'kirtasiye_id' => 'eq.' . $storeId,
-        ]);
+        $this->repository->clear($userId, $storeId);
     }
 
-    private function &getMockCart(string $userId, int $storeId): array
-    {
-        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-            session_start();
-        }
-
-        if (!isset($_SESSION['campus_mock_carts'][$userId][$storeId])) {
-            $_SESSION['campus_mock_carts'][$userId][$storeId] = [];
-        }
-
-        return $_SESSION['campus_mock_carts'][$userId][$storeId];
-    }
-
+    /** @param array<int, int> $quantities */
     private function formatCartItems(array $quantities, int $storeId, ?int $cartId): array
     {
         $products = [];
@@ -240,63 +131,6 @@ final class Cart
         ];
     }
 
-    private function findStoreCart(string $userId, int $storeId): ?array
-    {
-        $supabase = SupabaseClient::getInstance();
-        $carts = $supabase->select('sepet', [
-            'select'       => 'kullanici_id,sepet_id',
-            'kullanici_id' => 'eq.' . $userId,
-            'order'        => 'sepet_id.desc',
-            'limit'        => 100,
-        ], false);
-
-        $emptyCart = null;
-        foreach ($carts as $cart) {
-            $cartId = (int)($cart['sepet_id'] ?? 0);
-            if ($cartId <= 0) {
-                continue;
-            }
-
-            $lines = $supabase->select('sepet_urun', [
-                'select'       => 'kirtasiye_id',
-                'kullanici_id' => 'eq.' . $userId,
-                'sepet_id'     => 'eq.' . $cartId,
-                'limit'        => 1000,
-            ], false);
-
-            if ($lines === []) {
-                $emptyCart ??= $cart;
-                continue;
-            }
-
-            foreach ($lines as $line) {
-                if ((int)($line['kirtasiye_id'] ?? 0) === $storeId) {
-                    return $cart;
-                }
-            }
-        }
-
-        return $emptyCart;
-    }
-
-    private function getOrCreateStoreCart(string $userId, int $storeId): array
-    {
-        $cart = $this->findStoreCart($userId, $storeId);
-        if ($cart !== null) {
-            return $cart;
-        }
-
-        $created = SupabaseClient::getInstance()->insert('sepet', [
-            'kullanici_id'      => $userId,
-            'olusturma_tarihi' => date('c'),
-        ]);
-        $cart = $created[0] ?? $created;
-        if (!is_array($cart) || (int)($cart['sepet_id'] ?? 0) <= 0) {
-            throw new RuntimeException('Supabase sepet kaydı oluşturulamadı.');
-        }
-        return $cart;
-    }
-
     private function requireAvailableProduct(int $productId, int $storeId): array
     {
         $product = $this->productModel->find($productId, $storeId);
@@ -312,16 +146,6 @@ final class Cart
         if ($quantity > $stock) {
             throw new RuntimeException("Yetersiz stok: {$product['name']} için en fazla {$stock} adet eklenebilir.");
         }
-    }
-
-    private function lineFilters(string $userId, int $cartId, int $productId, int $storeId): array
-    {
-        return [
-            'kullanici_id' => 'eq.' . $userId,
-            'sepet_id'     => 'eq.' . $cartId,
-            'urun_id'      => 'eq.' . $productId,
-            'kirtasiye_id' => 'eq.' . $storeId,
-        ];
     }
 
     private function normalizeUserId(int|string $userId): string

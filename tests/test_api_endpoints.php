@@ -37,6 +37,7 @@ use App\Models\User;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 use App\Repositories\Repositories;
+use Tests\Repositories\InMemoryCartRepository;
 use Tests\Repositories\InMemoryCategoryRepository;
 use Tests\Repositories\InMemoryData;
 use Tests\Repositories\InMemoryProductRepository;
@@ -51,6 +52,7 @@ Repositories::useCategories(new InMemoryCategoryRepository($inMemoryData));
 Repositories::useUniversities(new InMemoryUniversityRepository($inMemoryData));
 Repositories::useStores(new InMemoryStoreRepository($inMemoryData));
 Repositories::useStockMovements(new InMemoryStockMovementRepository($inMemoryData));
+Repositories::useCarts(new InMemoryCartRepository($inMemoryData));
 
 function resetTestData(): void
 {
@@ -1072,7 +1074,7 @@ assertTest(
 
 // --- 6a. aşama: mağaza sunucu tarafı (ShopService, teslimat türü, fiyatın sunucuda belirlenmesi, yetki) ---
 resetTestData();
-$_SESSION['campus_mock_carts'] = [];
+$inMemoryData->carts = [];
 use App\Enums\DeliveryType;
 use App\Enums\PaymentMethod;
 use App\Services\ShopService;
@@ -1287,7 +1289,7 @@ assertTest(
     str_contains($sql008, 'delete from public.sepet_urun') && !str_contains($sql008, "'unit_price'") &&
     str_contains($orderModelSrc, "'p_expected_subtotal'") && !str_contains($orderModelSrc, "'unit_price' => (float)")
 );
-$_SESSION['campus_mock_carts'] = [];
+$inMemoryData->carts = [];
 resetTestData();
 
 // --- 6b. aşama: shop/index.php partial'lara bölündü, satır içi JS/CSS dosyalara taşındı, Sesli Oku eklendi ---
@@ -1382,7 +1384,7 @@ assertTest(
 
 // --- 6c. aşama: kart sahibi ve son 4 hane, erişilebilirlik ---
 resetTestData();
-$_SESSION['campus_mock_carts'] = [];
+$inMemoryData->carts = [];
 $shop6c = new ShopService();
 $shop6c->addToCart('3', 1, 1, 1, 1);
 $cardOrder = $shop6c->checkout('3', 1, 1, DeliveryType::Shipping, PaymentMethod::CardDemo, ' Ali Kaya ', '4242');
@@ -1516,6 +1518,7 @@ $migratedModels7 = [
     'University' => ['universities', 'useUniversities', \App\Repositories\SupabaseUniversityRepository::class],
     'Store'    => ['stores', 'useStores', \App\Repositories\SupabaseStoreRepository::class],
     'StockMovement' => ['stockMovements', 'useStockMovements', \App\Repositories\SupabaseStockMovementRepository::class],
+    'Cart'     => ['carts', 'useCarts', \App\Repositories\SupabaseCartRepository::class],
 ];
 resetTestData();
 $modelProblems7 = [];
@@ -1628,7 +1631,7 @@ assertTest(
     preg_match('#aria-live="polite">[^<]*</div>\s*<small id="stock-sync-time"#', $shopHtml) === 1 &&
     str_contains($shopJs6c, 'lastCheck.textContent')
 );
-$_SESSION['campus_mock_carts'] = [];
+$inMemoryData->carts = [];
 resetTestData();
 
 echo "\n-----------------------------------------------\n";

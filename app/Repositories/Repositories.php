@@ -15,6 +15,7 @@ final class Repositories
     private static ?UniversityRepository $universities = null;
     private static ?StoreRepository $stores = null;
     private static ?StockMovementRepository $stockMovements = null;
+    private static ?CartRepository $carts = null;
 
     public static function products(): ProductRepository
     {
@@ -64,5 +65,15 @@ final class Repositories
     public static function useStockMovements(?StockMovementRepository $repository): void
     {
         self::$stockMovements = $repository;
+    }
+
+    public static function carts(): CartRepository
+    {
+        return self::$carts ??= new SupabaseCartRepository();
+    }
+
+    public static function useCarts(?CartRepository $repository): void
+    {
+        self::$carts = $repository;
     }
 }
