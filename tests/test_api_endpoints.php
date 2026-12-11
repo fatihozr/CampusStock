@@ -225,6 +225,26 @@ foreach (['', '   ', 'kisa1', 'sadeceharf', '12345678', str_repeat('a1', 37)] as
     } catch (RuntimeException) {
     }
 }
+$registerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
+preg_match('/function register\(\): void\s*\{(.*?)Validator::make/s', $registerSrc, $registerHead);
+$trimMismatch = [];
+foreach ([' abc1234', 'abc12345 ', "\tabc12345\n", ' 1234567a'] as $i => $padded) {
+    $apiAccepts = !\App\Helpers\Validator::make(['password' => trim($padded)], ['password' => 'required|' . User::PASSWORD_RULE])->fails();
+    try {
+        $created = $userModel->storeUser(['email' => "bosluk$i@kampus.test", 'password' => $padded, 'role_id' => 3, 'first_name' => 'A', 'last_name' => 'B']);
+        $modelAccepts = $inMemoryData->users[$created['id']]['password'] === trim($padded);
+    } catch (RuntimeException) {
+        $modelAccepts = false;
+    }
+    if ($apiAccepts !== $modelAccepts) {
+        $trimMismatch[] = json_encode($padded);
+    }
+}
+assertTest(
+    "Kayıt şifreyi kırpıp doğrular: başında/sonunda boşluk olan şifrede API ve model aynı kararı verir (500 değil 422), kırpılmış hali saklanır",
+    $trimMismatch === [] && isset($registerHead[1]) && str_contains($registerHead[1], 'trim($body[$passwordField])'),
+    implode(', ', $trimMismatch) ?: null
+);
 $shortUpdateRejected = false;
 try {
     $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'kirtasiye_ids' => [1, 2]]);

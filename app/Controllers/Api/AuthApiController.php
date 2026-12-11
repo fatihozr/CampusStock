@@ -90,8 +90,14 @@ class AuthApiController extends BaseApiController
      */
     public function register(): void
     {
-
         $body = $this->getJsonBody();
+        // Giriş (web ve API) şifreyi kırptığı için kayıt da kırpılmış şifreyi doğrular ve saklar;
+        // böylece doğrulanan değer User::storeUser'ın kaydettiği değerle aynıdır.
+        foreach (['password', 'password_confirmation'] as $passwordField) {
+            if (is_string($body[$passwordField] ?? null)) {
+                $body[$passwordField] = trim($body[$passwordField]);
+            }
+        }
 
         $validator = Validator::make($body, [
             'first_name'            => 'required|max:50',
