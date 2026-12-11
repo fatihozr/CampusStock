@@ -40,6 +40,7 @@ use App\Repositories\Repositories;
 use Tests\Repositories\InMemoryCartRepository;
 use Tests\Repositories\InMemoryCategoryRepository;
 use Tests\Repositories\InMemoryData;
+use Tests\Repositories\InMemoryOrderRepository;
 use Tests\Repositories\InMemoryProductRepository;
 use Tests\Repositories\InMemoryStockMovementRepository;
 use Tests\Repositories\InMemoryStoreRepository;
@@ -53,6 +54,7 @@ Repositories::useUniversities(new InMemoryUniversityRepository($inMemoryData));
 Repositories::useStores(new InMemoryStoreRepository($inMemoryData));
 Repositories::useStockMovements(new InMemoryStockMovementRepository($inMemoryData));
 Repositories::useCarts(new InMemoryCartRepository($inMemoryData));
+Repositories::useOrders(new InMemoryOrderRepository($inMemoryData));
 
 function resetTestData(): void
 {
@@ -208,10 +210,9 @@ assertTest(
         && abs($monthlySummary['total_revenue'] - array_sum(array_column($storeOneOrders, 'total_amount'))) < 0.001
         && $summaryModel->getMonthlySummary($currentMonth, 2)['total_orders_count'] === 0
 );
-$mockOrders = MockDataService::all('orders');
-$mockOrders[] = ['id' => 99, 'store_id' => 1, 'order_status' => 'İptal edildi', 'total_amount' => 1000.0, 'created_at' => date('Y-m-d 12:00:00'),
-    'items' => [['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 5, 'unit_price' => 200.0, 'line_total' => 1000.0]]];
-MockDataService::saveAll('orders', $mockOrders);
+$inMemoryData->orders[99] = ['id' => 99, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'İptal edildi', 'payment_method' => 'Kart (Demo)',
+    'payment_status' => 'İade edildi', 'card_holder' => null, 'card_last4' => null, 'shipping_fee' => null, 'shipment_status' => null,
+    'total_amount' => 1000.0, 'created_at' => date('Y-m-d 12:00:00'), 'items' => [['product_id' => 1, 'quantity' => 5, 'unit_price' => 200.0]]];
 $dailyWithCancelled = $summaryModel->getDailySummary();
 $topWithCancelled = array_column($summaryModel->getProductTotals(), 'total_sold_qty', 'product_id');
 assertTest(
@@ -656,12 +657,12 @@ assertTest(
 );
 
 $returnControllerSrc = file_get_contents(__DIR__ . '/../app/Controllers/ReturnController.php');
-$chunkSize = (new ReflectionClassConstant(\App\Models\OrderSummary::class, 'IN_CHUNK_SIZE'))->getValue();
+$chunkSize = (new ReflectionClassConstant(\App\Repositories\SupabaseOrderRepository::class, 'IN_CHUNK_SIZE'))->getValue();
 assertTest(
     "İade kararı yetkisi serviste (Actor::canManageOrders) aranır, controller'da herkese kapalı kontrol yok; in.() sorguları parçalanır",
     !str_contains($returnControllerSrc, 'canWriteManagementData') &&
     str_contains((string)file_get_contents(__DIR__ . '/../app/Services/ReturnService.php'), '$actor->canManageOrders(') &&
-    method_exists(\App\Models\OrderSummary::class, 'selectIn') && $chunkSize <= 100
+    method_exists(\App\Repositories\SupabaseOrderRepository::class, 'selectIn') && $chunkSize <= 100
 );
 
 // --- 4b. Merkezi CSRF koruması (CsrfGuard + Router) ---
@@ -1242,6 +1243,7 @@ assertTest(
 
 $shopControllerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/ShopController.php');
 $orderModelSrc = (string)file_get_contents(__DIR__ . '/../app/Models/Order.php');
+$supabaseOrderSrc = (string)file_get_contents(__DIR__ . '/../app/Repositories/SupabaseOrderRepository.php');
 $orderServiceSrc = (string)file_get_contents(__DIR__ . '/../app/Services/OrderService.php');
 assertTest(
     "ShopController ince: model veya OrderService'e doğrudan erişmez; servisler oturum okumaz; dağınık ödeme metinleri kalmadı",
@@ -1252,9 +1254,9 @@ assertTest(
 );
 assertTest(
     "Supabase siparişi geçersiz öğrenci kimliğiyle yazılmaz (ilk kullanıcıya düşme kalktı); öğrenci süzgeci UUID değilse liste boş",
-    str_contains($orderModelSrc, 'requireKullaniciUuid') && !str_contains($orderModelSrc, 'resolveKullaniciUuid') &&
-    !str_contains($orderModelSrc, "select('kullanici', ['select' => 'kullanici_id', 'limit' => 1])") &&
-    str_contains($orderModelSrc, "if (!self::isUuid(\$filters['student_id'])) {") &&
+    str_contains($supabaseOrderSrc, 'requireUuid($order[\'student_id\'])') && !str_contains($supabaseOrderSrc, 'resolveKullaniciUuid') &&
+    !str_contains($supabaseOrderSrc, "select('kullanici', ['select' => 'kullanici_id', 'limit' => 1])") &&
+    str_contains($supabaseOrderSrc, "if (!self::isUuid(\$filters['student_id'])) {") &&
     (new \App\Models\Order())->getAll(['student_id' => 'yok']) === []
 );
 $returnOrders->orders[15] = ['id' => 15, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'pickup', 'items' => []];
@@ -1287,7 +1289,8 @@ assertTest(
     str_contains($sql008, 'CS_PRICE_CHANGED') && str_contains($sql008, 'is distinct from') && str_contains($sql008, 'if v_fiyat is null') &&
     str_contains($sql008, 'insert into public.kargo') &&
     str_contains($sql008, 'delete from public.sepet_urun') && !str_contains($sql008, "'unit_price'") &&
-    str_contains($orderModelSrc, "'p_expected_subtotal'") && !str_contains($orderModelSrc, "'unit_price' => (float)")
+    preg_match('/public function create\(.*?\n    \}\n/s', $supabaseOrderSrc, $orderCreateBody) === 1 &&
+    str_contains($orderCreateBody[0], "'p_expected_subtotal'") && !str_contains($orderCreateBody[0], 'unit_price')
 );
 $inMemoryData->carts = [];
 resetTestData();
@@ -1388,10 +1391,10 @@ $inMemoryData->carts = [];
 $shop6c = new ShopService();
 $shop6c->addToCart('3', 1, 1, 1, 1);
 $cardOrder = $shop6c->checkout('3', 1, 1, DeliveryType::Shipping, PaymentMethod::CardDemo, ' Ali Kaya ', '4242');
-$cardRow = array_values(array_filter(MockDataService::all('orders'), fn(array $r): bool => (int)$r['id'] === (int)$cardOrder['id']))[0] ?? [];
+$cardRow = $inMemoryData->orders[(int)$cardOrder['id']] ?? [];
 $shop6c->addToCart('3', 1, 1, 1, 1);
 $cashOrder = $shop6c->checkout('3', 1, 1, DeliveryType::Pickup, PaymentMethod::PayOnDelivery, 'Ali Kaya', '4242');
-$cashRow = array_values(array_filter(MockDataService::all('orders'), fn(array $r): bool => (int)$r['id'] === (int)$cashOrder['id']))[0] ?? [];
+$cashRow = $inMemoryData->orders[(int)$cashOrder['id']] ?? [];
 assertTest(
     "Demo kartta kart sahibi (kırpılmış) ve son 4 hane kaydedilir; teslimde ödemede kart bilgisi kaydedilmez; eksik/uzun/tam numara reddedilir",
     $cardErrors && ($cardRow['card_holder'] ?? null) === 'Ali Kaya' && ($cardRow['card_last4'] ?? null) === '4242' &&
@@ -1410,11 +1413,11 @@ assertTest(
     str_contains($sql009, 'drop function if exists public.campusstock_create_student_order(uuid, bigint, jsonb, numeric, text, numeric, text, boolean);') &&
     str_contains($sql009, "p_card_last4 !~ '^[0-9]{4}$'") && str_contains($sql009, 'kart_sahibi, kart_son4)') &&
     str_contains($sql009, "elsif p_card_holder is not null or p_card_last4 is not null then") &&
-    str_contains((string)file_get_contents($root . '/app/Models/Order.php'), "'p_card_last4'") &&
+    str_contains((string)file_get_contents($root . '/app/Repositories/SupabaseOrderRepository.php'), "'p_card_last4'") &&
     str_contains($checkoutFormSrc, 'pattern="[ ]*([0-9][ ]*){4,}"')
 );
 // 009 çalıştırılmadan kod yayınlansa da teslimde ödeme 008 imzasıyla çalışır: kart anahtarları yalnızca kartla ödemede gider
-$withCard = new ReflectionMethod(\App\Models\Order::class, 'withCardDetails');
+$withCard = new ReflectionMethod(\App\Repositories\SupabaseOrderRepository::class, 'withCardDetails');
 $baseParams = ['p_clear_cart' => true];
 $cashParams = $withCard->invoke(null, ['payment_method' => PaymentMethod::PayOnDelivery, 'card_holder' => null, 'card_last4' => null], $baseParams);
 $cardParams = $withCard->invoke(null, ['payment_method' => PaymentMethod::CardDemo, 'card_holder' => 'Ali Kaya', 'card_last4' => '4242'], $baseParams);
@@ -1430,7 +1433,7 @@ assertTest(
 $allowedPaymentStatuses = ['Bekliyor', 'Ödendi', 'Başarısız', 'İade edildi'];
 $sql010 = (string)file_get_contents($root . '/database/supabase/010_card_payment_status.sql');
 $sql010Body = substr($sql010, (int)strpos($sql010, 'create or replace function'));
-$mockPaymentStatuses = array_unique(array_column(MockDataService::all('orders'), 'payment_status'));
+$mockPaymentStatuses = array_unique(array_column($inMemoryData->orders, 'payment_status'));
 assertTest(
     "Ödeme durumları odeme_durumu_check'e uyar: enum, örnek veri ve 010 RPC'si 'Simülasyon' yazmaz",
     in_array(PaymentMethod::CardDemo->initialStatus(), $allowedPaymentStatuses, true) &&
@@ -1492,7 +1495,7 @@ $sql013 = (string)file_get_contents($root . '/database/supabase/013_review_fixes
 $orderModel013 = new \App\Models\Order();
 $orderModel013->changeStatus((int)$cardOrder['id'], \App\Enums\OrderStatus::Cancelled, null);
 $orderModel013->changeStatus((int)$cashOrder['id'], \App\Enums\OrderStatus::Delivered, null);
-$mockOrders013 = array_column(MockDataService::all('orders'), null, 'id');
+$mockOrders013 = $inMemoryData->orders;
 assertTest(
     "013: teslim edilen teslimde ödeme 'Ödendi', iptal edilen ödenmiş sipariş 'İade edildi'; kargo 'Hazırlanıyor' başlar; stok koruması pg_trigger_depth ister",
     PaymentMethod::statusAfterOrderChange(\App\Enums\OrderStatus::Delivered, 'Bekliyor') === 'Ödendi' &&
@@ -1519,6 +1522,8 @@ $migratedModels7 = [
     'Store'    => ['stores', 'useStores', \App\Repositories\SupabaseStoreRepository::class],
     'StockMovement' => ['stockMovements', 'useStockMovements', \App\Repositories\SupabaseStockMovementRepository::class],
     'Cart'     => ['carts', 'useCarts', \App\Repositories\SupabaseCartRepository::class],
+    'Order'    => ['orders', 'useOrders', \App\Repositories\SupabaseOrderRepository::class],
+    'OrderSummary' => ['orders', 'useOrders', \App\Repositories\SupabaseOrderRepository::class],
 ];
 resetTestData();
 $modelProblems7 = [];
@@ -1581,6 +1586,38 @@ assertTest(
     $productModel7->getStoreStockSnapshot(2) === [1 => 2] &&
     abs($productModel7->getInventoryValue(2) - 380.0) < 0.001 &&
     count((new Category())->getAll()) === 5 && (int)(array_column((new Category())->getAll(), null, 'id')[1]['product_count'] ?? 0) === 4
+);
+resetTestData();
+// Sipariş tek işlemdir: fiyat değiştiyse (409) veya stok yetmiyorsa (422) hiçbir şey yazılmaz
+$order7 = new \App\Models\Order();
+$orderPayload7 = [
+    'student_id' => '3', 'store_id' => 1, 'subtotal' => 185.0 * 2, 'shipping_fee' => 0.0,
+    'delivery_type' => DeliveryType::Pickup, 'payment_method' => PaymentMethod::PayOnDelivery,
+    'clear_cart' => false, 'card_holder' => null, 'card_last4' => null,
+];
+$ordersBefore7 = count($inMemoryData->orders);
+$movementsBefore7 = count($inMemoryData->movements);
+$stockBefore7 = $inMemoryData->stocks['1:1']['quantity'];
+$orderErrors7 = [];
+foreach ([
+    [['subtotal' => 999.0] + $orderPayload7, [['product_id' => 1, 'quantity' => 2]]],
+    [['subtotal' => 185.0 + 160.0 * 7] + $orderPayload7, [['product_id' => 1, 'quantity' => 1], ['product_id' => 2, 'quantity' => 7]]],
+] as [$payload7, $items7]) {
+    try {
+        $order7->createOrder($payload7, $items7);
+    } catch (DomainException $e) {
+        $orderErrors7[] = $e->getCode();
+    }
+}
+$placed7 = $order7->createOrder($orderPayload7, [['product_id' => 1, 'quantity' => 2]]);
+$order7->changeStatus((int)$placed7['id'], \App\Enums\OrderStatus::Cancelled, null);
+assertTest(
+    "Sipariş tek işlemde yazılır: fiyat değiştiyse 409, stok yetmiyorsa 422 ve hiçbir şey yazılmaz; iptal stoğu geri ekler",
+    $orderErrors7 === [409, 422] &&
+    count($inMemoryData->orders) === $ordersBefore7 + 1 && count($inMemoryData->movements) === $movementsBefore7 + 2 &&
+    $inMemoryData->stocks['1:1']['quantity'] === $stockBefore7 &&
+    ($placed7['order_no'] ?? null) === 'SIP-' . str_pad((string)$placed7['id'], 5, '0', STR_PAD_LEFT) &&
+    ($placed7['pickup_code'] ?? null) !== null && (float)$placed7['total_amount'] === 370.0
 );
 resetTestData();
 

@@ -32,6 +32,16 @@ final class InMemoryData
     /** @var array<int, array{id: int, user_id: string, store_id: int, lines: array<int, int>}> */
     public array $carts = [];
 
+    /**
+     * Siparişler; ödeme, kargo ve kalemler satırın içinde (Supabase: siparis, odeme, kargo, siparis_detay).
+     * shipping_fee null ise Gel-Al'dır (kargo kaydı yok).
+     *
+     * @var array<int, array{id: int, student_id: string, store_id: int, order_status: string, payment_method: string,
+     *     payment_status: ?string, card_holder: ?string, card_last4: ?string, shipping_fee: ?float, shipment_status: ?string,
+     *     total_amount: float, created_at: string, items: list<array{product_id: int, quantity: int, unit_price: float}>}>
+     */
+    public array $orders = [];
+
     public function __construct()
     {
         $this->reset();
@@ -80,6 +90,23 @@ final class InMemoryData
         // Tohum hareketleri stoğu değiştirmez; yalnızca geçmişi gösterir.
         $today = date('Y-m-d');
         $this->carts = [];
+        $this->orders = [
+            1 => [
+                'id' => 1, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Teslim edildi',
+                'payment_method' => 'Kart (Demo)', 'payment_status' => 'Ödendi', 'card_holder' => 'Ali Kaya', 'card_last4' => '4242',
+                'shipping_fee' => null, 'shipment_status' => null, 'total_amount' => 300.00, 'created_at' => $today . ' 09:30:00',
+                'items' => [
+                    ['product_id' => 1, 'quantity' => 1, 'unit_price' => 185.00],
+                    ['product_id' => 3, 'quantity' => 1, 'unit_price' => 115.00],
+                ],
+            ],
+            2 => [
+                'id' => 2, 'student_id' => '4', 'store_id' => 1, 'order_status' => 'Hazırlanıyor',
+                'payment_method' => 'Gel-Al (Teslimde)', 'payment_status' => 'Bekliyor', 'card_holder' => null, 'card_last4' => null,
+                'shipping_fee' => null, 'shipment_status' => null, 'total_amount' => 750.00, 'created_at' => $today . ' 11:15:00',
+                'items' => [['product_id' => 9, 'quantity' => 1, 'unit_price' => 750.00]],
+            ],
+        ];
         $this->movements = [];
         foreach ([
             [1, 1, 'Giriş', 50, 'Açılış girişi', date('Y-m-d 09:15:00', strtotime('-2 days'))],

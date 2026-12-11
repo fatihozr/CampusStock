@@ -75,40 +75,6 @@ final class MockDataService
         $now   = date('Y-m-d H:i:s');
 
         return [
-            // Öğrenci siparişleri (Supabase: siparis + siparis_detay + odeme). Tutar ürün satırlarının toplamıdır.
-            'orders' => [
-                [
-                    'id' => 1,
-                    'student_id' => 3,
-                    'student_name' => 'Ali Kaya',
-                    'store_id' => 1,
-                    'store_name' => 'İTÜ Ayazağa Merkez Kırtasiye',
-                    'payment_method' => 'Kart (Demo)',
-                    'payment_status' => 'Ödendi',
-                    'order_status' => 'Teslim edildi',
-                    'total_amount' => 300.00,
-                    'created_at' => "{$today} 09:30:00",
-                    'items' => [
-                        ['product_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm Versatil Kalem', 'quantity' => 1, 'unit_price' => 185.00, 'line_total' => 185.00],
-                        ['product_id' => 3, 'product_name' => 'Gıpta A4 120 Yaprak PP Kapak Spiralli Kareli Defter', 'quantity' => 1, 'unit_price' => 115.00, 'line_total' => 115.00]
-                    ]
-                ],
-                [
-                    'id' => 2,
-                    'student_id' => 4,
-                    'student_name' => 'Zeynep Yılmaz',
-                    'store_id' => 1,
-                    'store_name' => 'İTÜ Ayazağa Merkez Kırtasiye',
-                    'payment_method' => 'Gel-Al (Teslimde)',
-                    'payment_status' => 'Bekliyor',
-                    'order_status' => 'Hazırlanıyor',
-                    'total_amount' => 750.00,
-                    'created_at' => "{$today} 11:15:00",
-                    'items' => [
-                        ['product_id' => 9, 'product_name' => 'Casio FX-82MS 240 Fonksiyonlu Bilimsel Hesap Makinesi', 'quantity' => 1, 'unit_price' => 750.00, 'line_total' => 750.00]
-                    ]
-                ]
-            ],
             'returns' => [
                 [
                     'id'           => 1,

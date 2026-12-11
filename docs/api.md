@@ -428,6 +428,7 @@ Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/orders` (Öğrenci yalnızca kendi siparişlerini, KAdmin yalnızca atandığı kırtasiyelerin siparişlerini, Genel Admin tümünü görür)
 - **Query Parametreleri:** `?status=Hazırlanıyor`, `?store_id=1`, `?page=1`, `?per_page=30` (en fazla 100). `?search` desteklenmez.
+- **Yanıt:** Sipariş satırında Türkçe tekrar `siparis_id` yok (7. aşamada kaldırıldı); kimlik `id`'dedir.
 - **KAdmin:** Birden fazla kırtasiyeye atandıysa hepsinin siparişleri listelenir. Atanmadığı bir `store_id` isterse veya hiçbir kırtasiyeye atanmamışsa boş liste döner. `GET /api/v1/orders/{id}` atandığı her kırtasiyenin siparişini gösterir, diğerlerine `404` döner.
 
 ### 10.4 Sipariş Durumunu Güncelle
