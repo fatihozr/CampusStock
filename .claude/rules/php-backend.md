@@ -23,7 +23,8 @@ paths:
 
 ## Yetkilendirme
 - Yetki kontrolü tek yerde yapılır: ya constructor'da `Auth::requireRole(...)` ile ya da metot başında. İkisi birden yapılmaz.
-- Durum değiştiren her POST/PUT/DELETE işleminde CSRF doğrulanır.
+- GET (ve HEAD) istekleri durum değiştirmez: silme, onaylama, çıkış, kurulum gibi her işlem POST/PUT/PATCH/DELETE rotasıdır. Bağlantı (`<a href>`) yerine CSRF alanlı küçük bir form (buton) kullanılır.
+- Durum değiştiren her POST/PUT/PATCH/DELETE işleminde CSRF doğrulanır. Doğrulama merkezidir (`Router` → `App\Helpers\CsrfGuard`); controller'da tekrar yapılmaz. Yeni muafiyet `CsrfGuard::EXEMPT_ROUTES`'a gerekçesiyle eklenir ve sorulur.
 - KAdmin yalnızca kendisine atanmış kırtasiyelerin verisini görür ve değiştirir. Üye yalnızca kendi sepetini, siparişlerini ve iadelerini görür. Bu kontroller Service katmanında yapılır; arayüzde gizlemek yetmez.
 
 ## Hata yönetimi

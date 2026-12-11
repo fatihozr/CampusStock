@@ -732,6 +732,31 @@ assertTest(
     $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kampus.test//kotu.example/p']) === base_url('/') &&
     $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kotu.example/p']) === base_url('/')
 );
+$getRoutes = array_values(array_filter(\App\Config\Router::getRoutes(), fn($r) => $r['method'] === 'GET'));
+$getLogout = array_values(array_filter($getRoutes, fn($r) => $r['path'] === '/logout'))[0] ?? null;
+$getLogoutSrc = '';
+if ($getLogout !== null && $getLogout['handler'] instanceof Closure) {
+    $closureRef = new ReflectionFunction($getLogout['handler']);
+    $routeLines = file($closureRef->getFileName());
+    $getLogoutSrc = implode('', array_slice($routeLines, $closureRef->getStartLine() - 1, $closureRef->getEndLine() - $closureRef->getStartLine() + 1));
+}
+$stateChangingGet = array_filter($getRoutes, fn($r) => is_array($r['handler']) &&
+    preg_match('/^(delete|destroy|remove|store|update|approve|reject|logout|install|setup|cancel)(?![a-z])/', $r['handler'][1]) === 1);
+$logoutLinks = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (preg_match("/href=\"<\?= *(e\()?base_url\('logout'\)/", (string)file_get_contents($file->getPathname()))) {
+        $logoutLinks[] = $file->getFilename();
+    }
+}
+$allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+assertTest(
+    "GET durum değiştirmez: çıkış POST /logout (CSRF), GET /logout yalnızca yönlendirir, /setup kaldırıldı, çıkış bağlantısı kalmadı",
+    in_array('POST /logout', $allRouteKeys, true) &&
+    str_contains($getLogoutSrc, "redirect('/login')") && !str_contains($getLogoutSrc, 'logout(') &&
+    !in_array('GET /setup', $allRouteKeys, true) &&
+    $stateChangingGet === [] && $logoutLinks === [] &&
+    !$csrfGuard::allows('POST', '/logout', [], [])
+);
 assertTest(
     "CSRF: header meta etiketi basar; muaf API girişi oturum açmaz",
     str_contains((string)file_get_contents(__DIR__ . '/../app/Views/partials/header.php'), '<meta name="csrf-token"') &&

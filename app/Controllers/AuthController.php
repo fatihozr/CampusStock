@@ -98,6 +98,7 @@ class AuthController
     /**
      * Handle logout
      */
+    /** POST /logout (CSRF Router'da doğrulanır). */
     public function logout(): void
     {
         Auth::logout();

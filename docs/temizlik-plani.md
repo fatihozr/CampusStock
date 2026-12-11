@@ -62,6 +62,7 @@ Panel tarafındaki POST işlemleri CSRF doğrulamıyor. Örneğin `products/dele
 - [x] Test: token'sız ve yanlış token'lı POST reddedilir, doğru token'lı POST kabul edilir.
   - Yapıldı: `App\Helpers\CsrfGuard`, `Router::dispatch` içinde eşleşen her rota için çağrılır (POST, PUT, PATCH, DELETE). Belirteç `_csrf_token` alanı veya `X-CSRF-Token` başlığıyla gelir. Reddedilen istek 403 alır: formlarda `errors/csrf.php` sayfası, API ve AJAX isteklerinde JSON. Controller'lardaki 13 tekil kontrol kaldırıldı. 12 POST formuna `Csrf::field()` eklendi.
   - Muafiyetler (`CsrfGuard::EXEMPT_ROUTES` ve kural): geçerli Bearer token ile gelen `/api/` istekleri; `POST /api/v1/auth/login` (token almanın tek yolu). Bu yüzden API girişi artık PHP oturumu açmıyor.
+  - Durum değiştiren GET rotaları (karar gereği 4b'de): `GET /logout` → `POST /logout`; menüdeki üç "Çıkış" bağlantısı CSRF'li forma (`partials/logout-form.php`) çevrildi, `GET /logout` artık hiçbir şey yapmadan girişe yönlendiriyor. `GET /setup` kaldırıldı (yalnızca yerel MySQL/SQLite kuran `database/install.php`'yi çalıştırıyordu; dosya 5. aşamada silinir). `routes/web.php`'de durum değiştiren başka GET rotası yok. Kural `.claude/rules/php-backend.md`'ye eklendi.
   - Ölü formlar: `user/index.php`'deki `roles/permissions` ve `settings/smtp/store` formlarının rotası yok (404). Belirteç eklendi ama formlar çalışmıyor; 8. aşamada ele alınır.
 
 ## 5. Yerel veritabanı katmanının kaldırılması (risk: yüksek, API girişi buna bağlı)
@@ -69,6 +70,7 @@ Panel tarafındaki POST işlemleri CSRF doğrulamıyor. Örneğin `products/dele
 `database/schema.sql` genel bir perakende şeması (brands, suppliers, customers, stock_counts, cash_movements, audit_logs, print_jobs); gerçek Supabase şemasıyla eşleşmiyor.
 - [ ] Supabase kapalıyken (yerel mod) raporlar ve iadeler `MockDataService`'ten, `Order` (`/orders`, `/account/orders`) SQLite'tan okuyor; iki kaynak farklı siparişler gösteriyor. SQLite siparişleri `received` durumuyla oluşuyor, `OrderStatus` bunu tanımadığı için durum değişmiyor ve iade açılamıyor. `Order`'ın PDO dalı kalkınca yerel mod tek kaynağa (mock) bağlanır. (4. aşama code-review)
 - [ ] `ApiToken` Supabase'e taşınır (yeni numaralı betik veya Supabase Auth oturum token'ı). API girişi testle doğrulanır.
+- [ ] Bearer token'lı her API yazma isteğinde token iki kez sorgulanıyor (`CsrfGuard` ve `BaseApiController::getAuthUser`). ApiToken taşınırken doğrulanan kullanıcı istek boyunca bir kez bulunup iki yerde kullanılır. (4b code-review)
 - [ ] `Order` içindeki PDO dalı ve çalışma anında tablo oluşturan `ensureTableExists` kaldırılır
 - [ ] Bu iki adım bitince `app/Config/Database.php`, `database/schema.sql`, `database/seeders/`, `database/install.php`, `database.sqlite` silinir
 - [ ] `.env.example` içindeki `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` ve `DB_PASSWORD` kaldırılır, README güncellenir
