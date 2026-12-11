@@ -86,41 +86,20 @@ class BaseApiController
      */
     protected function getBearerToken(): ?string
     {
-        $headers = '';
-        if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
-            $headers = trim($_SERVER['HTTP_AUTHORIZATION']);
-        } elseif (isset($_SERVER['Authorization'])) {
-            $headers = trim($_SERVER['Authorization']);
-        } elseif (function_exists('apache_request_headers')) {
-            $requestHeaders = apache_request_headers();
-            $requestHeaders = array_combine(array_map('ucwords', array_keys($requestHeaders)), array_values($requestHeaders));
-            if (isset($requestHeaders['Authorization'])) {
-                $headers = trim($requestHeaders['Authorization']);
-            }
-        }
-
-        if (!empty($headers) && preg_match('/Bearer\s(\S+)/i', $headers, $matches)) {
-            return $matches[1];
-        }
-
-        return null;
+        // Merkezi CSRF korumasıyla aynı okuma: ikisi aynı token'ı görür.
+        return \App\Helpers\CsrfGuard::bearerToken($_SERVER);
     }
-
-    /** Son kimlik doğrulama geçerli bir Bearer token ile mi yapıldı (oturum yedeği değil)? */
-    private bool $tokenAuthenticated = false;
 
     /**
      * Get authenticated user via Token or Session
      */
     protected function getAuthUser(): ?array
     {
-        $this->tokenAuthenticated = false;
         $token = $this->getBearerToken();
         if ($token) {
             $tokenModel = new \App\Models\ApiToken();
             $user = $tokenModel->findUserByToken($token);
             if ($user) {
-                $this->tokenAuthenticated = true;
                 return $user;
             }
         }
@@ -131,12 +110,6 @@ class BaseApiController
         }
 
         return null;
-    }
-
-    /** Oturum çerezine düşülen isteklerde CSRF zorunludur; yalnızca geçerli token ile gelenler muaftır. */
-    protected function isTokenAuthenticated(): bool
-    {
-        return $this->tokenAuthenticated;
     }
 
     /**

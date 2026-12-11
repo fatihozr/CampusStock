@@ -31,7 +31,9 @@ Router::get('/login', [AuthController::class, 'login']);
 Router::get('/register', [AuthController::class, 'register']);
 
 Router::post('/login', [AuthController::class, 'handleLogin']);
-Router::get('/logout', [AuthController::class, 'logout']);
+Router::post('/logout', [AuthController::class, 'logout']);
+// Eski GET bağlantıları/yer imleri: hiçbir şey yapmadan girişe yönlendirir (GET durum değiştirmez).
+Router::get('/logout', function () { redirect('/login'); });
 Router::get('/account/email', [AccountController::class, 'email']);
 Router::post('/account/email', [AccountController::class, 'requestEmailChange']);
 Router::get('/account/university', [AccountController::class, 'university']);
@@ -175,7 +177,3 @@ Router::get('/api/v1/reports/inventory-valuation', [ReportApiController::class, 
 // Kısayol Yönlendirmeleri
 Router::get('/stock', function() { redirect('/products'); });
 Router::get('/stocks', function() { redirect('/products'); });
-Router::get('/setup', function() {
-    \App\Helpers\Auth::requireRole('admin');
-    require_once dirname(__DIR__) . '/database/install.php';
-});

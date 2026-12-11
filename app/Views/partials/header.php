@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= e(\App\Helpers\Csrf::token()) ?>">
     <title><?= e($pageTitle ?? 'CampusStock Kırtasiye | Kampüs Stok & Sipariş Yönetim Sistemi') ?></title>
     <meta name="description" content="<?= e($pageDescription ?? 'CampusStock — Üniversite kampüs kırtasiyeleri için stok takibi, öğrenci siparişleri ve iade yönetim platformu.') ?>">
     <meta name="robots" content="index, follow">

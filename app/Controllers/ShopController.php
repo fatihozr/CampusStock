@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Helpers\Auth;
-use App\Helpers\Csrf;
 use App\Models\Cart;
 use App\Models\Product;
 use App\Models\Store;
@@ -107,10 +106,6 @@ class ShopController
     {
         Auth::requireRole('uye');
 
-        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
-            $this->redirectWithMessage('Oturum doğrulaması başarısız oldu. Lütfen tekrar deneyin.');
-        }
-
         $user = Auth::user() ?? [];
         $storeId = $this->postedInt('store_id');
         $productId = $this->postedInt('product_id');
@@ -136,10 +131,6 @@ class ShopController
         $user = Auth::user() ?? [];
         $storeId = $this->postedInt('store_id');
 
-        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
-            $this->redirectWithMessage('Oturum doğrulaması başarısız oldu. Lütfen tekrar deneyin.', $storeId);
-        }
-
         $store = $this->getAuthorizedStore($storeId, $user);
         $productId = $this->postedInt('product_id');
         $quantity = $this->postedInt('quantity');
@@ -163,10 +154,6 @@ class ShopController
         Auth::requireRole('uye');
         $user = Auth::user() ?? [];
         $storeId = $this->postedInt('store_id');
-
-        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
-            $this->redirectWithMessage('Oturum doğrulaması başarısız oldu. Lütfen tekrar deneyin.', $storeId);
-        }
 
         if ($this->getAuthorizedStore($storeId, $user) === null) {
             $this->redirectWithMessage('Yalnızca kendi üniversitenizdeki aktif kırtasiyelerin sepetini değiştirebilirsiniz.');
@@ -192,10 +179,6 @@ class ShopController
         Auth::requireRole('uye');
         $user = Auth::user() ?? [];
         $storeId = $this->postedInt('store_id');
-
-        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
-            $this->redirectWithMessage('Oturum doğrulaması başarısız oldu. Lütfen tekrar deneyin.', $storeId);
-        }
 
         $store = $this->getAuthorizedStore($storeId, $user);
         if ($store === null) {
@@ -268,9 +251,6 @@ class ShopController
         $user = Auth::user() ?? [];
         $storeId = $this->postedInt('store_id');
 
-        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
-            $this->redirectWithMessage('Oturum doğrulaması başarısız oldu. Lütfen tekrar deneyin.', $storeId);
-        }
         if ($this->getAuthorizedStore($storeId, $user) === null) {
             $this->redirectWithMessage('Yalnızca kendi üniversitenizdeki aktif kırtasiyeden sipariş verebilirsiniz.');
         }

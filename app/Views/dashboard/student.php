@@ -22,9 +22,7 @@
                     <i class="bi bi-person-gear me-1"></i> Hesabım
                 </a>
             <?php endif; ?>
-            <a class="btn btn-outline-secondary" href="<?= base_url('logout') ?>">
-                <i class="bi bi-box-arrow-right me-1"></i> Çıkış
-            </a>
+            <?php $logoutButtonClass = 'btn btn-outline-secondary'; $logoutLabel = 'Çıkış'; $logoutFormClass = 'd-inline'; include dirname(__DIR__) . '/partials/logout-form.php'; ?>
         </div>
     </header>
 

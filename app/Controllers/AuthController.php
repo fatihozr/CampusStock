@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Helpers\Auth;
-use App\Helpers\Csrf;
 use App\Models\User;
 use App\Services\SupabaseClient;
 
@@ -56,12 +55,6 @@ class AuthController
     {
         Auth::requireGuest();
 
-        if (!Csrf::verify($_POST['_csrf_token'] ?? null)) {
-            $_SESSION['flash_error'] = 'Güvenlik doğrulaması (CSRF) geçersiz. Lütfen sayfayı yenileyip tekrar deneyin.';
-            redirect('/login');
-            return;
-        }
-
         $identifier = trim($_POST['email'] ?? $_POST['username_or_email'] ?? '');
         $password   = trim($_POST['password'] ?? '');
         $remember   = isset($_POST['remember']);
@@ -105,6 +98,7 @@ class AuthController
     /**
      * Handle logout
      */
+    /** POST /logout (CSRF Router'da doğrulanır). */
     public function logout(): void
     {
         Auth::logout();

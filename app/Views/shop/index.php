@@ -602,7 +602,7 @@
             <a class="btn btn-light border" href="<?= base_url('dashboard') ?>"><i class="bi bi-grid me-1"></i> Panel</a>
             <a class="btn btn-light border" href="<?= base_url('account/university') ?>"><i class="bi bi-mortarboard me-1"></i> Üniversite</a>
             <a class="btn btn-light border" href="<?= base_url('account/orders') ?>"><i class="bi bi-receipt me-1"></i> Siparişlerim</a>
-            <a class="btn btn-outline-secondary" href="<?= base_url('logout') ?>" aria-label="Çıkış yap"><i class="bi bi-box-arrow-right"></i></a>
+            <?php $logoutButtonClass = 'btn btn-outline-secondary'; $logoutLabel = null; $logoutFormClass = 'd-inline'; include dirname(__DIR__) . '/partials/logout-form.php'; ?>
         </nav>
     </header>
 

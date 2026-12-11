@@ -164,6 +164,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 </div>
                                                 <?php if (Auth::canWriteManagementData()): ?>
                                                 <form action="<?= base_url('roles/permissions') ?>" method="POST">
+                                                    <?= \App\Helpers\Csrf::field() ?>
                                                 <?php endif; ?>
                                                     <input type="hidden" name="role_id" value="<?= $role['id'] ?>">
                                                     
@@ -217,6 +218,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                 <div id="smtpTestAlert" class="d-none"></div>
 
                                 <form id="smtpSettingsForm" action="<?= base_url('settings/smtp/store') ?>" method="POST">
+                                    <?= \App\Helpers\Csrf::field() ?>
                                     <div class="row g-3">
                                         <!-- SMTP Host -->
                                         <div class="col-12 col-md-8">
@@ -299,6 +301,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
             <form id="userForm" action="<?= base_url('users/store') ?>" method="POST" class="needs-validation" novalidate>
+                <?= \App\Helpers\Csrf::field() ?>
                 <input type="hidden" name="id" id="u_id" value="">
                 
                 <div class="modal-body p-4">
@@ -385,6 +388,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <h6 class="fw-bold mb-2">Kullanıcı Hesabını Sil?</h6>
                 <p class="text-muted fs-7 mb-4"><strong id="deleteUsername"></strong> kullanıcı adlı hesap sistemden silinecektir!</p>
                 <form action="<?= base_url('users/delete') ?>" method="POST">
+                    <?= \App\Helpers\Csrf::field() ?>
                     <input type="hidden" name="id" id="delete_user_id" value="">
                     <div class="d-flex gap-2 justify-content-center">
                         <button type="button" class="btn btn-light btn-sm px-3" data-bs-dismiss="modal">İptal</button>

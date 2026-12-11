@@ -119,6 +119,7 @@ include dirname(__DIR__) . '/partials/header.php';
 <div class="modal fade" id="addUniversityModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <form action="<?= base_url('universities/store') ?>" method="POST" class="modal-content ds-card border-0">
+            <?= \App\Helpers\Csrf::field() ?>
             <div class="modal-header">
                 <h5 class="modal-title fw-bold">Yeni Üniversite Ekle</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -155,6 +156,7 @@ include dirname(__DIR__) . '/partials/header.php';
 <div class="modal fade" id="addStoreModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <form action="<?= base_url('stores/store') ?>" method="POST" class="modal-content ds-card border-0">
+            <?= \App\Helpers\Csrf::field() ?>
             <div class="modal-header">
                 <h5 class="modal-title fw-bold">Yeni Kırtasiye Şubesi Ekle</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>

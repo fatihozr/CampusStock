@@ -1,0 +1,19 @@
+<?php
+/**
+ * Çıkış düğmesi: POST /logout'a CSRF belirteciyle gönderilir (GET durum değiştirmez).
+ *
+ * @var string      $logoutButtonClass düğmenin CSS sınıfları
+ * @var string|null $logoutLabel       görünen metin; null ise yalnızca ikon (aria-label ile)
+ * @var string      $logoutFormClass   formun CSS sınıfları (her çağrıda verilir; aynı sayfada önceki değer sızmasın)
+ */
+$logoutLabel ??= null;
+$logoutFormClass ??= 'd-inline';
+?>
+<form method="POST" action="<?= e(base_url('logout')) ?>" class="<?= e($logoutFormClass) ?>">
+    <?= \App\Helpers\Csrf::field() ?>
+    <?php if ($logoutLabel === null): ?>
+        <button type="submit" class="<?= e($logoutButtonClass) ?>" aria-label="Çıkış yap"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
+    <?php else: ?>
+        <button type="submit" class="<?= e($logoutButtonClass) ?>"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> <?= e($logoutLabel) ?></button>
+    <?php endif; ?>
+</form>

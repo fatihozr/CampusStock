@@ -7,7 +7,6 @@ namespace App\Controllers;
 use App\Enums\ReturnStatus;
 use App\Helpers\Actor;
 use App\Helpers\Auth;
-use App\Helpers\Csrf;
 use App\Helpers\Validator;
 use App\Models\ReturnRequest;
 use App\Services\ReturnService;
@@ -41,9 +40,6 @@ final class ReturnController
     /** POST /returns/status: bekleyen talebi onaylar (stok geri eklenir) veya reddeder. */
     public function updateStatus(): void
     {
-        if (!Csrf::verify(is_string($_POST['_csrf_token'] ?? null) ? $_POST['_csrf_token'] : null)) {
-            $this->flash('danger', 'Güvenlik doğrulaması geçersiz. Sayfayı yenileyip tekrar deneyin.');
-        }
 
         $input = ['id' => $_POST['id'] ?? null, 'status' => $_POST['status'] ?? null];
         $v = Validator::make($input, ['id' => 'required|int', 'status' => 'required|max:30'], ['id' => 'İade', 'status' => 'Karar']);

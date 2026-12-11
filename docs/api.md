@@ -9,6 +9,7 @@ Bu doküman, frontend (React, Vue, Next.js, mobil veya HTML5/JavaScript) gelişt
 - **Base URL:** `http://localhost/api/v1` (veya `http://localhost:8000/api/v1`)
 - **İçerik Türü (Content-Type):** `application/json; charset=utf-8`
 - **CORS Desteği:** Sistemde otomatik CORS aktiftir (`Access-Control-Allow-Origin: *`, `GET, POST, PUT, DELETE, OPTIONS`). Frontend'i `localhost:3000` (React) veya `localhost:5173` (Vite/Vue) üzerinde çalıştırdığınızda herhangi bir CORS engeline takılmazsınız.
+- **CSRF koruması:** Durum değiştiren her istek (`POST`, `PUT`, `PATCH`, `DELETE`), web ve API fark etmeksizin, router'da merkezi olarak doğrulanır (`App\Helpers\CsrfGuard`). Belirteç `X-CSRF-Token` başlığıyla (sayfadaki `<meta name="csrf-token">` değeri; `api.js` bunu otomatik ekler) ya da form alanı `_csrf_token` ile gönderilir. Belirteç yoksa veya yanlışsa `403` döner. **Muaf olanlar:** (1) geçerli bir `Authorization: Bearer <token>` ile gelen `/api/` istekleri; geçersiz token muafiyet sağlamaz. (2) `POST /api/v1/auth/login`: token almanın tek yolu olduğu için; bu uç oturum açmaz, yalnızca token döndürür.
 - **Standart Yanıt Formatı (JSON):**
   Tüm uç noktalar tutarlı bir JSON yapısıyla döner:
 
@@ -188,7 +189,7 @@ Veritabanında boş olan alanlar `null` döner.
 
 ## 🔐 7. Kimlik Doğrulama & Kullanıcı API'si (`/auth`)
 
-Tüm kullanıcılar ve öğrenciler bu API üzerinden oturum açar. Oturum açıldığında bir `Bearer` token döndürülür. Korumalı uç noktalara istek atarken bu token `Authorization: Bearer <token>` başlığıyla iletilmelidir.
+API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu uç PHP oturumu (çerez) açmaz; tarayıcıdan giriş `POST /login` formuyla yapılır. Korumalı uç noktalara istek atarken bu token `Authorization: Bearer <token>` başlığıyla iletilmelidir.
 Supabase modunda giriş e-posta ve şifreyle yapılır; kullanıcı adıyla giriş desteklenmez.
 
 ### 7.1 Giriş Yap (Login)
@@ -396,7 +397,7 @@ Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 ### 10.5 İade Talebi Oluştur (Öğrenci)
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/orders/{id}/returns`
-- **Yetki:** Yalnızca `uye`. Bearer token yoksa (oturumla çağrılıyorsa) `X-CSRF-Token` başlığı zorunludur, yoksa `403`.
+- **Yetki:** Yalnızca `uye`. Geçerli Bearer token yoksa (oturumla çağrılıyorsa) `X-CSRF-Token` başlığı zorunludur, yoksa `403` (merkezi CSRF kontrolü).
 - **Request Body:**
 ```json
 {
@@ -576,5 +577,7 @@ Temizlik planının 4. aşamasında POS (kasa satışı) kaldırıldı. Aşağı
 | `POST /api/v1/pos/sales/{id}/return` | Satış iadesi | `POST /api/v1/orders/{id}/returns` |
 
 Yeni web adresleri: `GET /orders`, `GET /orders/detail?id={id}`, `POST /orders/status` (KAdmin yalnızca atandığı kırtasiye, CSRF zorunlu) ve `POST /account/orders/{id}/returns` (öğrenci, CSRF zorunlu). `POST /returns/status` artık CSRF ister ve yalnızca `Onaylandı` veya `Reddedildi` kararını, yalnızca `Talep edildi` durumundaki talep için kabul eder.
+
+Temizlik planının 4b aşamasında CSRF doğrulaması router'a taşındı. Davranış değişiklikleri: panel formları (`/products/*`, `/categories/store`, `/stores/store`, `/universities/store`, `/users/*`) ve oturumla çağrılan tüm API yazma uçları artık belirteç ister; belirteçsiz istek `403` alır (web formlarında açıklayıcı bir sayfa, API ve AJAX isteklerinde JSON). `GET /logout` → `POST /logout` (CSRF zorunlu; eski GET adresi hiçbir şey yapmadan `/login`'e yönlendirir). `GET /setup` kaldırıldı (**404**; yerel SQLite/MySQL kurulumunu çalıştırıyordu). `POST /api/v1/auth/login` artık PHP oturumu açmaz. Süresi dolmuş veya iptal edilmiş bir token ile `POST /api/v1/auth/logout` artık `403` döner (geçersiz token muafiyet sağlamaz; token zaten kullanılamaz, istemci kendi kaydını silebilir). Form `_method` alanı yalnızca `PUT`, `PATCH` veya `DELETE` olabilir; başka bir değer yok sayılır.
 
 `GET /api/v1/reports/daily-z-report` yanıtı değişti: `total_sales_count` → `total_orders_count`; `cash_total` ve `card_total` kaldırıldı (ödeme yöntemine göre uydurma bir nakit/kart ayrımıydı); iptal edilen siparişler artık sayılmıyor.

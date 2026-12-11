@@ -114,7 +114,9 @@ $totalNotifs = $critCount;
                     <li><a class="dropdown-item py-2" href="<?= base_url('users') ?>"><i class="bi bi-people me-2"></i>Kullanıcılar</a></li>
                 <?php endif; ?>
                 <li><hr class="dropdown-divider"></li>
-                <li><a class="dropdown-item py-2 text-danger" href="<?= base_url('logout') ?>"><i class="bi bi-box-arrow-right me-2"></i>Çıkış Yap</a></li>
+                <li>
+                    <?php $logoutButtonClass = 'dropdown-item py-2 text-danger'; $logoutLabel = 'Çıkış Yap'; $logoutFormClass = 'm-0'; include __DIR__ . '/logout-form.php'; ?>
+                </li>
             </ul>
         </div>
     </div>

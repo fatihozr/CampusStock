@@ -630,14 +630,137 @@ assertTest(
 );
 
 $returnControllerSrc = file_get_contents(__DIR__ . '/../app/Controllers/ReturnController.php');
-$orderApiSrc = file_get_contents(__DIR__ . '/../app/Controllers/Api/OrderApiController.php');
 $chunkSize = (new ReflectionClassConstant(\App\Models\OrderSummary::class, 'IN_CHUNK_SIZE'))->getValue();
 assertTest(
-    "İade kararı yazma yetkisi ister; API'de CSRF yalnızca geçerli token ile atlanır; in.() sorguları parçalanır",
+    "İade kararı yazma yetkisi ister; in.() sorguları parçalanır",
     preg_match('/function updateStatus\(\).*?canWriteManagementData\(\)/s', $returnControllerSrc) === 1 &&
-    str_contains($orderApiSrc, '!$this->isTokenAuthenticated()') &&
-    !str_contains($orderApiSrc, 'getBearerToken() === null') &&
     method_exists(\App\Models\OrderSummary::class, 'selectIn') && $chunkSize <= 100
+);
+
+// --- 4b. Merkezi CSRF koruması (CsrfGuard + Router) ---
+$csrfGuard = \App\Helpers\CsrfGuard::class;
+$savedCsrfSession = $_SESSION ?? [];
+$goodToken = \App\Helpers\Csrf::token();
+$acceptBearer = fn(string $t): bool => $t === 'gecerli-token';
+
+assertTest(
+    "CSRF: güvenli yöntemler (GET/HEAD/OPTIONS) belirteçsiz geçer",
+    $csrfGuard::allows('GET', '/products', [], []) && $csrfGuard::allows('HEAD', '/products', [], []) &&
+    $csrfGuard::allows('OPTIONS', '/api/v1/orders', [], [])
+);
+assertTest(
+    "CSRF: belirteçsiz ve yanlış belirteçli POST reddedilir",
+    !$csrfGuard::allows('POST', '/products/delete', [], []) &&
+    !$csrfGuard::allows('POST', '/products/delete', [], ['_csrf_token' => 'yanlis']) &&
+    !$csrfGuard::allows('POST', '/products/delete', ['HTTP_X_CSRF_TOKEN' => 'yanlis'], []) &&
+    !$csrfGuard::allows('POST', '/products/delete', [], ['_csrf_token' => ['dizi']])
+);
+assertTest(
+    "CSRF: doğru belirteç form alanıyla veya X-CSRF-Token başlığıyla kabul edilir",
+    $csrfGuard::allows('POST', '/products/delete', [], ['_csrf_token' => $goodToken]) &&
+    $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_X_CSRF_TOKEN' => $goodToken], [])
+);
+assertTest(
+    "CSRF: PUT, PATCH ve DELETE de (form _method ile gelse bile) doğrulanır",
+    !$csrfGuard::allows('PUT', '/api/v1/products/{id}', [], []) &&
+    !$csrfGuard::allows('PATCH', '/api/v1/products/{id}', [], []) &&
+    !$csrfGuard::allows('DELETE', '/api/v1/products/{id}', [], ['_method' => 'DELETE']) &&
+    $csrfGuard::allows('DELETE', '/api/v1/products/{id}', [], ['_csrf_token' => $goodToken])
+);
+assertTest(
+    "CSRF: yalnızca geçerli Bearer token ile gelen API isteği muaf; geçersiz token veya web rotası muaf değil",
+    $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer gecerli-token'], [], $acceptBearer) &&
+    !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer sahte'], [], $acceptBearer) &&
+    $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer sahte', 'HTTP_X_CSRF_TOKEN' => $goodToken], [], $acceptBearer) &&
+    !$csrfGuard::allows('POST', '/products/delete', ['HTTP_AUTHORIZATION' => 'Bearer gecerli-token'], [], $acceptBearer)
+);
+$_SESSION = [];
+assertTest(
+    "CSRF: oturumda belirteç yokken hiçbir belirteç kabul edilmez",
+    !$csrfGuard::allows('POST', '/products/delete', [], ['_csrf_token' => $goodToken])
+);
+$_SESSION = $savedCsrfSession;
+
+$unprotected = [];
+foreach (\App\Config\Router::getRoutes() as $route) {
+    if ($csrfGuard::requiresCheck($route['method']) && $csrfGuard::allows($route['method'], $route['path'], [], [])) {
+        $unprotected[] = $route['method'] . ' ' . $route['path'];
+    }
+}
+assertTest(
+    "CSRF: durum değiştiren tüm rotalar korunur; tek muafiyet POST /api/v1/auth/login",
+    $unprotected === ['POST /api/v1/auth/login'] && $csrfGuard::EXEMPT_ROUTES === ['POST /api/v1/auth/login']
+);
+
+$routerSrc = file_get_contents(__DIR__ . '/../app/Config/Router.php');
+$perControllerChecks = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Controllers', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (str_contains((string)file_get_contents($file->getPathname()), 'Csrf::verify')) {
+        $perControllerChecks[] = $file->getFilename();
+    }
+}
+$formsWithoutToken = [];
+$postFormTotal = 0;
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS)) as $file) {
+    // Her POST formu ayrı ayrı: açılış etiketinden </form>'a kadar Csrf::field() olmalı (tırnak ve satır sonu fark etmez).
+    preg_match_all('/<form\b(?:<\?.*?\?>|[^>])*?method\s*=\s*["\']?post\b.*?<\/form>/is', (string)file_get_contents($file->getPathname()), $postForms);
+    $postFormTotal += count($postForms[0]);
+    foreach ($postForms[0] as $i => $formHtml) {
+        if (!str_contains($formHtml, 'Csrf::field()')) {
+            $formsWithoutToken[] = $file->getFilename() . '#' . ($i + 1);
+        }
+    }
+}
+$authApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
+preg_match('/public function login\(\).*?\n    \}\n/s', $authApiSrc, $loginBody);
+assertTest(
+    "CSRF: Router merkezi kontrolü çağırır, controller'larda tekil kontrol kalmadı, her POST formunda belirteç var",
+    str_contains($routerSrc, 'CsrfGuard::allows(') && $perControllerChecks === [] && $formsWithoutToken === [] && $postFormTotal >= 20
+);
+assertTest(
+    "CSRF: Bearer token korumayla controller'da aynı okunur (Apache başlık yedeği, büyük/küçük harf, ek boşluk)",
+    $csrfGuard::bearerToken(['HTTP_AUTHORIZATION' => 'Bearer abc']) === 'abc' &&
+    $csrfGuard::bearerToken(['REDIRECT_HTTP_AUTHORIZATION' => 'bearer abc ']) === 'abc' &&
+    $csrfGuard::bearerToken([], ['authorization' => 'Bearer xyz']) === 'xyz' &&
+    $csrfGuard::bearerToken([], []) === null && $csrfGuard::bearerToken(['HTTP_AUTHORIZATION' => 'Basic abc']) === null &&
+    str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/BaseApiController.php'), 'CsrfGuard::bearerToken($_SERVER)')
+);
+assertTest(
+    "CSRF: _method yalnızca PUT/PATCH/DELETE'e çevirir (GET ile atlatılamaz); geri dönüş bağlantısı başka siteye gitmez",
+    preg_match("/in_array\(strtoupper\(\\\$override\), \['PUT', 'PATCH', 'DELETE'\], true\)/", $routerSrc) === 1 &&
+    $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kampus.test/products?x=1']) === '/products?x=1' &&
+    $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kampus.test//kotu.example/p']) === base_url('/') &&
+    $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kotu.example/p']) === base_url('/')
+);
+$getRoutes = array_values(array_filter(\App\Config\Router::getRoutes(), fn($r) => $r['method'] === 'GET'));
+$getLogout = array_values(array_filter($getRoutes, fn($r) => $r['path'] === '/logout'))[0] ?? null;
+$getLogoutSrc = '';
+if ($getLogout !== null && $getLogout['handler'] instanceof Closure) {
+    $closureRef = new ReflectionFunction($getLogout['handler']);
+    $routeLines = file($closureRef->getFileName());
+    $getLogoutSrc = implode('', array_slice($routeLines, $closureRef->getStartLine() - 1, $closureRef->getEndLine() - $closureRef->getStartLine() + 1));
+}
+$stateChangingGet = array_filter($getRoutes, fn($r) => is_array($r['handler']) &&
+    preg_match('/^(delete|destroy|remove|store|update|approve|reject|logout|install|setup|cancel)(?![a-z])/', $r['handler'][1]) === 1);
+$logoutLinks = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if (preg_match("/href=\"<\?= *(e\()?base_url\('logout'\)/", (string)file_get_contents($file->getPathname()))) {
+        $logoutLinks[] = $file->getFilename();
+    }
+}
+$allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+assertTest(
+    "GET durum değiştirmez: çıkış POST /logout (CSRF), GET /logout yalnızca yönlendirir, /setup kaldırıldı, çıkış bağlantısı kalmadı",
+    in_array('POST /logout', $allRouteKeys, true) &&
+    str_contains($getLogoutSrc, "redirect('/login')") && !str_contains($getLogoutSrc, 'logout(') &&
+    !in_array('GET /setup', $allRouteKeys, true) &&
+    $stateChangingGet === [] && $logoutLinks === [] &&
+    !$csrfGuard::allows('POST', '/logout', [], [])
+);
+assertTest(
+    "CSRF: header meta etiketi basar; muaf API girişi oturum açmaz",
+    str_contains((string)file_get_contents(__DIR__ . '/../app/Views/partials/header.php'), '<meta name="csrf-token"') &&
+    isset($loginBody[0]) && !str_contains($loginBody[0], 'Auth::login(')
 );
 
 // --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
