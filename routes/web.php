@@ -4,8 +4,7 @@ use App\Config\Router;
 use App\Controllers\AuthController;
 use App\Controllers\AccountController;
 use App\Controllers\DashboardController;
-use App\Controllers\PosController;
-use App\Controllers\SaleController;
+use App\Controllers\OrderController;
 use App\Controllers\StockController;
 use App\Controllers\CategoryController;
 use App\Controllers\CustomerController;
@@ -18,7 +17,6 @@ use App\Controllers\ShopController;
 // API Controllers
 use App\Controllers\Api\ProductApiController;
 use App\Controllers\Api\CategoryApiController;
-use App\Controllers\Api\PosApiController;
 use App\Controllers\Api\CustomerApiController;
 use App\Controllers\Api\ReportApiController;
 use App\Controllers\Api\AuthApiController;
@@ -39,6 +37,7 @@ Router::post('/account/email', [AccountController::class, 'requestEmailChange'])
 Router::get('/account/university', [AccountController::class, 'university']);
 Router::post('/account/university', [AccountController::class, 'updateUniversity']);
 Router::get('/account/orders', [AccountController::class, 'orders']);
+Router::post('/account/orders/{id}/returns', [AccountController::class, 'requestReturn']);
 
 Router::get('/', function () {
     if (\App\Helpers\Auth::check()) {
@@ -62,12 +61,11 @@ Router::post('/shop/cart/remove', [ShopController::class, 'removeFromCart']);
 Router::post('/shop/checkout', [ShopController::class, 'checkout']);
 
 // ==========================================================
-// 3. KIRTASİYE HIZLI SATIŞ (POS) & SATIŞ GEÇMİŞİ ROTALARI
+// 3. PANEL: ÖĞRENCİ SİPARİŞLERİ
 // ==========================================================
-Router::get('/pos', [PosController::class, 'index']);
-Router::get('/sales', [SaleController::class, 'index']);
-Router::get('/sales/detail', [SaleController::class, 'detail']);
-Router::post('/sales/return', [SaleController::class, 'handleReturn']);
+Router::get('/orders', [OrderController::class, 'index']);
+Router::get('/orders/detail', [OrderController::class, 'detail']);
+Router::post('/orders/status', [OrderController::class, 'updateStatus']);
 
 // ==========================================================
 // 4. KIRTASİYE ÜRÜN VE STOK YÖNETİMİ ROTALARI
@@ -148,6 +146,7 @@ Router::get('/api/v1/orders', [OrderApiController::class, 'index']);
 Router::post('/api/v1/orders', [OrderApiController::class, 'store']);
 Router::post('/api/v1/orders/verify-pickup', [OrderApiController::class, 'verifyPickup']);
 Router::get('/api/v1/orders/{id}', [OrderApiController::class, 'show']);
+Router::post('/api/v1/orders/{id}/returns', [OrderApiController::class, 'createReturn']);
 Router::put('/api/v1/orders/{id}/status', [OrderApiController::class, 'updateStatus']);
 Router::post('/api/v1/orders/{id}/status', [OrderApiController::class, 'updateStatus']);
 
@@ -163,13 +162,6 @@ Router::post('/api/v1/products/adjust-stock', [ProductApiController::class, 'adj
 // Kategori API
 Router::get('/api/v1/categories', [CategoryApiController::class, 'index']);
 Router::post('/api/v1/categories', [CategoryApiController::class, 'store']);
-
-// POS, Sepet & Satış API
-Router::post('/api/v1/pos/calculate', [PosApiController::class, 'calculate']);
-Router::post('/api/v1/pos/checkout', [PosApiController::class, 'checkout']);
-Router::get('/api/v1/pos/sales', [PosApiController::class, 'sales']);
-Router::get('/api/v1/pos/sales/{id}', [PosApiController::class, 'saleDetail']);
-Router::post('/api/v1/pos/sales/{id}/return', [PosApiController::class, 'returnItem']);
 
 // Üyeler API
 Router::get('/api/v1/customers', [CustomerApiController::class, 'index']);

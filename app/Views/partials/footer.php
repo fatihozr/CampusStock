@@ -41,9 +41,8 @@
                 </div>
                 <div class="modal-body small text-muted">
                     <ul class="mb-0 ps-3 d-flex flex-column gap-2">
-                        <li><strong>Hızlı Satış (POS):</strong> Barkod okutarak veya ürün seçerek sepet oluşturup nakit/kart satış yapabilirsiniz.</li>
                         <li><strong>Stok Giriş/Çıkış:</strong> Sol menüdeki hızlı işlem butonlarıyla anında stok güncelleyebilirsiniz.</li>
-                        <li><strong>Siparişler &amp; İadeler:</strong> Satış detayından iade alabilir, İade Talepleri ekranından onaylayabilirsiniz.</li>
+                        <li><strong>Siparişler &amp; İadeler:</strong> Siparişler ekranından sipariş durumunu güncelleyebilir, öğrencilerin açtığı iade taleplerini İade Talepleri ekranından onaylayabilir veya reddedebilirsiniz.</li>
                         <li><strong>Üniversite &amp; Kırtasiyeler:</strong> Kampüs şubelerini ve çalışma saatlerini yönetebilirsiniz.</li>
                     </ul>
                 </div>

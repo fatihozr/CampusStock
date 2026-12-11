@@ -44,14 +44,19 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 ## 4. POS'un kaldırılması (yalnızca K1 = kaldır ise)
 
 Bağımlılık: iade işlemi şu an `SaleController::handleReturn` ve `PosService` üzerinden yürüyor. Önce bu taşınır.
-- [ ] İade akışı Order/ReturnRequest tarafına taşınır, testi yazılır
-- [ ] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir. 3. aşamadan kalan "Peşin Kasa Müşterisi" metni (`MockDataService` satış verisi dahil) ve footer'daki POS yardım satırı da bununla gider. `partials/header.php` meta açıklamalarındaki "barkodlu (hızlı) satış (POS)" ifadeleri ve `docs/requirements.md`'deki barkodlu POS satırları da kaldırılır.
-- [ ] Dashboard ve raporlardaki "satış" verisi sipariş verisinden hesaplanır
+- [x] İade akışı Order/ReturnRequest tarafına taşınır, testi yazılır
+  - Yapıldı: iade sipariş bazlı ve satırın tamamını kapsar. Öğrenci `/account/orders`'tan (veya `POST /api/v1/orders/{id}/returns`) talep açar, KAdmin `/returns`'ta onaylar/reddeder. Onay ve talep 007 betiğindeki RPC'lerle atomik (`campusstock_approve_return`, `campusstock_create_return_request`). Kurallar `ReturnService`'te. Sipariş ve iade durumları `OrderStatus` / `ReturnStatus` enum'larında (değerler Supabase CHECK kurallarıyla aynı).
+  - Karar gereği eklendi: KAdmin sipariş durum güncellemesi (`OrderStatusService`, `campusstock_update_order_status`; geçersiz geçişler reddedilir, iptalde stok geri eklenir).
+- [x] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir. 3. aşamadan kalan "Peşin Kasa Müşterisi" metni (`MockDataService` satış verisi dahil) ve footer'daki POS yardım satırı da bununla gider. `partials/header.php` meta açıklamalarındaki "barkodlu (hızlı) satış (POS)" ifadeleri ve `docs/requirements.md`'deki barkodlu POS satırları da kaldırılır.
+  - Karar gereği `/sales` silinmedi, `/orders` ("Siparişler") olarak taşındı (`OrderController`, `Order` modelinden okur). `Sale` modelinin okuma işlevleri `OrderSummary`'ye taşındı. Kullanılmayan `OrderService::verifyPickup/deliverOrder/cancelOrder` ve `Order::updateStatus` de kaldırıldı. `database/install.php`'deki `receipt_no` kolonu 5. aşamada dosyayla birlikte gider.
+- [x] Dashboard ve raporlardaki "satış" verisi sipariş verisinden hesaplanır
+  - Yapıldı: `OrderSummary` (iptal edilen siparişler hariç). Uydurma KDV, nakit/kart ayrımı ve kargo alanları kalktı; envanter değeri her stok satırının kendi fiyatıyla hesaplanır.
 
 ## 4b. CSRF koruması (risk: orta, güvenlik açığı)
 
 Panel tarafındaki POST işlemleri CSRF doğrulamıyor. Örneğin `products/delete` token olmadan çalışıyor. Bu aşama 3. ve 4. aşamadan sonra yapılır ki silinecek koda (SaleController, tahsilat) koruma eklenmesin.
 - [ ] Durum değiştiren her POST isteğinde CSRF doğrulanır. Şu an doğrulama yapmayan controller'lar: Stock, Category, Customer, Return, Store, User. Doğrulamanın tek yerde mi (ör. `App\Config\Router::dispatch` içinde tüm POST'lar için) yoksa controller'larda mı yapılacağı plan modunda önerilir ve onaylanır.
+  - Karar (verildi): **merkezi.** Router, durum değiştiren tüm istekleri (POST, PUT, PATCH, DELETE) otomatik doğrular. Yalnızca geçerli Bearer token ile gelen API istekleri muaftır. Controller'lardaki tekil CSRF kontrolleri kaldırılır. Başka bir muafiyet gerekirse açıkça listelenir.
 - [ ] Token alanı olmayan POST formlarına `Csrf::field()` eklenir: `category/index`, `customer/index`, `returns/index`, `stock/detail`, `stock/index`, `stores/index`, `user/index`.
 - [ ] `partials/header.php` `<meta name="csrf-token">` basar. Böylece `api.js`'in gönderdiği `X-CSRF-Token` başlığı canlı sayfalarda dolu gider (şu an bu etiketi yalnızca ölü `layouts/magaza.php` basıyor).
 - [ ] Test: token'sız ve yanlış token'lı POST reddedilir, doğru token'lı POST kabul edilir.
@@ -59,6 +64,7 @@ Panel tarafındaki POST işlemleri CSRF doğrulamıyor. Örneğin `products/dele
 ## 5. Yerel veritabanı katmanının kaldırılması (risk: yüksek, API girişi buna bağlı)
 
 `database/schema.sql` genel bir perakende şeması (brands, suppliers, customers, stock_counts, cash_movements, audit_logs, print_jobs); gerçek Supabase şemasıyla eşleşmiyor.
+- [ ] Supabase kapalıyken (yerel mod) raporlar ve iadeler `MockDataService`'ten, `Order` (`/orders`, `/account/orders`) SQLite'tan okuyor; iki kaynak farklı siparişler gösteriyor. SQLite siparişleri `received` durumuyla oluşuyor, `OrderStatus` bunu tanımadığı için durum değişmiyor ve iade açılamıyor. `Order`'ın PDO dalı kalkınca yerel mod tek kaynağa (mock) bağlanır. (4. aşama code-review)
 - [ ] `ApiToken` Supabase'e taşınır (yeni numaralı betik veya Supabase Auth oturum token'ı). API girişi testle doğrulanır.
 - [ ] `Order` içindeki PDO dalı ve çalışma anında tablo oluşturan `ensureTableExists` kaldırılır
 - [ ] Bu iki adım bitince `app/Config/Database.php`, `database/schema.sql`, `database/seeders/`, `database/install.php`, `database.sqlite` silinir
@@ -75,6 +81,7 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 - [ ] Fiyat ve stok her zaman sunucuda `stok` tablosundan okunur; istekte gelen fiyat kullanılmaz
 - [ ] Teslimat iki türlüdür (K2): Gel-Al korunur, kargo eklenir. Teslimat türü tek yerde sabit (enum) olarak tanımlanır ve şu an dağınık duran `'Gel-Al (Teslimde)'` gibi metinlerin yerini alır. Öğrenci sipariş verirken türü seçer. Kargo ücreti sunucuda belirlenir. Kargo seçilirse kargo kaydı, sipariş oluşturan RPC içinde atomik olarak yazılır. Supabase'de kargo tablosu veya gerekli kolon yoksa yeni numaralı betik önerilir ve yazmadan önce sorulur.
 - [ ] Yetki testleri: öğrenci başkasının sepetine ve siparişine erişemez
+- [ ] `PUT /api/v1/orders/{id}/status` hâlâ 403 dönüyor. `OrderStatusService` üzerinden açılır (aynı geçiş ve kırtasiye kuralları, Bearer token veya CSRF), testi yazılır, `docs/api.md` güncellenir. (4. aşama code-review)
 
 ### 6b. `shop/index.php`'nin bölünmesi (davranış değişmez)
 - [ ] 1229 satırlık view partial'lara bölünür (kırtasiye seçimi, ürün listesi, ürün kartı, sepet, sipariş özeti)
@@ -92,10 +99,13 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 - [ ] `app/Repositories/` altında her varlık için bir arayüz ve Supabase uygulaması yazılır. Modellerdeki `SupabaseClient::isEnabled()` dalları buraya taşınır (şu an modellerde 53, controller'larda 5, servislerde 3, view'larda 5 ve helper'larda 1 çağrı var).
 - [ ] `MockDataService` çalışma zamanından çıkar, yalnızca testlerde kullanılan bellek içi repository olur
 - [ ] Controller'lardaki iş mantığı Service katmanına taşınır. Yetki kontrolü tek yerde yapılır.
+- [ ] Supabase 1000 satır sınırı: `ReturnRequest::getAll` (`siparis` kırtasiye eşlemesi) ve `OrderSummary::getProductTotals` (`siparis_detay`) tüm tabloyu sayfalamadan okuyor; tablo 1000 satırı geçince kayıt kaybolur. Repository katmanında sayfalama veya `in.(...)` ile süzme yapılır. (4. aşama code-review)
+- [ ] Saat dilimi: tarih sınırları Supabase'e saat dilimi olmadan (`tarih.gte.2026-12-11`) gidiyor, Postgres bunu UTC gece yarısı sayıyor. Uygulama saat dilimi **Europe/Istanbul** kabul edilir; sınırlar bu dilimde `DateTimeImmutable` ile kurulup ofsetli (ATOM, ör. `2026-12-11T00:00:00+03:00`) gönderilir. Gece yarısına yakın siparişler için test yazılır. (4. aşama code-review)
 
 ## 8. Kod kalitesi
 
 - [ ] K4'e göre adlandırma birleştirilir. Modeller tek anahtar seti döndürür.
+- [ ] Uydurulan varsayılanlar kaldırılır: `Order::getAll` boş sipariş durumuna "Hazırlanıyor", boş ödemeye "Nakit"/"Bekliyor" yazıyor. Bilinmeyen alan `null` döner, görünümde "—" gösterilir; `/orders/detail` bilinmeyen durumu "son durumda" diye göstermez, ayrı belirtir. (4. aşama code-review)
 - [ ] Tüm PHP dosyalarına `declare(strict_types=1)` ve tipler eklenir (şu an 106 dosyanın 17'sinde var)
 - [ ] 300 satırı geçen view'lar partial'lara bölünür; inline `<script>` ve `<style>` dosyalara taşınır
 - [ ] Boş klasörler (`app/Middleware/`, `docs/lighthouse/`) ya kullanılır ya silinir. Artık dolu olan klasörlerdeki gereksiz `.gitkeep` dosyaları kaldırılır.

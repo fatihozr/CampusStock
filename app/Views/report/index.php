@@ -7,7 +7,7 @@
         <div class="container-fluid p-0">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
                 <div>
-                    <h4 class="fw-bold mb-1">Stok ve satış raporları</h4>
+                    <h4 class="fw-bold mb-1">Stok ve sipariş raporları</h4>
                     <p class="text-muted mb-0">Ürün, stok, sipariş ve stok hareketi kayıtları</p>
                 </div>
                 <div class="d-flex gap-2">
@@ -40,10 +40,10 @@
                     <div class="small text-muted">Toplam stok miktarı</div><div class="fs-3 fw-bold"><?= number_format(array_sum(array_map(fn($product) => (float)$product['current_stock'], $products)), 0, ',', '.') ?></div>
                 </div></div></div>
                 <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
-                    <div class="small text-muted">Bugünkü sipariş sayısı</div><div class="fs-3 fw-bold"><?= (int)($dailySummary['total_sales_count'] ?? 0) ?></div>
+                    <div class="small text-muted">Bugünkü sipariş sayısı</div><div class="fs-3 fw-bold"><?= e((string)(int)($dailySummary['total_orders_count'] ?? 0)) ?></div>
                 </div></div></div>
                 <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
-                    <div class="small text-muted">Bugünkü satış tutarı</div><div class="fs-3 fw-bold text-primary"><?= number_format((float)($dailySummary['total_revenue'] ?? 0), 2, ',', '.') ?> ₺</div>
+                    <div class="small text-muted">Bugünkü sipariş tutarı (iptaller hariç)</div><div class="fs-3 fw-bold text-primary"><?= e(number_format((float)($dailySummary['total_revenue'] ?? 0), 2, ',', '.')) ?> ₺</div>
                 </div></div></div>
             </div>
 
@@ -81,17 +81,18 @@
                         <div class="card-body">
                             <div class="table-responsive">
                                 <table class="table table-hover align-middle mb-0">
-                                    <thead class="table-light"><tr><th>Sipariş</th><th>Müşteri</th><th>Ödeme</th><th class="text-end">Tutar</th></tr></thead>
+                                    <thead class="table-light"><tr><th>Sipariş</th><th>Öğrenci</th><th>Ödeme</th><th>Durum</th><th class="text-end">Tutar</th></tr></thead>
                                     <tbody>
-                                        <?php foreach ($sales as $sale): ?>
+                                        <?php foreach ($orders as $order): ?>
                                             <tr>
-                                                <td><a href="<?= base_url('sales/detail?id=' . (int)$sale['id'] . ($storeId !== null ? '&store_id=' . (int)$storeId : '')) ?>"><?= e($sale['receipt_no']) ?></a><div class="small text-muted"><?= e($sale['created_at'] ?? '') ?></div></td>
-                                                <td><?= e($sale['customer_name'] ?? 'Genel müşteri') ?></td>
-                                                <td><?= e(($sale['payment_method'] ?? '') === 'credit_card' ? 'Kart' : 'Nakit') ?></td>
-                                                <td class="text-end fw-semibold"><?= number_format((float)$sale['grand_total'], 2, ',', '.') ?> ₺</td>
+                                                <td><a href="<?= e(base_url('orders/detail?id=' . (int)$order['id'] . ($storeId !== null ? '&store_id=' . (int)$storeId : ''))) ?>"><?= e($order['order_no']) ?></a><div class="small text-muted"><?= e($order['created_at'] ?? '—') ?></div></td>
+                                                <td><?= e($order['student_name'] ?? '—') ?></td>
+                                                <td><?= e($order['payment_method'] ?? '—') ?></td>
+                                                <td><?= e($order['order_status'] ?? '—') ?></td>
+                                                <td class="text-end fw-semibold"><?= e(number_format((float)$order['total_amount'], 2, ',', '.')) ?> ₺</td>
                                             </tr>
                                         <?php endforeach; ?>
-                                        <?php if (empty($sales)): ?><tr><td colspan="4" class="text-center text-muted py-4">Sipariş bulunamadı.</td></tr><?php endif; ?>
+                                        <?php if (empty($orders)): ?><tr><td colspan="5" class="text-center text-muted py-4">Sipariş bulunamadı.</td></tr><?php endif; ?>
                                     </tbody>
                                 </table>
                             </div>
@@ -106,7 +107,7 @@
                                         <tbody>
                                             <?php foreach (array_slice($returns, 0, 15) as $return): ?>
                                                 <tr>
-                                                    <td><?= e($return['receipt_no'] ?? '') ?></td>
+                                                    <td><?= e($return['order_no'] ?? '—') ?></td>
                                                     <td><?= e($return['product_name'] ?? '') ?></td>
                                                     <td><?= e($return['customer_name'] ?? '') ?></td>
                                                     <td><?= e($return['reason'] ?? '') ?></td>

@@ -18,7 +18,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     <h4 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.5px;">
                         Günaydın 👋
                     </h4>
-                    <p class="text-muted mb-0 fs-7">Kırtasiye stok ve satışlarına genel bakış</p>
+                    <p class="text-muted mb-0 fs-7">Kırtasiye stok ve siparişlerine genel bakış</p>
                 </div>
                 <?php if (Auth::canWriteManagementData()): ?>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
@@ -97,9 +97,9 @@ include dirname(__DIR__) . '/partials/header.php';
                     </a>
                 </div>
 
-                <!-- 4. Günlük Satışlar -->
+                <!-- 4. Bugünkü siparişler -->
                 <div class="col-12 col-sm-6 col-lg-3 fade-up delay-4">
-                    <a href="<?= base_url('sales') ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= base_url('orders') ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">
@@ -107,12 +107,12 @@ include dirname(__DIR__) . '/partials/header.php';
                                         🧾
                                     </div>
                                     <div class="ds-stat-info">
-                                        <p>Günlük Satışlar / Fiş</p>
-                                        <h3 class="counter-up" data-count="<?= (int)($stats['daily_sales_count'] ?? 0) ?>">0</h3>
+                                        <p>Bugünkü siparişler</p>
+                                        <h3 class="counter-up" data-count="<?= e((string)(int)($stats['daily_order_count'] ?? 0)) ?>">0</h3>
                                     </div>
                                 </div>
                                 <div class="ds-stat-trend text-success mt-3">
-                                    Bugün Tamamlanan POS Satışı
+                                    İptal edilenler hariç · <?= e(number_format((float)($stats['daily_revenue'] ?? 0), 2, ',', '.')) ?> ₺
                                 </div>
                             </div>
                         </div>

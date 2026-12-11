@@ -13,7 +13,8 @@ namespace App\Services;
  */
 final class MockDataService
 {
-    private const SESSION_KEY = 'campus_mock_db_v1';
+    // Şema değişince sürüm artırılır; eski oturumlardaki mock veri yeniden yüklenir.
+    private const SESSION_KEY = 'campus_mock_db_v2';
 
     public static function init(): void
     {
@@ -242,101 +243,56 @@ final class MockDataService
             ],
             'stock_movements' => [
                 ['id' => 1, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'purchase', 'quantity' => 50, 'prev_stock' => 0, 'next_stock' => 50, 'notes' => 'Açılış toptan tedarik girişi', 'created_at' => date('Y-m-d 09:15:00', strtotime('-2 days'))],
-                ['id' => 2, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'sale', 'quantity' => -5, 'prev_stock' => 50, 'next_stock' => 45, 'notes' => 'POS & Öğrenci Siparişi çıkışı', 'created_at' => date('Y-m-d 14:20:00', strtotime('-1 day'))],
+                ['id' => 2, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'sale', 'quantity' => -5, 'prev_stock' => 50, 'next_stock' => 45, 'notes' => 'Öğrenci siparişi çıkışı', 'created_at' => date('Y-m-d 14:20:00', strtotime('-1 day'))],
                 ['id' => 3, 'product_id' => 9, 'store_id' => 1, 'product_name' => 'Casio FX-82MS Hesap Makinesi', 'movement_type' => 'sale', 'quantity' => -2, 'prev_stock' => 5, 'next_stock' => 3, 'notes' => 'Vize haftası yoğun satış', 'created_at' => "{$today} 10:05:00"],
                 ['id' => 4, 'product_id' => 3, 'store_id' => 1, 'product_name' => 'Gıpta A4 120 Yaprak Spiralli Defter', 'movement_type' => 'purchase', 'quantity' => 40, 'prev_stock' => 44, 'next_stock' => 84, 'notes' => 'Dönem başı stok takviyesi', 'created_at' => "{$today} 08:45:00"]
             ],
-            'sales' => [
+            // Öğrenci siparişleri (Supabase: siparis + siparis_detay + odeme). Tutar ürün satırlarının toplamıdır.
+            'orders' => [
                 [
                     'id' => 1,
-                    'receipt_no' => 'KRT-' . date('Ymd') . '-0001',
-                    'customer_id' => 1,
-                    'customer_name' => 'Ali Kaya (İTÜ Öğrenci)',
+                    'student_id' => 3,
+                    'student_name' => 'Ali Kaya',
                     'store_id' => 1,
                     'store_name' => 'İTÜ Ayazağa Merkez Kırtasiye',
-                    'sale_type' => 'online',
-                    'payment_method' => 'credit_card',
-                    'payment_status' => 'Ödendi',
-                    'order_status' => 'Teslim Edildi',
-                    'cargo_company' => 'Kampüs Gel-Al',
-                    'cargo_tracking' => 'CS-4821',
-                    'cargo_fee' => 0.00,
-                    'rating' => 5,
-                    'review' => 'Kalemler çok hızlı hazırlandı, ders arasında hemen teslim aldım.',
-                    'subtotal' => 300.00,
-                    'tax_total' => 50.00,
-                    'discount_total' => 0.00,
-                    'grand_total' => 300.00,
-                    'status' => 'completed',
+                    'payment_method' => 'Kart (Demo)',
+                    'payment_status' => 'Simülasyon',
+                    'order_status' => 'Teslim edildi',
+                    'total_amount' => 300.00,
                     'created_at' => "{$today} 09:30:00",
                     'items' => [
-                        ['id' => 1, 'product_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm Versatil Kalem', 'quantity' => 1, 'unit_price' => 185.00, 'line_total' => 185.00, 'returned_quantity' => 0],
-                        ['id' => 2, 'product_id' => 3, 'product_name' => 'Gıpta A4 120 Yaprak PP Kapak Spiralli Kareli Defter', 'quantity' => 1, 'unit_price' => 115.00, 'line_total' => 115.00, 'returned_quantity' => 0]
+                        ['product_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm Versatil Kalem', 'quantity' => 1, 'unit_price' => 185.00, 'line_total' => 185.00],
+                        ['product_id' => 3, 'product_name' => 'Gıpta A4 120 Yaprak PP Kapak Spiralli Kareli Defter', 'quantity' => 1, 'unit_price' => 115.00, 'line_total' => 115.00]
                     ]
                 ],
                 [
                     'id' => 2,
-                    'receipt_no' => 'KRT-' . date('Ymd') . '-0002',
-                    'customer_id' => 2,
-                    'customer_name' => 'Zeynep Yılmaz (İTÜ Mimarlık)',
+                    'student_id' => 4,
+                    'student_name' => 'Zeynep Yılmaz',
                     'store_id' => 1,
                     'store_name' => 'İTÜ Ayazağa Merkez Kırtasiye',
-                    'sale_type' => 'online',
-                    'payment_method' => 'credit_card',
-                    'payment_status' => 'Ödendi',
+                    'payment_method' => 'Gel-Al (Teslimde)',
+                    'payment_status' => 'Bekliyor',
                     'order_status' => 'Hazırlanıyor',
-                    'cargo_company' => 'Yurtiçi Kargo',
-                    'cargo_tracking' => 'YK-9938120',
-                    'cargo_fee' => 45.00,
-                    'rating' => null,
-                    'review' => null,
-                    'subtotal' => 750.00,
-                    'tax_total' => 125.00,
-                    'discount_total' => 0.00,
-                    'grand_total' => 795.00,
-                    'status' => 'completed',
+                    'total_amount' => 750.00,
                     'created_at' => "{$today} 11:15:00",
                     'items' => [
-                        ['id' => 3, 'product_id' => 9, 'product_name' => 'Casio FX-82MS 240 Fonksiyonlu Bilimsel Hesap Makinesi', 'quantity' => 1, 'unit_price' => 750.00, 'line_total' => 750.00, 'returned_quantity' => 0]
-                    ]
-                ],
-                [
-                    'id' => 3,
-                    'receipt_no' => 'KRT-' . date('Ymd') . '-0003',
-                    'customer_id' => null,
-                    'customer_name' => 'Peşin Kasa Müşterisi',
-                    'store_id' => 1,
-                    'store_name' => 'İTÜ Ayazağa Merkez Kırtasiye',
-                    'sale_type' => 'pos',
-                    'payment_method' => 'cash',
-                    'payment_status' => 'Ödendi',
-                    'order_status' => 'Teslim Edildi',
-                    'cargo_company' => 'Mağaza Kasa',
-                    'cargo_tracking' => '-',
-                    'cargo_fee' => 0.00,
-                    'rating' => null,
-                    'review' => null,
-                    'subtotal' => 197.50,
-                    'tax_total' => 32.92,
-                    'discount_total' => 0.00,
-                    'grand_total' => 197.50,
-                    'status' => 'completed',
-                    'created_at' => "{$today} 13:40:00",
-                    'items' => [
-                        ['id' => 4, 'product_id' => 4, 'product_name' => 'Mopak A4 80gr Fotokopi Kağıdı (500 Yaprak)', 'quantity' => 1, 'unit_price' => 175.00, 'line_total' => 175.00, 'returned_quantity' => 0],
-                        ['id' => 5, 'product_id' => 6, 'product_name' => 'Bic Cristal Medium 1.0mm Tükenmez Kalem - Mavi', 'quantity' => 1, 'unit_price' => 22.50, 'line_total' => 22.50, 'returned_quantity' => 0]
+                        ['product_id' => 9, 'product_name' => 'Casio FX-82MS 240 Fonksiyonlu Bilimsel Hesap Makinesi', 'quantity' => 1, 'unit_price' => 750.00, 'line_total' => 750.00]
                     ]
                 ]
             ],
             'returns' => [
                 [
                     'id'           => 1,
-                    'sale_id'      => 1,
-                    'receipt_no'   => 'KRT-' . date('Ymd', strtotime('-1 day')) . '-0008',
-                    'product_name' => 'Rotring Tikky 0.7mm Mekanik Kurşun Kalem',
-                    'customer_name'=> 'Mehmet Demir',
-                    'reason'       => 'Yanlış uç kalınlığı (0.5mm yerine 0.7mm alınmış)',
-                    'return_amount'=> 160.00,
+                    'order_id'     => 1,
+                    'product_id'   => 3,
+                    'store_id'     => 1,
+                    'student_id'   => 3,
+                    'quantity'     => 1,
+                    'product_name' => 'Gıpta A4 120 Yaprak PP Kapak Spiralli Kareli Defter',
+                    'customer_name'=> 'Ali Kaya',
+                    'reason'       => 'Kapakta yırtık vardı',
+                    'return_amount'=> 115.00,
                     'status'       => 'Onaylandı',
                     'created_at'   => date('Y-m-d 16:00:00', strtotime('-1 day'))
                 ]

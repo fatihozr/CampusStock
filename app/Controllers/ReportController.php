@@ -4,7 +4,7 @@ namespace App\Controllers;
 
 use App\Helpers\Auth;
 use App\Models\Product;
-use App\Models\Sale;
+use App\Models\OrderSummary;
 use App\Models\StockMovement;
 use App\Models\ReturnRequest;
 use App\Models\Store;
@@ -23,19 +23,16 @@ class ReportController
             ? Auth::requireAssignedStoreId($requestedStoreId)
             : null;
         $productModel  = new Product();
-        $saleModel     = new Sale();
+        $orderSummary  = new OrderSummary();
         $movementModel = new StockMovement();
         $returnModel   = new ReturnRequest();
 
         $scope = $storeId !== null ? ['store_id' => $storeId] : [];
         $allProducts = $productModel->getAll($scope);
-        $sales = $saleModel->getAll($scope + ['limit' => 50]);
+        $orders = $orderSummary->getAll($scope + ['limit' => 50]);
         $movements = $movementModel->getAll($scope);
 
-        $totalInventoryValue = 0.0;
-        foreach ($allProducts as $p) {
-            $totalInventoryValue += (float)$p['current_stock'] * (float)$p['sale_price'];
-        }
+        $totalInventoryValue = $productModel->getInventoryValue($storeId);
 
         view('report.index', [
             'pageTitle'           => 'Kırtasiye Raporları',
@@ -48,10 +45,10 @@ class ReportController
                 ))
                 : [],
             'products'            => $allProducts,
-            'sales'               => $sales,
+            'orders'              => $orders,
             'movements'           => $movements,
             'returns'             => $returnModel->getAll($storeId),
-            'dailySummary'        => $saleModel->getDailySummary(null, $storeId),
+            'dailySummary'        => $orderSummary->getDailySummary(null, $storeId),
             'totalInventoryValue' => $totalInventoryValue,
         ]);
     }
@@ -94,22 +91,19 @@ class ReportController
             ? Auth::requireAssignedStoreId($requestedStoreId)
             : null;
         $productModel = new Product();
-        $saleModel = new Sale();
+        $orderSummary = new OrderSummary();
         $returnModel = new ReturnRequest();
         $scope = $storeId !== null ? ['store_id' => $storeId] : [];
         $products = $productModel->getAll($scope);
-        $totalInventoryValue = array_sum(array_map(
-            fn($product) => (float)$product['current_stock'] * (float)$product['sale_price'],
-            $products
-        ));
+        $totalInventoryValue = $productModel->getInventoryValue($storeId);
 
         view('report.print', [
             'pageTitle'    => 'Kırtasiye Yazdırılabilir Rapor',
             'currentUser'  => Auth::user(),
             'products'     => $products,
-            'sales'        => $saleModel->getAll($scope + ['limit' => 50]),
+            'orders'       => $orderSummary->getAll($scope + ['limit' => 50]),
             'returns'      => $returnModel->getAll($storeId),
-            'dailySummary' => $saleModel->getDailySummary(null, $storeId),
+            'dailySummary' => $orderSummary->getDailySummary(null, $storeId),
             'totalInventoryValue' => $totalInventoryValue
         ]);
     }

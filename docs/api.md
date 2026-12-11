@@ -132,87 +132,9 @@ Hata durumunda:
 
 ---
 
-## 🛒 4. Hızlı Satış (POS) ve Sepet Motoru API'leri
+## 🛒 4. Hızlı Satış (POS): kaldırıldı
 
-### 4.1 Sepet Hesaplama (Canlı Hesaplama)
-Frontend'de sepete ürün eklendikçe bu servise ürün kimliği ve miktarı gönderilir. Fiyat Supabase stok kaydından alınır; stok üstü miktar reddedilir.
-
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/pos/calculate`
-- **Request Body:**
-```json
-{
-  "items": [
-    { "product_id": 1, "quantity": 2 },
-    { "product_id": 4, "quantity": 1 }
-  ],
-  "store_id": 1
-}
-```
-**Dönen Yanıt:**
-```json
-{
-  "success": true,
-  "data": {
-    "items": [ ... ],
-    "subtotal": 395.00,
-    "grand_total": 395.00
-  }
-}
-```
-
----
-
-### 4.2 Satışı Tamamla (Checkout & Fiş Kesme)
-Satışı onaylar, stok miktarını günceller ve sipariş/ödeme kayıtlarını oluşturur.
-
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/pos/checkout`
-- **Request Body:**
-```json
-{
-  "items": [
-    { "product_id": 1, "quantity": 2 },
-    { "product_id": 4, "quantity": 1 }
-  ],
-  "customer_id": 1,
-  "store_id": 1,
-  "payment_method": "cash"
-}
-```
-*`payment_method` seçenekleri:* `'cash'` (Nakit) veya `'credit_card'` (Kredi Kartı).
-
-**Dönen Yanıt:**
-```json
-{
-  "success": true,
-  "message": "Satış başarıyla tamamlandı ve fiş oluşturuldu",
-  "data": {
-    "sale_id": 3,
-    "receipt_no": "KRT-20261118-0003",
-    "grand_total": 395.00
-  }
-}
-```
-
----
-
-### 4.3 Geçmiş Satışlar & Fiş Detayı
-- **Metot:** `GET`
-- **Endpoint:** `/api/v1/pos/sales` (Filtreler: `?status=completed&date_start=2026-11-01`)
-- **Detay:** `/api/v1/pos/sales/{id}`
-
-### 4.4 Satış İadesi (Ürün İade Al)
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/pos/sales/{id}/return`
-- **Request Body:**
-```json
-{
-  "sale_item_id": 1,
-  "quantity": 1,
-  "reason": "Müşteri yanlış renk almış, ambalajı sağlam"
-}
-```
+POS ve satış uç noktaları (`/api/v1/pos/...`) temizlik planının 4. aşamasında kaldırıldı; ayrıntı 13. bölümde. Öğrenci siparişleri 10. bölümde, iade talebi 10.5'te.
 
 ---
 
@@ -258,9 +180,9 @@ Veritabanında boş olan alanlar `null` döner.
 
 ## 📊 6. Raporlar API'si
 
-- **Günlük Z Raporu / Ciro:** `GET /api/v1/reports/daily-z-report?date=2026-11-18`
-- **En Çok Satan Ürünler:** `GET /api/v1/reports/top-selling?limit=10`
-- **Tahmini Stok Satış Değeri:** `GET /api/v1/reports/inventory-valuation`
+- **Günlük sipariş raporu:** `GET /api/v1/reports/daily-z-report?date=2026-11-18` → `{"date": "2026-11-18", "total_orders_count": 2, "total_revenue": 1050.0}`. İptal edilen siparişler sayılmaz. Tarih `YYYY-AA-GG` değilse `422`.
+- **En Çok Satan Ürünler:** `GET /api/v1/reports/top-selling?limit=10` (iptal edilen siparişler hariç; adı bulunamayan ürünün `product_name` değeri `null`)
+- **Tahmini Stok Satış Değeri:** `GET /api/v1/reports/inventory-valuation` (`estimated_retail_value`: her stok satırının miktarı × o kırtasiyedeki fiyatı)
 
 ---
 
@@ -462,19 +384,31 @@ Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 ### 10.3 Siparişleri Listele & Filtrele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/orders` (Öğrenci sadece kendi siparişlerini görür; Kasiyer/Yönetici tüm mağaza siparişlerini listeler)
-- **Query Parametreleri:** `?status=received`, `?store_id=1`
+- **Query Parametreleri:** `?status=Hazırlanıyor`, `?store_id=1`
 
-### 10.4 Sipariş Durumunu Güncelle (Kasiyer / Görevli)
+### 10.4 Sipariş Durumunu Güncelle
 - **Metot:** `PUT` veya `POST`
 - **Endpoint:** `/api/v1/orders/{id}/status`
-- **Header:** `Authorization: Bearer <token>`
+- Bu uç nokta API üzerinden kapalıdır ve her zaman `403` döner. Sipariş durumu panelden (`/orders/detail` → `POST /orders/status`) değiştirilir.
+- **Durumlar** (Supabase `siparis_durum_check`): `Beklemede`, `Onaylandı`, `Hazırlanıyor`, `Kargoya verildi`, `Teslim edildi`, `İptal edildi`. Yeni siparişler `Hazırlanıyor` ile başlar.
+- **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir.
+
+### 10.5 İade Talebi Oluştur (Öğrenci)
+- **Metot:** `POST`
+- **Endpoint:** `/api/v1/orders/{id}/returns`
+- **Yetki:** Yalnızca `uye`. Bearer token yoksa (oturumla çağrılıyorsa) `X-CSRF-Token` başlığı zorunludur, yoksa `403`.
 - **Request Body:**
 ```json
 {
-  "status": "ready"
+  "product_id": 1,
+  "reason": "Kalem ucu kırık geldi"
 }
 ```
-*(Durumlar: `received`, `preparing`, `ready`, `delivered`, `cancelled`)*
+- **Kurallar:** Sipariş öğrencinin kendisine ait ve `Teslim edildi` durumunda olmalı; ürün siparişte bulunmalı; aynı ürün satırı için daha önce talep açılmamış olmalı (reddedilmiş olsa bile). İade satırın tamamını kapsar; tutar sunucuda `adet × birim fiyat` olarak hesaplanır. Neden 1–500 karakter.
+- **201:** `{"id": 7, "order_id": 12, "product_id": 1, "status": "Talep edildi"}`
+- **404:** Sipariş öğrenciye ait değil veya yok; ürün siparişte yok.
+- **422:** Sipariş teslim edilmemiş, talep zaten var, neden geçersiz veya alan hataları (`errors`).
+- İade durumları (Supabase `iade_durumu_check`): `Talep edildi`, `Onaylandı`, `Reddedildi`, `Tamamlandı`. Onay/ret panelden (`POST /returns/status`) yapılır; onayda ürünler stoğa geri eklenir.
 
 ---
 
@@ -629,3 +563,18 @@ Temizlik planının 3. aşamasında müşteri cari hesabı (bakiye, veresiye, ta
 | `POST /api/v1/customers/{id}/payment` | Cari tahsilat (zaten her zaman 403 dönüyordu) |
 
 `GET /api/v1/customers` artık `balance`, `credit_limit`, `discount_rate`, `customer_type`, `company_name`, `kullanici_id` ve `status` alanlarını döndürmez; üniversite adı `university_name` alanındadır. `?has_balance` ve `?type` filtreleri kaldırıldı. Ürün yanıtlarından (`/api/v1/products`) `code`, `barcode`, `unit`, `purchase_price`, `wholesale_price`, `tax_rate`, `min_stock` ve `shelf_location` alanları kaldırıldı; bunların veritabanında karşılığı yoktu.
+
+Temizlik planının 4. aşamasında POS (kasa satışı) kaldırıldı. Aşağıdaki adresler artık **404** döner:
+
+| Kaldırılan adres | Ne yapıyordu | Yerine |
+|---|---|---|
+| `GET /pos` | Kasa satış ekranı | — |
+| `GET /sales`, `GET /sales/detail` | Sipariş listesi ve detayı | `GET /orders`, `GET /orders/detail?id={id}` |
+| `POST /sales/return` | Satıştan iade alma | Öğrenci talebi: `POST /account/orders/{id}/returns` veya `POST /api/v1/orders/{id}/returns`; panel onayı: `POST /returns/status` |
+| `POST /api/v1/pos/calculate`, `POST /api/v1/pos/checkout` | Kasa sepeti ve satış | — |
+| `GET /api/v1/pos/sales`, `GET /api/v1/pos/sales/{id}` | Satış listesi ve detayı | `GET /api/v1/orders`, `GET /api/v1/orders/{id}` |
+| `POST /api/v1/pos/sales/{id}/return` | Satış iadesi | `POST /api/v1/orders/{id}/returns` |
+
+Yeni web adresleri: `GET /orders`, `GET /orders/detail?id={id}`, `POST /orders/status` (KAdmin yalnızca atandığı kırtasiye, CSRF zorunlu) ve `POST /account/orders/{id}/returns` (öğrenci, CSRF zorunlu). `POST /returns/status` artık CSRF ister ve yalnızca `Onaylandı` veya `Reddedildi` kararını, yalnızca `Talep edildi` durumundaki talep için kabul eder.
+
+`GET /api/v1/reports/daily-z-report` yanıtı değişti: `total_sales_count` → `total_orders_count`; `cash_total` ve `card_total` kaldırıldı (ödeme yöntemine göre uydurma bir nakit/kart ayrımıydı); iptal edilen siparişler artık sayılmıyor.

@@ -21,7 +21,7 @@ $criticalCount = $isManager && (!$isStoreAdmin || $storeId !== null)
     ? (new Product())->getCriticalStockCount($storeId)
     : 0;
 $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
-    ? count((new ReturnRequest())->getAll($storeId))
+    ? count(array_filter((new ReturnRequest())->getAll($storeId), fn(array $r): bool => ($r['status'] ?? null) === \App\Enums\ReturnStatus::Requested->value))
     : 0;
 ?>
 <aside id="sidebar">
@@ -67,8 +67,8 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
 
             <li class="nav-header">Siparişler & İadeler</li>
             <li class="nav-item">
-                <a href="<?= base_url('sales' . $storeQuery) ?>" class="nav-link <?= str_starts_with($currentPath, '/sales') ? 'active' : '' ?>">
-                    <i class="bi bi-receipt"></i><span>Siparişler & Satışlar</span>
+                <a href="<?= base_url('orders' . $storeQuery) ?>" class="nav-link <?= str_starts_with($currentPath, '/orders') ? 'active' : '' ?>">
+                    <i class="bi bi-receipt"></i><span>Siparişler</span>
                 </a>
             </li>
             <li class="nav-item">

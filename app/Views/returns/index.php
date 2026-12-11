@@ -1,5 +1,14 @@
 <?php
+/**
+ * @var list<array<string, mixed>> $returns
+ * @var string $pendingStatus
+ * @var string $approvedStatus
+ * @var string $rejectedStatus
+ */
+
 use App\Helpers\Auth;
+use App\Helpers\Csrf;
+
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
@@ -7,43 +16,44 @@ include dirname(__DIR__) . '/partials/header.php';
 <div class="app-wrapper">
     <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
 
-    <main class="main-content">
+    <main class="main-content" id="main-content">
         <div class="container-fluid p-0">
             <div class="d-md-flex align-items-center justify-content-between mb-4">
                 <div>
-                    <h4 class="fw-bold mb-1 text-dark">İade Talepleri & İşlemleri</h4>
-                    <p class="text-muted mb-0 fs-7">Sipariş ve satışlardan gelen ürün iade kayıtları</p>
+                    <h1 class="h4 fw-bold mb-1 text-dark">İade Talepleri</h1>
+                    <p class="text-muted mb-0 fs-7">Öğrencilerin teslim edilmiş siparişleri için açtığı iade talepleri. Onaylanan iadede ürünler stoğa geri eklenir.</p>
                 </div>
                 <div>
-                    <a href="<?= base_url('sales') ?>" class="ds-btn ds-btn-outline">
-                        <i class="bi bi-receipt"></i> Satışlara Dön
+                    <a href="<?= e(base_url('orders')) ?>" class="ds-btn ds-btn-outline">
+                        <i class="bi bi-receipt" aria-hidden="true"></i> Siparişlere dön
                     </a>
                 </div>
             </div>
 
             <?php if (!empty($_SESSION['flash_message'])): ?>
-                <div class="alert alert-<?= $_SESSION['flash_type'] ?? 'success' ?> alert-dismissible fade show">
+                <?php $flashType = in_array($_SESSION['flash_type'] ?? '', ['success', 'danger', 'warning', 'info'], true) ? $_SESSION['flash_type'] : 'info'; ?>
+                <div class="alert alert-<?= e($flashType) ?> alert-dismissible fade show" role="status">
                     <?= e($_SESSION['flash_message']) ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
                 <?php unset($_SESSION['flash_message'], $_SESSION['flash_type']); ?>
             <?php endif; ?>
 
             <div class="ds-card">
                 <div class="ds-card-header">
-                    <h5 class="ds-card-title mb-0"><i class="bi bi-arrow-return-left me-2 text-warning"></i>İade Kayıtları</h5>
-                    <span class="ds-badge ds-badge-warning"><?= count($returns) ?> Kayıt</span>
+                    <h2 class="ds-card-title h5 mb-0"><i class="bi bi-arrow-return-left me-2 text-warning" aria-hidden="true"></i>İade kayıtları</h2>
+                    <span class="ds-badge ds-badge-warning"><?= e((string)count($returns)) ?> kayıt</span>
                 </div>
                 <div class="ds-card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Fiş / Sipariş No</th>
+                                    <th>Sipariş No</th>
                                     <th>Ürün</th>
-                                    <th>Müşteri</th>
-                                    <th>İade Nedeni</th>
-                                    <th>İade Tutarı</th>
+                                    <th>Öğrenci</th>
+                                    <th>İade nedeni</th>
+                                    <th>İade tutarı</th>
                                     <th>Tarih</th>
                                     <th>Durum</th>
                                     <th class="text-end">İşlem</th>
@@ -52,36 +62,36 @@ include dirname(__DIR__) . '/partials/header.php';
                             <tbody>
                                 <?php if (empty($returns)): ?>
                                     <tr>
-                                        <td colspan="8" class="text-center py-5 text-muted">Henüz iade kaydı bulunmuyor.</td>
+                                        <td colspan="8" class="text-center py-5 text-muted">Henüz iade talebi bulunmuyor.</td>
                                     </tr>
                                 <?php else: ?>
                                     <?php foreach ($returns as $ret): ?>
+                                        <?php
+                                        $status = $ret['status'] ?? null;
+                                        $badgeClass = match ($status) {
+                                            $approvedStatus => 'bg-success-subtle text-success',
+                                            $rejectedStatus => 'bg-danger-subtle text-danger',
+                                            default => 'bg-warning-subtle text-warning',
+                                        };
+                                        ?>
                                         <tr>
-                                            <td class="fw-bold"><?= e($ret['receipt_no']) ?></td>
-                                            <td><?= e($ret['product_name']) ?></td>
-                                            <td><?= e($ret['customer_name'] ?? '-') ?></td>
-                                            <td><small class="text-muted"><?= e($ret['reason']) ?></small></td>
-                                            <td class="fw-bold text-danger"><?= number_format((float)$ret['return_amount'], 2, ',', '.') ?> ₺</td>
-                                            <td class="fs-7"><?= e($ret['created_at']) ?></td>
-                                            <td>
-                                                <?php
-                                                $st = $ret['status'] ?? 'Beklemede';
-                                                $cls = $st === 'Onaylandı' ? 'bg-success-subtle text-success' : ($st === 'Reddedildi' ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-warning');
-                                                ?>
-                                                <span class="badge <?= $cls ?>"><?= e($st) ?></span>
-                                            </td>
+                                            <td class="fw-bold"><?= e($ret['order_no'] ?? '—') ?></td>
+                                            <td><?= e($ret['product_name'] ?? '—') ?></td>
+                                            <td><?= e($ret['customer_name'] ?? '—') ?></td>
+                                            <td><small class="text-muted"><?= e($ret['reason'] ?? '—') ?></small></td>
+                                            <td class="fw-bold text-danger"><?= e(number_format((float)($ret['return_amount'] ?? 0), 2, ',', '.')) ?> ₺</td>
+                                            <td class="fs-7"><?= e(!empty($ret['created_at']) ? date('d.m.Y H:i', strtotime((string)$ret['created_at'])) : '—') ?></td>
+                                            <td><span class="badge <?= e($badgeClass) ?>"><?= e($status ?? '—') ?></span></td>
                                             <td class="text-end">
-                                                <?php if (Auth::canWriteManagementData()): ?>
-                                                <form action="<?= base_url('returns/status') ?>" method="POST" class="d-inline-flex gap-1">
-                                                    <input type="hidden" name="id" value="<?= $ret['id'] ?>">
-                                                    <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-                                                        <option value="Beklemede" <?= $st === 'Beklemede' ? 'selected' : '' ?>>Beklemede</option>
-                                                        <option value="Onaylandı" <?= $st === 'Onaylandı' ? 'selected' : '' ?>>Onaylandı</option>
-                                                        <option value="Reddedildi" <?= $st === 'Reddedildi' ? 'selected' : '' ?>>Reddedildi</option>
-                                                    </select>
-                                                </form>
+                                                <?php if ($status === $pendingStatus && Auth::canWriteManagementData()): ?>
+                                                    <form action="<?= e(base_url('returns/status')) ?>" method="POST" class="d-inline-flex gap-1">
+                                                        <?= Csrf::field() ?>
+                                                        <input type="hidden" name="id" value="<?= e((string)$ret['id']) ?>">
+                                                        <button type="submit" name="status" value="<?= e($approvedStatus) ?>" class="btn btn-sm btn-success">Onayla</button>
+                                                        <button type="submit" name="status" value="<?= e($rejectedStatus) ?>" class="btn btn-sm btn-outline-danger">Reddet</button>
+                                                    </form>
                                                 <?php else: ?>
-                                                    <span class="text-muted">Salt okunur</span>
+                                                    <span class="text-muted">—</span>
                                                 <?php endif; ?>
                                             </td>
                                         </tr>

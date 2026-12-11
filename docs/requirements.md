@@ -14,13 +14,13 @@
 
 ## 2. Proje Adı, Amacı ve Özeti
 * **Proje Adı:** **CampusStock** — Üniversiteye Özel Kırtasiye Sipariş ve Stok Yönetim Platformu
-* **Projenin Amacı:** Üniversite öğrencilerinin yalnızca kendi üniversitelerindeki kampüs kırtasiyelerinden ürün seçip sipariş verebilmesini, kırtasiye yöneticilerinin ise hızlı satış (POS), stok takibi, kategori yönetimi, sipariş durumu ve iade süreçlerini tek bir web yönetim panelinden yönetebilmesini sağlamak.
+* **Projenin Amacı:** Üniversite öğrencilerinin yalnızca kendi üniversitelerindeki kampüs kırtasiyelerinden ürün seçip sipariş verebilmesini, kırtasiye yöneticilerinin ise stok takibi, kategori yönetimi, sipariş durumu ve iade süreçlerini tek bir web yönetim panelinden yönetebilmesini sağlamak.
 * **Proje Özeti:** PHP 8.2+ (MVC & RESTful API) tabanlı, çift yönlendiricili (`routes/web.php` + GitHub `config/routes.php`), session tabanlı kalıcı MOCK veri ve MySQL/SQLite hibrit altyapısına sahip, Bootstrap 5.3 + Vanilla JS arayüzlü tam kapsamlı bir kırtasiye yönetim platformudur.
 
 ---
 
 ## 3. Kullanılan Teknolojiler
-* **Backend:** PHP 8.2+, PSR-4 Autoloading, MVC + Service Layer (`PosService`, `OrderService`, `MockDataService`)
+* **Backend:** PHP 8.2+, PSR-4 Autoloading, MVC + Service Layer (`OrderService`, `OrderStatusService`, `ReturnService`, `MockDataService`)
 * **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript (`Fetch API`, `SweetAlert2`, `Chart.js`, `TomSelect`, `QRCode.js`), Bootstrap 5.3
 * **Veritabanı Tasarımı:** `CampusStockDb.drawio` ER Diyagramı (MySQL / SQLite şemaları + aktif geliştirme için `MockDataService`)
 * **Güvenlik:** `bcrypt` (`password_hash`/`password_verify`), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları, Bearer Token API kimlik doğrulama
@@ -44,11 +44,11 @@
 ## 5. İşleve Dayalı Gereksinimler (10 Adet)
 1. Kullanıcılar güvenli giriş/çıkış yapabilmeli ve rolüne göre yetkilendirilmelidir.
 2. Yöneticiler yeni kırtasiye ürünü ekleyebilmeli, güncelleyebilmeli ve silebilmelidir (CRUD).
-3. Barkod okuyucu veya arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
+3. Arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir.
-5. Hızlı Satış (POS) ekranında fiyat, miktar ve sepet toplamı Supabase ürün/stok kayıtlarından hesaplanmalıdır.
-6. Satış tamamlandığında ürün stoğu düşmeli ve stok hareketi kaydedilmelidir.
-7. İade talebi oluşturulduğunda ürün stoğu geri yüklenmeli ve iade durumu güncellenebilmelidir.
+5. Öğrenci sepetinde fiyat, miktar ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır.
+6. Sipariş verildiğinde ürün stoğu düşmeli ve stok hareketi kaydedilmelidir; sipariş durumu yalnızca izinli geçişlerle değişmelidir.
+7. Öğrenci teslim edilmiş siparişindeki bir ürün satırı için iade talebi açabilmeli; kırtasiye onayladığında ürün stoğu geri yüklenmelidir.
 8. Üniversite ve kampüs kırtasiye şubeleri yönetim panelinden eklenip listelenebilmelidir.
 9. Üye ve müşteri kayıtları adres detaylarıyla (il, ilçe, mahalle, sokak, zip) yönetilebilmelidir.
 10. Harici frontend/mobil istemciler için RESTful JSON API (`GET`, `POST`, `PUT`, `DELETE`) ve CORS desteği sunulmalıdır.
@@ -56,18 +56,18 @@
 ---
 
 ## 6. Örnek Fonksiyonlar (5 Adet)
-1. `PosService::calculateCart()` — Sepetteki ürünlerin Supabase fiyat ve stok bilgilerine göre toplamı hesaplar.
-2. `PosService::checkout()` — Satışı tamamlar, fiş numarası üretir ve stoktan düşüm yaparak hareket kaydı açar.
-3. `PosService::processReturn()` — Satış kaleminden iade alır, iade kaydı oluşturur ve stoğu otomatik artırır.
+1. `OrderService::createOrder()` — Öğrenci siparişini Supabase stok fiyatlarıyla oluşturur ve stoğu atomik olarak düşer.
+2. `OrderStatusService::changeStatus()` — Sipariş durumunu izinli geçişlere göre değiştirir; iptalde stoğu geri ekler.
+3. `ReturnService::createRequest()` / `approve()` — Öğrencinin iade talebini doğrular; onayda stoğu atomik olarak geri ekler.
 4. `Product::adjustStock()` — Ürün stoğunu artırır/azaltır ve `StockMovement` denetim kaydını oluşturur.
 5. `Auth::hasPermission()` / `Csrf::verify()` — Kullanıcının rol yetkisini ve form güvenliğini doğrular.
 
 ---
 
 ## 7. Örnek Kullanıcı Senaryoları (5 Adet)
-1. **Kasiyer POS Satışı:** Kasiyer `/pos` ekranında barkod okutur, nakit/kart seçip satışı onaylar; fiş oluşur ve stok azalır.
+1. **Sipariş teslimi:** KAdmin `/orders` ekranında siparişi açar ve durumunu Hazırlanıyor → Teslim edildi olarak günceller.
 2. **Kritik Stok Uyarısı & Girişi:** Yönetici üst bardaki bildirim zilinde kritik stok uyarısını görür, `/products?tab=critical` sayfasına gider ve "Stok Girişi" modalından stok ekler.
-3. **Müşteri İadesi:** Satış detayından (`/sales/detail?id=1`) iade işlemi başlatılır; `/returns` sayfasından iade durumu `Onaylandı` olarak güncellenir ve ürün stoğa geri döner.
+3. **Öğrenci iadesi:** Öğrenci `/account/orders` sayfasında teslim edilmiş siparişin ürün satırından iade talebi açar; KAdmin `/returns` sayfasından talebi onaylar ve ürün stoğa geri döner.
 4. **Kampüs Şubesi Ekleme:** Genel Admin `/stores` sayfasından yeni üniversite ve kırtasiye şubesi tanımlar.
 5. **Harici Frontend API Girişi:** React/mobil istemci `POST /api/v1/auth/login` ile Bearer token alır ve `GET /api/v1/stores/1/products` ile ürünleri çeker.
 
@@ -75,7 +75,7 @@
 
 ## 8. Kullanıcı Rolleri ve Yetkiler
 * **Genel Admin (`admin`):** Tüm üniversiteler, kırtasiyeler, kullanıcılar, roller, raporlar ve stok işlemleri üzerinde tam yetki.
-* **Kırtasiye Yöneticisi (`kadmin`):** Bağlı olduğu kırtasiyenin ürünlerini, stok giriş/çıkışlarını, POS satışlarını, siparişlerini ve iadelerini yönetir.
+* **Kırtasiye Yöneticisi (`kadmin`):** Bağlı olduğu kırtasiyenin ürünlerini, stok giriş/çıkışlarını, siparişlerini (durum güncelleme) ve iade taleplerini yönetir.
 * **Üye / Öğrenci (`uye`):** Kendi üniversitesindeki kırtasiyeleri görüntüler, sepet oluşturur, sipariş verir ve iade/değerlendirme yapar.
 
 ---
@@ -147,13 +147,18 @@ classDiagram
         +nextId(string table) int
     }
 
-    class PosService {
-        -Product productModel
-        -Sale saleModel
-        -Customer customerModel
-        +calculateCart(array rawItems, int storeId) array
-        +checkout(array data, int userId) array
-        +processReturn(int saleId, int saleItemId, float returnQuantity, string reason, int userId) array
+    class ReturnService {
+        -ReturnRequest returns
+        -Order orders
+        +createRequest(Actor actor, int orderId, int productId, string reason) int
+        +decide(Actor actor, int returnId, string decision) ReturnStatus
+        +approve(Actor actor, int returnId) void
+        +reject(Actor actor, int returnId) void
+    }
+
+    class OrderStatusService {
+        -Order orders
+        +changeStatus(Actor actor, int orderId, string newStatus) OrderStatus
     }
 
     class OrderService {
@@ -161,12 +166,10 @@ classDiagram
         -Product productModel
         -StockMovement stockMovementModel
         +createOrder(int studentId, array data) array
-        +verifyPickup(string code) array
-        +deliverOrder(int orderId, string paymentMethod) array
-        +cancelOrder(int orderId) array
     }
 
-    PosService --> MockDataService : kullanir
+    ReturnService --> Order : kullanir
+    OrderStatusService --> Order : kullanir
 ```
 
 ### 10.2 Veri Modelleri Katmanı (Models)
@@ -208,12 +211,11 @@ classDiagram
         +getStoreProducts(int storeId, array filters) array
     }
 
-    class Sale {
+    class OrderSummary {
         +getAll(array filters) array
-        +find(int id) array
-        +getDailySummary(string date) array
-        +create(array saleData, array items) int
-        +updateOrderStatus(int id, string orderStatus, string cargoCompany, string cargoTracking) bool
+        +getDailySummary(string date, int storeId) array
+        +getMonthlySummary(string month, int storeId) array
+        +getProductTotals(int storeId) array
     }
 
     class Order {
@@ -223,7 +225,7 @@ classDiagram
         +findByPickupCode(string code) array
         +getOrderItems(int orderId) array
         +getAll(array filters) array
-        +updateStatus(int id, string status, string paymentStatus) bool
+        +changeStatus(int id, OrderStatus next, string managerId) void
     }
 
     class StockMovement {
@@ -296,14 +298,10 @@ classDiagram
         +movements() void
     }
 
-    class PosController {
-        +index() void
-    }
-
-    class SaleController {
+    class OrderController {
         +index() void
         +detail() void
-        +handleReturn() void
+        +updateStatus() void
     }
 
     class ReturnWebController {

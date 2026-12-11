@@ -30,10 +30,8 @@ use App\Models\Category;
 use App\Models\Role;
 use App\Models\University;
 use App\Models\Store;
-use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
-use App\Services\PosService;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 
@@ -111,68 +109,7 @@ assertTest("Yetersiz Stok Hata Yönetimi", $insufficientCaught);
 $cats = (new Category())->getAll();
 assertTest("Kırtasiye Kategorileri", count($cats) === 5, "Toplam: " . count($cats));
 
-// 5. POS Sepet & Boş Sepet Hata Kontrolü
-$posService = new PosService();
 $productOne = $productModel->find(1);
-$cart = $posService->calculateCart([['product_id' => 1, 'quantity' => 2, 'unit_price' => 0.01]]);
-$expectedCartTotal = round((float)$productOne['sale_price'] * 2, 2);
-assertTest(
-    "POS Sepet Hesaplama Veritabanı Fiyatını Kullanır",
-    $cart['subtotal'] === $expectedCartTotal && $cart['grand_total'] === $expectedCartTotal && !isset($cart['tax_total']) && !isset($cart['discount_total']),
-    "Toplam: {$cart['grand_total']} TL"
-);
-
-$insufficientCartCaught = false;
-try {
-    $posService->calculateCart([['product_id' => 1, 'quantity' => (float)$productOne['current_stock'] + 1]]);
-} catch (Throwable $e) {
-    $insufficientCartCaught = str_contains($e->getMessage(), 'Yetersiz stok');
-}
-assertTest("POS Sepetinde Stok Üstü Miktar Engellenir", $insufficientCartCaught);
-
-$duplicateStockCaught = false;
-try {
-    $posService->calculateCart([
-        ['product_id' => 1, 'quantity' => (int)$productOne['current_stock']],
-        ['product_id' => 1, 'quantity' => 1],
-    ]);
-} catch (Throwable $e) {
-    $duplicateStockCaught = str_contains($e->getMessage(), 'Yetersiz stok');
-}
-assertTest("POS Yinelenen Kalemlerde Toplam Stoku Doğrular", $duplicateStockCaught);
-
-$unsupportedPaymentCaught = false;
-try {
-    $posService->checkout([
-        'items' => [['product_id' => 1, 'quantity' => 1]],
-        'payment_method' => 'open_account',
-    ], 1);
-} catch (Throwable $e) {
-    $unsupportedPaymentCaught = str_contains($e->getMessage(), 'Desteklenmeyen ödeme yöntemi');
-}
-assertTest("POS Supabase Dışı Ödeme Yöntemlerini Reddeder", $unsupportedPaymentCaught);
-
-$checkout = $posService->checkout([
-    'items' => [['product_id' => 1, 'quantity' => 1]],
-    'payment_method' => 'cash',
-], 1);
-$stockAfterCheckout = $productModel->find(1);
-$saleMovement = (new StockMovement())->getAll(['product_id' => 1, 'store_id' => 1])[0] ?? [];
-assertTest(
-    "POS Nakit Satışı Oluşturur ve Stoğu Düşer",
-    $checkout['success'] && $checkout['sale_id'] > 0 && $checkout['grand_total'] > 0 &&
-    (float)$stockAfterCheckout['current_stock'] === (float)$productOne['current_stock'] - 1 &&
-    ($saleMovement['movement_type'] ?? '') === 'Satış' &&
-    (float)($saleMovement['quantity'] ?? 0) === -1.0
-);
-
-$emptyCartCaught = false;
-try {
-    $posService->checkout(['items' => []], 1);
-} catch (Throwable $e) {
-    $emptyCartCaught = true;
-}
-assertTest("Boş Sepet Checkout Engelleme", $emptyCartCaught);
 
 // 5a. Student Cart Persistence & Store Scoping
 $cartModel = new Cart();
@@ -231,27 +168,38 @@ assertTest(
 $csrfToken = Csrf::token();
 assertTest("CSRF Token Üretme & Doğrulama", Csrf::verify($csrfToken) && !Csrf::verify('gecersiz-token'));
 
-// 9. İadeler & Siparişler
+// 9. İadeler & Siparişler (sipariş özetleri: OrderSummary)
 $returns = MockDataService::all('returns');
-$sales = (new Sale())->getAll();
-assertTest("Mock İade & Sipariş Kayıtları", count($returns) >= 1 && count($sales) >= 3);
+$summaryModel = new \App\Models\OrderSummary();
+$orderRows = $summaryModel->getAll();
+assertTest("Mock İade & Sipariş Kayıtları", count($returns) >= 1 && count($orderRows) === 2);
 $currentMonth = date('Y-m');
-$currentMonthSales = array_values(array_filter(
-    $sales,
-    fn(array $sale): bool => (int)($sale['store_id'] ?? 0) === 1
-        && str_starts_with((string)($sale['created_at'] ?? ''), $currentMonth)
-));
-$monthlySummary = (new Sale())->getMonthlySummary($currentMonth, 1);
+$monthlySummary = $summaryModel->getMonthlySummary($currentMonth, 1);
+$storeOneOrders = array_filter($orderRows, fn(array $o): bool => $o['store_id'] === 1 && str_starts_with((string)$o['created_at'], $currentMonth));
 assertTest(
     "Aylık sipariş özeti kırtasiye bazında sayım ve tutarı toplar",
-    (int)$monthlySummary['total_orders_count'] === count($currentMonthSales)
-        && abs((float)$monthlySummary['total_revenue'] - array_sum(array_map(
-            fn(array $sale): float => (float)($sale['grand_total'] ?? 0),
-            $currentMonthSales
-        ))) < 0.001
-        && (new Sale())->getMonthlySummary($currentMonth, 2)['total_orders_count'] === 0
+    $monthlySummary['total_orders_count'] === count($storeOneOrders)
+        && abs($monthlySummary['total_revenue'] - array_sum(array_column($storeOneOrders, 'total_amount'))) < 0.001
+        && $summaryModel->getMonthlySummary($currentMonth, 2)['total_orders_count'] === 0
 );
-
+$mockOrders = MockDataService::all('orders');
+$mockOrders[] = ['id' => 99, 'store_id' => 1, 'order_status' => 'İptal edildi', 'total_amount' => 1000.0, 'created_at' => date('Y-m-d 12:00:00'),
+    'items' => [['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 5, 'unit_price' => 200.0, 'line_total' => 1000.0]]];
+MockDataService::saveAll('orders', $mockOrders);
+$dailyWithCancelled = $summaryModel->getDailySummary();
+$topWithCancelled = array_column($summaryModel->getProductTotals(), 'total_sold_qty', 'product_id');
+assertTest(
+    "İptal edilen sipariş günlük/aylık ciroya ve en çok satanlara katılmaz",
+    $dailyWithCancelled['total_orders_count'] === 2 && abs($dailyWithCancelled['total_revenue'] - 1050.0) < 0.001 &&
+    ($topWithCancelled[1] ?? 0) == 1
+);
+assertTest(
+    "Sipariş özetinde alan dışı alan yok (KDV, kargo, POS müşterisi, fiş no)",
+    array_intersect(['tax_total', 'cargo_company', 'cargo_fee', 'receipt_no', 'customer_name', 'sale_type'], array_keys($orderRows[0])) === [] &&
+    !in_array('Peşin Kasa Müşterisi', array_column($orderRows, 'student_name'), true) &&
+    !class_exists('App\\Models\\Sale')
+);
+MockDataService::reset();
 // 10. Role Mapping & Fail-Closed Authentication
 $roleModel = new Role();
 assertTest("Bilinmeyen Rol Yetkisiz Kalır", $roleModel->findBySlug('unknown-role') === null);
@@ -440,6 +388,256 @@ assertTest(
     in_array('GET /customers', $registeredRoutes, true) &&
     in_array('GET /api/v1/customers', $registeredRoutes, true) &&
     in_array('GET /api/v1/customers/{id}', $registeredRoutes, true)
+);
+
+// 13. Aşama 4: sipariş bazlı iade ve sipariş durum geçişleri
+MockDataService::reset();
+
+/** Testler için bellek içi sipariş kaynağı (yerel SQLite'a bağlanmaz). */
+final class InMemoryOrderForTests extends \App\Models\Order
+{
+    /** @var list<array{0:int, 1:\App\Enums\OrderStatus, 2:?string}> */
+    public array $changes = [];
+
+    public function __construct(public array $orders)
+    {
+    }
+
+    public function findById(int $id): ?array
+    {
+        return $this->orders[$id] ?? null;
+    }
+
+    public function changeStatus(int $id, \App\Enums\OrderStatus $next, ?string $managerId): void
+    {
+        $this->orders[$id]['order_status'] = $next->value;
+        $this->changes[] = [$id, $next, $managerId];
+    }
+}
+
+function expectDomainError(callable $fn, int $code): bool
+{
+    try {
+        $fn();
+    } catch (DomainException $e) {
+        return $e->getCode() === $code;
+    }
+    return false;
+}
+
+$returnOrders = new InMemoryOrderForTests([
+    10 => ['id' => 10, 'student_id' => '3', 'student_full_name' => 'Ali Kaya', 'store_id' => 1, 'order_status' => 'Teslim edildi',
+           'items' => [['product_id' => 1, 'quantity' => 2, 'unit_price' => 185.0, 'product_name' => 'Kalem'],
+                       ['product_id' => 3, 'quantity' => 1, 'unit_price' => 115.0, 'product_name' => 'Defter']]],
+    11 => ['id' => 11, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor',
+           'items' => [['product_id' => 1, 'quantity' => 1, 'unit_price' => 185.0]]],
+    12 => ['id' => 12, 'student_id' => '99', 'store_id' => 1, 'order_status' => 'Teslim edildi',
+           'items' => [['product_id' => 1, 'quantity' => 1, 'unit_price' => 185.0]]],
+    13 => ['id' => 13, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Teslim edildi',
+           'items' => [['product_id' => 4, 'quantity' => 1, 'unit_price' => 175.0]]],
+]);
+$returnService = new \App\Services\ReturnService(new \App\Models\ReturnRequest(), $returnOrders);
+$studentActor = new \App\Helpers\Actor('3', 'uye');
+$otherStudent = new \App\Helpers\Actor('99', 'uye');
+$kadminActor = new \App\Helpers\Actor('2', 'kadmin', [1]);
+$otherKadmin = new \App\Helpers\Actor('7', 'kadmin', [2]);
+$adminActor = new \App\Helpers\Actor('1', 'admin');
+
+$newReturnId = $returnService->createRequest($studentActor, 10, 1, '  Kalem ucu kırık geldi  ');
+$createdReturn = (new \App\Models\ReturnRequest())->findById($newReturnId);
+$createdRow = array_values(array_filter((new \App\Models\ReturnRequest())->getAll(), fn($r) => $r['id'] === $newReturnId))[0] ?? [];
+assertTest(
+    "Öğrenci kendi teslim edilmiş siparişindeki satır için iade talebi açar (satırın tamamı)",
+    $createdReturn !== null && $createdReturn['status'] === 'Talep edildi' && $createdReturn['store_id'] === 1 &&
+    abs((float)($createdRow['return_amount'] ?? 0) - 370.0) < 0.001 && ($createdRow['reason'] ?? '') === 'Kalem ucu kırık geldi'
+);
+assertTest(
+    "Öğrenci başkasının siparişine iade açamaz (sipariş bulunamadı, 404)",
+    expectDomainError(fn() => $returnService->createRequest($studentActor, 12, 1, 'Deneme'), 404) &&
+    expectDomainError(fn() => $returnService->createRequest($otherStudent, 10, 3, 'Deneme'), 404)
+);
+assertTest(
+    "Teslim edilmemiş siparişe iade açılamaz",
+    expectDomainError(fn() => $returnService->createRequest($studentActor, 11, 1, 'Deneme'), 422)
+);
+assertTest(
+    "Siparişte olmayan ürüne ve olmayan siparişe iade açılamaz",
+    expectDomainError(fn() => $returnService->createRequest($studentActor, 10, 9, 'Deneme'), 404) &&
+    expectDomainError(fn() => $returnService->createRequest($studentActor, 999, 1, 'Deneme'), 404)
+);
+assertTest(
+    "Aynı satır için ikinci iade talebi açılamaz",
+    expectDomainError(fn() => $returnService->createRequest($studentActor, 10, 1, 'Tekrar'), 422)
+);
+assertTest(
+    "İade nedeni boş veya 500 karakterden uzun olamaz",
+    expectDomainError(fn() => $returnService->createRequest($studentActor, 10, 3, '   '), 422) &&
+    expectDomainError(fn() => $returnService->createRequest($studentActor, 10, 3, str_repeat('a', 501)), 422)
+);
+assertTest(
+    "Yönetici hesabı öğrenci adına iade talebi açamaz",
+    expectDomainError(fn() => $returnService->createRequest($kadminActor, 10, 3, 'Deneme'), 403)
+);
+assertTest(
+    "Öğrencinin siparişlerindeki iade durumları sipariş ve ürün bazında döner",
+    ($returnService->statusesForOrders([['id' => 10], ['id' => 11]])[10][1] ?? null) === 'Talep edildi' &&
+    !isset($returnService->statusesForOrders([['id' => 11]])[11])
+);
+
+$stockBefore = (float)(new Product())->find(1)['current_stock'];
+assertTest(
+    "Başka kırtasiyenin KAdmin'i ve öğrenci iadeyi onaylayamaz",
+    expectDomainError(fn() => $returnService->approve($otherKadmin, $newReturnId), 404) &&
+    expectDomainError(fn() => $returnService->approve($studentActor, $newReturnId), 404) &&
+    (float)(new Product())->find(1)['current_stock'] === $stockBefore
+);
+$returnService->decide($kadminActor, $newReturnId, 'Onaylandı');
+$stockAfter = (float)(new Product())->find(1)['current_stock'];
+assertTest(
+    "KAdmin kendi kırtasiyesinin iadesini onaylar; satırın tamamı stoğa eklenir",
+    (new \App\Models\ReturnRequest())->findById($newReturnId)['status'] === 'Onaylandı' && $stockAfter === $stockBefore + 2,
+    "Stok: {$stockBefore} → {$stockAfter}"
+);
+assertTest(
+    "Onaylanmış iade ikinci kez onaylanamaz veya reddedilemez; stok bir kez artar",
+    expectDomainError(fn() => $returnService->approve($kadminActor, $newReturnId), 422) &&
+    expectDomainError(fn() => $returnService->reject($adminActor, $newReturnId), 422) &&
+    (float)(new Product())->find(1)['current_stock'] === $stockAfter
+);
+
+$rejectId = $returnService->createRequest($studentActor, 10, 3, 'Vazgeçtim');
+$defterStock = (float)(new Product())->find(3)['current_stock'];
+$returnService->decide($adminActor, $rejectId, 'Reddedildi');
+assertTest(
+    "Reddedilen iade stoğu değiştirmez ve aynı satıra yeniden talep açılamaz",
+    (new \App\Models\ReturnRequest())->findById($rejectId)['status'] === 'Reddedildi' &&
+    (float)(new Product())->find(3)['current_stock'] === $defterStock &&
+    expectDomainError(fn() => $returnService->createRequest($studentActor, 10, 3, 'Tekrar'), 422)
+);
+assertTest(
+    "Panelden yalnızca Onaylandı veya Reddedildi kararı verilebilir",
+    expectDomainError(fn() => $returnService->decide($adminActor, $rejectId, 'Tamamlandı'), 422) &&
+    expectDomainError(fn() => $returnService->decide($adminActor, $rejectId, 'Beklemede'), 422)
+);
+
+// Sipariş durum geçişleri
+$statusService = new \App\Services\OrderStatusService($returnOrders);
+$statusService->changeStatus($kadminActor, 11, 'Teslim edildi');
+assertTest(
+    "KAdmin kendi kırtasiyesinin siparişini Hazırlanıyor → Teslim edildi yapar",
+    $returnOrders->orders[11]['order_status'] === 'Teslim edildi' &&
+    end($returnOrders->changes) == [11, \App\Enums\OrderStatus::Delivered, '2']
+);
+$changesBefore = count($returnOrders->changes);
+assertTest(
+    "Geçersiz geçiş reddedilir (Teslim edildi → Hazırlanıyor, Teslim edildi → İptal edildi)",
+    expectDomainError(fn() => $statusService->changeStatus($kadminActor, 11, 'Hazırlanıyor'), 422) &&
+    expectDomainError(fn() => $statusService->changeStatus($kadminActor, 11, 'İptal edildi'), 422) &&
+    count($returnOrders->changes) === $changesBefore
+);
+assertTest(
+    "KAdmin başka kırtasiyenin siparişini değiştiremez; öğrenci hiç değiştiremez",
+    expectDomainError(fn() => $statusService->changeStatus($kadminActor, 13, 'İptal edildi'), 404) &&
+    expectDomainError(fn() => $statusService->changeStatus($studentActor, 11, 'Teslim edildi'), 403) &&
+    count($returnOrders->changes) === $changesBefore
+);
+assertTest(
+    "Tanımsız durum metni reddedilir (eski 'delivered' / 'Teslim Edildi' dahil)",
+    expectDomainError(fn() => $statusService->changeStatus($adminActor, 12, 'delivered'), 422) &&
+    expectDomainError(fn() => $statusService->changeStatus($adminActor, 12, 'Teslim Edildi'), 422)
+);
+$returnOrders->orders[14] = ['id' => 14, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Hazırlanıyor', 'items' => []];
+$statusService->changeStatus($adminActor, 14, 'Kargoya verildi');
+assertTest(
+    "Genel Admin her kırtasiyenin siparişini değiştirir; RPC'ye yönetici kimliği gönderilmez",
+    end($returnOrders->changes) == [14, \App\Enums\OrderStatus::Shipped, null]
+);
+
+$sqlFile = file_get_contents(dirname(__DIR__) . '/database/supabase/007_order_status_and_returns.sql');
+preg_match_all("/when '([^']+)'\s+then p_yeni_durum (?:in \(([^)]*)\)|= '([^']+)')/u", $sqlFile, $sqlRules, PREG_SET_ORDER);
+$sqlTransitions = [];
+foreach ($sqlRules as $rule) {
+    $targets = isset($rule[3]) && $rule[3] !== '' ? [$rule[3]] : array_map(fn($t) => trim($t, " '"), explode(',', $rule[2]));
+    sort($targets);
+    $sqlTransitions[$rule[1]] = $targets;
+}
+$phpTransitions = [];
+foreach (\App\Enums\OrderStatus::cases() as $case) {
+    if (!$case->isFinal()) {
+        $targets = array_map(fn($c) => $c->value, $case->allowedNext());
+        sort($targets);
+        $phpTransitions[$case->value] = $targets;
+    }
+}
+ksort($sqlTransitions);
+ksort($phpTransitions);
+assertTest(
+    "PHP'deki sipariş geçişleri 007 betiğindeki SQL fonksiyonuyla aynı",
+    $sqlTransitions !== [] && $sqlTransitions === $phpTransitions
+);
+
+$renderReturnItem = function (array $order, array $item, ?string $returnStatus): string {
+    ob_start();
+    include dirname(__DIR__) . '/app/Views/account/partials/return-item.php';
+    return (string)ob_get_clean();
+};
+$csrfToken = Csrf::token();
+$formHtml = $renderReturnItem(['id' => 10], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], null);
+assertTest(
+    "İade talebi formu CSRF alanı, ürün kimliği ve etiketli neden alanı içerir",
+    str_contains($formHtml, 'name="_csrf_token" value="' . $csrfToken . '"') &&
+    str_contains($formHtml, 'account/orders/10/returns') &&
+    str_contains($formHtml, 'name="product_id" value="1"') &&
+    str_contains($formHtml, '<label for="return-reason-10-1"') && str_contains($formHtml, 'id="return-reason-10-1"')
+);
+$statusHtml = $renderReturnItem(['id' => 10], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], 'Talep edildi');
+assertTest(
+    "İade talebi açılmış satırda buton yerine iade durumu gösterilir",
+    str_contains($statusHtml, 'İade: Talep edildi') && !str_contains($statusHtml, '<form') && !str_contains($statusHtml, 'İade talebi</summary>')
+);
+$phase4Routes = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+assertTest(
+    "İade talebi rotaları kayıtlı (web formu ve API)",
+    in_array('POST /account/orders/{id}/returns', $phase4Routes, true) &&
+    in_array('POST /api/v1/orders/{id}/returns', $phase4Routes, true) &&
+    in_array('POST /returns/status', $phase4Routes, true)
+);
+
+assertTest(
+    "POS kaldırıldı: sınıflar ve rotalar yok, Siparişler ekranı rotaları kayıtlı",
+    !class_exists(\App\Services\PosService::class) && !class_exists(\App\Controllers\PosController::class) &&
+    !class_exists(\App\Controllers\SaleController::class) && !class_exists(\App\Controllers\Api\PosApiController::class) &&
+    array_filter($phase4Routes, fn($r) => str_contains($r, "/pos") || str_contains($r, " /sales")) === [] &&
+    in_array("GET /orders", $phase4Routes, true) && in_array("GET /orders/detail", $phase4Routes, true) &&
+    in_array("POST /orders/status", $phase4Routes, true)
+);
+// --- 4. aşama code-review düzeltmeleri ---
+$authVersion = (new ReflectionClassConstant(\App\Helpers\Auth::class, 'SESSION_VERSION'))->getValue();
+$savedSession = $_SESSION ?? [];
+$savedGet = $_GET;
+$_SESSION['user'] = ['id' => 'admin-test', 'role_slug' => 'admin', 'auth_version' => $authVersion];
+$_GET = ['store_id' => '2'];
+$orderControllerRef = new ReflectionClass(\App\Controllers\OrderController::class);
+$resolveStore = $orderControllerRef->getMethod('resolveStoreId');
+$adminFiltered = $resolveStore->invoke($orderControllerRef->newInstanceWithoutConstructor());
+$_GET = [];
+$adminUnfiltered = $resolveStore->invoke($orderControllerRef->newInstanceWithoutConstructor());
+$_SESSION = $savedSession;
+$_GET = $savedGet;
+assertTest(
+    "Genel Admin /orders?store_id=2 bağlantısında yalnızca o kırtasiyeye süzülür, parametresizse hepsini görür",
+    $adminFiltered === 2 && $adminUnfiltered === null
+);
+
+$returnControllerSrc = file_get_contents(__DIR__ . '/../app/Controllers/ReturnController.php');
+$orderApiSrc = file_get_contents(__DIR__ . '/../app/Controllers/Api/OrderApiController.php');
+$chunkSize = (new ReflectionClassConstant(\App\Models\OrderSummary::class, 'IN_CHUNK_SIZE'))->getValue();
+assertTest(
+    "İade kararı yazma yetkisi ister; API'de CSRF yalnızca geçerli token ile atlanır; in.() sorguları parçalanır",
+    preg_match('/function updateStatus\(\).*?canWriteManagementData\(\)/s', $returnControllerSrc) === 1 &&
+    str_contains($orderApiSrc, '!$this->isTokenAuthenticated()') &&
+    !str_contains($orderApiSrc, 'getBearerToken() === null') &&
+    method_exists(\App\Models\OrderSummary::class, 'selectIn') && $chunkSize <= 100
 );
 
 // --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---

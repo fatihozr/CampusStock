@@ -16,6 +16,7 @@ Projede yalnızca şu kavramlar vardır:
 - **Stok Hareket**: sipariş hareketi veya admin hareketi (giriş/çıkış)
 - **Sepet** → **Sipariş** → **Sipariş Detay** (adet, birim fiyat, puan, yorum)
 - **Ödeme** (yöntem, durum, kart sahibi, kartın son 4 hanesi), **Kargo**, **İade**
+- Sipariş durumları (`siparis_durum_check`): Beklemede, Onaylandı, Hazırlanıyor, Kargoya verildi, Teslim edildi, İptal edildi. Yeni siparişler "Hazırlanıyor" ile başlar; "Beklemede" ve "Onaylandı" şimdilik kullanılmıyor. İade durumları (`iade_durumu_check`): Talep edildi, Onaylandı, Reddedildi, Tamamlandı ("Tamamlandı" şimdilik kullanılmıyor).
 
 Supabase tablo ve kolon adları Türkçedir (`urun`, `kirtasiye`, `stok`, `siparis`, `mevcut_miktar`...). Şema değiştirilmez. Türkçe-İngilizce eşleme yalnızca repository katmanında yapılır.
 
