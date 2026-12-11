@@ -931,6 +931,71 @@ assertTest(
 $bearerAuth::reset();
 $_SESSION = $savedApiSession;
 
+// --- 5. aşama: yerel modda siparişler tek kaynaktan (mock) okunur ---
+MockDataService::reset();
+$localOrders = new \App\Models\Order();
+$listed = $localOrders->getAll();
+$summaryIds = array_column((new \App\Models\OrderSummary())->getAll(), 'id');
+$firstOrder = $localOrders->findById(1);
+assertTest(
+    "Yerel mod: /orders, /account/orders ve raporlar aynı mock siparişleri gösterir",
+    array_column($listed, 'id') === $summaryIds && $summaryIds === [2, 1] &&
+    $listed[0]['order_no'] === 'SIP-00002' && $listed[0]['pickup_code'] === 'CS-0002' &&
+    is_array($firstOrder) && count($firstOrder['items']) === 2 && $firstOrder['student_full_name'] === 'Ali Kaya' &&
+    $firstOrder['student_email'] === 'ali.kaya@itu.edu.tr' && $firstOrder['order_status'] === 'Teslim edildi' &&
+    $localOrders->findByOrderNo('SIP-00001')['id'] === 1 && $localOrders->findByPickupCode('CS-0002')['id'] === 2 &&
+    $localOrders->findById(999) === null && $localOrders->getOrderItems(999) === []
+);
+assertTest(
+    "Yerel mod: öğrenci yalnızca kendi siparişlerini görür; boş öğrenci kimliği hiçbir sipariş döndürmez",
+    array_column($localOrders->getAll(['student_id' => 3]), 'id') === [1] &&
+    array_column($localOrders->getAll(['student_id' => '3']), 'id') === [1] &&
+    $localOrders->getAll(['student_id' => '']) === [] &&
+    array_column($localOrders->getAll(['order_status' => 'Hazırlanıyor']), 'id') === [2] &&
+    $localOrders->getAll(['store_id' => 2]) === []
+);
+
+$stockBefore = (float)(new Product())->find(1, 1)['current_stock'];
+$created = (new \App\Services\OrderService())->createOrder(3, [
+    'store_id' => 1, 'payment_method' => 'cash_pickup',
+    'items' => [['product_id' => 1, 'quantity' => 2, 'unit_price' => 0.01]],
+]);
+$stockAfterOrder = (float)(new Product())->find(1, 1)['current_stock'];
+$createdId = (int)$created['id'];
+$catalogPrice = (float)(new Product())->find(1, 1)['sale_price'];
+assertTest(
+    "Yerel mod: yeni sipariş mock'a yazılır, 'Hazırlanıyor' ile başlar, stok düşer, fiyat istekten değil stoktan gelir; her ekranda görünür",
+    $created['order_status'] === 'Hazırlanıyor' && $created['payment_method'] === 'Gel-Al (Teslimde)' &&
+    $created['payment_status'] === 'Bekliyor' && $stockAfterOrder === $stockBefore - 2 &&
+    (float)$created['items'][0]['unit_price'] === $catalogPrice && (float)$created['final_amount'] === round($catalogPrice * 2, 2) &&
+    in_array($createdId, array_column($localOrders->getAll(['student_id' => 3]), 'id'), true) &&
+    in_array($createdId, array_column((new \App\Models\OrderSummary())->getAll(), 'id'), true)
+);
+
+(new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'İptal edildi');
+$cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn($o) => $o['id'] === $createdId))[0] ?? [];
+assertTest(
+    "Yerel mod: durum değişikliği kalıcıdır ve iptalde stok geri eklenir (önceki SQLite 'received' sorunu yok)",
+    $localOrders->findById($createdId)['order_status'] === 'İptal edildi' &&
+    ($cancelledSummary['order_status'] ?? null) === 'İptal edildi' &&
+    (float)(new Product())->find(1, 1)['current_stock'] === $stockBefore &&
+    expectDomainError(fn() => (new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'Hazırlanıyor'), 422)
+);
+
+$localReturnId = (new \App\Services\ReturnService())->createRequest($studentActor, 1, 1, 'Ucu kırık geldi');
+assertTest(
+    "Yerel mod: teslim edilmiş mock siparişte iade açılır; başkasının siparişi bulunamaz",
+    $localReturnId > 0 &&
+    expectDomainError(fn() => (new \App\Services\ReturnService())->createRequest($otherStudent, 1, 3, 'Deneme'), 404)
+);
+
+$orderSrc = (string)file_get_contents(__DIR__ . '/../app/Models/Order.php');
+assertTest(
+    "Order yerel veritabanı kullanmaz (PDO, Database, ensureTableExists yok)",
+    !str_contains($orderSrc, 'PDO') && !str_contains($orderSrc, 'Database') && !str_contains($orderSrc, 'ensureTableExists')
+);
+MockDataService::reset();
+
 // --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
 if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
     echo " [- SKIP] SQLite yedeği dosya yokken oluşturulur (pdo_sqlite sürücüsü yüklü değil)\n";
