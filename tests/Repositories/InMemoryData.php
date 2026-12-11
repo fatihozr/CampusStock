@@ -26,6 +26,9 @@ final class InMemoryData
     /** @var array<string, array{product_id: int, store_id: int, price: float, quantity: int}> "ürün:kırtasiye" => satır */
     public array $stocks = [];
 
+    /** @var array<int, array{id: int, product_id: int, store_id: int, movement_type: string, quantity: int, notes: string, reference_type: string, reference_id: string|null, user_id: string|null, created_at: string}> */
+    public array $movements = [];
+
     public function __construct()
     {
         $this->reset();
@@ -69,6 +72,29 @@ final class InMemoryData
                 'category_id' => $categoryId,
             ];
             $this->stocks[$id . ':1'] = ['product_id' => $id, 'store_id' => 1, 'price' => $price, 'quantity' => $quantity];
+        }
+
+        // Tohum hareketleri stoğu değiştirmez; yalnızca geçmişi gösterir.
+        $today = date('Y-m-d');
+        $this->movements = [];
+        foreach ([
+            [1, 1, 'Giriş', 50, 'Açılış girişi', date('Y-m-d 09:15:00', strtotime('-2 days'))],
+            [2, 1, 'Satış', -5, 'Öğrenci siparişi çıkışı', date('Y-m-d 14:20:00', strtotime('-1 day'))],
+            [3, 9, 'Satış', -2, 'Vize haftası yoğun satış', $today . ' 10:05:00'],
+            [4, 3, 'Giriş', 40, 'Dönem başı stok takviyesi', $today . ' 08:45:00'],
+        ] as [$id, $productId, $type, $quantity, $notes, $createdAt]) {
+            $this->movements[$id] = [
+                'id'             => $id,
+                'product_id'     => $productId,
+                'store_id'       => 1,
+                'movement_type'  => $type,
+                'quantity'       => $quantity,
+                'notes'          => $notes,
+                'reference_type' => 'manual',
+                'reference_id'   => null,
+                'user_id'        => null,
+                'created_at'     => $createdAt,
+            ];
         }
     }
 

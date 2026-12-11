@@ -75,12 +75,6 @@ final class MockDataService
         $now   = date('Y-m-d H:i:s');
 
         return [
-            'stock_movements' => [
-                ['id' => 1, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'purchase', 'quantity' => 50, 'prev_stock' => 0, 'next_stock' => 50, 'notes' => 'Açılış toptan tedarik girişi', 'created_at' => date('Y-m-d 09:15:00', strtotime('-2 days'))],
-                ['id' => 2, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'sale', 'quantity' => -5, 'prev_stock' => 50, 'next_stock' => 45, 'notes' => 'Öğrenci siparişi çıkışı', 'created_at' => date('Y-m-d 14:20:00', strtotime('-1 day'))],
-                ['id' => 3, 'product_id' => 9, 'store_id' => 1, 'product_name' => 'Casio FX-82MS Hesap Makinesi', 'movement_type' => 'sale', 'quantity' => -2, 'prev_stock' => 5, 'next_stock' => 3, 'notes' => 'Vize haftası yoğun satış', 'created_at' => "{$today} 10:05:00"],
-                ['id' => 4, 'product_id' => 3, 'store_id' => 1, 'product_name' => 'Gıpta A4 120 Yaprak Spiralli Defter', 'movement_type' => 'purchase', 'quantity' => 40, 'prev_stock' => 44, 'next_stock' => 84, 'notes' => 'Dönem başı stok takviyesi', 'created_at' => "{$today} 08:45:00"]
-            ],
             // Öğrenci siparişleri (Supabase: siparis + siparis_detay + odeme). Tutar ürün satırlarının toplamıdır.
             'orders' => [
                 [

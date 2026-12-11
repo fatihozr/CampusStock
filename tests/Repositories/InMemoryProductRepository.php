@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Repositories;
 
-use App\Models\StockMovement;
 use App\Repositories\ProductRepository;
 use Exception;
 
@@ -133,43 +132,6 @@ final class InMemoryProductRepository implements ProductRepository
         unset($this->db->products[$id]);
         $this->db->stocks = array_filter($this->db->stocks, fn(array $s): bool => $s['product_id'] !== $id);
         return true;
-    }
-
-    public function recordStockMovement(
-        int $productId,
-        int $storeId,
-        int $quantity,
-        string $type,
-        string $referenceType,
-        ?string $referenceId,
-        string $notes,
-        ?string $userId
-    ): void {
-        $key = $productId . ':' . $storeId;
-        if (!isset($this->db->stocks[$key])) {
-            throw new Exception("Ürünün bu kırtasiyede stok kaydı yok (ID: {$productId})");
-        }
-
-        $prev = $this->db->stocks[$key]['quantity'];
-        $next = $prev + $quantity;
-        if ($next < 0) {
-            throw new Exception("Yetersiz stok! Mevcut: {$prev}, İstenen çıkış: " . abs($quantity));
-        }
-
-        (new StockMovement())->record([
-            'product_id'     => $productId,
-            'store_id'       => $storeId,
-            'product_name'   => $this->db->products[$productId]['name'] ?? '',
-            'movement_type'  => $type,
-            'quantity'       => $quantity,
-            'prev_stock'     => $prev,
-            'next_stock'     => $next,
-            'reference_type' => $referenceType,
-            'reference_id'   => $referenceId,
-            'notes'          => $notes,
-            'created_by'     => $userId,
-        ]);
-        $this->db->stocks[$key]['quantity'] = $next;
     }
 
     public function firstStoreId(): int

@@ -187,16 +187,17 @@ class Product
             throw new Exception('Stok işlemi için geçerli bir kırtasiye şubesi bulunamadı.');
         }
 
-        $this->repository->recordStockMovement(
-            $productId,
-            $resolvedStoreId,
-            (int)round($quantityChange),
-            $type,
-            $refType,
-            $refId,
-            $notes ?? ($quantityChange >= 0 ? 'Stok girişi' : 'Stok çıkışı'),
-            is_string($userId) ? $userId : null
-        );
+        // Miktar yalnızca hareketle değişir; hareket stok satırını aynı işlemde günceller.
+        (new StockMovement())->record([
+            'product_id'     => $productId,
+            'store_id'       => $resolvedStoreId,
+            'movement_type'  => $type,
+            'quantity'       => (int)round($quantityChange),
+            'reference_type' => $refType,
+            'reference_id'   => $refId,
+            'notes'          => $notes ?? ($quantityChange >= 0 ? 'Stok girişi' : 'Stok çıkışı'),
+            'user_id'        => is_string($userId) ? $userId : null,
+        ]);
 
         return true;
     }

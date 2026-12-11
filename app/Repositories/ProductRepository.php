@@ -60,21 +60,6 @@ interface ProductRepository
 
     public function delete(int $id): bool;
 
-    /**
-     * Stok hareketi kaydeder; miktar yalnızca bu yolla değişir. Stok satırı olmayan üründe
-     * veya miktar sıfırın altına düşecekse hata verir.
-     */
-    public function recordStockMovement(
-        int $productId,
-        int $storeId,
-        int $quantity,
-        string $type,
-        string $referenceType,
-        ?string $referenceId,
-        string $notes,
-        ?string $userId
-    ): void;
-
     /** Kırtasiye belirtilmediğinde kullanılan ilk kırtasiye; yoksa 0. */
     public function firstStoreId(): int;
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use App\Models\StockMovement;
 use App\Services\SupabaseClient;
 use Exception;
 
@@ -210,32 +209,6 @@ final class SupabaseProductRepository implements ProductRepository
         $sb->delete('stok', ['urun_id' => 'eq.' . $id]);
         $sb->delete('urun', ['urun_id' => 'eq.' . $id]);
         return true;
-    }
-
-    public function recordStockMovement(
-        int $productId,
-        int $storeId,
-        int $quantity,
-        string $type,
-        string $referenceType,
-        ?string $referenceId,
-        string $notes,
-        ?string $userId
-    ): void {
-        // Hareket, stok miktarını veritabanında aynı işlemde değiştirir (campusstock_record_*_stock_movement).
-        $movementId = (new StockMovement())->record([
-            'product_id'     => $productId,
-            'store_id'       => $storeId,
-            'movement_type'  => $type,
-            'quantity'       => $quantity,
-            'reference_type' => $referenceType,
-            'reference_id'   => $referenceId,
-            'user_id'        => $userId,
-            'notes'          => $notes,
-        ]);
-        if ($movementId <= 0) {
-            throw new Exception('Stok hareketi kaydı kimliği alınamadı.');
-        }
     }
 
     public function firstStoreId(): int

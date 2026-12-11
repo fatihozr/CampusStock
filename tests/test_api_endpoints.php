@@ -40,6 +40,7 @@ use App\Repositories\Repositories;
 use Tests\Repositories\InMemoryCategoryRepository;
 use Tests\Repositories\InMemoryData;
 use Tests\Repositories\InMemoryProductRepository;
+use Tests\Repositories\InMemoryStockMovementRepository;
 use Tests\Repositories\InMemoryStoreRepository;
 use Tests\Repositories\InMemoryUniversityRepository;
 
@@ -49,6 +50,7 @@ Repositories::useProducts(new InMemoryProductRepository($inMemoryData));
 Repositories::useCategories(new InMemoryCategoryRepository($inMemoryData));
 Repositories::useUniversities(new InMemoryUniversityRepository($inMemoryData));
 Repositories::useStores(new InMemoryStoreRepository($inMemoryData));
+Repositories::useStockMovements(new InMemoryStockMovementRepository($inMemoryData));
 
 function resetTestData(): void
 {
@@ -358,7 +360,7 @@ foreach ($phase3Products as $p) {
 assertTest("Stok durumu etiketi kritik eşiğe göre hesaplanır", $labelsOk);
 
 $movementId = (new StockMovement())->record(['product_id' => 1, 'store_id' => 1, 'movement_type' => 'adjustment', 'quantity' => 1]);
-$recordedMovement = MockDataService::find('stock_movements', (int)$movementId);
+$recordedMovement = array_column((new StockMovement())->getAll(['product_id' => 1, 'store_id' => 1]), null, 'id')[(int)$movementId] ?? null;
 assertTest(
     "Stok hareketinde alış maliyeti (unit_cost) tutulmaz",
     $recordedMovement !== null && !array_key_exists('unit_cost', $recordedMovement)
@@ -1513,14 +1515,15 @@ $migratedModels7 = [
     'Category' => ['categories', 'useCategories', \App\Repositories\SupabaseCategoryRepository::class],
     'University' => ['universities', 'useUniversities', \App\Repositories\SupabaseUniversityRepository::class],
     'Store'    => ['stores', 'useStores', \App\Repositories\SupabaseStoreRepository::class],
+    'StockMovement' => ['stockMovements', 'useStockMovements', \App\Repositories\SupabaseStockMovementRepository::class],
 ];
 resetTestData();
 $modelProblems7 = [];
 foreach ($migratedModels7 as $model7 => [$getter7, $setter7, $supabaseClass7]) {
     $src7 = (string)file_get_contents($root . '/app/Models/' . $model7 . '.php');
     if (str_contains($src7, 'isEnabled') || str_contains($src7, 'SupabaseClient') || str_contains($src7, 'MockDataService') ||
-        preg_match("/'(urun|stok|kirtasiye|kategori|universite|siparis|sepet|kullanici|iade|odeme|kargo)'/", $src7)) {
-        $modelProblems7[] = $model7 . ': Supabase/mock dalı veya Türkçe tablo adı';
+        preg_match('/->(select|insert|update|upsert|delete|findOne|rpc)\(\s*\x27/', $src7)) {
+        $modelProblems7[] = $model7 . ': Supabase/mock dalı veya doğrudan tablo çağrısı';
     }
     $testRepo7 = Repositories::$getter7();
     Repositories::$setter7(null);
@@ -1538,12 +1541,13 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/
     }
 }
 assertTest(
-    "Taşınan modellerde Supabase/mock dalı ve Türkçe tablo adı yok; uygulama varsayılan olarak Supabase repository'lerini kullanır, bellek içi repository'ler yalnızca testlerde",
+    "Taşınan modellerde Supabase/mock dalı ve doğrudan tablo çağrısı yok; uygulama varsayılan olarak Supabase repository'lerini kullanır, bellek içi repository'ler yalnızca testlerde",
     $modelProblems7 === [] && !str_contains($productSrc7, 'Stok sayımı') &&
     !str_contains((string)file_get_contents($root . '/app/Controllers/Api/CategoryApiController.php'), 'getTree') &&
     !array_key_exists('kategori_id', (new Category())->getAll()[0] ?? []) &&
     !array_key_exists('kirtasiye_id', (new Store())->find(1) ?? ['kirtasiye_id' => 1]) && (new Store())->find(1)['university_name'] === (new University())->find(1)['name'] &&
     !array_key_exists('ad', (new University())->find(1) ?? ['ad' => 1]) && count((new Store())->getAll(1)) === 2 &&
+    array_keys((new StockMovement())->getRecent(1)[0] ?? []) === ['id', 'product_id', 'product_name', 'store_id', 'store_name', 'movement_type', 'quantity', 'notes', 'created_at'] &&
     str_contains($supabaseProductSrc7, "'urun_adi'") && $appRefsToInMemory7 === [],
     implode(', ', array_merge($modelProblems7, $appRefsToInMemory7)) ?: null
 );
