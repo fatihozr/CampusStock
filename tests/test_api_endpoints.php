@@ -414,6 +414,16 @@ assertTest(
     (new Product())->count(['limit' => 2, 'offset' => 4]) === count($phase3Products) &&
     count((new Product())->getAll(['limit' => 2, 'offset' => 4])) === 2
 );
+// Üründe uydurma değer yok: stok satırı yoksa kırtasiye, kategori bulunamazsa kategori adı null.
+$inMemoryData->products[500] = ['id' => 500, 'name' => 'Stoksuz Ürün', 'description' => '', 'image_url' => '', 'category_id' => 999];
+$orphanProduct = (new Product())->find(500);
+assertTest(
+    "Ürün satırında uydurma değer yok (status, store_id 1, 'Genel Kırtasiye')",
+    $orphanProduct !== null && !array_key_exists('status', $orphanProduct) &&
+    $orphanProduct['store_id'] === null && $orphanProduct['category_name'] === null &&
+    !array_key_exists('status', (new Product())->find(1) ?? ['status' => 1])
+);
+resetTestData();
 // Kırtasiye ve üniversitede uydurma değer yok: bilinmeyen alan null döner.
 $bareStore = (new Store())->store(['university_id' => 1, 'name' => 'Saatsiz Şube']);
 $bareUniversity = (new University())->store(['name' => 'Adressiz Üniversite', 'city' => 'Sivas']);

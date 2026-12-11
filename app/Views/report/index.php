@@ -61,7 +61,7 @@
                                     <tr>
                                         <td class="fw-semibold"><?= e($product['name']) ?></td>
                                         <td><?= e($product['description'] ?? '') ?></td>
-                                        <td><?= e($product['category_name']) ?></td>
+                                        <td><?= e($product['category_name'] ?? '—') ?></td>
                                         <td class="text-end"><?= number_format((float)$product['current_stock'], 0, ',', '.') ?></td>
                                         <td class="text-end"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</td>
                                         <td class="text-end"><?= number_format((float)$product['current_stock'] * (float)$product['sale_price'], 2, ',', '.') ?> ₺</td>

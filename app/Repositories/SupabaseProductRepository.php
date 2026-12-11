@@ -76,7 +76,7 @@ final class SupabaseProductRepository implements ProductRepository
                 continue;
             }
             // Belirli bir şube istenmişse o şubenin fiyat ve stoğu gösterilir
-            $shown = $stockByProduct[$productId] ?? ['price' => 0.0, 'quantity' => 0, 'store_id' => $storeId ?? 1];
+            $shown = $stockByProduct[$productId] ?? ['price' => 0.0, 'quantity' => 0, 'store_id' => $storeId];
             if ($lowestStockRow && isset($stockByProduct[$productId])) {
                 // Kritik listede, eşiğin altına düşen şubenin miktarı, fiyatı ve kimliği gösterilir;
                 // böylece miktar, etiket ve filtre aynı stok satırına dayanır.
@@ -91,14 +91,13 @@ final class SupabaseProductRepository implements ProductRepository
             $rows[] = [
                 'id'            => $productId,
                 'category_id'   => $categoryId,
-                'category_name' => $categoryNames[$categoryId] ?? 'Genel Kırtasiye',
+                'category_name' => ($categoryNames[$categoryId] ?? '') !== '' ? $categoryNames[$categoryId] : null,
                 'store_id'      => $shown['store_id'],
                 'name'          => (string)($product['urun_adi'] ?? ''),
                 'description'   => (string)($product['aciklama'] ?? ''),
                 'sale_price'    => $shown['price'],
                 'current_stock' => $shown['quantity'],
                 'image_url'     => (string)($product['gorsel_url'] ?? ''),
-                'status'        => 'active',
             ];
         }
 

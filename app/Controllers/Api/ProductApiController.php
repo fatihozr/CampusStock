@@ -111,9 +111,9 @@ class ProductApiController extends BaseApiController
             'name'          => (string)$product['name'],
             'description'   => (string)($product['description'] ?? ''),
             'category_id'   => (int)$product['category_id'],
-            'category_name' => (string)$product['category_name'],
+            'category_name' => $product['category_name'],
             'image_url'     => (string)($product['image_url'] ?? ''),
-            'store_id'      => (int)$product['store_id'],
+            'store_id'      => $product['store_id'] !== null ? (int)$product['store_id'] : null,
             'sale_price'    => (float)$product['sale_price'],
             'current_stock' => (float)$product['current_stock'],
         ];

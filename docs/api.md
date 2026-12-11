@@ -72,6 +72,7 @@ Hata durumunda:
   }
 }
 ```
+- Hiçbir kırtasiyede stok satırı olmayan üründe `store_id`, kategorisi bulunamayan üründe `category_name` `null` döner (önceden `1` ve "Genel Kırtasiye" uyduruluyordu; 2026-12-11).
 - `total` süzgece (arama, kategori, kırtasiye) uyan ürünlerin toplam sayısıdır; `limit` ve `offset` onu etkilemez. **Yanıt değişikliği (2026-12-11):** önceden yalnızca dönen sayfadaki ürün sayısını veriyordu.
 
 ---

@@ -12,7 +12,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <div>
                     <a href="<?= base_url('products' . ($selectedStoreId !== null ? '?store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left me-1"></i>Ürünlere dön</a>
                     <h4 class="fw-bold mb-1"><?= e($product['name']) ?></h4>
-                    <div class="text-muted"><?= e($product['category_name']) ?></div>
+                    <div class="text-muted"><?= e($product['category_name'] ?? '—') ?></div>
                 </div>
                 <?php if (Auth::canAdjustStoreStock() || Auth::canWriteManagementData()): ?>
                     <div class="d-flex flex-wrap gap-2">
@@ -65,7 +65,7 @@ include dirname(__DIR__) . '/partials/header.php';
                         <div class="col-sm-6">
                             <div class="card border-0 shadow-sm h-100"><div class="card-body">
                                 <div class="small text-muted">Kategori</div>
-                                <div class="fs-5 fw-semibold"><?= e($product['category_name']) ?></div>
+                                <div class="fs-5 fw-semibold"><?= e($product['category_name'] ?? '—') ?></div>
                             </div></div>
                         </div>
                     </div>
