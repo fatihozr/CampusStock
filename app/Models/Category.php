@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Repositories\Repositories;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 
@@ -15,7 +16,7 @@ class Category
     {
         if (!SupabaseClient::isEnabled()) {
             $cats = MockDataService::all(self::TABLE);
-            $products = MockDataService::all('products');
+            $products = Repositories::products()->findAll();
 
             foreach ($cats as &$c) {
                 $count = 0;

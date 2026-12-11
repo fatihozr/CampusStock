@@ -35,7 +35,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur
 │   ├── Helpers/         # Auth, CSRF ve görünüm yardımcıları
 │   ├── Middleware/      # Ara katmanlar için ayrılmış klasör
 │   ├── Models/          # Kullanıcı, ürün, sipariş ve diğer modeller
-│   ├── Repositories/    # Veri erişim katmanı için ayrılmış klasör
+│   ├── Repositories/    # Veri erişim katmanı (arayüz + Supabase uygulaması)
 │   ├── Services/        # Sipariş, iade, mock veri ve Supabase servisleri
 │   └── Views/           # Yönetim paneli ve hesap görünümleri
 ├── database/

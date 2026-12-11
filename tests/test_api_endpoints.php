@@ -10,12 +10,14 @@ if (file_exists($autoloadPath)) {
     require_once $autoloadPath;
 } else {
     spl_autoload_register(function ($class) {
-        $prefix = 'App\\';
-        $baseDir = dirname(__DIR__) . '/app/';
-        $len = strlen($prefix);
-        if (strncmp($prefix, $class, $len) !== 0) return;
-        $file = $baseDir . str_replace('\\', '/', substr($class, $len)) . '.php';
-        if (file_exists($file)) require_once $file;
+        $prefixes = ['App\\' => dirname(__DIR__) . '/app/', 'Tests\\' => __DIR__ . '/'];
+        foreach ($prefixes as $prefix => $baseDir) {
+            $len = strlen($prefix);
+            if (strncmp($prefix, $class, $len) !== 0) continue;
+            $file = $baseDir . str_replace('\\', '/', substr($class, $len)) . '.php';
+            if (file_exists($file)) require_once $file;
+            return;
+        }
     });
 
     $helpersFile = dirname(__DIR__) . '/app/Helpers/functions.php';
@@ -34,8 +36,23 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
+use App\Repositories\Repositories;
+use Tests\Repositories\InMemoryProductRepository;
 
-MockDataService::reset();
+// Testler yalnızca bellek içi repository'lerle çalışır; Supabase'e bağlanılmaz.
+$inMemoryProducts = new InMemoryProductRepository(
+    fn(): array => array_column(MockDataService::all('categories'), 'name', 'id')
+);
+Repositories::useProducts($inMemoryProducts);
+
+function resetTestData(): void
+{
+    global $inMemoryProducts;
+    MockDataService::reset();
+    $inMemoryProducts->reset();
+}
+
+resetTestData();
 Auth::init();
 
 echo "===============================================\n";
@@ -73,27 +90,27 @@ assertTest(
     $productModel->getStoreStockSnapshot(2) === []
 );
 
-// 2. Ürün CRUD (Create -> Update -> Stock Adjust -> Delete)
-$newProdId = $productModel->create(['name' => 'Test Kalem', 'category_id' => 1, 'sale_price' => 50, 'current_stock' => 10]);
-$updated = $productModel->update($newProdId, ['sale_price' => 60, 'current_stock' => 14]);
-$foundNew = $productModel->find($newProdId);
+// 2. Ürün CRUD (Create -> Update -> Delete); açılış stoğu giriş hareketidir
+$newProdId = $productModel->create(['name' => 'Test Kalem', 'category_id' => 1, 'sale_price' => 50, 'current_stock' => 10, 'store_id' => 1]);
 $newProductMovements = (new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 1]);
 assertTest(
-    "Ürün güncellemesi stok artışını hareket olarak kaydeder",
-    $updated && (float)$foundNew['sale_price'] === 60.0 && (float)$foundNew['current_stock'] === 14.0 &&
-    (float)($newProductMovements[0]['quantity'] ?? 0) === 4.0 &&
-    ($newProductMovements[0]['movement_type'] ?? '') === 'Düzeltme' &&
-    trim((string)($newProductMovements[0]['notes'] ?? '')) !== ''
-);
-$productModel->update($newProdId, ['current_stock' => 7]);
-$newProductMovements = (new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 1]);
-assertTest(
-    "Şube filtresi stok düzeltme hareketlerini gösterir",
-    (float)($newProductMovements[0]['quantity'] ?? 0) === -7.0 &&
-    ($newProductMovements[0]['movement_type'] ?? '') === 'Düzeltme' &&
+    "Yeni ürünün açılış stoğu giriş hareketiyle kaydedilir",
+    (float)$productModel->find($newProdId, 1)['current_stock'] === 10.0 &&
+    (float)($newProductMovements[0]['quantity'] ?? 0) === 10.0 &&
+    ($newProductMovements[0]['movement_type'] ?? '') === 'Giriş' &&
     (new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 2]) === []
 );
-$productModel->delete($newProdId, false);
+// Stok sayımı kapsam dışı (7. aşama): güncelleme miktarı değiştirmez, hareket yazmaz
+$updated = $productModel->update($newProdId, ['name' => 'Test Kalem 2', 'sale_price' => 60, 'current_stock' => 14, 'store_id' => 1]);
+$foundNew = $productModel->find($newProdId, 1);
+assertTest(
+    "Ürün güncellemesi ad ve fiyatı yazar, gelen miktarı yok sayar ve stok hareketi yazmaz",
+    $updated && $foundNew['name'] === 'Test Kalem 2' && (float)$foundNew['sale_price'] === 60.0 &&
+    (float)$foundNew['current_stock'] === 10.0 &&
+    count((new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 1])) === 1 &&
+    $productModel->update(999999, ['name' => 'Yok']) === false
+);
+$productModel->delete($newProdId);
 assertTest("Ürün CRUD (Silme)", $productModel->find($newProdId) === null);
 
 // 3. Yetersiz Stok Hata Yönetimi (Negative Case)
@@ -199,7 +216,7 @@ assertTest(
     !in_array('Peşin Kasa Müşterisi', array_column($orderRows, 'student_name'), true) &&
     !class_exists('App\\Models\\Sale')
 );
-MockDataService::reset();
+resetTestData();
 // 10. Role Mapping & Fail-Closed Authentication
 $roleModel = new Role();
 assertTest("Bilinmeyen Rol Yetkisiz Kalır", $roleModel->findBySlug('unknown-role') === null);
@@ -270,7 +287,7 @@ assertTest(
 $supabaseClient->clearCache();
 
 // 12. Alan dışı kavramlar (Aşama 3): sahte ürün alanları ve müşteri cari hesabı yok
-MockDataService::reset();
+resetTestData();
 $fakeProductKeys = ['code', 'barcode', 'unit', 'purchase_price', 'wholesale_price', 'tax_rate', 'min_stock', 'shelf_location'];
 $phase3Products = (new Product())->getAll();
 $leakedProductKeys = [];
@@ -310,7 +327,7 @@ assertTest(
     $allCriticalCount === count($expectedCriticalIds) + 12,
     "Sayı: {$allCriticalCount}"
 );
-MockDataService::reset();
+resetTestData();
 
 $inventoryProducts = (new Product())->getAll();
 $expectedInventoryValue = array_sum(array_map(fn($p) => (float)$p['current_stock'] * (float)$p['sale_price'], $inventoryProducts));
@@ -391,7 +408,7 @@ assertTest(
 );
 
 // 13. Aşama 4: sipariş bazlı iade ve sipariş durum geçişleri
-MockDataService::reset();
+resetTestData();
 
 /** Testler için bellek içi sipariş kaynağı (mock tabloya dokunmaz). */
 final class InMemoryOrderForTests extends \App\Models\Order
@@ -824,7 +841,7 @@ final class FakeAuthServerForTests implements \App\Services\AuthServer
     }
 }
 
-MockDataService::reset();
+resetTestData();
 $savedApiSession = $_SESSION ?? [];
 $apiCsrfToken = \App\Helpers\Csrf::token();
 $bearerAuth = \App\Services\BearerAuth::class;
@@ -951,7 +968,7 @@ $bearerAuth::reset();
 $_SESSION = $savedApiSession;
 
 // --- 5. aşama: yerel modda siparişler tek kaynaktan (mock) okunur ---
-MockDataService::reset();
+resetTestData();
 $localOrders = new \App\Models\Order();
 $listed = $localOrders->getAll();
 $summaryIds = array_column((new \App\Models\OrderSummary())->getAll(), 'id');
@@ -1027,7 +1044,7 @@ assertTest(
     "Order yerel veritabanı kullanmaz (PDO, Database, ensureTableExists yok)",
     !str_contains($orderSrc, 'PDO') && !str_contains($orderSrc, 'Database') && !str_contains($orderSrc, 'ensureTableExists')
 );
-MockDataService::reset();
+resetTestData();
 
 // --- 5. aşama: yerel veritabanı katmanı kaldırıldı ---
 $root = dirname(__DIR__);
@@ -1047,7 +1064,7 @@ assertTest(
 );
 
 // --- 6a. aşama: mağaza sunucu tarafı (ShopService, teslimat türü, fiyatın sunucuda belirlenmesi, yetki) ---
-MockDataService::reset();
+resetTestData();
 $_SESSION['campus_mock_carts'] = [];
 use App\Enums\DeliveryType;
 use App\Enums\PaymentMethod;
@@ -1264,7 +1281,7 @@ assertTest(
     str_contains($orderModelSrc, "'p_expected_subtotal'") && !str_contains($orderModelSrc, "'unit_price' => (float)")
 );
 $_SESSION['campus_mock_carts'] = [];
-MockDataService::reset();
+resetTestData();
 
 // --- 6b. aşama: shop/index.php partial'lara bölündü, satır içi JS/CSS dosyalara taşındı, Sesli Oku eklendi ---
 $shopViewDir = $root . '/app/Views/shop';
@@ -1357,7 +1374,7 @@ assertTest(
 );
 
 // --- 6c. aşama: kart sahibi ve son 4 hane, erişilebilirlik ---
-MockDataService::reset();
+resetTestData();
 $_SESSION['campus_mock_carts'] = [];
 $shop6c = new ShopService();
 $shop6c->addToCart('3', 1, 1, 1, 1);
@@ -1484,13 +1501,57 @@ assertTest(
     substr_count($sql013, 'grant execute on function') === 2 && str_ends_with(trim($sql013), 'commit;'),
     json_encode([$mockOrders013[$cardOrder['id']]['payment_status'] ?? null, $mockOrders013[$cashOrder['id']]['payment_status'] ?? null])
 );
-// Stok kaydı olmayan kırtasiyede yalnızca miktar gönderilirse ürün alanları yazılmadan reddedilir (Supabase dalı)
-$productSrc013 = (string)file_get_contents($root . '/app/Models/Product.php');
+// 7. aşama: Product verisi yalnızca repository'den gelir
+resetTestData();
+$productSrc7 = (string)file_get_contents($root . '/app/Models/Product.php');
+$supabaseProductSrc7 = (string)file_get_contents($root . '/app/Repositories/SupabaseProductRepository.php');
+Repositories::useProducts(null);
+$defaultProductRepo7 = Repositories::products();
+Repositories::useProducts($inMemoryProducts);
+$appRefsToInMemory7 = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/app', FilesystemIterator::SKIP_DOTS)) as $phpFile) {
+    if ($phpFile->getExtension() === 'php' && str_contains((string)file_get_contents($phpFile->getPathname()), 'InMemory')) {
+        $appRefsToInMemory7[] = basename($phpFile->getPathname());
+    }
+}
 assertTest(
-    "Ürün güncellemesinde stok kaydı yokken yalnızca miktar gelirse, ürün yazılmadan önce anlaşılır mesajla reddedilir",
-    str_contains($productSrc013, 'if ($hasStock && !$hasPrice && $existingStock === null)') &&
-    strpos($productSrc013, 'önce satış fiyatını girin') < strpos($productSrc013, '$sb->update(\'urun\', [\'urun_id\' => \'eq.\' . $id], $payload);')
+    "Product modelinde Supabase/mock dalı ve Türkçe tablo adı yok; uygulama varsayılan olarak Supabase repository'sini kullanır, bellek içi repository yalnızca testlerde",
+    !str_contains($productSrc7, 'isEnabled') && !str_contains($productSrc7, 'SupabaseClient') &&
+    !str_contains($productSrc7, 'MockDataService') && !preg_match("/'(urun|stok|kirtasiye|kategori)'/", $productSrc7) &&
+    !str_contains($productSrc7, 'Stok sayımı') &&
+    $defaultProductRepo7 instanceof \App\Repositories\SupabaseProductRepository &&
+    str_contains($supabaseProductSrc7, "'urun_adi'") && $appRefsToInMemory7 === [],
+    implode(', ', $appRefsToInMemory7) ?: null
 );
+// Kırtasiye × ürün: aynı ürün iki kırtasiyede; toplam, kırtasiye ve kritik satır doğru gelir
+$productModel7 = new Product();
+$noStockRowCaught7 = false;
+try {
+    $productModel7->adjustStock(1, 5, 'purchase', 'manual', null, null, null, 2);
+} catch (Throwable $e) {
+    $noStockRowCaught7 = str_contains($e->getMessage(), 'stok kaydı yok');
+}
+$productModel7->update(1, ['sale_price' => 190, 'store_id' => 2]);
+$productModel7->adjustStock(1, 2, 'purchase', 'manual', null, null, null, 2);
+$critical7 = array_column($productModel7->getCriticalStock(50), null, 'id');
+$negativeCaught7 = false;
+try {
+    $productModel7->adjustStock(1, -3, 'adjustment', 'manual', null, null, null, 2);
+} catch (Throwable $e) {
+    $negativeCaught7 = str_contains($e->getMessage(), 'Yetersiz stok');
+}
+assertTest(
+    "Stok satırı olmayan kırtasiyede hareket reddedilir; fiyat satırı açar; toplam, kırtasiye ve kritik satır ayrı hesaplanır; miktar hiçbir hareketle sıfırın altına inmez",
+    $noStockRowCaught7 && $negativeCaught7 &&
+    (float)$productModel7->find(1)['current_stock'] === 47.0 &&
+    (float)$productModel7->find(1, 1)['current_stock'] === 45.0 && (float)$productModel7->find(1, 1)['sale_price'] === 185.0 &&
+    (float)$productModel7->find(1, 2)['current_stock'] === 2.0 && (float)$productModel7->find(1, 2)['sale_price'] === 190.0 &&
+    (int)($critical7[1]['store_id'] ?? 0) === 2 && (float)($critical7[1]['current_stock'] ?? -1) === 2.0 &&
+    $productModel7->getStoreStockSnapshot(2) === [1 => 2] &&
+    abs($productModel7->getInventoryValue(2) - 380.0) < 0.001 &&
+    count((new Category())->getAll()) === 5 && (int)(array_column((new Category())->getAll(), null, 'id')[1]['product_count'] ?? 0) === 4
+);
+resetTestData();
 
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
 [$a11yHtml, $a11yWarnings] = $renderShop([
@@ -1540,7 +1601,7 @@ assertTest(
     str_contains($shopJs6c, 'lastCheck.textContent')
 );
 $_SESSION['campus_mock_carts'] = [];
-MockDataService::reset();
+resetTestData();
 
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";

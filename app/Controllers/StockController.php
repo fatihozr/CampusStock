@@ -169,7 +169,7 @@ class StockController
         Auth::denyManagementWrite();
         $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
         if ($id > 0) {
-            $this->productModel->delete($id, false);
+            $this->productModel->delete($id);
             $_SESSION['flash_success'] = "Ürün sistemden silindi.";
         }
         redirect('/products');
