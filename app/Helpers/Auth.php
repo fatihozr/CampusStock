@@ -228,11 +228,13 @@ class Auth
         return $storeId;
     }
 
-    public static function canAdjustStoreStock(): bool
+    /**
+     * Oturumdaki kullanıcı bu kırtasiyede (verilmezse seçili ilk kırtasiyede) stok giriş/çıkışı
+     * yapabilir mi. Karar Actor::canAdjustStock'tadır; burası yalnızca görünümler içindir.
+     */
+    public static function canAdjustStoreStock(?int $storeId = null): bool
     {
-        return self::hasRole('kadmin')
-            && self::hasPermission('stocks')
-            && self::storeIds() !== [];
+        return \App\Helpers\Actor::fromAuth()?->canAdjustStock($storeId ?? self::resolveStoreId()) ?? false;
     }
 
     /**

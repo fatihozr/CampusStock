@@ -36,6 +36,8 @@ Hata durumunda:
 
 ## 📦 2. Ürün ve Stok API'leri (`/products`)
 
+> **Not:** 2.3–2.6'daki yazma uçları şu an `403` döner; yönetici hesapları ürünleri API'den yalnızca okur. Stok giriş/çıkışı panelden (`POST /products/stock-in`, `/products/stock-out`) yalnızca kırtasiyeye atanmış KAdmin tarafından yapılır; Genel Admin stok hareketi yapmaz.
+
 ### 2.1 Tüm Ürünleri Listele & Filtrele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/products`

@@ -314,7 +314,18 @@ assertTest(
     Auth::storeIds() === [1, 2]
         && Auth::resolveStoreId(2) === 2
         && Auth::resolveStoreId(3) === null
-        && Auth::canAdjustStoreStock()
+        && Auth::canAdjustStoreStock() && Auth::canAdjustStoreStock(2) && !Auth::canAdjustStoreStock(3)
+);
+$stockKadmin = new \App\Helpers\Actor('k1', 'kadmin', [1]);
+$stockAdmin = new \App\Helpers\Actor('a1', 'admin');
+$stockMember = new \App\Helpers\Actor('3', 'uye', [1]);
+$stockControllerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/StockController.php');
+assertTest(
+    "Stok giriş/çıkışı yetkisi tek yerde (Actor::canAdjustStock): yalnızca atanmış KAdmin; Genel Admin ve üye yapamaz",
+    $stockKadmin->canAdjustStock(1) && !$stockKadmin->canAdjustStock(2) && !$stockKadmin->canAdjustStock(null) &&
+    !$stockAdmin->canAdjustStock(1) && !$stockAdmin->canAdjustStock(null) && !$stockMember->canAdjustStock(1) &&
+    substr_count($stockControllerSrc, 'canAdjustStock(') === 1 &&
+    !str_contains($stockControllerSrc, "requireRole('kadmin')") && !str_contains($stockControllerSrc, "requirePermission('stocks')")
 );
 Auth::login([
     'id'        => 999,

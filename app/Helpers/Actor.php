@@ -83,6 +83,19 @@ final class Actor
         return $this->hasPermission('order_management') && $this->canManageStore($storeId);
     }
 
+    /**
+     * Stok giriş/çıkışı (Admin Hareket) yetkisinin tek kontrol noktası: rolün 'stocks' yetkisi ve
+     * KAdmin'in o kırtasiyeye ataması birlikte aranır. Genel Admin stok hareketi yapmaz: alan
+     * modelinde Admin Hareket'i KAdmin yapar ve admin_hareket satırı kadmin kaydına bağlıdır (K8).
+     */
+    public function canAdjustStock(?int $storeId): bool
+    {
+        return $this->isStoreManager()
+            && $this->hasPermission('stocks')
+            && $storeId !== null
+            && in_array($storeId, $this->storeIds, true);
+    }
+
     /** Rolün yetki listesinde bu modül var mı (Role tek kaynak). */
     public function hasPermission(string $module): bool
     {
