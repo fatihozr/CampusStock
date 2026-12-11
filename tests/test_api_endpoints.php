@@ -1385,7 +1385,7 @@ assertTest(
     str_contains($sql009, "p_card_last4 !~ '^[0-9]{4}$'") && str_contains($sql009, 'kart_sahibi, kart_son4)') &&
     str_contains($sql009, "elsif p_card_holder is not null or p_card_last4 is not null then") &&
     str_contains((string)file_get_contents($root . '/app/Models/Order.php'), "'p_card_last4'") &&
-    str_contains($checkoutFormSrc, 'pattern="[0-9 ]*([0-9][0-9 ]*){4,}"')
+    str_contains($checkoutFormSrc, 'pattern="[ ]*([0-9][ ]*){4,}"')
 );
 // 009 çalıştırılmadan kod yayınlansa da teslimde ödeme 008 imzasıyla çalışır: kart anahtarları yalnızca kartla ödemede gider
 $withCard = new ReflectionMethod(\App\Models\Order::class, 'withCardDetails');
@@ -1459,6 +1459,37 @@ assertTest(
     str_contains($sql012Body, "'Sipariş iptali #' || p_siparis_id") &&
     str_contains($sql012, 'grant execute on function public.campusstock_update_order_status(bigint, text, uuid) to service_role'),
     implode(', ', $shipmentValues[1]) ?: null
+);
+
+// 013: sipariş durumu ödemeye yansır; kargo 'Hazırlanıyor' ile başlar; stok koruması yalnızca trigger içinden açılır
+$sql013 = (string)file_get_contents($root . '/database/supabase/013_review_fixes_payment_shipment_stock.sql');
+$orderModel013 = new \App\Models\Order();
+$orderModel013->changeStatus((int)$cardOrder['id'], \App\Enums\OrderStatus::Cancelled, null);
+$orderModel013->changeStatus((int)$cashOrder['id'], \App\Enums\OrderStatus::Delivered, null);
+$mockOrders013 = array_column(MockDataService::all('orders'), null, 'id');
+assertTest(
+    "013: teslim edilen teslimde ödeme 'Ödendi', iptal edilen ödenmiş sipariş 'İade edildi'; kargo 'Hazırlanıyor' başlar; stok koruması pg_trigger_depth ister",
+    PaymentMethod::statusAfterOrderChange(\App\Enums\OrderStatus::Delivered, 'Bekliyor') === 'Ödendi' &&
+    PaymentMethod::statusAfterOrderChange(\App\Enums\OrderStatus::Cancelled, 'Ödendi') === 'İade edildi' &&
+    PaymentMethod::statusAfterOrderChange(\App\Enums\OrderStatus::Cancelled, 'Bekliyor') === 'Bekliyor' &&
+    PaymentMethod::statusAfterOrderChange(\App\Enums\OrderStatus::Shipped, 'Ödendi') === 'Ödendi' &&
+    ($mockOrders013[$cardOrder['id']]['payment_status'] ?? null) === 'İade edildi' &&
+    ($mockOrders013[$cashOrder['id']]['payment_status'] ?? null) === 'Ödendi' &&
+    str_contains($sql013, "set odeme_durumu = 'Ödendi'") && str_contains($sql013, "and odeme_durumu = 'Bekliyor';") &&
+    str_contains($sql013, "set odeme_durumu = 'İade edildi'") && str_contains($sql013, "and odeme_durumu = 'Ödendi';") &&
+    str_contains($sql013, "values (v_siparis_id, p_shipping_fee, 'Hazırlanıyor');") &&
+    str_contains($sql013, 'and pg_trigger_depth() > 1') &&
+    str_contains($sql013, "when 'İptal edildi'    then 'Teslim edilemedi'") &&
+    str_contains($sql013, "then 'Ödendi' else 'Bekliyor' end") && !str_contains($sql013, 'Simülasyon') &&
+    substr_count($sql013, 'grant execute on function') === 2 && str_ends_with(trim($sql013), 'commit;'),
+    json_encode([$mockOrders013[$cardOrder['id']]['payment_status'] ?? null, $mockOrders013[$cashOrder['id']]['payment_status'] ?? null])
+);
+// Stok kaydı olmayan kırtasiyede yalnızca miktar gönderilirse ürün alanları yazılmadan reddedilir (Supabase dalı)
+$productSrc013 = (string)file_get_contents($root . '/app/Models/Product.php');
+assertTest(
+    "Ürün güncellemesinde stok kaydı yokken yalnızca miktar gelirse, ürün yazılmadan önce anlaşılır mesajla reddedilir",
+    str_contains($productSrc013, 'if ($hasStock && !$hasPrice && $existingStock === null)') &&
+    strpos($productSrc013, 'önce satış fiyatını girin') < strpos($productSrc013, '$sb->update(\'urun\', [\'urun_id\' => \'eq.\' . $id], $payload);')
 );
 
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri

@@ -84,7 +84,7 @@
                 </div>
                 <div class="col-12 col-md-6">
                     <label class="form-label" for="demo-card-number">Kart numarası</label>
-                    <input id="demo-card-number" class="form-control" type="text" inputmode="numeric" maxlength="23" autocomplete="off" pattern="[0-9 ]*([0-9][0-9 ]*){4,}" title="En az 4 rakam girin.">
+                    <input id="demo-card-number" class="form-control" type="text" inputmode="numeric" maxlength="23" autocomplete="off" pattern="[ ]*([0-9][ ]*){4,}" title="En az 4 rakam girin.">
                 </div>
                 <div class="col-6 col-md-3">
                     <label class="form-label" for="demo-card-expiry">Son kullanma</label>

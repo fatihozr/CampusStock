@@ -140,6 +140,14 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 - [x] Üniversitesi olmayan veya kırtasiyesi bulunmayan öğrencide karşılama bölümündeki "Kırtasiyeni seç" bağlantısı var olmayan `#store-select-heading`'e gidiyor; erişilebilirlik kontrolünde düzeltilir. (6b code-review, önceden vardı)
   - Yapıldı: kırtasiye yoksa bağlantı gösterilmez. Üniversitesi olmayan öğrenci görünüme hiç gelmez (`ShopController` `/account/university`'ye yönlendirir), bu yüzden ayrı bir "Üniversiteni seç" dalı eklenmedi. Karşılamadaki "gel-al olarak tamamla" metni "Gel-Al veya kargoyla teslim al" oldu.
 
+- [x] 6c code-review (010–012) düzeltmeleri: `013_review_fixes_payment_shipment_stock.sql` (yalnızca fonksiyonlar).
+  - Sipariş durumu ödemeye yansır: teslim edilen ve `Bekliyor` olan ödeme `Ödendi`, iptal edilen ve `Ödendi` olan (demo kart) ödeme `İade edildi`. İptal edilen teslimde ödemeli sipariş `Bekliyor` kalır. Kural uygulamada `PaymentMethod::statusAfterOrderChange`'te (yerel mod aynı kuralı uygular).
+  - Yeni kargo kaydı `kargo_durumu = 'Hazırlanıyor'` ile başlar.
+  - Stok koruması: işaret yalnızca `stok_hareket` trigger'ı içinde geçerli (`pg_trigger_depth() > 1`); SQL Editor'da işareti elle açıp doğrudan UPDATE de reddedilir.
+  - Uygulama: ürün güncellemesinde stok satırı yokken yalnızca miktar gelirse ürün alanları yazılmadan önce "önce satış fiyatını girin" ile reddedilir. Kart numarası deseni iç içe niceleyicisiz (`[ ]*([0-9][ ]*){4,}`).
+  - Yanlış alarm: "009 yerinde değiştirildi" — 009'daki `default null` ve koruma değişiklikleri kullanıcı 009'u çalıştırmadan önce yapıldı; Supabase'deki fonksiyon dosyayla aynı.
+  - Kalan: kullanıcı 013'ü çalıştırır; MCP ile fonksiyonlar doğrulanır.
+
 ## 7. Mimari
 
 - [ ] `app/Repositories/` altında her varlık için bir arayüz ve Supabase uygulaması yazılır. Modellerdeki `SupabaseClient::isEnabled()` dalları buraya taşınır (şu an modellerde 53, controller'larda 5, servislerde 3, view'larda 5 ve helper'larda 1 çağrı var).
@@ -147,6 +155,7 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 - [ ] Controller'lardaki iş mantığı Service katmanına taşınır. Yetki kontrolü tek yerde yapılır.
 - [ ] **KAdmin stok giriş/çıkışı (Admin hareket) tek yetki modeline bağlanır.** (6a'da istendi; 7. aşamadaki "Yetki kontrolü tek yerde yapılır" maddesiyle birlikte yapılır.) Durum: panelde zaten var (`POST /products/stock-in`, `/products/stock-out`; `StockController` `Auth::requireRole('kadmin')` + `stocks`; Supabase'de `campusstock_record_admin_stock_movement`, 003/006). Eksikler: yetki `Actor`'da `canManageOrders` gibi tek kontrolle (rol yetkisi + kırtasiye ataması) tanımlanmıyor, controller'da dağınık; `POST /api/v1/products/adjust-stock` `denyManagementWrite` ile kapalı; Genel Admin'in stok hareketi yapıp yapmayacağı karar ister. Ürün kataloğu (ürün adı, kategori) Genel Admin'de kalır.
 - [ ] Supabase 1000 satır sınırı: `ReturnRequest::getAll` (`siparis` kırtasiye eşlemesi) ve `OrderSummary::getProductTotals` (`siparis_detay`) tüm tabloyu sayfalamadan okuyor; tablo 1000 satırı geçince kayıt kaybolur. Repository katmanında sayfalama veya `in.(...)` ile süzme yapılır. (4. aşama code-review)
+- [ ] Stok sayımı yarışı: `Product::update` hedef miktarı (`current_stock`) kilitsiz okunan stoktan farka (delta) çevirip sonra hareket yazıyor; arada verilen sipariş hesaptan düşer. Hedef miktarı alıp `stok` satırını kilitleyerek farkı işlem içinde hesaplayan bir RPC'ye taşınır (repository katmanıyla birlikte). (6c code-review, önceden vardı)
 - [ ] Saat dilimi: tarih sınırları Supabase'e saat dilimi olmadan (`tarih.gte.2026-12-11`) gidiyor, Postgres bunu UTC gece yarısı sayıyor. Uygulama saat dilimi **Europe/Istanbul** kabul edilir; sınırlar bu dilimde `DateTimeImmutable` ile kurulup ofsetli (ATOM, ör. `2026-12-11T00:00:00+03:00`) gönderilir. Gece yarısına yakın siparişler için test yazılır. (4. aşama code-review)
 
 ## 8. Kod kalitesi

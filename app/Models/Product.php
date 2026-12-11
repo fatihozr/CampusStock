@@ -414,23 +414,33 @@ class Product
             $payload['kategori_id'] = (int)($data['category_id'] ?? $data['kategori_id']);
         }
 
-        if (!empty($payload)) {
-            $sb->update('urun', ['urun_id' => 'eq.' . $id], $payload);
-        }
-
+        // Stok ve fiyat ön kontrolü ürün alanları yazılmadan önce yapılır; hata olursa hiçbir şey yarım kalmaz.
         $hasStock = array_key_exists('current_stock', $data) || array_key_exists('quantity', $data);
         $hasPrice = array_key_exists('sale_price', $data) || array_key_exists('fiyat', $data);
+        $storeId = 0;
+        $stockFilters = [];
+        $existingStock = null;
         if ($hasPrice || $hasStock) {
             $storeId = $this->resolveDefaultStoreId($data['store_id'] ?? $data['kirtasiye_id'] ?? null);
             if ($storeId <= 0) {
                 throw new Exception('Ürün güncellemesi için geçerli bir kırtasiye şubesi bulunamadı.');
             }
-
             $stockFilters = [
                 'urun_id'      => 'eq.' . $id,
                 'kirtasiye_id' => 'eq.' . $storeId,
             ];
             $existingStock = $sb->findOne('stok', $stockFilters);
+            // Stok satırı yoksa miktar hareketle eklenemez (011); satırı fiyat oluşturur.
+            if ($hasStock && !$hasPrice && $existingStock === null) {
+                throw new Exception('Bu ürünün seçili kırtasiyede stok kaydı yok; önce satış fiyatını girin.');
+            }
+        }
+
+        if (!empty($payload)) {
+            $sb->update('urun', ['urun_id' => 'eq.' . $id], $payload);
+        }
+
+        if ($hasPrice || $hasStock) {
             $currentStock = (int)($existingStock['mevcut_miktar'] ?? 0);
 
             if ($hasPrice) {

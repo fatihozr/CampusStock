@@ -266,8 +266,8 @@ class Order
 
     /**
      * Sipariş durumunu değiştirir. Geçiş ve yetki kuralları OrderStatusService'te kontrol edilir;
-     * Supabase'de campusstock_update_order_status (007) aynı kuralları kilit altında yeniden uygular
-     * ve iptalde stoğu aynı işlemde geri ekler.
+     * Supabase'de campusstock_update_order_status (007, 012, 013) aynı kuralları kilit altında yeniden uygular;
+     * iptalde stoğu geri ekler, kargo ve ödeme durumunu aynı işlemde günceller.
      *
      * @param string|null $managerId KAdmin kimliği; Genel Admin için null
      */
@@ -280,7 +280,7 @@ class Order
                 'p_yeni_durum'  => $next->value,
                 'p_yonetici_id' => $managerId,
             ]);
-            foreach (['siparis', 'stok', 'stok_hareket', 'siparis_hareket'] as $table) {
+            foreach (['siparis', 'stok', 'stok_hareket', 'siparis_hareket', 'kargo', 'odeme'] as $table) {
                 $sb->clearCache($table);
             }
             return;
@@ -305,6 +305,9 @@ class Order
                 }
             }
             $rows[$i]['order_status'] = $next->value;
+            if (array_key_exists('payment_status', $row)) {
+                $rows[$i]['payment_status'] = PaymentMethod::statusAfterOrderChange($next, $row['payment_status']);
+            }
             MockDataService::saveAll(self::MOCK_TABLE, $rows);
             return;
         }
