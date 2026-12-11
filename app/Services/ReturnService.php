@@ -119,7 +119,10 @@ final class ReturnService
     private function authorizedPendingReturn(Actor $actor, int $returnId): array
     {
         $return = $returnId > 0 ? $this->returns->findById($returnId) : null;
-        if (!$return || !$actor->canManageStore($return['store_id'])) {
+        if (!$actor->hasPermission('order_management')) {
+            throw new DomainException('İade kararı verme yetkiniz yok.', 403);
+        }
+        if (!$return || !$actor->canManageOrders($return['store_id'])) {
             throw new DomainException('İade talebi bulunamadı.', 404);
         }
         if ($return['status'] !== ReturnStatus::Requested->value) {

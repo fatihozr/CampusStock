@@ -71,6 +71,16 @@ include dirname(__DIR__) . '/partials/header.php';
                             <dd class="col-7"><?= e($order['student_full_name'] ?? '—') ?></dd>
                             <dt class="col-5 text-muted fw-normal">Kırtasiye</dt>
                             <dd class="col-7"><?= e($order['store_name'] ?? '—') ?></dd>
+                            <dt class="col-5 text-muted fw-normal">Teslimat</dt>
+                            <dd class="col-7">
+                                <?php $delivery = \App\Enums\DeliveryType::tryFrom((string)($order['delivery_type'] ?? '')); ?>
+                                <?= e($delivery?->label() ?? '—') ?>
+                                <?php if ($delivery === \App\Enums\DeliveryType::Pickup): ?>
+                                    · <?= e($order['pickup_code'] ?? '—') ?>
+                                <?php elseif ($delivery === \App\Enums\DeliveryType::Shipping): ?>
+                                    · Kargo ücreti <?= $order['shipping_fee'] !== null ? e(number_format((float)$order['shipping_fee'], 2, ',', '.')) . ' ₺' : '—' ?>
+                                <?php endif; ?>
+                            </dd>
                             <dt class="col-5 text-muted fw-normal">Ödeme</dt>
                             <dd class="col-7"><?= e($order['payment_method'] ?? '—') ?> · <?= e($order['payment_status'] ?? '—') ?></dd>
                             <dt class="col-5 text-muted fw-normal">Durum</dt>

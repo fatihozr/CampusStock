@@ -9,15 +9,15 @@ class Role
             'id'          => 1,
             'slug'        => 'admin',
             'name'        => 'Genel Admin',
-            'description' => 'Tüm üniversitelerin stok, hareket ve sipariş bilgilerini görüntüler.',
-            'permissions' => ['dashboard', 'inventory', 'stocks', 'reports', 'users']
+            'description' => 'Tüm üniversitelerin stok, hareket ve sipariş bilgilerini görüntüler; sipariş durumunu ve iade kararını yönetir.',
+            'permissions' => ['dashboard', 'inventory', 'stocks', 'reports', 'users', 'order_management']
         ],
         [
             'id'          => 2,
             'slug'        => 'kadmin',
             'name'        => 'Kırtasiye Yöneticisi (KAdmin)',
-            'description' => 'Atandığı kırtasiyelerin ürün ve sipariş bilgilerini görüntüler, stok giriş/çıkışı yapar.',
-            'permissions' => ['dashboard', 'inventory', 'stocks', 'reports']
+            'description' => 'Atandığı kırtasiyelerin ürün ve sipariş bilgilerini görüntüler, stok giriş/çıkışı yapar, sipariş durumunu ve iade kararını yönetir.',
+            'permissions' => ['dashboard', 'inventory', 'stocks', 'reports', 'order_management']
         ],
         [
             'id'          => 3,
@@ -62,6 +62,7 @@ class Role
             'stocks'    => 'Stok Hareketleri & Siparişler',
             'reports'   => 'Raporlar',
             'users'     => 'Kullanıcı & Rol Yönetimi',
+            'order_management' => 'Sipariş Durumu & İade Kararı',
             'shop'      => 'Kampüs Kırtasiyeleri',
             'orders'    => 'Kendi Siparişleri',
             'profile'   => 'Profil'

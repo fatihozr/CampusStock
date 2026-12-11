@@ -1,6 +1,6 @@
 # CampusStock
 
-CampusStock, üniversite kampüslerindeki kırtasiye mağazalarının ürün ve stoklarını, öğrenci siparişlerini, iadelerini ve kullanıcılarını yönetmek için geliştirilen PHP tabanlı bir uygulamadır. Yönetim paneline ek olarak, öğrenci mağazaları, ürünleri ve Gel-Al siparişlerini kullanabilsin diye REST API uç noktaları sunar.
+CampusStock, üniversite kampüslerindeki kırtasiye mağazalarının ürün ve stoklarını, öğrenci siparişlerini, iadelerini ve kullanıcılarını yönetmek için geliştirilen PHP tabanlı bir uygulamadır. Yönetim paneline ek olarak, öğrenci mağazaları, ürünleri ve siparişleri (Gel-Al veya kargo) kullanabilsin diye REST API uç noktaları sunar.
 
 Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur (Supabase REST API ve Supabase Auth). Supabase bağlantısı yokken uygulama yerel modda, oturumda tutulan örnek (mock) verilerle çalışır; yerel veritabanı (SQLite/MySQL) kullanılmaz.
 
@@ -9,8 +9,8 @@ Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur
 - **Ürün ve stok yönetimi:** Ürün ve kategori kayıtları, stok giriş/çıkışları, kritik stok görünümü ve stok hareketleri.
 - **Siparişler ve iadeler:** Panelde sipariş listesi, detay ve durum güncelleme (Hazırlanıyor → Teslim edildi vb.); öğrencinin teslim edilmiş siparişi için iade talebi ve kırtasiyenin onayı/reddi (onayda stok geri eklenir).
 - **Kampüs ve mağazalar:** Üniversite ve kırtasiye şubelerini yönetme; API üzerinden mağaza ve ürün listelerine erişme.
-- **Öğrenci siparişleri:** API üzerinden sipariş oluşturma, durum güncelleme ve Gel-Al kodunu doğrulama.
-- **Öğrenci mağazası:** Öğrenciler kendi üniversitelerindeki kırtasiyelerin stoktaki ürünlerini görüntüleyip Gel-Al siparişi oluşturabilir.
+- **Öğrenci siparişleri:** API üzerinden Gel-Al veya kargolu sipariş oluşturma; KAdmin ve Genel Admin için sipariş durumu güncelleme (panel ve API).
+- **Öğrenci mağazası:** Öğrenciler kendi üniversitelerindeki kırtasiyelerin stoktaki ürünlerini görüntüleyip sipariş verir; teslimat türünü (Gel-Al veya kargo) seçer. Kargo ücreti sunucuda belirlenir (49,90 TL, 500 TL ve üstü ücretsiz).
 - **Üyeler ve raporlama:** Kayıtlı öğrencilerin (üyelerin) listesi, günlük sipariş özeti, raporlar ve dışa aktarma.
 - **Kullanıcı ve roller:** Yönetici, kırtasiye yöneticisi ve üye profilleri.
 - **E-posta hesabı:** Supabase modunda e-posta/şifre ile giriş ve hesap sahibinin başlattığı e-posta değişikliği akışı.
@@ -91,7 +91,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur
 
 E-posta değişikliği hesabın kendisi tarafından başlatılır ve yeni adresin doğrulanmasını gerektirir. `database/supabase/001_sync_auth_profile_email.sql`, Auth e-postası değişince profil e-postasını eşitleyen trigger kurulum betiğidir.
 
-Stok giriş/çıkış için `database/supabase/004_fix_admin_stock_movement_type.sql` ve ardından `database/supabase/006_align_admin_movement_foreign_key.sql` betiklerini Supabase SQL Editor'da çalıştırın. Negatif stok, fiyat, sepet miktarı, sipariş kalemi ve ödeme tutarlarını engelleyen kontroller için `database/supabase/005_nonnegative_inventory_and_amounts.sql` betiğini de çalıştırın. Sipariş durum güncelleme ve iade akışı için `database/supabase/007_order_status_and_returns.sql` betiğini çalıştırın (yalnızca fonksiyon tanımlar; tablo değiştirmez).
+Stok giriş/çıkış için `database/supabase/004_fix_admin_stock_movement_type.sql` ve ardından `database/supabase/006_align_admin_movement_foreign_key.sql` betiklerini Supabase SQL Editor'da çalıştırın. Negatif stok, fiyat, sepet miktarı, sipariş kalemi ve ödeme tutarlarını engelleyen kontroller için `database/supabase/005_nonnegative_inventory_and_amounts.sql` betiğini de çalıştırın. Sipariş durum güncelleme ve iade akışı için `database/supabase/007_order_status_and_returns.sql` betiğini çalıştırın (yalnızca fonksiyon tanımlar; tablo değiştirmez). Teslimat türü (Gel-Al / kargo) ve sepetten atomik sipariş için `database/supabase/008_order_delivery_and_cart.sql` betiğini çalıştırın; 003'teki `campusstock_create_student_order` fonksiyonunu yeni imzayla değiştirir, tablo değiştirmez. Bu betik çalışmadan Supabase modunda sipariş verilemez.
 
 ## Yerel demo hesapları
 

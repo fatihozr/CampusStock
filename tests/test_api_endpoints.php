@@ -488,7 +488,7 @@ $stockBefore = (float)(new Product())->find(1)['current_stock'];
 assertTest(
     "Başka kırtasiyenin KAdmin'i ve öğrenci iadeyi onaylayamaz",
     expectDomainError(fn() => $returnService->approve($otherKadmin, $newReturnId), 404) &&
-    expectDomainError(fn() => $returnService->approve($studentActor, $newReturnId), 404) &&
+    expectDomainError(fn() => $returnService->approve($studentActor, $newReturnId), 403) &&
     (float)(new Product())->find(1)['current_stock'] === $stockBefore
 );
 $returnService->decide($kadminActor, $newReturnId, 'Onaylandı');
@@ -546,7 +546,7 @@ assertTest(
     expectDomainError(fn() => $statusService->changeStatus($adminActor, 12, 'delivered'), 422) &&
     expectDomainError(fn() => $statusService->changeStatus($adminActor, 12, 'Teslim Edildi'), 422)
 );
-$returnOrders->orders[14] = ['id' => 14, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Hazırlanıyor', 'items' => []];
+$returnOrders->orders[14] = ['id' => 14, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'shipping', 'items' => []];
 $statusService->changeStatus($adminActor, 14, 'Kargoya verildi');
 assertTest(
     "Genel Admin her kırtasiyenin siparişini değiştirir; RPC'ye yönetici kimliği gönderilmez",
@@ -632,8 +632,9 @@ assertTest(
 $returnControllerSrc = file_get_contents(__DIR__ . '/../app/Controllers/ReturnController.php');
 $chunkSize = (new ReflectionClassConstant(\App\Models\OrderSummary::class, 'IN_CHUNK_SIZE'))->getValue();
 assertTest(
-    "İade kararı yazma yetkisi ister; in.() sorguları parçalanır",
-    preg_match('/function updateStatus\(\).*?canWriteManagementData\(\)/s', $returnControllerSrc) === 1 &&
+    "İade kararı yetkisi serviste (Actor::canManageOrders) aranır, controller'da herkese kapalı kontrol yok; in.() sorguları parçalanır",
+    !str_contains($returnControllerSrc, 'canWriteManagementData') &&
+    str_contains((string)file_get_contents(__DIR__ . '/../app/Services/ReturnService.php'), '$actor->canManageOrders(') &&
     method_exists(\App\Models\OrderSummary::class, 'selectIn') && $chunkSize <= 100
 );
 
@@ -985,10 +986,13 @@ assertTest(
 );
 
 $stockBefore = (float)(new Product())->find(1, 1)['current_stock'];
-$created = (new \App\Services\OrderService())->createOrder(3, [
-    'store_id' => 1, 'payment_method' => 'cash_pickup',
-    'items' => [['product_id' => 1, 'quantity' => 2, 'unit_price' => 0.01]],
-]);
+$created = (new \App\Services\OrderService())->createOrder(
+    '3',
+    1,
+    [['product_id' => 1, 'quantity' => 2, 'unit_price' => 0.01, 'line_total' => 0.02]],
+    \App\Enums\DeliveryType::Pickup,
+    \App\Enums\PaymentMethod::PayOnDelivery
+);
 $stockAfterOrder = (float)(new Product())->find(1, 1)['current_stock'];
 $createdId = (int)$created['id'];
 $catalogPrice = (float)(new Product())->find(1, 1)['sale_price'];
@@ -1041,6 +1045,219 @@ assertTest(
     file_exists($root . '/docs/er-diyagrami.drawio') &&
     !preg_match('/^DB_(HOST|PORT|DATABASE|USERNAME|PASSWORD)=/m', (string)file_get_contents($root . '/.env.example'))
 );
+
+// --- 6a. aşama: mağaza sunucu tarafı (ShopService, teslimat türü, fiyatın sunucuda belirlenmesi, yetki) ---
+MockDataService::reset();
+$_SESSION['campus_mock_carts'] = [];
+use App\Enums\DeliveryType;
+use App\Enums\PaymentMethod;
+use App\Services\ShopService;
+
+assertTest(
+    "Kargo ücreti sunucuda: Gel-Al ücretsiz, kargo 49,90 TL, 500 TL ve üstü ücretsiz",
+    DeliveryType::Pickup->feeFor(100.0) === 0.0 && DeliveryType::Shipping->feeFor(100.0) === 49.90 &&
+    DeliveryType::Shipping->feeFor(499.99) === 49.90 && DeliveryType::Shipping->feeFor(500.0) === 0.0 &&
+    DeliveryType::Shipping->feeFor(750.0) === 0.0
+);
+assertTest(
+    "Ödeme yöntemi adları ve başlangıç durumları tek yerde (PaymentMethod) ve 008 ile aynı",
+    PaymentMethod::PayOnDelivery->recordedName(DeliveryType::Pickup) === 'Gel-Al (Teslimde)' &&
+    PaymentMethod::PayOnDelivery->recordedName(DeliveryType::Shipping) === 'Kapıda Ödeme' &&
+    PaymentMethod::CardDemo->recordedName(DeliveryType::Shipping) === 'Kart (Demo)' &&
+    PaymentMethod::PayOnDelivery->initialStatus() === 'Bekliyor' && PaymentMethod::CardDemo->initialStatus() === 'Simülasyon' &&
+    PaymentMethod::tryFrom('cash_pickup') === null
+);
+
+$shop = new ShopService();
+$studentA = '3';
+$studentB = '99';
+$uni1 = 1;
+$uni2 = 2;
+$price1 = (float)(new Product())->find(1, 1)['sale_price'];
+$stock1 = (int)(new Product())->find(1, 1)['current_stock'];
+
+// Kırtasiye yetkisi: başka üniversitenin kırtasiyesi (3, üniversite 2) ve var olmayan kırtasiye
+assertTest(
+    "Öğrenci başka üniversitenin kırtasiyesinde sepete ekleyemez, sipariş veremez, stok göremez, mağazasını açamaz",
+    expectDomainError(fn() => $shop->addToCart($studentA, $uni2, 1, 1, 1), 403) &&
+    expectDomainError(fn() => $shop->addToCart($studentA, $uni1, 3, 1, 1), 403) &&
+    expectDomainError(fn() => $shop->checkout($studentA, $uni1, 3, DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 403) &&
+    expectDomainError(fn() => $shop->stockSnapshot($uni1, 3), 403) &&
+    expectDomainError(fn() => $shop->stockSnapshot($uni1, 999), 403) &&
+    expectDomainError(fn() => $shop->storefront($studentA, $uni1, 3), 403) &&
+    $shop->authorizedStore(0, 1) === null && $shop->authorizedStore($uni1, 1) !== null
+);
+
+// Sepet yalıtımı: her işlem parametredeki öğrencinin kendi sepetinde yapılır
+$shop->addToCart($studentA, $uni1, 1, 1, 2);
+$shop->removeFromCart($studentB, $uni1, 1, 1);
+$shop->updateCart($studentB, $uni1, 1, 1, 1);
+$cartA = (new Cart())->getForStore($studentA, 1);
+$cartB = (new Cart())->getForStore($studentB, 1);
+assertTest(
+    "Öğrenci başkasının sepetini göremez ve değiştiremez (çıkarma/güncelleme yalnızca kendi sepetine uygulanır)",
+    (int)($cartA['items'][1]['quantity'] ?? 0) === 2 && (int)($cartB['items'][1]['quantity'] ?? 0) === 1 &&
+    (int)($shop->storefront($studentB, $uni1, 1)['cart']['items'][1]['quantity'] ?? 0) === 1
+);
+$shop->removeFromCart($studentB, $uni1, 1, 1);
+assertTest(
+    "Başka öğrencinin boş sepetiyle sipariş verilemez; A'nın sepeti etkilenmez",
+    expectDomainError(fn() => $shop->checkout($studentB, $uni1, 1, DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+    (int)((new Cart())->getForStore($studentA, 1)['items'][1]['quantity'] ?? 0) === 2
+);
+
+// Sepetten kargolu sipariş: ücret sunucuda, sepet temizlenir, sipariş öğrencinin kendisine yazılır
+$shippingOrder = $shop->checkout($studentA, $uni1, 1, DeliveryType::Shipping, PaymentMethod::PayOnDelivery);
+$expectedSubtotal = round($price1 * 2, 2);
+$expectedFee = DeliveryType::Shipping->feeFor($expectedSubtotal);
+assertTest(
+    "Kargolu sipariş: ücret sunucuda eklenir, Gel-Al kodu yoktur, ödeme 'Kapıda Ödeme', sepet temizlenir, stok düşer",
+    $shippingOrder['delivery_type'] === 'shipping' && $shippingOrder['pickup_code'] === null &&
+    (float)$shippingOrder['shipping_fee'] === $expectedFee && (float)$shippingOrder['total_amount'] === $expectedSubtotal &&
+    (float)$shippingOrder['final_amount'] === round($expectedSubtotal + $expectedFee, 2) &&
+    $shippingOrder['payment_method'] === 'Kapıda Ödeme' && $shippingOrder['student_id'] === $studentA &&
+    empty((new Cart())->getForStore($studentA, 1)['items']) &&
+    (int)(new Product())->find(1, 1)['current_stock'] === $stock1 - 2 &&
+    (new \App\Models\Order())->findByPickupCode('CS-' . str_pad((string)$shippingOrder['id'], 4, '0', STR_PAD_LEFT)) === null
+);
+assertTest(
+    "Öğrenci başkasının siparişini göremez: liste yalnızca kendi siparişleri, iade talebi 'bulunamadı'",
+    !in_array($shippingOrder['id'], array_column((new \App\Models\Order())->getAll(['student_id' => $studentB]), 'id'), true) &&
+    in_array($shippingOrder['id'], array_column((new \App\Models\Order())->getAll(['student_id' => $studentA]), 'id'), true) &&
+    expectDomainError(fn() => (new \App\Services\ReturnService())->createRequest(new \App\Helpers\Actor($studentB, 'uye'), (int)$shippingOrder['id'], 1, 'Deneme'), 404)
+);
+
+// Gel-Al + demo kart
+$shop->addToCart($studentA, $uni1, 1, 1, 1);
+$pickupOrder = $shop->checkout($studentA, $uni1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo);
+assertTest(
+    "Gel-Al siparişi ücretsizdir, Gel-Al kodu vardır; demo kart 'Kart (Demo)' / 'Simülasyon' yazılır",
+    $pickupOrder['delivery_type'] === 'pickup' && (float)$pickupOrder['shipping_fee'] === 0.0 &&
+    $pickupOrder['pickup_code'] === 'CS-' . str_pad((string)$pickupOrder['id'], 4, '0', STR_PAD_LEFT) &&
+    (float)$pickupOrder['final_amount'] === round($price1, 2) &&
+    $pickupOrder['payment_method'] === 'Kart (Demo)' && $pickupOrder['payment_status'] === 'Simülasyon'
+);
+
+// İstekte fiyat/tutar değiştirilirse sunucu kabul etmez
+$tampered = (new \App\Services\OrderService())->createOrder('3', 1, [
+    ['product_id' => 1, 'quantity' => 1, 'unit_price' => 0.01, 'line_total' => 0.01, 'sale_price' => 0.01],
+    ['product_id' => 1, 'quantity' => 1, 'unit_price' => 0],
+], DeliveryType::Shipping, PaymentMethod::PayOnDelivery);
+assertTest(
+    "İstekte fiyat, tutar veya kargo değiştirilemez: birim fiyat stoktan, aynı ürün tek kalemde birleşir",
+    count($tampered['items']) === 1 && (int)$tampered['items'][0]['quantity'] === 2 &&
+    (float)$tampered['items'][0]['unit_price'] === $price1 &&
+    (float)$tampered['final_amount'] === round($price1 * 2 + DeliveryType::Shipping->feeFor($price1 * 2), 2)
+);
+$orderService = new \App\Services\OrderService();
+assertTest(
+    "Sipariş girdisi sunucuda doğrulanır: boş, sıfır/negatif/ondalık miktar, bilinmeyen ürün, stok üstü, başka kırtasiye, boş öğrenci",
+    expectDomainError(fn() => $orderService->createOrder('3', 1, [], DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+    expectDomainError(fn() => $orderService->createOrder('3', 1, [['product_id' => 1, 'quantity' => 0]], DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+    expectDomainError(fn() => $orderService->createOrder('3', 1, [['product_id' => 1, 'quantity' => -2]], DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+    expectDomainError(fn() => $orderService->createOrder('3', 1, [['product_id' => 1, 'quantity' => 1.5]], DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+    expectDomainError(fn() => $orderService->createOrder('3', 1, [['product_id' => 9999, 'quantity' => 1]], DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+    expectDomainError(fn() => $orderService->createOrder('3', 1, [['product_id' => 1, 'quantity' => 100000]], DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+    expectDomainError(fn() => $orderService->createOrder('3', 2, [['product_id' => 1, 'quantity' => 1]], DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+    expectDomainError(fn() => $orderService->createOrder(' ', 1, [['product_id' => 1, 'quantity' => 1]], DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 403)
+);
+
+// Sipariş durumu ve iade kararı yetkisi tek yerde (Actor::canManageOrders: rol yetkisi + kırtasiye ataması)
+$statusService = new \App\Services\OrderStatusService();
+$ownOrderId = (int)$pickupOrder['id'];
+assertTest(
+    "Sipariş/iade yönetimi: Genel Admin her kırtasiye, KAdmin yalnızca atandığı; öğrenci hiçbiri",
+    $adminActor->canManageOrders(1) && $adminActor->canManageOrders(3) &&
+    $kadminActor->canManageOrders(1) && !$kadminActor->canManageOrders(2) && !$kadminActor->canManageOrders(null) &&
+    !$studentActor->canManageOrders(1) && !(new \App\Helpers\Actor('5', 'kadmin', []))->canManageOrders(1)
+);
+assertTest(
+    "KAdmin başka kırtasiyenin siparişini değiştiremez; öğrenci hiçbir siparişi değiştiremez (kendi siparişi dahil)",
+    expectDomainError(fn() => $statusService->changeStatus($otherKadmin, $ownOrderId, 'İptal edildi'), 404) &&
+    expectDomainError(fn() => $statusService->changeStatus(new \App\Helpers\Actor($studentA, 'uye'), $ownOrderId, 'İptal edildi'), 403) &&
+    (new \App\Models\Order())->findById($ownOrderId)['order_status'] === 'Hazırlanıyor'
+);
+$statusService->changeStatus($kadminActor, $ownOrderId, 'Teslim edildi');
+$panelReturnId = (new \App\Services\ReturnService())->createRequest(new \App\Helpers\Actor($studentA, 'uye'), $ownOrderId, 1, 'Ucu kırık');
+assertTest(
+    "KAdmin kendi kırtasiyesinin siparişini günceller; başka kırtasiyenin KAdmin'i ve öğrenci iade kararı veremez",
+    (new \App\Models\Order())->findById($ownOrderId)['order_status'] === 'Teslim edildi' &&
+    expectDomainError(fn() => (new \App\Services\ReturnService())->decide($otherKadmin, $panelReturnId, 'Onaylandı'), 404) &&
+    expectDomainError(fn() => (new \App\Services\ReturnService())->decide(new \App\Helpers\Actor($studentA, 'uye'), $panelReturnId, 'Onaylandı'), 403) &&
+    (new \App\Models\ReturnRequest())->findById($panelReturnId)['status'] === 'Talep edildi'
+);
+$roleModel = new Role();
+assertTest(
+    "Yetki Role.php'de tanımlı: 'order_management' Genel Admin ve KAdmin'de var, Üye'de yok; panel ve API herkese kapalı kontrolü kullanmaz",
+    in_array('order_management', $roleModel->findBySlug('admin')['permissions'], true) &&
+    in_array('order_management', $roleModel->findBySlug('kadmin')['permissions'], true) &&
+    !in_array('order_management', $roleModel->findBySlug('uye')['permissions'], true) &&
+    !str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/OrderController.php'), 'canWriteManagementData') &&
+    !str_contains((string)file_get_contents(__DIR__ . '/../app/Views/returns/index.php'), 'canWriteManagementData')
+);
+
+$orderApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/OrderApiController.php');
+preg_match('/public function updateStatus\(.*?\n    \}\n/s', $orderApiSrc, $updateStatusBody);
+preg_match('/public function store\(\).*?\n    \}\n/s', $orderApiSrc, $storeBody);
+assertTest(
+    "PUT /api/v1/orders/{id}/status OrderStatusService ile açıldı; POST /api/v1/orders teslimat türünü alır, kırtasiye yetkisi ShopService'te",
+    isset($updateStatusBody[0]) && str_contains($updateStatusBody[0], "requireRoleUser(['admin', 'kadmin'])") &&
+    str_contains($updateStatusBody[0], 'OrderStatusService') && !str_contains($updateStatusBody[0], 'denyManagementWrite') &&
+    isset($storeBody[0]) && str_contains($storeBody[0], 'DeliveryType::tryFrom') && str_contains($storeBody[0], 'authorizedStore(') &&
+    !str_contains($storeBody[0], '$e->getMessage(), 400')
+);
+
+$shopControllerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/ShopController.php');
+$orderModelSrc = (string)file_get_contents(__DIR__ . '/../app/Models/Order.php');
+$orderServiceSrc = (string)file_get_contents(__DIR__ . '/../app/Services/OrderService.php');
+assertTest(
+    "ShopController ince: model veya OrderService'e doğrudan erişmez; servisler oturum okumaz; dağınık ödeme metinleri kalmadı",
+    !preg_match('/use App\\\\Models\\\\|new (Cart|Product|Store|OrderService)\(/', $shopControllerSrc) &&
+    !str_contains($orderServiceSrc, '$_SESSION') && !str_contains((string)file_get_contents(__DIR__ . '/../app/Services/ShopService.php'), '$_SESSION') &&
+    !str_contains($orderModelSrc, "'cash_pickup'") && !str_contains($orderServiceSrc, "'cash_pickup'") &&
+    !str_contains($shopControllerSrc, "'cash_pickup'")
+);
+assertTest(
+    "Supabase siparişi geçersiz öğrenci kimliğiyle yazılmaz (ilk kullanıcıya düşme kalktı); öğrenci süzgeci UUID değilse liste boş",
+    str_contains($orderModelSrc, 'requireKullaniciUuid') && !str_contains($orderModelSrc, 'resolveKullaniciUuid') &&
+    !str_contains($orderModelSrc, "select('kullanici', ['select' => 'kullanici_id', 'limit' => 1])") &&
+    str_contains($orderModelSrc, "if (!self::isUuid(\$filters['student_id'])) {") &&
+    (new \App\Models\Order())->getAll(['student_id' => 'yok']) === []
+);
+$returnOrders->orders[15] = ['id' => 15, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'pickup', 'items' => []];
+$returnOrders->orders[16] = ['id' => 16, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor', 'items' => []];
+$pickupStatusService = new \App\Services\OrderStatusService($returnOrders);
+assertTest(
+    "Gel-Al siparişi (veya teslimat türü bilinmeyen sipariş) 'Kargoya verildi' yapılamaz; teslim edildi yapılabilir",
+    expectDomainError(fn() => $pickupStatusService->changeStatus($kadminActor, 15, 'Kargoya verildi'), 422) &&
+    expectDomainError(fn() => $pickupStatusService->changeStatus($kadminActor, 16, 'Kargoya verildi'), 422) &&
+    $pickupStatusService->changeStatus($kadminActor, 15, 'Teslim edildi') === \App\Enums\OrderStatus::Delivered
+);
+assertTest(
+    "Atanmamış yönetici (genel_admin kaydı ve kırtasiye ataması yok) Genel Admin olmaz, hiçbir kırtasiyeyi yönetemez",
+    \App\Models\User::managerRole(true, [])[1] === 'admin' &&
+    \App\Models\User::managerRole(false, [1])[1] === 'kadmin' &&
+    \App\Models\User::managerRole(false, [])[1] === 'kadmin' &&
+    !\App\Helpers\Actor::fromUser(['id' => 'm1', 'role_slug' => \App\Models\User::managerRole(false, [])[1], 'kirtasiye_ids' => []])->canManageOrders(1)
+);
+preg_match('/public function store\(\).*?\n    \}\n/s', $orderApiSrc, $storeBody2);
+assertTest(
+    "POST /api/v1/orders: metin olmayan delivery_type Gel-Al'a düşmez (422); sipariş yazıldıktan sonraki okuma hatası başarısızlık sayılmaz",
+    isset($storeBody2[0]) && str_contains($storeBody2[0], '$delivery = is_string($rawDelivery) ? DeliveryType::tryFrom($rawDelivery) : null;') &&
+    str_contains($orderModelSrc, "oluşturuldu ama okunamadı")
+);
+$sql008 = (string)file_get_contents(__DIR__ . '/../database/supabase/008_order_delivery_and_cart.sql');
+assertTest(
+    "008: fiyat RPC'de kilitli stok satırından okunur, ara toplam doğrulanır, kargo ve sepet temizliği aynı işlemde",
+    str_contains($sql008, 'drop function if exists public.campusstock_create_student_order(uuid, bigint, jsonb, text, numeric)') &&
+    preg_match('/select fiyat\s+into v_fiyat\s+from public\.stok.*?for update/s', $sql008) === 1 &&
+    str_contains($sql008, 'CS_PRICE_CHANGED') && str_contains($sql008, 'is distinct from') && str_contains($sql008, 'if v_fiyat is null') &&
+    str_contains($sql008, 'insert into public.kargo') &&
+    str_contains($sql008, 'delete from public.sepet_urun') && !str_contains($sql008, "'unit_price'") &&
+    str_contains($orderModelSrc, "'p_expected_subtotal'") && !str_contains($orderModelSrc, "'unit_price' => (float)")
+);
+$_SESSION['campus_mock_carts'] = [];
+MockDataService::reset();
 
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";

@@ -2,13 +2,16 @@
 
 namespace App\Controllers\Api;
 
+use App\Enums\DeliveryType;
+use App\Enums\PaymentMethod;
 use App\Enums\ReturnStatus;
 use App\Helpers\Actor;
 use App\Helpers\Validator;
 use App\Services\OrderService;
+use App\Services\OrderStatusService;
 use App\Services\ReturnService;
+use App\Services\ShopService;
 use App\Models\Order;
-use App\Models\Store;
 use DomainException;
 use Throwable;
 
@@ -60,36 +63,49 @@ class OrderApiController extends BaseApiController
 
     /**
      * POST /api/v1/orders
+     * Gövde: {"store_id": int, "items": [{"product_id": int, "quantity": int}], "delivery_type": "pickup"|"shipping"}.
+     * Fiyat ve kargo ücreti sunucuda stok tablosundan ve DeliveryType kuralından belirlenir; gövdedeki
+     * fiyat/tutar alanları yok sayılır. API'de ödeme teslimde yapılır (Gel-Al'da kırtasiyede, kargoda kapıda).
      */
     public function store(): void
     {
         $authUser = $this->requireRoleUser('uye');
-        $studentId = $authUser['id'];
-
         $body = $this->getJsonBody();
 
         if (empty($body['items']) || !is_array($body['items'])) {
             $this->error('Siparişte en az bir ürün bulunmalıdır.', 422);
         }
+        $rawDelivery = $body['delivery_type'] ?? DeliveryType::Pickup->value;
+        $delivery = is_string($rawDelivery) ? DeliveryType::tryFrom($rawDelivery) : null;
+        if ($delivery === null) {
+            $this->error('Teslimat türü "pickup" veya "shipping" olmalıdır.', 422);
+        }
 
-        $storeId = (int)($body['store_id'] ?? 0);
-        $universityId = (int)($authUser['universite_id'] ?? 0);
-        $store = $storeId > 0 ? (new Store())->find($storeId) : null;
-        if (!$store || $universityId <= 0 || (int)($store['university_id'] ?? 0) !== $universityId) {
-            $this->error('Yalnızca kendi üniversitendeki kırtasiyeden sipariş verebilirsin.', 403);
+        $storeId = filter_var($body['store_id'] ?? null, FILTER_VALIDATE_INT) ?: 0;
+        if ((new ShopService())->authorizedStore((int)($authUser['universite_id'] ?? 0), $storeId) === null) {
+            $this->error('Yalnızca kendi üniversitendeki aktif kırtasiyeden sipariş verebilirsin.', 403);
         }
 
         try {
-            $order = $this->orderService->createOrder($studentId, [
-                'store_id'       => $storeId,
-                'items'          => $body['items'],
-                'payment_method' => 'cash_pickup',
-            ]);
-
-            $this->success($order, 'Siparişiniz başarıyla alındı. Kampüs kırtasiyesinden Gel-Al koduyla teslim alabilirsiniz.', 201);
+            $order = $this->orderService->createOrder(
+                (string)$authUser['id'],
+                $storeId,
+                array_values($body['items']),
+                $delivery,
+                PaymentMethod::PayOnDelivery
+            );
+        } catch (DomainException $e) {
+            $status = in_array($e->getCode(), [403, 409, 422], true) ? $e->getCode() : 422;
+            $this->error($e->getMessage(), $status);
         } catch (Throwable $e) {
-            $this->error($e->getMessage(), 400);
+            error_log('API siparişi oluşturulamadı: ' . $e->getMessage());
+            $this->error('Sipariş oluşturulamadı. Lütfen daha sonra tekrar deneyin.', 500);
         }
+
+        $message = $delivery === DeliveryType::Shipping
+            ? 'Siparişiniz alındı. Kargoyla gönderilecek; ödeme kapıda yapılacak.'
+            : 'Siparişiniz alındı. Kampüs kırtasiyesinden Gel-Al koduyla teslim alabilirsiniz.';
+        $this->success($order, $message, 201);
     }
 
     /**
@@ -170,9 +186,30 @@ class OrderApiController extends BaseApiController
 
     /**
      * PUT /api/v1/orders/{id}/status
+     * Gövde: {"status": "Kargoya verildi"}. Kurallar panelle aynıdır (OrderStatusService): KAdmin yalnızca
+     * atandığı kırtasiyenin siparişini, Genel Admin hepsini değiştirir; öğrenci 403 alır. İptalde stok geri eklenir.
+     * Oturumla (Bearer token olmadan) gelen isteklerde X-CSRF-Token zorunludur (merkezi CSRF kontrolü).
      */
     public function updateStatus(mixed $id = null): void
     {
-        $this->denyManagementWrite();
+        $authUser = $this->requireRoleUser(['admin', 'kadmin']);
+        $orderId = $this->getParamInt($id, 'id');
+        $body = $this->getJsonBody();
+        $status = $body['status'] ?? null;
+        if ($orderId <= 0 || !is_string($status) || $status === '') {
+            $this->error('Sipariş kimliği ve yeni durum (status) gerekli.', 422);
+        }
+
+        try {
+            $next = (new OrderStatusService())->changeStatus(Actor::fromUser($authUser), $orderId, $status);
+        } catch (DomainException $e) {
+            $code = in_array($e->getCode(), [403, 404, 422], true) ? $e->getCode() : 422;
+            $this->error($e->getMessage(), $code);
+        } catch (Throwable $e) {
+            error_log('API sipariş durumu güncellenemedi: ' . $e->getMessage());
+            $this->error('Sipariş durumu güncellenemedi. Lütfen daha sonra tekrar deneyin.', 500);
+        }
+
+        $this->success(['id' => $orderId, 'order_status' => $next->value], 'Sipariş durumu "' . $next->value . '" olarak güncellendi.');
     }
 }

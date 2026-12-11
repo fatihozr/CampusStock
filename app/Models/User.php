@@ -144,19 +144,7 @@ class User
             sort($kirtasiyeIds, SORT_NUMERIC);
             $kirtasiyeId = $kirtasiyeIds[0] ?? null;
 
-            if ($isGenel) {
-                $roleId = 1;
-                $roleSlug = 'admin';
-                $roleName = 'Genel Admin';
-            } elseif ($kirtasiyeIds !== []) {
-                $roleId = 2;
-                $roleSlug = 'kadmin';
-                $roleName = 'Kırtasiye Yöneticisi (KAdmin)';
-            } else {
-                $roleId = 1;
-                $roleSlug = 'admin';
-                $roleName = 'Yönetici';
-            }
+            [$roleId, $roleSlug, $roleName] = self::managerRole($isGenel, $kirtasiyeIds);
 
             $email = (string)($y['email'] ?? '');
             $result[] = [
@@ -203,6 +191,25 @@ class User
         }
 
         return $result;
+    }
+
+    /**
+     * Yöneticinin rolü: genel_admin kaydı varsa Genel Admin, kırtasiye ataması varsa KAdmin.
+     * İkisi de yoksa atanmamış KAdmin sayılır (kırtasiyesi olmadığı için hiçbir veriyi göremez ve
+     * yönetemez); önceden Genel Admin'e düşüyordu.
+     *
+     * @param list<int> $storeIds
+     * @return array{0: int, 1: string, 2: string} rol kimliği, slug, görünen ad
+     */
+    public static function managerRole(bool $isGeneralAdmin, array $storeIds): array
+    {
+        if ($isGeneralAdmin) {
+            return [1, 'admin', 'Genel Admin'];
+        }
+        if ($storeIds !== []) {
+            return [2, 'kadmin', 'Kırtasiye Yöneticisi (KAdmin)'];
+        }
+        return [2, 'kadmin', 'Kırtasiye Yöneticisi (atanmamış)'];
     }
 
     public function find(int|string $id): ?array

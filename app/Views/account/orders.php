@@ -31,7 +31,7 @@
                                     <th>Kırtasiye</th>
                                     <th>Sipariş durumu</th>
                                     <th>Ödeme</th>
-                                    <th>Gel-Al kodu</th>
+                                    <th>Teslimat</th>
                                     <th>Tarih</th>
                                     <th class="text-end">Tutar</th>
                                 </tr>
@@ -46,7 +46,15 @@
                                             <div><?= e($order['payment_method'] ?? '—') ?></div>
                                             <small class="text-muted"><?= e($order['payment_status'] ?? '—') ?></small>
                                         </td>
-                                        <td><?= e($order['pickup_code'] ?? '—') ?></td>
+                                        <td>
+                                            <?php if (($order['delivery_type'] ?? null) === \App\Enums\DeliveryType::Shipping->value): ?>
+                                                <div>Kargo</div>
+                                                <small class="text-muted">Ücret: <?= $order['shipping_fee'] !== null ? e(number_format((float)$order['shipping_fee'], 2, ',', '.')) . ' ₺' : '—' ?></small>
+                                            <?php else: ?>
+                                                <div>Gel-Al</div>
+                                                <small class="text-muted">Kod: <?= e($order['pickup_code'] ?? '—') ?></small>
+                                            <?php endif; ?>
+                                        </td>
                                         <td><?= !empty($order['created_at']) ? e(date('d.m.Y H:i', strtotime($order['created_at']))) : '—' ?></td>
                                         <td class="text-end"><?= number_format((float)($order['final_amount'] ?? $order['total_amount'] ?? 0), 2, ',', '.') ?> ₺</td>
                                     </tr>

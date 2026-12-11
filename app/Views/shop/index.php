@@ -786,15 +786,46 @@
                         <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
                         <input type="hidden" name="demo_payment_confirmed" id="demo-payment-confirmed" value="0">
                         <div class="card-body">
+                            <fieldset class="mb-4">
+                                <legend class="h6 fw-bold mb-3">Teslimat</legend>
+                                <div class="row g-3">
+                                    <?php foreach ($deliveryOptions as $index => $option): ?>
+                                        <div class="col-12 col-md-6">
+                                            <label class="card h-100 p-3">
+                                                <span class="d-flex gap-2 align-items-start">
+                                                    <input class="form-check-input mt-1" type="radio" name="delivery_type"
+                                                           value="<?= e($option['type']) ?>"
+                                                           data-checkout-total="<?= e(number_format($option['total'], 2, ',', '.')) ?> ₺"
+                                                           <?= $index === 0 ? 'checked' : '' ?> required>
+                                                    <span>
+                                                        <span class="fw-semibold d-block"><?= e($option['label']) ?></span>
+                                                        <small class="text-muted">
+                                                            <?php if ($option['type'] === \App\Enums\DeliveryType::Pickup->value): ?>
+                                                                Siparişini kırtasiyeden Gel-Al koduyla teslim al. Ücretsiz.
+                                                            <?php elseif ($option['fee'] > 0): ?>
+                                                                Kargo ücreti <?= e(number_format($option['fee'], 2, ',', '.')) ?> ₺.
+                                                                <?= e(number_format(\App\Enums\DeliveryType::FREE_SHIPPING_THRESHOLD, 2, ',', '.')) ?> ₺ ve üstü siparişlerde ücretsiz.
+                                                            <?php else: ?>
+                                                                Bu siparişte kargo ücretsiz.
+                                                            <?php endif; ?>
+                                                        </small>
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </fieldset>
+
                             <h3 class="h6 fw-bold mb-3">Ödeme yöntemi</h3>
                             <div class="row g-3">
                                 <div class="col-12 col-md-6">
                                     <label class="card h-100 p-3">
                                         <span class="d-flex gap-2 align-items-start">
-                                            <input class="form-check-input mt-1" type="radio" name="payment_method" value="cash_pickup" checked required>
+                                            <input class="form-check-input mt-1" type="radio" name="payment_method" value="<?= e(\App\Enums\PaymentMethod::PayOnDelivery->value) ?>" checked required>
                                             <span>
-                                                <span class="fw-semibold d-block">Kırtasiyeden Gel-Al</span>
-                                                <small class="text-muted">Ödemeyi siparişi teslim alırken yap.</small>
+                                                <span class="fw-semibold d-block">Teslimde öde</span>
+                                                <small class="text-muted">Gel-Al'da kırtasiyede, kargoda kapıda ödersin.</small>
                                             </span>
                                         </span>
                                     </label>
@@ -802,7 +833,7 @@
                                 <div class="col-12 col-md-6">
                                     <label class="card h-100 p-3">
                                         <span class="d-flex gap-2 align-items-start">
-                                            <input class="form-check-input mt-1" type="radio" name="payment_method" value="online_card_demo" required>
+                                            <input class="form-check-input mt-1" type="radio" name="payment_method" value="<?= e(\App\Enums\PaymentMethod::CardDemo->value) ?>" required>
                                             <span>
                                                 <span class="fw-semibold d-block">Kartla ödeme (Demo)</span>
                                                 <small class="text-muted">Gerçek tahsilat yapılmaz.</small>
@@ -837,7 +868,7 @@
                             </div>
 
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
-                                <div class="fw-bold">Ödenecek tutar: <span id="checkout-total"><?= number_format((float)($cart['total'] ?? 0), 2, ',', '.') ?> ₺</span></div>
+                                <div class="fw-bold">Ödenecek tutar: <span id="checkout-total" aria-live="polite"><?= e(number_format((float)($deliveryOptions[0]['total'] ?? 0), 2, ',', '.')) ?> ₺</span></div>
                                 <button id="checkout-submit" class="btn btn-primary" type="submit" <?= $cartCanCheckout ? '' : 'disabled' ?>>
                                     <i class="bi bi-bag-check me-1"></i> Siparişi tamamla
                                 </button>
@@ -982,9 +1013,9 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const quantityInputs = document.querySelectorAll('.js-cart-quantity');
+        // Ödenecek tutar (kargo dahil) sunucudan gelir; kaydedilmemiş miktar değişikliğinde yalnızca sepet toplamı güncellenir.
         const totalElements = [
-            document.getElementById('cart-total'),
-            document.getElementById('checkout-total')
+            document.getElementById('cart-total')
         ];
         const unsavedWarning = document.getElementById('cart-unsaved-warning');
         const currency = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1216,6 +1247,13 @@
 
             paymentChoices.forEach(function (choice) {
                 choice.addEventListener('change', updatePaymentFields);
+            });
+
+            const checkoutTotal = document.getElementById('checkout-total');
+            checkoutForm.querySelectorAll('input[name="delivery_type"]').forEach(function (choice) {
+                choice.addEventListener('change', function () {
+                    if (checkoutTotal && choice.checked) checkoutTotal.textContent = choice.dataset.checkoutTotal;
+                });
             });
             checkoutForm.addEventListener('submit', function () {
                 const demoSelected = checkoutForm.querySelector('input[name="payment_method"]:checked')?.value === 'online_card_demo';
