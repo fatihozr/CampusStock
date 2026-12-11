@@ -409,6 +409,11 @@ assertTest(
     $phase3Products !== [] && $leakedProductKeys === [],
     implode(', ', array_unique($leakedProductKeys))
 );
+assertTest(
+    "Ürün sayısı sayfalamadan bağımsız (API'deki total sayfa boyutu değil, toplamdır)",
+    (new Product())->count(['limit' => 2, 'offset' => 4]) === count($phase3Products) &&
+    count((new Product())->getAll(['limit' => 2, 'offset' => 4])) === 2
+);
 // Aynı veri iki anahtarla gelmez: miktar current_stock, fiyat sale_price, görsel image_url.
 $aliasProductKeys = ['quantity', 'unit_price', 'image_path'];
 $leakedAliasKeys = array_intersect($aliasProductKeys, array_keys($phase3Products[0] ?? []));

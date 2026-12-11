@@ -72,6 +72,7 @@ Hata durumunda:
   }
 }
 ```
+- `total` süzgece (arama, kategori, kırtasiye) uyan ürünlerin toplam sayısıdır; `limit` ve `offset` onu etkilemez. **Yanıt değişikliği (2026-12-11):** önceden yalnızca dönen sayfadaki ürün sayısını veriyordu.
 
 ---
 

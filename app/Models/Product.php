@@ -212,8 +212,10 @@ class Product
         return $this->adjustStock($productId, $quantity, 'adjustment', $refType, $refId, null, null, $storeId);
     }
 
+    /** Süzgece uyan ürünlerin toplam sayısı; sayfalama (limit, offset) sayıyı etkilemez. */
     public function count(array $filters = []): int
     {
+        unset($filters['limit'], $filters['offset']);
         return count($this->getAll($filters));
     }
 
