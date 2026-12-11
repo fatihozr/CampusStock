@@ -1416,6 +1416,34 @@ assertTest(
     implode(', ', array_diff($mockPaymentStatuses, $allowedPaymentStatuses)) ?: null
 );
 
+// 011: stok miktarı yalnızca stok_hareket ile değişir; uygulama miktarı hiçbir yerde doğrudan yazmaz
+$sql011 = (string)file_get_contents($root . '/database/supabase/011_stock_quantity_only_via_movements.sql');
+$directStockWrites = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/app', FilesystemIterator::SKIP_DOTS)) as $phpFile) {
+    if ($phpFile->getExtension() !== 'php') {
+        continue;
+    }
+    $code = (string)file_get_contents($phpFile->getPathname());
+    // stok tablosuna yazan her çağrının gövdesinde mevcut_miktar geçmemeli
+    if (preg_match_all("/->(?:update|upsert|insert)\\(\\s*'stok'.*?\\);/s", $code, $writes)) {
+        foreach ($writes[0] as $write) {
+            if (str_contains($write, 'mevcut_miktar')) {
+                $directStockWrites[] = basename($phpFile->getPathname());
+            }
+        }
+    }
+}
+assertTest(
+    "Stok miktarı yalnızca hareketle değişir: 011 doğrudan UPDATE'i reddeder, uygulama stok yazarken mevcut_miktar göndermez",
+    $directStockWrites === [] &&
+    str_contains($sql011, 'before update on public.stok') &&
+    str_contains($sql011, "current_setting('campusstock.stok_hareketten', true)") &&
+    substr_count($sql011, "set_config('campusstock.stok_hareketten', '', true)") === 2 &&
+    str_contains($sql011, 'if not found then') && str_contains($sql011, 'drop trigger if exists stok_miktar_yalniz_hareketle_trg') &&
+    str_contains((string)file_get_contents($root . '/CLAUDE.md'), 'Stok miktarı hiçbir zaman doğrudan değiştirilmez'),
+    implode(', ', $directStockWrites) ?: null
+);
+
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
 [$a11yHtml, $a11yWarnings] = $renderShop([
     'currentUser' => ['id' => '3', 'universite_id' => 1],

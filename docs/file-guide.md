@@ -45,7 +45,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 
 ## `database/`
 
-- `supabase/`: Supabase veritabanı betikleri. `001_sync_auth_profile_email.sql`, Auth e-postasındaki değişiklikleri profil tablolarına eşitleyen trigger'ı kurar; `007_order_status_and_returns.sql` sipariş durum geçişleri ve iade talebi/onayı RPC'lerini tanımlar; `008_order_delivery_and_cart.sql`, onun yerine geçen `009_order_card_details.sql` ve demo kart ödeme durumunu düzelten `010_card_payment_status.sql` öğrenci siparişini (fiyat stoktan, kargo kaydı, sepet temizliği, demo kartta kart sahibi ve son 4 hane) tek işlemde yazan `campusstock_create_student_order` RPC'sini tanımlar. Numaralı betikler sırayla çalıştırılır ve değiştirilmez.
+- `supabase/`: Supabase veritabanı betikleri. `001_sync_auth_profile_email.sql`, Auth e-postasındaki değişiklikleri profil tablolarına eşitleyen trigger'ı kurar; `007_order_status_and_returns.sql` sipariş durum geçişleri ve iade talebi/onayı RPC'lerini tanımlar; `008_order_delivery_and_cart.sql`, onun yerine geçen `009_order_card_details.sql` ve demo kart ödeme durumunu düzelten `010_card_payment_status.sql` öğrenci siparişini (fiyat stoktan, kargo kaydı, sepet temizliği, demo kartta kart sahibi ve son 4 hane) tek işlemde yazan `campusstock_create_student_order` RPC'sini tanımlar. `011_stock_quantity_only_via_movements.sql` stok miktarının yalnızca `stok_hareket` üzerinden değişmesini veritabanında zorunlu kılar. Numaralı betikler sırayla çalıştırılır ve değiştirilmez.
 
 ## Diğer klasörler
 

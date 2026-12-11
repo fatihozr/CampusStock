@@ -332,11 +332,11 @@ class Product
         $price = (float)($data['sale_price'] ?? $data['unit_price'] ?? $data['fiyat'] ?? 0);
 
         if ($storeId > 0) {
+            // Miktar gönderilmez: yeni satır veritabanında 0 ile başlar, miktar yalnızca stok_hareket ile gelir (011).
             $stockRow = $sb->upsert('stok', [
                 'urun_id'       => $newId,
                 'kirtasiye_id'  => $storeId,
                 'fiyat'         => $price,
-                'mevcut_miktar' => 0,
             ], 'urun_id,kirtasiye_id');
             if ($stockRow === []) {
                 throw new Exception('Yeni ürün için şube stok kaydı oluşturulamadı.');
@@ -441,11 +441,11 @@ class Product
                         throw new Exception('Ürün fiyatı güncellenemedi; lütfen tekrar deneyin.');
                     }
                 } else {
+                    // Miktar gönderilmez (011): çakışmada var olan stoğu sıfırlamaz, yeni satır 0 ile başlar.
                     $inserted = $sb->upsert('stok', [
                         'urun_id'       => $id,
                         'kirtasiye_id'  => $storeId,
                         'fiyat'         => $price,
-                        'mevcut_miktar' => 0,
                     ], 'urun_id,kirtasiye_id');
                     if ($inserted === []) {
                         throw new Exception('Ürün fiyatı kaydedilemedi.');
