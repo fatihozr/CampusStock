@@ -1444,6 +1444,23 @@ assertTest(
     implode(', ', $directStockWrites) ?: null
 );
 
+// 012: sipariş durumu kargo kaydına aynı işlemde yansır; değerler kargo_durumu_check'e uyar
+$sql012 = (string)file_get_contents($root . '/database/supabase/012_order_status_updates_shipment.sql');
+$sql012Body = substr($sql012, (int)strpos($sql012, 'create or replace function'));
+$allowedShipmentStatuses = ['Hazırlanıyor', 'Kargoya verildi', 'Dağıtımda', 'Teslim edildi', 'Teslim edilemedi'];
+preg_match_all("/when '[^']+'\\s+then '([^']+)'\\s*\\n/u", substr($sql012Body, (int)strpos($sql012Body, 'set kargo_durumu')), $shipmentValues);
+assertTest(
+    "012: durum değişikliği kargo kaydına yansır (Kargoya verildi, Teslim edildi, İptal → Teslim edilemedi), Gel-Al atlanır ve kargoya verilemez",
+    $shipmentValues[1] === ['Kargoya verildi', 'Teslim edildi', 'Teslim edilemedi'] &&
+    array_diff($shipmentValues[1], $allowedShipmentStatuses) === [] &&
+    str_contains($sql012Body, 'if v_kargolu and p_yeni_durum in') &&
+    str_contains($sql012Body, "raise exception 'Gel-Al siparişi kargoya verilemez.'") &&
+    strpos($sql012Body, 'update public.siparis') < strpos($sql012Body, 'update public.kargo') &&
+    str_contains($sql012Body, "'Sipariş iptali #' || p_siparis_id") &&
+    str_contains($sql012, 'grant execute on function public.campusstock_update_order_status(bigint, text, uuid) to service_role'),
+    implode(', ', $shipmentValues[1]) ?: null
+);
+
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
 [$a11yHtml, $a11yWarnings] = $renderShop([
     'currentUser' => ['id' => '3', 'universite_id' => 1],
