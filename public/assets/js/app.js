@@ -1,6 +1,8 @@
 /**
- * CampusStock application scripts
+ * Panelin ortak davranışları (ES modülü; footer.php tüm panel sayfalarında yükler).
  */
+
+import { api } from './api.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Sidebar Collapse / Toggle Mechanism
@@ -410,12 +412,7 @@ function initGlobalHeaderSearch() {
         }
 
         debounceTimer = setTimeout(() => {
-            const baseUrl = String(window.BASE_URL || '').replace(/\/$/, '');
-            fetch(baseUrl + '/api/global-search?q=' + encodeURIComponent(query))
-                .then(res => {
-                    if (!res.ok) throw new Error('Global search request failed.');
-                    return res.json();
-                })
+            api('api/global-search?q=' + encodeURIComponent(query), { oturumYonlendir: false })
                 .then(data => {
                     const results = Array.isArray(data.results) ? data.results : [];
 

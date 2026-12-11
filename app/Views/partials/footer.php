@@ -57,43 +57,23 @@
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
 
-    <!-- QRCode.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 
-    <!-- Tom Select JS -->
-    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js" defer></script>
+    <?php
+    // Modüllerin içe aktardığı dosyalar da sürümlü yüklenir; yoksa tarayıcı eski api.js'i önbellekten kullanabilir.
+    $moduleImports = [];
+    foreach (glob(dirname(__DIR__, 3) . '/public/assets/js/*.js') ?: [] as $moduleFile) {
+        $moduleImports[asset('js/' . basename($moduleFile))] = asset('js/' . basename($moduleFile)) . '?v=' . filemtime($moduleFile);
+    }
+    ?>
+    <script type="importmap"><?= json_encode(['imports' => $moduleImports], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 
-    <!-- Vanilla JS Custom Application Logic -->
-    <script src="<?= asset('js/app.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/app.js') ?>" defer></script>
+    <!-- Panelin ortak davranışları -->
+    <script type="module" src="<?= asset('js/app.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/app.js') ?>"></script>
     <?php /* Sayfaya özel ES modülleri: $pageModules = ['js/shop.js'] (public/assets altına göre). */ ?>
-    <?php if (!empty($pageModules)): ?>
-        <?php
-        // Modüllerin içe aktardığı dosyalar da sürümlü yüklenir; yoksa tarayıcı eski api.js'i önbellekten kullanabilir.
-        $moduleImports = [];
-        foreach (glob(dirname(__DIR__, 3) . '/public/assets/js/*.js') ?: [] as $moduleFile) {
-            $moduleImports[asset('js/' . basename($moduleFile))] = asset('js/' . basename($moduleFile)) . '?v=' . filemtime($moduleFile);
-        }
-        ?>
-        <script type="importmap"><?= json_encode(['imports' => $moduleImports], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-    <?php endif; ?>
     <?php foreach ($pageModules ?? [] as $pageModule): ?>
         <script type="module" src="<?= asset($pageModule) ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/' . $pageModule) ?>"></script>
     <?php endforeach; ?>
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            if (typeof TomSelect !== 'undefined') {
-                document.querySelectorAll('.ds-select-search').forEach(function(el) {
-                    new TomSelect(el, {
-                        create: true,
-                        sortField: { field: "text", direction: "asc" },
-                        placeholder: el.getAttribute('placeholder') || 'Seçiniz...',
-                    });
-                });
-            }
-        });
-    </script>
 </body>
 </html>
