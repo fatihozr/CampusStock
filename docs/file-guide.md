@@ -26,28 +26,29 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `AuthController.php`, `AccountController.php`: Giriş/çıkış ve hesap e-postası işlemleri.
 - `DashboardController.php`: Yönetim paneli.
 - `StockController.php`, `CategoryController.php`: Ürün, stok ve kategori ekranları.
-- `PosController.php`, `SaleController.php`, `ReturnController.php`: POS, satış ve iade işlemleri.
+- `OrderController.php`, `ReturnController.php`: Panelde öğrenci siparişleri (liste, detay, durum güncelleme) ve iade talepleri (onay/ret).
 - `CustomerController.php`, `StoreController.php`, `UserController.php`: Üye listesi (salt okunur), mağaza ve kullanıcı yönetimi.
 - `ReportController.php`: Rapor ekranları ve dışa aktarma.
 
-`Controllers/Api/` içindeki denetleyiciler auth, üniversite, mağaza, ürün, kategori, sipariş, POS, üye ve rapor API'lerini sunar. Endpoint listesi için [API rehberine](api.md) bakın.
+`Controllers/Api/` içindeki denetleyiciler auth, üniversite, mağaza, ürün, kategori, sipariş (iade talebi dahil), üye ve rapor API'lerini sunar. Endpoint listesi için [API rehberine](api.md) bakın.
 
 ### Diğer uygulama katmanları
 
 - `Core/`: Hata yakalayıcı (`ErrorHandler.php`).
 - `Middleware/`: İstek ara katmanları için ayrılmış klasör.
-- `Helpers/`: Oturum doğrulama, CSRF, yönlendirme ve görünüm gibi ortak yardımcılar.
-- `Models/`: Ürün, sipariş, satış, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
+- `Enums/`: Sipariş (`OrderStatus`) ve iade (`ReturnStatus`) durumları; değerler Supabase CHECK kurallarıyla aynıdır.
+- `Helpers/`: Oturum doğrulama, CSRF, doğrulama, işlemi yapan kullanıcı (`Actor`), yönlendirme ve görünüm gibi ortak yardımcılar.
+- `Models/`: Ürün, sipariş, sipariş özetleri (`OrderSummary`, dashboard ve raporlar için), iade, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
 - `Repositories/`: Veri erişim katmanı için ayrılmış klasör.
-- `Services/`: POS ve sipariş iş akışları, mock veri yönetimi ve Supabase istemcisi.
-- `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `pos/`, `stock/`, `sales/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir.
+- `Services/`: Sipariş oluşturma (`OrderService`), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), mock veri yönetimi ve Supabase istemcisi.
+- `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir.
 
 ## `database/`
 
 - `schema.sql`: Yerel veritabanı şeması.
 - `install.php`: Yerel veritabanı kurulum aracı.
 - `seeders/`: Yerel başlangıç verileri.
-- `supabase/`: Supabase veritabanı betikleri. `001_sync_auth_profile_email.sql`, Auth e-postasındaki değişiklikleri profil tablolarına eşitleyen trigger'ı kurar.
+- `supabase/`: Supabase veritabanı betikleri. `001_sync_auth_profile_email.sql`, Auth e-postasındaki değişiklikleri profil tablolarına eşitleyen trigger'ı kurar; `007_order_status_and_returns.sql` sipariş durum geçişleri ve iade talebi/onayı RPC'lerini tanımlar.
 - `schema.drawio`: Veritabanı şema diyagramı.
 
 ## Diğer klasörler

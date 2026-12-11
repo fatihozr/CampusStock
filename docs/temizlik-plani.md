@@ -44,9 +44,13 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 ## 4. POS'un kaldırılması (yalnızca K1 = kaldır ise)
 
 Bağımlılık: iade işlemi şu an `SaleController::handleReturn` ve `PosService` üzerinden yürüyor. Önce bu taşınır.
-- [ ] İade akışı Order/ReturnRequest tarafına taşınır, testi yazılır
-- [ ] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir. 3. aşamadan kalan "Peşin Kasa Müşterisi" metni (`MockDataService` satış verisi dahil) ve footer'daki POS yardım satırı da bununla gider. `partials/header.php` meta açıklamalarındaki "barkodlu (hızlı) satış (POS)" ifadeleri ve `docs/requirements.md`'deki barkodlu POS satırları da kaldırılır.
-- [ ] Dashboard ve raporlardaki "satış" verisi sipariş verisinden hesaplanır
+- [x] İade akışı Order/ReturnRequest tarafına taşınır, testi yazılır
+  - Yapıldı: iade sipariş bazlı ve satırın tamamını kapsar. Öğrenci `/account/orders`'tan (veya `POST /api/v1/orders/{id}/returns`) talep açar, KAdmin `/returns`'ta onaylar/reddeder. Onay ve talep 007 betiğindeki RPC'lerle atomik (`campusstock_approve_return`, `campusstock_create_return_request`). Kurallar `ReturnService`'te. Sipariş ve iade durumları `OrderStatus` / `ReturnStatus` enum'larında (değerler Supabase CHECK kurallarıyla aynı).
+  - Karar gereği eklendi: KAdmin sipariş durum güncellemesi (`OrderStatusService`, `campusstock_update_order_status`; geçersiz geçişler reddedilir, iptalde stok geri eklenir).
+- [x] Sonra `PosController`, `PosApiController`, `PosService`, `SaleController`, `Sale` modeli, `pos/` ve `sales/` view'ları, rotaları, sidebar bağlantıları ve `docs/api.md` girdileri silinir. 3. aşamadan kalan "Peşin Kasa Müşterisi" metni (`MockDataService` satış verisi dahil) ve footer'daki POS yardım satırı da bununla gider. `partials/header.php` meta açıklamalarındaki "barkodlu (hızlı) satış (POS)" ifadeleri ve `docs/requirements.md`'deki barkodlu POS satırları da kaldırılır.
+  - Karar gereği `/sales` silinmedi, `/orders` ("Siparişler") olarak taşındı (`OrderController`, `Order` modelinden okur). `Sale` modelinin okuma işlevleri `OrderSummary`'ye taşındı. Kullanılmayan `OrderService::verifyPickup/deliverOrder/cancelOrder` ve `Order::updateStatus` de kaldırıldı. `database/install.php`'deki `receipt_no` kolonu 5. aşamada dosyayla birlikte gider.
+- [x] Dashboard ve raporlardaki "satış" verisi sipariş verisinden hesaplanır
+  - Yapıldı: `OrderSummary` (iptal edilen siparişler hariç). Uydurma KDV, nakit/kart ayrımı ve kargo alanları kalktı; envanter değeri her stok satırının kendi fiyatıyla hesaplanır.
 
 ## 4b. CSRF koruması (risk: orta, güvenlik açığı)
 

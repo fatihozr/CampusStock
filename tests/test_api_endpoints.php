@@ -30,10 +30,8 @@ use App\Models\Category;
 use App\Models\Role;
 use App\Models\University;
 use App\Models\Store;
-use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\User;
-use App\Services\PosService;
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 
@@ -111,68 +109,7 @@ assertTest("Yetersiz Stok Hata Yönetimi", $insufficientCaught);
 $cats = (new Category())->getAll();
 assertTest("Kırtasiye Kategorileri", count($cats) === 5, "Toplam: " . count($cats));
 
-// 5. POS Sepet & Boş Sepet Hata Kontrolü
-$posService = new PosService();
 $productOne = $productModel->find(1);
-$cart = $posService->calculateCart([['product_id' => 1, 'quantity' => 2, 'unit_price' => 0.01]]);
-$expectedCartTotal = round((float)$productOne['sale_price'] * 2, 2);
-assertTest(
-    "POS Sepet Hesaplama Veritabanı Fiyatını Kullanır",
-    $cart['subtotal'] === $expectedCartTotal && $cart['grand_total'] === $expectedCartTotal && !isset($cart['tax_total']) && !isset($cart['discount_total']),
-    "Toplam: {$cart['grand_total']} TL"
-);
-
-$insufficientCartCaught = false;
-try {
-    $posService->calculateCart([['product_id' => 1, 'quantity' => (float)$productOne['current_stock'] + 1]]);
-} catch (Throwable $e) {
-    $insufficientCartCaught = str_contains($e->getMessage(), 'Yetersiz stok');
-}
-assertTest("POS Sepetinde Stok Üstü Miktar Engellenir", $insufficientCartCaught);
-
-$duplicateStockCaught = false;
-try {
-    $posService->calculateCart([
-        ['product_id' => 1, 'quantity' => (int)$productOne['current_stock']],
-        ['product_id' => 1, 'quantity' => 1],
-    ]);
-} catch (Throwable $e) {
-    $duplicateStockCaught = str_contains($e->getMessage(), 'Yetersiz stok');
-}
-assertTest("POS Yinelenen Kalemlerde Toplam Stoku Doğrular", $duplicateStockCaught);
-
-$unsupportedPaymentCaught = false;
-try {
-    $posService->checkout([
-        'items' => [['product_id' => 1, 'quantity' => 1]],
-        'payment_method' => 'open_account',
-    ], 1);
-} catch (Throwable $e) {
-    $unsupportedPaymentCaught = str_contains($e->getMessage(), 'Desteklenmeyen ödeme yöntemi');
-}
-assertTest("POS Supabase Dışı Ödeme Yöntemlerini Reddeder", $unsupportedPaymentCaught);
-
-$checkout = $posService->checkout([
-    'items' => [['product_id' => 1, 'quantity' => 1]],
-    'payment_method' => 'cash',
-], 1);
-$stockAfterCheckout = $productModel->find(1);
-$saleMovement = (new StockMovement())->getAll(['product_id' => 1, 'store_id' => 1])[0] ?? [];
-assertTest(
-    "POS Nakit Satışı Oluşturur ve Stoğu Düşer",
-    $checkout['success'] && $checkout['sale_id'] > 0 && $checkout['grand_total'] > 0 &&
-    (float)$stockAfterCheckout['current_stock'] === (float)$productOne['current_stock'] - 1 &&
-    ($saleMovement['movement_type'] ?? '') === 'Satış' &&
-    (float)($saleMovement['quantity'] ?? 0) === -1.0
-);
-
-$emptyCartCaught = false;
-try {
-    $posService->checkout(['items' => []], 1);
-} catch (Throwable $e) {
-    $emptyCartCaught = true;
-}
-assertTest("Boş Sepet Checkout Engelleme", $emptyCartCaught);
 
 // 5a. Student Cart Persistence & Store Scoping
 $cartModel = new Cart();
@@ -231,27 +168,38 @@ assertTest(
 $csrfToken = Csrf::token();
 assertTest("CSRF Token Üretme & Doğrulama", Csrf::verify($csrfToken) && !Csrf::verify('gecersiz-token'));
 
-// 9. İadeler & Siparişler
+// 9. İadeler & Siparişler (sipariş özetleri: OrderSummary)
 $returns = MockDataService::all('returns');
-$sales = (new Sale())->getAll();
-assertTest("Mock İade & Sipariş Kayıtları", count($returns) >= 1 && count($sales) >= 3);
+$summaryModel = new \App\Models\OrderSummary();
+$orderRows = $summaryModel->getAll();
+assertTest("Mock İade & Sipariş Kayıtları", count($returns) >= 1 && count($orderRows) === 2);
 $currentMonth = date('Y-m');
-$currentMonthSales = array_values(array_filter(
-    $sales,
-    fn(array $sale): bool => (int)($sale['store_id'] ?? 0) === 1
-        && str_starts_with((string)($sale['created_at'] ?? ''), $currentMonth)
-));
-$monthlySummary = (new Sale())->getMonthlySummary($currentMonth, 1);
+$monthlySummary = $summaryModel->getMonthlySummary($currentMonth, 1);
+$storeOneOrders = array_filter($orderRows, fn(array $o): bool => $o['store_id'] === 1 && str_starts_with((string)$o['created_at'], $currentMonth));
 assertTest(
     "Aylık sipariş özeti kırtasiye bazında sayım ve tutarı toplar",
-    (int)$monthlySummary['total_orders_count'] === count($currentMonthSales)
-        && abs((float)$monthlySummary['total_revenue'] - array_sum(array_map(
-            fn(array $sale): float => (float)($sale['grand_total'] ?? 0),
-            $currentMonthSales
-        ))) < 0.001
-        && (new Sale())->getMonthlySummary($currentMonth, 2)['total_orders_count'] === 0
+    $monthlySummary['total_orders_count'] === count($storeOneOrders)
+        && abs($monthlySummary['total_revenue'] - array_sum(array_column($storeOneOrders, 'total_amount'))) < 0.001
+        && $summaryModel->getMonthlySummary($currentMonth, 2)['total_orders_count'] === 0
 );
-
+$mockOrders = MockDataService::all('orders');
+$mockOrders[] = ['id' => 99, 'store_id' => 1, 'order_status' => 'İptal edildi', 'total_amount' => 1000.0, 'created_at' => date('Y-m-d 12:00:00'),
+    'items' => [['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 5, 'unit_price' => 200.0, 'line_total' => 1000.0]]];
+MockDataService::saveAll('orders', $mockOrders);
+$dailyWithCancelled = $summaryModel->getDailySummary();
+$topWithCancelled = array_column($summaryModel->getProductTotals(), 'total_sold_qty', 'product_id');
+assertTest(
+    "İptal edilen sipariş günlük/aylık ciroya ve en çok satanlara katılmaz",
+    $dailyWithCancelled['total_orders_count'] === 2 && abs($dailyWithCancelled['total_revenue'] - 1050.0) < 0.001 &&
+    ($topWithCancelled[1] ?? 0) == 1
+);
+assertTest(
+    "Sipariş özetinde alan dışı alan yok (KDV, kargo, POS müşterisi, fiş no)",
+    array_intersect(['tax_total', 'cargo_company', 'cargo_fee', 'receipt_no', 'customer_name', 'sale_type'], array_keys($orderRows[0])) === [] &&
+    !in_array('Peşin Kasa Müşterisi', array_column($orderRows, 'student_name'), true) &&
+    !class_exists('App\\Models\\Sale')
+);
+MockDataService::reset();
 // 10. Role Mapping & Fail-Closed Authentication
 $roleModel = new Role();
 assertTest("Bilinmeyen Rol Yetkisiz Kalır", $roleModel->findBySlug('unknown-role') === null);
@@ -655,6 +603,14 @@ assertTest(
     in_array('POST /returns/status', $phase4Routes, true)
 );
 
+assertTest(
+    "POS kaldırıldı: sınıflar ve rotalar yok, Siparişler ekranı rotaları kayıtlı",
+    !class_exists(\App\Services\PosService::class) && !class_exists(\App\Controllers\PosController::class) &&
+    !class_exists(\App\Controllers\SaleController::class) && !class_exists(\App\Controllers\Api\PosApiController::class) &&
+    array_filter($phase4Routes, fn($r) => str_contains($r, "/pos") || str_contains($r, " /sales")) === [] &&
+    in_array("GET /orders", $phase4Routes, true) && in_array("GET /orders/detail", $phase4Routes, true) &&
+    in_array("POST /orders/status", $phase4Routes, true)
+);
 // --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
 if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
     echo " [- SKIP] SQLite yedeği dosya yokken oluşturulur (pdo_sqlite sürücüsü yüklü değil)\n";

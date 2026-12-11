@@ -6,7 +6,7 @@ use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\Customer;
 use App\Models\Category;
-use App\Models\Sale;
+use App\Models\OrderSummary;
 use App\Models\StockMovement;
 use App\Models\University;
 use App\Models\Store;
@@ -55,7 +55,7 @@ class DashboardController
         $productModel  = new Product();
         $memberModel   = new Customer();
         $categoryModel = new Category();
-        $saleModel     = new Sale();
+        $orderSummary  = new OrderSummary();
         $movementModel = new StockMovement();
         $univModel     = new University();
         $storeModel    = new Store();
@@ -68,19 +68,18 @@ class DashboardController
         // Liste 10 satırla sınırlı; sayı tüm kritik ürünlerden hesaplanır.
         $criticalStockCount = $productModel->getCriticalStockCount();
         $memberCount        = count($memberModel->getAll());
-        $dailySummary       = $saleModel->getDailySummary();
+        $dailySummary       = $orderSummary->getDailySummary();
 
         $universities = $univModel->getAll();
         $stores       = $storeModel->getAll();
         $returns      = $returnModel->getAll();
-        $recentSales  = $saleModel->getAll(['limit' => 5]);
 
         $stats = [
             'total_stock_items'  => $totalStockCount,
             'critical_stock'     => $criticalStockCount,
             'member_count'       => $memberCount,
-            'daily_sales_count'  => (int)($dailySummary['total_sales_count'] ?? 0),
-            'daily_revenue'      => (float)($dailySummary['total_revenue'] ?? 0),
+            'daily_order_count'  => $dailySummary['total_orders_count'],
+            'daily_revenue'      => $dailySummary['total_revenue'],
             'university_count'   => count($universities),
             'store_count'        => count($stores),
             'return_count'       => count($returns)
@@ -93,7 +92,7 @@ class DashboardController
             $recentActivities[] = [
                 'type'            => $isIncome ? 'in' : 'out',
                 'product_name'    => $m['product_name'] ?? 'Kırtasiye Ürünü',
-                'description'     => !empty($m['notes']) ? $m['notes'] : ($isIncome ? 'Depo Girişi' : 'POS Satışı'),
+                'description'     => !empty($m['notes']) ? $m['notes'] : ($isIncome ? 'Stok girişi' : 'Stok çıkışı'),
                 'quantity'        => abs((float)($m['quantity'] ?? 0)),
                 'created_at'      => $m['created_at'] ?? date('Y-m-d H:i:s')
             ];
@@ -131,7 +130,6 @@ class DashboardController
             'currentUser'      => $currentUser,
             'stats'            => $stats,
             'recentActivities' => $recentActivities,
-            'recentSales'      => $recentSales,
             'criticalStocks'   => $criticalStocks,
             'criticalThreshold'=> Product::CRITICAL_STOCK_THRESHOLD,
             'stores'           => $stores,
@@ -176,16 +174,15 @@ class DashboardController
         }
 
         $productModel = new Product();
-        $saleModel = new Sale();
+        $orderSummary = new OrderSummary();
         $movementModel = new StockMovement();
         $allProducts = $productModel->getAll(['store_id' => $storeId]);
         $criticalStocks = $productModel->getCriticalStock(10, $storeId);
-        $dailySummary = $saleModel->getDailySummary(null, $storeId);
         $requestedMonth = $_GET['month'] ?? null;
         if ($requestedMonth !== null && !is_string($requestedMonth)) {
             throw new \InvalidArgumentException('Aylık sipariş özeti için geçerli bir ay seçilmelidir.');
         }
-        $monthlySummary = $saleModel->getMonthlySummary(
+        $monthlySummary = $orderSummary->getMonthlySummary(
             $requestedMonth !== null && $requestedMonth !== '' ? $requestedMonth : null,
             $storeId
         );

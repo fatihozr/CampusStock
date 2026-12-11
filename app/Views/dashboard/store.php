@@ -78,7 +78,7 @@
                     </a>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
-                    <a href="<?= base_url('sales?store_id=' . (int)$selectedStoreId) ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= base_url('orders?store_id=' . (int)$selectedStoreId) ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100">
                             <div class="ds-card-body">
                                 <div class="ds-stat-card">

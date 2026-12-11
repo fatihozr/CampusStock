@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($pageTitle ?? 'CampusStock Kırtasiye | Kampüs Stok & Satış Yönetim Sistemi') ?></title>
-    <meta name="description" content="<?= e($pageDescription ?? 'CampusStock — Üniversite kampüs kırtasiyeleri için stok takibi, barkodlu hızlı satış (POS), öğrenci siparişleri ve iade yönetim platformu.') ?>">
+    <title><?= e($pageTitle ?? 'CampusStock Kırtasiye | Kampüs Stok & Sipariş Yönetim Sistemi') ?></title>
+    <meta name="description" content="<?= e($pageDescription ?? 'CampusStock — Üniversite kampüs kırtasiyeleri için stok takibi, öğrenci siparişleri ve iade yönetim platformu.') ?>">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="<?= e(rtrim(base_url(), '/') . ($_SERVER['REQUEST_URI'] ?? '/')) ?>">
 
@@ -12,7 +12,7 @@
     <meta property="og:type" content="website">
     <meta property="og:locale" content="tr_TR">
     <meta property="og:title" content="<?= e($pageTitle ?? 'CampusStock Kırtasiye') ?>">
-    <meta property="og:description" content="<?= e($pageDescription ?? 'Üniversitelere özel kırtasiye stok, barkodlu satış ve sipariş yönetim platformu.') ?>">
+    <meta property="og:description" content="<?= e($pageDescription ?? 'Üniversitelere özel kırtasiye stok ve sipariş yönetim platformu.') ?>">
 
     <!-- Google Fonts: Nunito Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

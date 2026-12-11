@@ -1,20 +1,20 @@
 # CampusStock
 
-CampusStock, üniversite kampüslerindeki kırtasiye mağazalarının ürün ve stoklarını, POS satışlarını, siparişlerini ve kullanıcılarını yönetmek için geliştirilen PHP tabanlı bir uygulamadır. Yönetim paneline ek olarak, öğrenci mağazaları, ürünleri ve Gel-Al siparişlerini kullanabilsin diye REST API uç noktaları sunar.
+CampusStock, üniversite kampüslerindeki kırtasiye mağazalarının ürün ve stoklarını, öğrenci siparişlerini, iadelerini ve kullanıcılarını yönetmek için geliştirilen PHP tabanlı bir uygulamadır. Yönetim paneline ek olarak, öğrenci mağazaları, ürünleri ve Gel-Al siparişlerini kullanabilsin diye REST API uç noktaları sunar.
 
 Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veriler ve SQLite/MySQL seçenekleri kullanılabilir; bulut verisi için Supabase REST API ve Supabase Auth entegrasyonu bulunur.
 
 ## Özellikler
 
 - **Ürün ve stok yönetimi:** Ürün ve kategori kayıtları, stok giriş/çıkışları, kritik stok görünümü ve stok hareketleri.
-- **POS ve satışlar:** Sepet hesaplama, satış tamamlama, satış geçmişi, fiş görünümü ve iade işlemleri.
+- **Siparişler ve iadeler:** Panelde sipariş listesi, detay ve durum güncelleme (Hazırlanıyor → Teslim edildi vb.); öğrencinin teslim edilmiş siparişi için iade talebi ve kırtasiyenin onayı/reddi (onayda stok geri eklenir).
 - **Kampüs ve mağazalar:** Üniversite ve kırtasiye şubelerini yönetme; API üzerinden mağaza ve ürün listelerine erişme.
 - **Öğrenci siparişleri:** API üzerinden sipariş oluşturma, durum güncelleme ve Gel-Al kodunu doğrulama.
 - **Öğrenci mağazası:** Öğrenciler kendi üniversitelerindeki kırtasiyelerin stoktaki ürünlerini görüntüleyip Gel-Al siparişi oluşturabilir.
-- **Üyeler ve raporlama:** Kayıtlı öğrencilerin (üyelerin) listesi, günlük satış özeti, raporlar ve dışa aktarma.
+- **Üyeler ve raporlama:** Kayıtlı öğrencilerin (üyelerin) listesi, günlük sipariş özeti, raporlar ve dışa aktarma.
 - **Kullanıcı ve roller:** Yönetici, kırtasiye yöneticisi ve üye profilleri.
 - **E-posta hesabı:** Supabase modunda e-posta/şifre ile giriş ve hesap sahibinin başlattığı e-posta değişikliği akışı.
-- **JSON API:** Auth, üniversite, mağaza, ürün, kategori, sipariş, POS, üye ve rapor uç noktaları. Ayrıntılar [API rehberinde](docs/api.md).
+- **JSON API:** Auth, üniversite, mağaza, ürün, kategori, sipariş, iade talebi, üye ve rapor uç noktaları. Ayrıntılar [API rehberinde](docs/api.md).
 
 ## Teknolojiler
 
@@ -34,9 +34,9 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 │   ├── Core/            # Uygulama çekirdeği
 │   ├── Helpers/         # Auth, CSRF ve görünüm yardımcıları
 │   ├── Middleware/      # Ara katmanlar için ayrılmış klasör
-│   ├── Models/          # Kullanıcı, ürün, satış ve diğer modeller
+│   ├── Models/          # Kullanıcı, ürün, sipariş ve diğer modeller
 │   ├── Repositories/    # Veri erişim katmanı için ayrılmış klasör
-│   ├── Services/        # POS, sipariş, mock veri ve Supabase servisleri
+│   ├── Services/        # Sipariş, iade, mock veri ve Supabase servisleri
 │   └── Views/           # Yönetim paneli ve hesap görünümleri
 ├── database/
 │   ├── seeders/         # Başlangıç verileri
@@ -94,7 +94,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Yerel geliştirmede mock veril
 
 E-posta değişikliği hesabın kendisi tarafından başlatılır ve yeni adresin doğrulanmasını gerektirir. `database/supabase/001_sync_auth_profile_email.sql`, Auth e-postası değişince profil e-postasını eşitleyen trigger kurulum betiğidir.
 
-Stok giriş/çıkış için `database/supabase/004_fix_admin_stock_movement_type.sql` ve ardından `database/supabase/006_align_admin_movement_foreign_key.sql` betiklerini Supabase SQL Editor'da çalıştırın. Negatif stok, fiyat, sepet miktarı, sipariş kalemi ve ödeme tutarlarını engelleyen kontroller için `database/supabase/005_nonnegative_inventory_and_amounts.sql` betiğini de çalıştırın.
+Stok giriş/çıkış için `database/supabase/004_fix_admin_stock_movement_type.sql` ve ardından `database/supabase/006_align_admin_movement_foreign_key.sql` betiklerini Supabase SQL Editor'da çalıştırın. Negatif stok, fiyat, sepet miktarı, sipariş kalemi ve ödeme tutarlarını engelleyen kontroller için `database/supabase/005_nonnegative_inventory_and_amounts.sql` betiğini de çalıştırın. Sipariş durum güncelleme ve iade akışı için `database/supabase/007_order_status_and_returns.sql` betiğini çalıştırın (yalnızca fonksiyon tanımlar; tablo değiştirmez).
 
 ## Yerel demo hesapları
 

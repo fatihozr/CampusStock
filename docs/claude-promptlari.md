@@ -132,7 +132,7 @@ docs/temizlik-plani.md'deki 5. aşamayı uygula. Branch: temizlik/5-yerel-db
 
 Plan:
 1. ApiToken ve Order'ın PDO'ya bağlı tüm yollarını çıkar. API girişinin uçtan uca nasıl çalıştığını anlat.
-2. ApiToken'ı Supabase'e taşımak için iki seçenek öner: (a) 007 numaralı yeni betikle bir api_token tablosu, (b) Supabase Auth oturum token'ı. Artılarını ve eksilerini yaz; seçimi bana bırak.
+2. ApiToken'ı Supabase'e taşımak için iki seçenek öner: (a) 008 numaralı yeni betikle bir api_token tablosu, (b) Supabase Auth oturum token'ı. Artılarını ve eksilerini yaz; seçimi bana bırak.
 
 Seçimimden sonra şu sırayla ilerle:
 - ApiToken'ı taşı ve login, me ve logout için API testlerini yaz.
