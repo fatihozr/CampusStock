@@ -39,7 +39,6 @@ class UserController
             'stores'        => (new Store())->getAll(),
             'rolesList'     => $rolesList,
             'allModules'    => $allModules,
-            'smtpSettings'  => [],
             'flashSuccess'  => $flashSuccess,
             'flashError'    => $flashError
         ]);

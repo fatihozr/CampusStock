@@ -142,7 +142,7 @@ include dirname(__DIR__) . '/partials/header.php';
                         <!-- TAB 2: ROL VE YETKİ MATRİSİ -->
                         <div class="tab-pane fade <?= ($activeTab === 'roles') ? 'show active' : '' ?>" id="roles-pane" role="tabpanel">
                             <div class="p-3 bg-light border-bottom text-muted fs-7">
-                                <i class="bi bi-info-circle me-1"></i> Her rolün erişebileceği modülleri aşağıdan düzenleyip kaydedebilirsiniz.
+                                <i class="bi bi-info-circle me-1"></i> Her rolün erişebildiği modüller. Yetkiler kodda tanımlıdır; buradan değiştirilemez.
                             </div>
                             
                             <div class="p-4">
@@ -154,124 +154,28 @@ include dirname(__DIR__) . '/partials/header.php';
                                                     <h6 class="fw-bold mb-0 text-primary-emphasis"><?= e($role['name']) ?></h6>
                                                     <span class="badge bg-primary rounded-pill font-monospace"><?= e($role['slug']) ?></span>
                                                 </div>
-                                                <?php if (Auth::canWriteManagementData()): ?>
-                                                <form action="<?= base_url('roles/permissions') ?>" method="POST">
-                                                    <?= \App\Helpers\Csrf::field() ?>
-                                                <?php endif; ?>
-                                                    <input type="hidden" name="role_id" value="<?= $role['id'] ?>">
+                                                <div class="card-body p-3">
+                                                    <small class="text-muted d-block mb-3 fs-8"><?= e($role['description']) ?></small>
                                                     
-                                                    <div class="card-body p-3">
-                                                        <small class="text-muted d-block mb-3 fs-8"><?= e($role['description']) ?></small>
-                                                        
-                                                        <div class="fw-semibold fs-7 mb-2 text-dark border-bottom pb-1">Modül Erişim İzinleri:</div>
-                                                        <div class="d-flex flex-column gap-2">
-                                                            <?php foreach ($allModules as $modKey => $modLabel): ?>
-                                                                <?php $hasPerm = in_array($modKey, $role['permissions'], true); ?>
-                                                                <div class="form-check form-switch">
-                                                                    <input class="form-check-input" type="checkbox" <?= Auth::canWriteManagementData() ? 'name="permissions[]"' : '' ?> value="<?= $modKey ?>" id="perm_<?= $role['id'] ?>_<?= $modKey ?>" <?= $hasPerm ? 'checked' : '' ?> <?= !Auth::canWriteManagementData() || $role['slug'] === 'admin' ? 'disabled' : '' ?>>
-                                                                    <label class="form-check-label fs-7" for="perm_<?= $role['id'] ?>_<?= $modKey ?>">
-                                                                        <?= e($modLabel) ?>
-                                                                    </label>
-                                                                </div>
-                                                            <?php endforeach; ?>
-                                                        </div>
+                                                    <div class="fw-semibold fs-7 mb-2 text-dark border-bottom pb-1">Modül Erişim İzinleri:</div>
+                                                    <div class="d-flex flex-column gap-2">
+                                                        <?php foreach ($allModules as $modKey => $modLabel): ?>
+                                                            <?php $hasPerm = in_array($modKey, $role['permissions'], true); ?>
+                                                            <div class="form-check form-switch">
+                                                                <input class="form-check-input" type="checkbox" value="<?= e($modKey) ?>" id="perm_<?= (int)$role['id'] ?>_<?= e($modKey) ?>" <?= $hasPerm ? 'checked' : '' ?> disabled>
+                                                                <label class="form-check-label fs-7" for="perm_<?= (int)$role['id'] ?>_<?= e($modKey) ?>">
+                                                                    <?= e($modLabel) ?>
+                                                                </label>
+                                                            </div>
+                                                        <?php endforeach; ?>
                                                     </div>
-                                                    <div class="card-footer bg-white border-top-0 py-3 text-end">
-                                                        <?php if (Auth::canWriteManagementData() && $role['slug'] !== 'admin'): ?>
-                                                            <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">Yetkileri Kaydet</button>
-                                                        <?php else: ?>
-                                                            <small class="text-muted fs-8">Yetki matrisi görüntüleme amaçlıdır.</small>
-                                                        <?php endif; ?>
-                                                    </div>
-                                                <?php if (Auth::canWriteManagementData()): ?>
-                                                </form>
-                                                <?php endif; ?>
+                                                </div>
                                             </div>
                                         </div>
                                     <?php endforeach; ?>
                                 </div>
                             </div>
                         </div>
-
-                        <!-- TAB 3: E-POSTA / SMTP AYARLARI -->
-                        <?php if (Auth::canWriteManagementData()): ?>
-                        <div class="tab-pane fade <?= ($activeTab === 'smtp') ? 'show active' : '' ?>" id="smtp-pane" role="tabpanel">
-                            <div class="p-4">
-                                <div class="d-flex align-items-center justify-content-between pb-3 mb-4 border-bottom">
-                                    <div>
-                                        <h5 class="fw-bold mb-1 text-dark"><i class="bi bi-gear-wide-connected text-primary me-2"></i>E-Posta & SMTP Yapılandırma Paneli</h5>
-                                        <p class="text-muted mb-0 fs-7">Sistem e-posta sunucusu (SMTP) erişim ve gönderen bilgilerini buradan yapılandırabilirsiniz.</p>
-                                    </div>
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 fs-7">
-                                        <i class="bi bi-shield-lock me-1"></i> Sadece Yönetici Erişimi
-                                    </span>
-                                </div>
-
-                                <div id="smtpTestAlert" class="d-none"></div>
-
-                                <form id="smtpSettingsForm" action="<?= base_url('settings/smtp/store') ?>" method="POST">
-                                    <?= \App\Helpers\Csrf::field() ?>
-                                    <div class="row g-3">
-                                        <!-- SMTP Host -->
-                                        <div class="col-12 col-md-8">
-                                            <label for="smtp_host" class="form-label fw-semibold fs-7 text-secondary">SMTP Sunucusu / Host *</label>
-                                            <input type="text" class="form-control" id="smtp_host" name="smtp_host" value="<?= e($smtpSettings['smtp_host'] ?? '') ?>" placeholder="Örn: smtp.gmail.com veya mail.stationeryflow.com" required>
-                                        </div>
-
-                                        <!-- SMTP Port -->
-                                        <div class="col-12 col-md-4">
-                                            <label for="smtp_port" class="form-label fw-semibold fs-7 text-secondary">SMTP Port *</label>
-                                            <input type="number" class="form-control font-monospace" id="smtp_port" name="smtp_port" value="<?= e($smtpSettings['smtp_port'] ?? '587') ?>" required>
-                                        </div>
-
-                                        <!-- SMTP Username -->
-                                        <div class="col-12 col-md-6">
-                                            <label for="smtp_username" class="form-label fw-semibold fs-7 text-secondary">SMTP Kullanıcı Adı *</label>
-                                            <input type="text" class="form-control" id="smtp_username" name="smtp_username" value="<?= e($smtpSettings['smtp_username'] ?? '') ?>" placeholder="Örn: sistem@stationeryflow.com" required>
-                                        </div>
-
-                                        <!-- SMTP Password -->
-                                        <div class="col-12 col-md-6">
-                                            <label for="smtp_password" class="form-label fw-semibold fs-7 text-secondary">SMTP Parolası *</label>
-                                            <input type="password" class="form-control" id="smtp_password" name="smtp_password" value="<?= !empty($smtpSettings['smtp_password']) ? '********' : '' ?>" placeholder="SMTP Parolası" required>
-                                        </div>
-
-                                        <!-- Encryption -->
-                                        <div class="col-12 col-md-4">
-                                            <label for="smtp_encryption" class="form-label fw-semibold fs-7 text-secondary">Şifreleme Türü (Encryption) *</label>
-                                            <?php $enc = strtolower($smtpSettings['smtp_encryption'] ?? 'tls'); ?>
-                                            <select class="form-select" id="smtp_encryption" name="smtp_encryption">
-                                                <option value="tls" <?= $enc === 'tls' ? 'selected' : '' ?>>TLS (Varsayılan - Port 587)</option>
-                                                <option value="ssl" <?= $enc === 'ssl' ? 'selected' : '' ?>>SSL (Port 465)</option>
-                                                <option value="none" <?= $enc === 'none' ? 'selected' : '' ?>>Yok (Güvenliksiz - Port 25)</option>
-                                            </select>
-                                        </div>
-
-                                        <!-- Gönderen E-Posta Adresi -->
-                                        <div class="col-12 col-md-4">
-                                            <label for="smtp_from_address" class="form-label fw-semibold fs-7 text-secondary">Gönderen E-posta Adresi *</label>
-                                            <input type="email" class="form-control" id="smtp_from_address" name="smtp_from_address" value="<?= e($smtpSettings['smtp_from_address'] ?? 'sistem@stationeryflow.com') ?>" required>
-                                        </div>
-
-                                        <!-- Gönderen Adı -->
-                                        <div class="col-12 col-md-4">
-                                            <label for="smtp_from_name" class="form-label fw-semibold fs-7 text-secondary">Gönderen İsmi / Adı *</label>
-                                            <input type="text" class="form-control" id="smtp_from_name" name="smtp_from_name" value="<?= e($smtpSettings['smtp_from_name'] ?? 'Stationery Flow Sistem Raporu') ?>" required>
-                                        </div>
-                                    </div>
-
-                                    <div class="mt-4 pt-3 border-top d-flex gap-2 justify-content-end">
-                                        <button type="button" id="btnTestSmtp" class="btn btn-outline-info btn-sm px-3 fw-semibold">
-                                            <i class="bi bi-plug me-1"></i> 🔌 Bağlantıyı Test Et
-                                        </button>
-                                        <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold">
-                                            <i class="bi bi-check-lg me-1"></i> Ayarları Kaydet
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                        <?php endif; ?>
 
                     </div>
                 </div>

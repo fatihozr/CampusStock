@@ -1100,6 +1100,23 @@ assertTest(
     array_filter($profileRows, fn(array $u): bool => array_key_exists('status', $u)) === [] &&
     array_filter($managerRows, fn(array $u): bool => $u['phone'] !== null) === []
 );
+// Sayfa Genel Admin oturumuyla çizilir (kullanıcı formu yalnızca ona görünür).
+$adminForUserPage = array_values(array_filter($managerRows, fn(array $u): bool => $u['role_slug'] === 'admin'))[0];
+Auth::login($adminForUserPage);
+[$userPageHtml, $userPageWarnings] = renderPanelView('user/index', [
+    'currentUser' => ['id' => 'admin-test'], 'activeTab' => 'users', 'usersList' => $profileRows,
+    'stores' => (new Store())->getAll(), 'rolesList' => (new Role())->getAll(), 'allModules' => Role::getAvailableModules(),
+    'flashSuccess' => null, 'flashError' => null,
+]);
+Auth::logout();
+assertTest(
+    "Kullanıcı sayfasında rotası olmayan formlar yok (rol yetkisi kaydetme, SMTP); rol matrisi salt okunur",
+    str_contains($userPageHtml, 'id="userFormModal"') && $userPageWarnings === [] && str_contains($userPageHtml, 'id="roles-pane"') &&
+    !str_contains($userPageHtml, 'roles/permissions') && !str_contains($userPageHtml, 'settings/smtp') &&
+    !str_contains($userPageHtml, 'smtp') && !str_contains($userPageHtml, 'name="permissions[]"') &&
+    !str_contains($userPageHtml, 'name="status"'),
+    implode(' | ', $userPageWarnings)
+);
 
 $accessToken = $login['token'];
 $bearerServer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $accessToken];
