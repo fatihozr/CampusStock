@@ -146,7 +146,7 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
   - Stok koruması: işaret yalnızca `stok_hareket` trigger'ı içinde geçerli (`pg_trigger_depth() > 1`); SQL Editor'da işareti elle açıp doğrudan UPDATE de reddedilir.
   - Uygulama: ürün güncellemesinde stok satırı yokken yalnızca miktar gelirse ürün alanları yazılmadan önce "önce satış fiyatını girin" ile reddedilir. Kart numarası deseni iç içe niceleyicisiz (`[ ]*([0-9][ ]*){4,}`).
   - Yanlış alarm: "009 yerinde değiştirildi" — 009'daki `default null` ve koruma değişiklikleri kullanıcı 009'u çalıştırmadan önce yapıldı; Supabase'deki fonksiyon dosyayla aynı.
-  - Kalan: kullanıcı 013'ü çalıştırır; MCP ile fonksiyonlar doğrulanır.
+  - 013 çalıştırıldı (MCP ile doğrulandı, 2026-12-11): üç fonksiyon yeni halinde, tek sipariş fonksiyonu var, `authenticated` çalıştıramaz.
 
 ## 7. Mimari
 
