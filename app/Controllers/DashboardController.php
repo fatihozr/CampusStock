@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Helpers\Auth;
@@ -221,7 +223,7 @@ class DashboardController
         Auth::requireRole(['admin', 'kadmin']);
         header('Content-Type: application/json; charset=utf-8');
 
-        $query = trim($_GET['q'] ?? '');
+        $query = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
         if (mb_strlen($query) < 2) {
             echo json_encode(['results' => []]);
             exit;

@@ -27,7 +27,7 @@ final class Customer
     public function getAll(array $filters = []): array
     {
         $universityNames = [];
-        foreach ((new University())->getAll(false) as $u) {
+        foreach ((new University())->getAll() as $u) {
             $universityNames[(int)$u['id']] = (string)($u['name'] ?? '');
         }
         $members = array_map(

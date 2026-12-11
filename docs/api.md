@@ -358,7 +358,8 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 ### 9.3 Mağazadaki Ürünleri Listele (Vitrin / Arama)
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores/{id}/products`
-- **Query Parametreleri:** `?search=defter`, `?category_id=1`, `?page=1`
+- **Query Parametreleri:** `?search=defter`, `?category_id=1`, `?page=1`, `?per_page=20` (en fazla 100)
+- **Yanıt değişikliği (2026-12-11):** `page` ve `per_page` önceden yok sayılıyordu ve tüm ürünler dönüyordu; artık sayfa başına varsayılan 20 ürün döner. `store.slug` alanı kırtasiyede hiç yoktu (her zaman `null`), kaldırıldı.
 
 ---
 

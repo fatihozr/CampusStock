@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Api;
 
 use App\Enums\DeliveryType;
@@ -37,7 +39,7 @@ class OrderApiController extends BaseApiController
 
         $filters = [
             'store_id'     => $requestedStore,
-            'order_status' => $_GET['status'] ?? null,
+            'order_status' => is_string($_GET['status'] ?? null) ? $_GET['status'] : null,
             'page'         => max(1, (int)($_GET['page'] ?? 1)),
             'per_page'     => min(100, max(1, (int)($_GET['per_page'] ?? 30)))
         ];
@@ -52,7 +54,7 @@ class OrderApiController extends BaseApiController
             }
             unset($filters['store_id']);
             $filters['store_ids'] = $requestedStore !== null ? [$requestedStore] : $actor->storeIds;
-        } elseif (!empty($_GET['student_id'])) {
+        } elseif (is_string($_GET['student_id'] ?? null) && $_GET['student_id'] !== '') {
             $filters['student_id'] = $_GET['student_id'];
         }
 

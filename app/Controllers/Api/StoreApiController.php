@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Api;
 
 use App\Models\Store;
@@ -79,11 +81,14 @@ class StoreApiController extends BaseApiController
         }
         $this->ensureStoreAccess($user, $store);
 
+        // Product::getAll sayfalamayı limit/offset ile yapar; page/per_page buna çevrilir.
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $perPage = min(100, max(1, (int)($_GET['per_page'] ?? 20)));
         $filters = [
-            'search'      => $_GET['search'] ?? '',
+            'search'      => is_string($_GET['search'] ?? null) ? $_GET['search'] : '',
             'category_id' => !empty($_GET['category_id']) ? (int)$_GET['category_id'] : null,
-            'page'        => max(1, (int)($_GET['page'] ?? 1)),
-            'per_page'    => min(100, max(1, (int)($_GET['per_page'] ?? 20)))
+            'limit'       => $perPage,
+            'offset'      => ($page - 1) * $perPage,
         ];
 
         $products = $this->storeModel->getStoreProducts($storeId, $filters);
@@ -92,7 +97,6 @@ class StoreApiController extends BaseApiController
             'store'    => [
                 'id'   => $store['id'],
                 'name' => $store['name'],
-                'slug' => $store['slug']
             ],
             'products' => $products
         ], 'Mağaza ürünleri listelendi.');

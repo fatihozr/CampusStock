@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Helpers\Auth;
@@ -54,8 +56,8 @@ class AuthController
     {
         Auth::requireGuest();
 
-        $identifier = trim((string)($_POST['email'] ?? ''));
-        $password   = trim($_POST['password'] ?? '');
+        $identifier = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+        $password   = is_string($_POST['password'] ?? null) ? trim($_POST['password']) : '';
         $remember   = isset($_POST['remember']);
 
         if (empty($identifier) || empty($password)) {

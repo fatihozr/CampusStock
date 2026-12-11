@@ -1118,6 +1118,58 @@ assertTest(
     implode(' | ', $userPageWarnings)
 );
 
+// API controller'ı exit etmeden çağırmak için yanıt bir istisnayla yakalanır.
+final class CapturedApiResponse extends RuntimeException
+{
+    public function __construct(public mixed $data, public int $status)
+    {
+        parent::__construct('API yanıtı');
+    }
+}
+final class CapturingStoreApi extends \App\Controllers\Api\StoreApiController
+{
+    protected function json(mixed $data, int $statusCode = 200): never
+    {
+        throw new CapturedApiResponse($data, $statusCode);
+    }
+}
+/** @return array{0: int, 1: mixed} durum kodu ve yanıt */
+function captureStoreProducts(array $query): array
+{
+    $savedGet = $_GET;
+    $_GET = $query;
+    $warnings = [];
+    set_error_handler(function (int $no, string $msg) use (&$warnings): bool {
+        $warnings[] = $msg;
+        return true;
+    });
+    try {
+        (new CapturingStoreApi())->products('1');
+        $result = [0, null];
+    } catch (CapturedApiResponse $r) {
+        $result = [$r->status, $r->data];
+    } finally {
+        restore_error_handler();
+        $_GET = $savedGet;
+    }
+    $result[] = $warnings;
+    return $result;
+}
+Auth::login($adminForUserPage);
+[$pageStatus, $page1, $storeApiWarnings] = captureStoreProducts(['per_page' => '3', 'page' => '1']);
+[, $page2] = captureStoreProducts(['per_page' => '3', 'page' => '2']);
+[, $allPage] = captureStoreProducts([]);
+Auth::logout();
+$page1Ids = array_column($page1['data']['products'] ?? [], 'id');
+$page2Ids = array_column($page2['data']['products'] ?? [], 'id');
+assertTest(
+    "Mağaza ürünleri API'si page/per_page ile sayfalar; yanıtta var olmayan slug yok ve uyarı çıkmaz",
+    $pageStatus === 200 && count($page1Ids) === 3 && count($page2Ids) === 3 && array_intersect($page1Ids, $page2Ids) === [] &&
+    count($allPage['data']['products'] ?? []) === min(20, count((new Product())->getAll(['store_id' => 1]))) &&
+    array_keys($page1['data']['store'] ?? []) === ['id', 'name'] && $storeApiWarnings === [],
+    implode(' | ', $storeApiWarnings)
+);
+
 $accessToken = $login['token'];
 $bearerServer = ['HTTP_AUTHORIZATION' => 'Bearer ' . $accessToken];
 $fakeAuth->getUserCalls = 0;

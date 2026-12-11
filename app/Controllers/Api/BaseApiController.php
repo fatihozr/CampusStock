@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Api;
 
 class BaseApiController
@@ -7,7 +9,7 @@ class BaseApiController
     /**
      * Send standard JSON response
      */
-    protected function json(mixed $data, int $statusCode = 200): void
+    protected function json(mixed $data, int $statusCode = 200): never
     {
         if (!headers_sent()) {
             http_response_code($statusCode);
@@ -24,7 +26,7 @@ class BaseApiController
     /**
      * Standard Success Response
      */
-    protected function success(mixed $data = null, string $message = 'İşlem başarılı', int $statusCode = 200): void
+    protected function success(mixed $data = null, string $message = 'İşlem başarılı', int $statusCode = 200): never
     {
         $response = [
             'success' => true,
@@ -39,7 +41,7 @@ class BaseApiController
     /**
      * Standard Error Response
      */
-    protected function error(string $message = 'Bir hata oluştu', int $statusCode = 400, mixed $errors = null): void
+    protected function error(string $message = 'Bir hata oluştu', int $statusCode = 400, mixed $errors = null): never
     {
         $response = [
             'success' => false,
@@ -64,7 +66,7 @@ class BaseApiController
             }
         }
 
-        return $_POST ?? [];
+        return $_POST;
     }
 
     /**
@@ -145,7 +147,7 @@ class BaseApiController
         return $user;
     }
 
-    protected function denyManagementWrite(): void
+    protected function denyManagementWrite(): never
     {
         $this->requireAuthUser();
         $this->error('Yönetici hesapları yalnızca görüntüleme yetkisine sahiptir.', 403);

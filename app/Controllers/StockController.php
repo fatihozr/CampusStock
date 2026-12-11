@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Helpers\Actor;
@@ -27,16 +29,16 @@ class StockController
     {
         Auth::requireAuth();
 
-        $search    = trim($_GET['search'] ?? '');
-        $category  = trim($_GET['category'] ?? '');
-        $statusTab = trim($_GET['tab'] ?? 'all');
+        $search    = self::inputString($_GET, 'search');
+        $category  = self::inputString($_GET, 'category');
+        $statusTab = self::inputString($_GET, 'tab', 'all');
 
         $storeId = $this->selectedStoreId();
         $storeFilters = $storeId !== null ? ['store_id' => $storeId] : [];
         $allProducts = $this->productModel->getAll($storeFilters);
         $totalProductCount = count($allProducts);
-        $outOfStockCount = count(array_filter($allProducts, fn($p) => (float)$p['current_stock'] <= 0));
-        $totalQuantity = array_sum(array_map(fn($p) => (float)$p['current_stock'], $allProducts));
+        $outOfStockCount = count(array_filter($allProducts, fn(array $p): bool => (float)$p['current_stock'] <= 0));
+        $totalQuantity = array_sum(array_map(fn(array $p): float => (float)$p['current_stock'], $allProducts));
         $inventoryValue = $this->productModel->getInventoryValue($storeId);
 
         $filters = [];
@@ -47,7 +49,7 @@ class StockController
 
         $products = $this->productModel->getAll($filters);
         if ($statusTab === 'out_of_stock') {
-            $products = array_values(array_filter($products, fn($p) => (float)$p['current_stock'] <= 0));
+            $products = array_values(array_filter($products, fn(array $p): bool => (float)$p['current_stock'] <= 0));
         }
         $categories = $this->categoryModel->getAll();
 
@@ -94,7 +96,7 @@ class StockController
         }
 
         try {
-            $name = trim($_POST['name'] ?? '');
+            $name = self::inputString($_POST, 'name');
             if ($name === '') {
                 throw new Exception("Ürün adı zorunludur.");
             }
@@ -104,8 +106,8 @@ class StockController
                 'category_id'    => (int)($_POST['category_id'] ?? 1),
                 'sale_price'     => (float)($_POST['sale_price'] ?? $_POST['unit_price'] ?? 0),
                 'current_stock'  => (float)($_POST['current_stock'] ?? $_POST['quantity'] ?? 0),
-                'description'    => trim($_POST['description'] ?? ''),
-                'image_url'      => trim($_POST['image_url'] ?? '')
+                'description'    => self::inputString($_POST, 'description'),
+                'image_url'      => self::inputString($_POST, 'image_url')
             ]);
 
             $_SESSION['flash_success'] = "Kırtasiye ürünü '{$name}' başarıyla eklendi.";
@@ -153,11 +155,11 @@ class StockController
 
         if ($id > 0) {
             $this->productModel->update($id, [
-                'name'           => trim($_POST['name'] ?? ''),
+                'name'           => self::inputString($_POST, 'name'),
                 'category_id'    => (int)($_POST['category_id'] ?? 1),
                 'sale_price'     => (float)($_POST['sale_price'] ?? $_POST['unit_price'] ?? 0),
-                'description'    => trim($_POST['description'] ?? ''),
-                'image_url'      => trim($_POST['image_url'] ?? '')
+                'description'    => self::inputString($_POST, 'description'),
+                'image_url'      => self::inputString($_POST, 'image_url')
             ]);
             $_SESSION['flash_success'] = "Ürün bilgileri güncellendi.";
         }
@@ -202,7 +204,7 @@ class StockController
         try {
             $productId = (int)($_POST['product_id'] ?? 0);
             $quantity  = (float)($_POST['quantity'] ?? 0);
-            $notes     = trim((string)($_POST['notes'] ?? $_POST['description'] ?? $defaultNote));
+            $notes     = self::inputString($_POST, 'notes', self::inputString($_POST, 'description', $defaultNote));
 
             if ($quantity <= 0) {
                 throw new Exception("Miktar 0'dan büyük olmalıdır.");
@@ -237,6 +239,12 @@ class StockController
             'selectedId'  => $selectedId,
             'selectedStoreId' => $storeId,
         ]);
+    }
+
+    /** İstekten metin alanı: yoksa veya metin değilse (ör. dizi) varsayılan döner. */
+    private static function inputString(array $input, string $key, string $default = ''): string
+    {
+        return is_string($input[$key] ?? null) ? trim($input[$key]) : $default;
     }
 
     private function selectedStoreId(): ?int
