@@ -148,7 +148,7 @@
                                     <?php foreach ($criticalStocks as $stock): ?>
                                         <li class="list-group-item px-0 d-flex justify-content-between gap-3">
                                             <span><?= e($stock['name']) ?></span>
-                                            <span class="text-danger fw-semibold"><?= e($stock['current_stock']) ?> / <?= e($stock['min_stock']) ?></span>
+                                            <span class="text-danger fw-semibold"><?= e($stock['current_stock']) ?> / <?= e((string)$criticalThreshold) ?></span>
                                         </li>
                                     <?php endforeach; ?>
                                 </ul>

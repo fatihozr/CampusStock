@@ -321,6 +321,127 @@ assertTest(
 );
 $supabaseClient->clearCache();
 
+// 12. Alan dışı kavramlar (Aşama 3): sahte ürün alanları ve müşteri cari hesabı yok
+MockDataService::reset();
+$fakeProductKeys = ['code', 'barcode', 'unit', 'purchase_price', 'wholesale_price', 'tax_rate', 'min_stock', 'shelf_location'];
+$phase3Products = (new Product())->getAll();
+$leakedProductKeys = [];
+foreach ($phase3Products as $p) {
+    $leakedProductKeys = array_merge($leakedProductKeys, array_intersect($fakeProductKeys, array_keys($p)));
+}
+assertTest(
+    "Ürün çıktısında uydurma alanlar yok (barkod, alış/toptan fiyat, KDV, raf, birim, kod, min stok)",
+    $phase3Products !== [] && $leakedProductKeys === [],
+    implode(', ', array_unique($leakedProductKeys))
+);
+
+$threshold = Product::CRITICAL_STOCK_THRESHOLD;
+$expectedCriticalIds = [];
+foreach ($phase3Products as $p) {
+    if ((float)$p['current_stock'] <= $threshold) {
+        $expectedCriticalIds[] = (int)$p['id'];
+    }
+}
+$criticalIds = array_map(fn($p) => (int)$p['id'], (new Product())->getCriticalStock(50));
+sort($expectedCriticalIds);
+sort($criticalIds);
+assertTest(
+    "Kritik stok filtresi tek sabit eşiği kullanır",
+    $expectedCriticalIds !== [] && $criticalIds === $expectedCriticalIds &&
+    (new Product())->getCriticalStockCount() === count($expectedCriticalIds)
+);
+// Dashboard kritik stok sayısı listedeki 10 satırlık sınırla kesilmemeli
+$criticalModel = new Product();
+for ($i = 0; $i < 12; $i++) {
+    $criticalModel->create(['name' => 'Kritik Test ' . $i, 'category_id' => 1, 'sale_price' => 5, 'current_stock' => 0, 'store_id' => 1]);
+}
+$allCriticalCount = $criticalModel->getCriticalStockCount();
+assertTest(
+    "Kritik stok sayısı listenin 10 satırlık sınırından bağımsız hesaplanır",
+    count($criticalModel->getCriticalStock(10)) === 10 && $allCriticalCount > 10 &&
+    $allCriticalCount === count($expectedCriticalIds) + 12,
+    "Sayı: {$allCriticalCount}"
+);
+MockDataService::reset();
+
+$inventoryProducts = (new Product())->getAll();
+$expectedInventoryValue = array_sum(array_map(fn($p) => (float)$p['current_stock'] * (float)$p['sale_price'], $inventoryProducts));
+assertTest(
+    "Envanter değeri her stok satırının kendi fiyatıyla hesaplanır",
+    abs((new Product())->getInventoryValue() - $expectedInventoryValue) < 0.001 &&
+    (new Product())->getInventoryValue(2) === 0.0
+);
+
+$idRule = fn($value) => !\App\Helpers\Validator::make(['id' => $value], ['id' => 'required|id'])->fails();
+assertTest(
+    "Validator id kuralı pozitif tam sayı ve UUID kabul eder; dizi, sıfır ve rastgele metni reddeder",
+    $idRule('5') && $idRule('3f2b8c1e-9a4d-4e2b-8c6f-1a2b3c4d5e6f') &&
+    !$idRule(['1']) && !$idRule('0') && !$idRule('abc') && !$idRule('1 OR 1=1') && !$idRule(null)
+);
+
+$labelsOk = true;
+foreach ($phase3Products as $p) {
+    $stock = (float)$p['current_stock'];
+    $expected = $stock <= 0 ? 'Tükendi' : ($stock <= $threshold ? 'Kritik' : 'Yeterli');
+    $labelsOk = $labelsOk && $p['stock_status_label'] === $expected;
+}
+assertTest("Stok durumu etiketi kritik eşiğe göre hesaplanır", $labelsOk);
+
+$movementId = (new StockMovement())->record(['product_id' => 1, 'store_id' => 1, 'movement_type' => 'adjustment', 'quantity' => 1]);
+$recordedMovement = MockDataService::find('stock_movements', (int)$movementId);
+assertTest(
+    "Stok hareketinde alış maliyeti (unit_cost) tutulmaz",
+    $recordedMovement !== null && !array_key_exists('unit_cost', $recordedMovement)
+);
+
+$memberModel = new \App\Models\Customer();
+$members = $memberModel->getAll();
+$expectedMemberKeys = ['id', 'first_name', 'last_name', 'university_id', 'university_name', 'email', 'phone', 'city', 'district', 'neighborhood', 'street', 'zip_code'];
+$memberKeysOk = $members !== [];
+foreach ($members as $m) {
+    $memberKeysOk = $memberKeysOk && array_keys($m) === $expectedMemberKeys;
+}
+assertTest("Üye çıktısında cari hesap alanları yok (bakiye, kredi limiti, iskonto, müşteri türü)", $memberKeysOk);
+assertTest(
+    "Üye üniversite adı gerçek üniversite kaydından gelir",
+    ($members[0]['university_name'] ?? null) === MockDataService::find('universities', 1)['name']
+);
+assertTest(
+    "Üye araması üniversite adında da çalışır, find() üyeyi döndürür",
+    count($memberModel->getAll(['search' => 'teknik'])) === count($members) &&
+    $memberModel->getAll(['search' => 'zeynep'])[0]['last_name'] === 'Yılmaz' &&
+    ($memberModel->find(2)['first_name'] ?? null) === 'Zeynep' &&
+    $memberModel->find(999) === null
+);
+assertTest(
+    "Üye araması Türkçe İ harfini doğru eşler (istanbul → İstanbul)",
+    count($memberModel->getAll(['search' => 'istanbul'])) === count($members) &&
+    count($memberModel->getAll(['search' => 'İSTANBUL'])) === count($members)
+);
+assertTest(
+    "Cari bakiye ve panelden müşteri ekleme metotları kaldırıldı",
+    !method_exists(\App\Models\Customer::class, 'adjustBalance') &&
+    !method_exists(\App\Models\Customer::class, 'create') &&
+    !method_exists(\App\Controllers\CustomerController::class, 'handlePayment') &&
+    !method_exists(\App\Controllers\CustomerController::class, 'store') &&
+    !method_exists(\App\Controllers\Api\CustomerApiController::class, 'payment') &&
+    !method_exists(\App\Controllers\Api\CustomerApiController::class, 'store')
+);
+
+require_once dirname(__DIR__) . '/routes/web.php';
+$registeredRoutes = array_map(
+    fn($r) => $r['method'] . ' ' . $r['path'],
+    \App\Config\Router::getRoutes()
+);
+$removedRoutes = ['POST /customers/store', 'POST /customers/payment', 'POST /api/v1/customers', 'POST /api/v1/customers/{id}/payment'];
+assertTest(
+    "Tahsilat ve müşteri ekleme rotaları kayıtlı değil, üye listesi rotaları duruyor",
+    array_intersect($removedRoutes, $registeredRoutes) === [] &&
+    in_array('GET /customers', $registeredRoutes, true) &&
+    in_array('GET /api/v1/customers', $registeredRoutes, true) &&
+    in_array('GET /api/v1/customers/{id}', $registeredRoutes, true)
+);
+
 // --- Yerel SQLite yedeği: database.sqlite Git'te yok, taze klonda dosya oluşturulmalı ---
 if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
     echo " [- SKIP] SQLite yedeği dosya yokken oluşturulur (pdo_sqlite sürücüsü yüklü değil)\n";

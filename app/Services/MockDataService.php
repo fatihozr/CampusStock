@@ -152,119 +152,99 @@ final class MockDataService
                 [
                     'id' => 1, 'category_id' => 1, 'store_id' => 1,
                     'category_name' => 'Kalem & Yazı Gereçleri',
-                    'code' => 'KRT-FC-001', 'barcode' => '8690846001015',
                     'name' => 'Faber-Castell Grip 2011 0.7mm Versatil Kalem - Gece Mavisi',
                     'description' => 'Ergonomik üçgen gövde, kaymaz grip noktaları ve gizlenebilir uç.',
-                    'unit' => 'Adet', 'purchase_price' => 110.00, 'sale_price' => 185.00,
-                    'wholesale_price' => 150.00, 'tax_rate' => 20.0,
-                    'current_stock' => 45, 'min_stock' => 10, 'shelf_location' => 'Reyon A-1 / Raf 2',
+                    'sale_price' => 185.00,
+                    'current_stock' => 45,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 2, 'category_id' => 1, 'store_id' => 1,
                     'category_name' => 'Kalem & Yazı Gereçleri',
-                    'code' => 'KRT-RT-002', 'barcode' => '8690846001022',
                     'name' => 'Rotring Tikky 0.7mm Mekanik Kurşun Kalem - Siyah',
                     'description' => 'Teknik çizim ve günlük notlar için hassas pirinç mekanizma.',
-                    'unit' => 'Adet', 'purchase_price' => 95.00, 'sale_price' => 160.00,
-                    'wholesale_price' => 130.00, 'tax_rate' => 20.0,
-                    'current_stock' => 6, 'min_stock' => 12, 'shelf_location' => 'Reyon A-1 / Raf 3',
+                    'sale_price' => 160.00,
+                    'current_stock' => 6,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 3, 'category_id' => 2, 'store_id' => 1,
                     'category_name' => 'Defter & Kağıt Ürünleri',
-                    'code' => 'KRT-GP-003', 'barcode' => '8690846001039',
                     'name' => 'Gıpta A4 120 Yaprak PP Kapak Spiralli Kareli Defter',
                     'description' => '80 gr 1. hamur kağıt, dayanıklı polipropilen kapak.',
-                    'unit' => 'Adet', 'purchase_price' => 65.00, 'sale_price' => 115.00,
-                    'wholesale_price' => 90.00, 'tax_rate' => 10.0,
-                    'current_stock' => 84, 'min_stock' => 20, 'shelf_location' => 'Reyon B-2 / Raf 1',
+                    'sale_price' => 115.00,
+                    'current_stock' => 84,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 4, 'category_id' => 2, 'store_id' => 1,
                     'category_name' => 'Defter & Kağıt Ürünleri',
-                    'code' => 'KRT-MP-004', 'barcode' => '8690846001046',
                     'name' => 'Mopak A4 80gr Fotokopi Kağıdı (500 Yaprak)',
                     'description' => 'Lazer ve mürekkep püskürtmeli yazıcılar için yüksek beyazlık.',
-                    'unit' => 'Paket', 'purchase_price' => 125.00, 'sale_price' => 175.00,
-                    'wholesale_price' => 150.00, 'tax_rate' => 20.0,
-                    'current_stock' => 120, 'min_stock' => 25, 'shelf_location' => 'Depo Zemin / Palet 1',
+                    'sale_price' => 175.00,
+                    'current_stock' => 120,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 5, 'category_id' => 1, 'store_id' => 1,
                     'category_name' => 'Kalem & Yazı Gereçleri',
-                    'code' => 'KRT-ST-005', 'barcode' => '8690846001053',
                     'name' => 'Stabilo Boss Original Pastel 6\'lı Fosforlu Kalem Seti',
                     'description' => 'Kurumaya karşı 4 saat kapaksız koruma teknolojisi.',
-                    'unit' => 'Set', 'purchase_price' => 165.00, 'sale_price' => 270.00,
-                    'wholesale_price' => 220.00, 'tax_rate' => 20.0,
-                    'current_stock' => 4, 'min_stock' => 8, 'shelf_location' => 'Reyon A-2 / Raf 1',
+                    'sale_price' => 270.00,
+                    'current_stock' => 4,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 6, 'category_id' => 1, 'store_id' => 1,
                     'category_name' => 'Kalem & Yazı Gereçleri',
-                    'code' => 'KRT-BC-006', 'barcode' => '8690846001060',
                     'name' => 'Bic Cristal Medium 1.0mm Tükenmez Kalem - Mavi',
                     'description' => '2 km yazım uzunluğu, şeffaf altıgen gövde.',
-                    'unit' => 'Adet', 'purchase_price' => 11.00, 'sale_price' => 22.50,
-                    'wholesale_price' => 16.00, 'tax_rate' => 20.0,
-                    'current_stock' => 230, 'min_stock' => 50, 'shelf_location' => 'Kasa Önü Stand 1',
+                    'sale_price' => 22.50,
+                    'current_stock' => 230,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 7, 'category_id' => 3, 'store_id' => 1,
                     'category_name' => 'Boya & Teknik Çizim',
-                    'code' => 'KRT-FC-007', 'barcode' => '8690846001077',
                     'name' => 'Faber-Castell 24\'lü Tam Boy Metal Kutu Kuru Boya',
                     'description' => 'SV yapıştırma sistemi ile kırılmaya dirençli uç.',
-                    'unit' => 'Kutu', 'purchase_price' => 210.00, 'sale_price' => 345.00,
-                    'wholesale_price' => 285.00, 'tax_rate' => 10.0,
-                    'current_stock' => 18, 'min_stock' => 5, 'shelf_location' => 'Reyon C-1 / Raf 2',
+                    'sale_price' => 345.00,
+                    'current_stock' => 18,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 8, 'category_id' => 4, 'store_id' => 1,
                     'category_name' => 'Dosyalama & Arşivleme',
-                    'code' => 'KRT-LZ-008', 'barcode' => '8690846001084',
                     'name' => 'Leitz 1010 Geniş Plastik Klasör A4 - Lacivert',
                     'description' => '180 derece açılabilen patentli mekanizma, 600 sayfa kapasite.',
-                    'unit' => 'Adet', 'purchase_price' => 88.00, 'sale_price' => 145.00,
-                    'wholesale_price' => 120.00, 'tax_rate' => 20.0,
-                    'current_stock' => 32, 'min_stock' => 10, 'shelf_location' => 'Reyon D-1 / Raf 1',
+                    'sale_price' => 145.00,
+                    'current_stock' => 32,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 9, 'category_id' => 5, 'store_id' => 1,
                     'category_name' => 'Ofis & Okul Gereçleri',
-                    'code' => 'KRT-CS-009', 'barcode' => '8690846001091',
                     'name' => 'Casio FX-82MS 240 Fonksiyonlu Bilimsel Hesap Makinesi',
                     'description' => 'Mühendislik sınavları onaylı 2 satır LCD ekranlı bilimsel hesap makinesi.',
-                    'unit' => 'Adet', 'purchase_price' => 480.00, 'sale_price' => 750.00,
-                    'wholesale_price' => 640.00, 'tax_rate' => 20.0,
-                    'current_stock' => 3, 'min_stock' => 5, 'shelf_location' => 'Kasa Arkası Vitrin',
+                    'sale_price' => 750.00,
+                    'current_stock' => 3,
                     'image_url' => '', 'status' => 'active'
                 ],
                 [
                     'id' => 10, 'category_id' => 5, 'store_id' => 1,
                     'category_name' => 'Ofis & Okul Gereçleri',
-                    'code' => 'KRT-FC-010', 'barcode' => '8690846001107',
                     'name' => 'Faber-Castell Dust-Free Sınav Silgisi (Beyaz)',
                     'description' => 'İz bırakmayan, PVC içermeyen tozsuz silgi.',
-                    'unit' => 'Adet', 'purchase_price' => 14.00, 'sale_price' => 28.00,
-                    'wholesale_price' => 20.00, 'tax_rate' => 20.0,
-                    'current_stock' => 140, 'min_stock' => 30, 'shelf_location' => 'Kasa Önü Stand 2',
+                    'sale_price' => 28.00,
+                    'current_stock' => 140,
                     'image_url' => '', 'status' => 'active'
                 ]
             ],
             'stock_movements' => [
-                ['id' => 1, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'purchase', 'quantity' => 50, 'prev_stock' => 0, 'next_stock' => 50, 'unit_cost' => 110.00, 'notes' => 'Açılış toptan tedarik girişi', 'created_at' => date('Y-m-d 09:15:00', strtotime('-2 days'))],
-                ['id' => 2, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'sale', 'quantity' => -5, 'prev_stock' => 50, 'next_stock' => 45, 'unit_cost' => 110.00, 'notes' => 'POS & Öğrenci Siparişi çıkışı', 'created_at' => date('Y-m-d 14:20:00', strtotime('-1 day'))],
-                ['id' => 3, 'product_id' => 9, 'store_id' => 1, 'product_name' => 'Casio FX-82MS Hesap Makinesi', 'movement_type' => 'sale', 'quantity' => -2, 'prev_stock' => 5, 'next_stock' => 3, 'unit_cost' => 480.00, 'notes' => 'Vize haftası yoğun satış', 'created_at' => "{$today} 10:05:00"],
-                ['id' => 4, 'product_id' => 3, 'store_id' => 1, 'product_name' => 'Gıpta A4 120 Yaprak Spiralli Defter', 'movement_type' => 'purchase', 'quantity' => 40, 'prev_stock' => 44, 'next_stock' => 84, 'unit_cost' => 65.00, 'notes' => 'Dönem başı stok takviyesi', 'created_at' => "{$today} 08:45:00"]
+                ['id' => 1, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'purchase', 'quantity' => 50, 'prev_stock' => 0, 'next_stock' => 50, 'notes' => 'Açılış toptan tedarik girişi', 'created_at' => date('Y-m-d 09:15:00', strtotime('-2 days'))],
+                ['id' => 2, 'product_id' => 1, 'store_id' => 1, 'product_name' => 'Faber-Castell Grip 2011 0.7mm', 'movement_type' => 'sale', 'quantity' => -5, 'prev_stock' => 50, 'next_stock' => 45, 'notes' => 'POS & Öğrenci Siparişi çıkışı', 'created_at' => date('Y-m-d 14:20:00', strtotime('-1 day'))],
+                ['id' => 3, 'product_id' => 9, 'store_id' => 1, 'product_name' => 'Casio FX-82MS Hesap Makinesi', 'movement_type' => 'sale', 'quantity' => -2, 'prev_stock' => 5, 'next_stock' => 3, 'notes' => 'Vize haftası yoğun satış', 'created_at' => "{$today} 10:05:00"],
+                ['id' => 4, 'product_id' => 3, 'store_id' => 1, 'product_name' => 'Gıpta A4 120 Yaprak Spiralli Defter', 'movement_type' => 'purchase', 'quantity' => 40, 'prev_stock' => 44, 'next_stock' => 84, 'notes' => 'Dönem başı stok takviyesi', 'created_at' => "{$today} 08:45:00"]
             ],
             'sales' => [
                 [
@@ -363,22 +343,19 @@ final class MockDataService
             ],
             'customers' => [
                 [
-                    'id' => 1, 'customer_type' => 'student', 'first_name' => 'Ali', 'last_name' => 'Kaya',
+                    'id' => 1, 'first_name' => 'Ali', 'last_name' => 'Kaya',
                     'email' => 'ali.kaya@itu.edu.tr', 'phone' => '0532 111 22 33',
-                    'city' => 'İstanbul', 'district' => 'Sarıyer', 'neighborhood' => 'Maslak Mah.', 'street' => 'Ayazağa Cad. No:4', 'zip_code' => '34469',
-                    'discount_rate' => 5.0, 'credit_limit' => 1000.00, 'balance' => 0.00, 'status' => 'active'
+                    'city' => 'İstanbul', 'district' => 'Sarıyer', 'neighborhood' => 'Maslak Mah.', 'street' => 'Ayazağa Cad. No:4', 'zip_code' => '34469', 'university_id' => 1
                 ],
                 [
-                    'id' => 2, 'customer_type' => 'student', 'first_name' => 'Zeynep', 'last_name' => 'Yılmaz',
+                    'id' => 2, 'first_name' => 'Zeynep', 'last_name' => 'Yılmaz',
                     'email' => 'zeynep.yilmaz@itu.edu.tr', 'phone' => '0544 222 33 44',
-                    'city' => 'İstanbul', 'district' => 'Beşiktaş', 'neighborhood' => 'Sinanpaşa Mah.', 'street' => 'Barbaros Blv. No:12', 'zip_code' => '34353',
-                    'discount_rate' => 5.0, 'credit_limit' => 1500.00, 'balance' => 240.00, 'status' => 'active'
+                    'city' => 'İstanbul', 'district' => 'Beşiktaş', 'neighborhood' => 'Sinanpaşa Mah.', 'street' => 'Barbaros Blv. No:12', 'zip_code' => '34353', 'university_id' => 1
                 ],
                 [
-                    'id' => 3, 'customer_type' => 'teacher', 'first_name' => 'Dr. Ahmet', 'last_name' => 'Çelik',
+                    'id' => 3, 'first_name' => 'Ahmet', 'last_name' => 'Çelik',
                     'email' => 'acelik@itu.edu.tr', 'phone' => '0505 333 44 55',
-                    'city' => 'İstanbul', 'district' => 'Sarıyer', 'neighborhood' => 'Reşitpaşa Mah.', 'street' => 'Tuncay Artun Cad. No:22', 'zip_code' => '34467',
-                    'discount_rate' => 10.0, 'credit_limit' => 5000.00, 'balance' => 0.00, 'status' => 'active'
+                    'city' => 'İstanbul', 'district' => 'Sarıyer', 'neighborhood' => 'Reşitpaşa Mah.', 'street' => 'Tuncay Artun Cad. No:22', 'zip_code' => '34467', 'university_id' => 1
                 ]
             ],
             'users' => [

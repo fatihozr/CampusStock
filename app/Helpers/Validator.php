@@ -19,7 +19,8 @@ namespace App\Helpers;
  * güvenilmez; asıl kontrol buradadır.
  *
  * Kurallar: required, email, min:N, max:N (karakter), password (en az bir harf ve bir rakam),
- * phone (05XX XXX XX XX), zipcode (5 hane), int (pozitif tam sayı), same:alan.
+ * phone (05XX XXX XX XX), zipcode (5 hane), int (pozitif tam sayı),
+ * id (pozitif tam sayı veya UUID), same:alan.
  */
 final class Validator
 {
@@ -126,6 +127,9 @@ final class Validator
                 ? null : 'Posta kodu 5 haneli olmalıdır.',
             'int' => preg_match('/^[1-9]\d{0,9}$/', $value) === 1
                 ? null : sprintf('Geçerli bir %s seçin.', mb_strtolower($label, 'UTF-8')),
+            'id' => preg_match('/^[1-9]\d{0,9}$/', $value) === 1
+                || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) === 1
+                ? null : sprintf('Geçersiz %s.', mb_strtolower($label, 'UTF-8')),
             'same' => isset($this->data[(string)$param]) && is_scalar($this->data[(string)$param])
                 && hash_equals((string)$this->data[(string)$param], $value)
                 ? null : 'Parolalar eşleşmiyor.',

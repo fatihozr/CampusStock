@@ -47,7 +47,7 @@ $totalNotifs = $critCount;
         <!-- Global Search -->
         <div class="d-none d-lg-flex position-relative">
             <i class="bi bi-search position-absolute top-50 translate-middle-y ms-3 text-muted"></i>
-            <input type="text" id="globalSearchInput" class="ds-input rounded-pill ps-5" placeholder="Ürün veya Barkod Ara..." style="width: 250px; padding: 0.4rem 1rem;">
+            <input type="text" id="globalSearchInput" class="ds-input rounded-pill ps-5" placeholder="Ürün Ara..." style="width: 250px; padding: 0.4rem 1rem;">
             <div id="globalSearchDropdown" class="position-absolute top-100 start-0 w-100 bg-white border shadow-sm rounded mt-1 d-none" style="z-index: 1020;"></div>
         </div>
 

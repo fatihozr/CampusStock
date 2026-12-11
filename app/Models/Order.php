@@ -247,14 +247,13 @@ class Order
                     'unit_price'   => $price,
                     'line_total'   => round($qty * $price, 2),
                     'image_url'    => $urunMap[$pid]['gorsel_url'] ?? '',
-                    'unit'         => 'Adet',
                 ];
             }, $detaylar);
         }
 
         try {
             $stmt = $this->db->prepare("
-                SELECT oi.*, p.barcode, p.image_url, p.unit
+                SELECT oi.*, p.image_url
                 FROM order_items oi
                 LEFT JOIN products p ON oi.product_id = p.id
                 WHERE oi.order_id = :order_id

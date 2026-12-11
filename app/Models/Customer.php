@@ -1,157 +1,148 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 
-class Customer
+/**
+ * Üyeler (öğrenciler). Supabase'deki `kullanici` tablosunu okur.
+ * Cari hesap, bakiye, iskonto ve kredi limiti alan modelinde olmadığı için tutulmaz.
+ */
+final class Customer
 {
     private const TABLE = 'customers';
 
+    /**
+     * @param array{search?: ?string} $filters
+     * @return list<array<string, mixed>>
+     */
     public function getAll(array $filters = []): array
     {
-        if (!SupabaseClient::isEnabled()) {
-            $rows = MockDataService::all(self::TABLE);
-            $filtered = [];
+        $members = SupabaseClient::isEnabled()
+            ? $this->fetchFromSupabase()
+            : $this->fetchFromMock();
 
-            foreach ($rows as $row) {
-                if (!empty($filters['customer_type']) && ($row['customer_type'] ?? '') !== $filters['customer_type']) {
-                    continue;
-                }
-                if (!empty($filters['has_balance']) && (float)($row['balance'] ?? 0) <= 0) {
-                    continue;
-                }
-                if (!empty($filters['search'])) {
-                    $q = mb_strtolower(trim($filters['search']), 'UTF-8');
-                    $haystack = mb_strtolower(($row['first_name'] ?? '') . ' ' . ($row['last_name'] ?? '') . ' ' . ($row['email'] ?? '') . ' ' . ($row['phone'] ?? ''), 'UTF-8');
-                    if (!str_contains($haystack, $q)) {
-                        continue;
-                    }
-                }
-                $filtered[] = $row;
-            }
-            return $filtered;
+        $search = trim((string)($filters['search'] ?? ''));
+        if ($search === '') {
+            return $members;
         }
 
-        $sb = SupabaseClient::getInstance();
-        $rows = $sb->select('kullanici', ['select' => '*']);
-        $univs = $sb->select('universite', ['select' => 'universite_id,ad']);
-        $univMap = [];
-        foreach ($univs as $u) {
-            $univMap[(int)$u['universite_id']] = $u['ad'] ?? '';
-        }
-
-        $filtered = [];
-        foreach ($rows as $r) {
-            $univId = !empty($r['universite_id']) ? (int)$r['universite_id'] : null;
-            $row = [
-                'id'            => $r['kullanici_id'],
-                'kullanici_id'  => $r['kullanici_id'],
-                'customer_type' => 'student',
-                'first_name'    => (string)($r['ad'] ?? ''),
-                'last_name'     => (string)($r['soyad'] ?? ''),
-                'company_name'  => $univId !== null ? ($univMap[$univId] ?? '') : '',
-                'email'         => (string)($r['email'] ?? ''),
-                'phone'         => (string)($r['telefon'] ?? ''),
-                'city'          => (string)($r['il'] ?? ''),
-                'district'      => (string)($r['ilce'] ?? ''),
-                'neighborhood'  => (string)($r['mahalle'] ?? ''),
-                'street'        => (string)($r['sokak'] ?? ''),
-                'zip_code'      => (string)($r['zipcode'] ?? ''),
-                'universite_id' => $univId,
-                'discount_rate' => 0.0,
-                'credit_limit'  => 0.0,
-                'balance'       => 0.0,
-                'status'        => 'active',
-            ];
-
-            if (!empty($filters['search'])) {
-                $q = mb_strtolower(trim($filters['search']), 'UTF-8');
-                $haystack = mb_strtolower($row['first_name'] . ' ' . $row['last_name'] . ' ' . $row['email'] . ' ' . $row['phone'], 'UTF-8');
-                if (!str_contains($haystack, $q)) {
-                    continue;
-                }
-            }
-            $filtered[] = $row;
-        }
-
-        return $filtered;
+        $q = self::lowerTr($search);
+        return array_values(array_filter($members, static function (array $m) use ($q): bool {
+            $haystack = self::lowerTr(implode(' ', [
+                $m['first_name'] ?? '',
+                $m['last_name'] ?? '',
+                $m['email'] ?? '',
+                $m['phone'] ?? '',
+                $m['university_name'] ?? '',
+            ]));
+            return str_contains($haystack, $q);
+        }));
     }
 
+    /** Türkçe küçük harfe çevirir: mb_strtolower('İ') birleşik nokta bıraktığı için İ/I önce elle eşlenir. */
+    private static function lowerTr(string $text): string
+    {
+        return mb_strtolower(strtr($text, ['İ' => 'i', 'I' => 'ı']), 'UTF-8');
+    }
+
+    /** @return array<string, mixed>|null */
     public function find(int|string $id): ?array
     {
-        if (!SupabaseClient::isEnabled()) {
-            return MockDataService::find(self::TABLE, (int)$id);
-        }
-
-        $idStr = (string)$id;
-        foreach ($this->getAll() as $row) {
-            if ((string)$row['id'] === $idStr) {
-                return $row;
+        // UUID'ler Supabase'den küçük harfle gelir; büyük harfle istenen kimlik de eşleşmeli
+        $idStr = strtolower((string)$id);
+        foreach ($this->getAll() as $member) {
+            if (strtolower((string)$member['id']) === $idStr) {
+                return $member;
             }
         }
         return null;
     }
 
-    public function create(array $data): int|string
+    /** @return list<array<string, mixed>> */
+    private function fetchFromSupabase(): array
     {
-        if (!SupabaseClient::isEnabled()) {
-            $rows = MockDataService::all(self::TABLE);
-            $newId = MockDataService::nextId(self::TABLE);
-            $rows[] = [
-                'id'            => $newId,
-                'customer_type' => $data['customer_type'] ?? 'student',
-                'first_name'    => trim($data['first_name'] ?? ''),
-                'last_name'     => trim($data['last_name'] ?? ''),
-                'company_name'  => trim($data['company_name'] ?? ''),
-                'email'         => trim($data['email'] ?? ''),
-                'phone'         => trim($data['phone'] ?? ''),
-                'city'          => trim($data['city'] ?? 'İstanbul'),
-                'district'      => trim($data['district'] ?? ''),
-                'neighborhood'  => trim($data['neighborhood'] ?? ''),
-                'street'        => trim($data['street'] ?? ''),
-                'zip_code'      => trim($data['zip_code'] ?? ''),
-                'discount_rate' => (float)($data['discount_rate'] ?? 0),
-                'credit_limit'  => (float)($data['credit_limit'] ?? 0),
-                'balance'       => 0.0,
-                'status'        => 'active'
-            ];
-            MockDataService::saveAll(self::TABLE, $rows);
-            return $newId;
+        $sb = SupabaseClient::getInstance();
+        $rows = $sb->select('kullanici', [
+            'select' => 'kullanici_id,ad,soyad,email,telefon,il,ilce,mahalle,sokak,zipcode,universite_id',
+        ]);
+        $universities = $sb->select('universite', ['select' => 'universite_id,ad']);
+
+        $universityNames = [];
+        foreach ($universities as $u) {
+            $universityNames[(int)$u['universite_id']] = (string)($u['ad'] ?? '');
         }
 
-        $created = (new User())->storeUser([
-            'role_id'       => 3,
-            'first_name'    => $data['first_name'] ?? '',
-            'last_name'     => $data['last_name'] ?? '',
-            'email'         => $data['email'] ?? ('uye_' . time() . '@campusstock.local'),
-            'phone'         => $data['phone'] ?? '',
-            'il'            => $data['city'] ?? '',
-            'ilce'          => $data['district'] ?? '',
-            'mahalle'       => $data['neighborhood'] ?? '',
-            'sokak'         => $data['street'] ?? '',
-            'zipcode'       => $data['zip_code'] ?? '',
-            'universite_id' => $data['universite_id'] ?? null,
-        ]);
-
-        return $created['id'];
+        $members = [];
+        foreach ($rows as $r) {
+            $members[] = $this->formatMember([
+                'id'            => $r['kullanici_id'],
+                'first_name'    => $r['ad'] ?? null,
+                'last_name'     => $r['soyad'] ?? null,
+                'university_id' => $r['universite_id'] ?? null,
+                'email'         => $r['email'] ?? null,
+                'phone'         => $r['telefon'] ?? null,
+                'city'          => $r['il'] ?? null,
+                'district'      => $r['ilce'] ?? null,
+                'neighborhood'  => $r['mahalle'] ?? null,
+                'street'        => $r['sokak'] ?? null,
+                'zip_code'      => $r['zipcode'] ?? null,
+            ], $universityNames);
+        }
+        return $members;
     }
 
-    public function adjustBalance(int|string $id, float $amount): bool
+    /** @return list<array<string, mixed>> */
+    private function fetchFromMock(): array
     {
-        if (SupabaseClient::isEnabled()) {
-            return true;
+        $universityNames = [];
+        foreach (MockDataService::all('universities') as $u) {
+            $universityNames[(int)$u['id']] = (string)($u['name'] ?? '');
         }
 
-        $rows = MockDataService::all(self::TABLE);
-        foreach ($rows as &$row) {
-            if ((int)$row['id'] === (int)$id) {
-                $row['balance'] = max(0, (float)$row['balance'] + $amount);
-                MockDataService::saveAll(self::TABLE, $rows);
-                return true;
-            }
+        $members = [];
+        foreach (MockDataService::all(self::TABLE) as $row) {
+            $members[] = $this->formatMember($row, $universityNames);
         }
-        return false;
+        return $members;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<int, string> $universityNames
+     * @return array<string, mixed>
+     */
+    private function formatMember(array $row, array $universityNames): array
+    {
+        $universityId = isset($row['university_id']) && $row['university_id'] !== ''
+            ? (int)$row['university_id']
+            : null;
+
+        return [
+            'id'              => $row['id'],
+            'first_name'      => self::nullIfEmpty($row['first_name'] ?? null),
+            'last_name'       => self::nullIfEmpty($row['last_name'] ?? null),
+            'university_id'   => $universityId,
+            'university_name' => $universityId !== null ? self::nullIfEmpty($universityNames[$universityId] ?? null) : null,
+            'email'           => self::nullIfEmpty($row['email'] ?? null),
+            'phone'           => self::nullIfEmpty($row['phone'] ?? null),
+            'city'            => self::nullIfEmpty($row['city'] ?? null),
+            'district'        => self::nullIfEmpty($row['district'] ?? null),
+            'neighborhood'    => self::nullIfEmpty($row['neighborhood'] ?? null),
+            'street'          => self::nullIfEmpty($row['street'] ?? null),
+            'zip_code'        => self::nullIfEmpty($row['zip_code'] ?? null),
+        ];
+    }
+
+    private static function nullIfEmpty(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+        $value = trim((string)$value);
+        return $value === '' ? null : $value;
     }
 }

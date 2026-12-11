@@ -75,7 +75,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     </a>
                 </div>
 
-                <!-- 3. Müşteriler / Cariler -->
+                <!-- 3. Üyeler -->
                 <div class="col-12 col-sm-6 col-lg-3 fade-up delay-3">
                     <a href="<?= base_url('customers') ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100 hover-lift">
@@ -85,12 +85,12 @@ include dirname(__DIR__) . '/partials/header.php';
                                         👥
                                     </div>
                                     <div class="ds-stat-info">
-                                        <p>Müşteriler & Cariler</p>
-                                        <h3 class="counter-up" data-count="<?= (int)($stats['active_customers'] ?? 0) ?>">0</h3>
+                                        <p>Üyeler</p>
+                                        <h3 class="counter-up" data-count="<?= (int)($stats['member_count'] ?? 0) ?>">0</h3>
                                     </div>
                                 </div>
                                 <div class="ds-stat-trend text-muted mt-3">
-                                    Öğrenci, Öğretmen & Okul
+                                    Kayıtlı öğrenciler
                                 </div>
                             </div>
                         </div>
@@ -234,12 +234,12 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 <span class="ds-badge ds-badge-danger">Kritik</span>
                                             </div>
                                             <div class="d-flex justify-content-between fs-8 text-muted mb-1">
-                                                <span>Stok: <?= $stock['current_stock'] ?></span>
-                                                <span>Min: <?= $stock['min_stock'] ?></span>
+                                                <span>Stok: <?= e((string)$stock['current_stock']) ?></span>
+                                                <span>Eşik: <?= e((string)$criticalThreshold) ?></span>
                                             </div>
                                             <div class="ds-progress">
-                                                <?php $pct = ($stock['current_stock'] / ($stock['min_stock'] > 0 ? $stock['min_stock'] : 1)) * 100; ?>
-                                                <div class="ds-progress-bar bg-danger" style="width: <?= min(100, $pct) ?>%"></div>
+                                                <?php $pct = ($stock['current_stock'] / max(1, (int)$criticalThreshold)) * 100; ?>
+                                                <div class="ds-progress-bar bg-danger" style="width: <?= e((string)min(100, $pct)) ?>%"></div>
                                             </div>
                                         </li>
                                     <?php endforeach; ?>

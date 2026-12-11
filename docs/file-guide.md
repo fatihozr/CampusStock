@@ -27,17 +27,17 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `DashboardController.php`: Yönetim paneli.
 - `StockController.php`, `CategoryController.php`: Ürün, stok ve kategori ekranları.
 - `PosController.php`, `SaleController.php`, `ReturnController.php`: POS, satış ve iade işlemleri.
-- `CustomerController.php`, `StoreController.php`, `UserController.php`: Müşteri, mağaza ve kullanıcı yönetimi.
+- `CustomerController.php`, `StoreController.php`, `UserController.php`: Üye listesi (salt okunur), mağaza ve kullanıcı yönetimi.
 - `ReportController.php`: Rapor ekranları ve dışa aktarma.
 
-`Controllers/Api/` içindeki denetleyiciler auth, üniversite, mağaza, ürün, kategori, sipariş, POS, müşteri ve rapor API'lerini sunar. Endpoint listesi için [API rehberine](api.md) bakın.
+`Controllers/Api/` içindeki denetleyiciler auth, üniversite, mağaza, ürün, kategori, sipariş, POS, üye ve rapor API'lerini sunar. Endpoint listesi için [API rehberine](api.md) bakın.
 
 ### Diğer uygulama katmanları
 
 - `Core/`: Hata yakalayıcı (`ErrorHandler.php`).
 - `Middleware/`: İstek ara katmanları için ayrılmış klasör.
 - `Helpers/`: Oturum doğrulama, CSRF, yönlendirme ve görünüm gibi ortak yardımcılar.
-- `Models/`: Ürün, sipariş, satış, kullanıcı, rol, müşteri, mağaza, üniversite ve benzeri alan modelleri.
+- `Models/`: Ürün, sipariş, satış, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
 - `Repositories/`: Veri erişim katmanı için ayrılmış klasör.
 - `Services/`: POS ve sipariş iş akışları, mock veri yönetimi ve Supabase istemcisi.
 - `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `pos/`, `stock/`, `sales/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir.
