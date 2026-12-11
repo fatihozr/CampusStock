@@ -21,14 +21,14 @@ final class SupabaseCategoryRepository implements CategoryRepository
     public function findAll(): array
     {
         $sb = $this->client();
-        $cats = $sb->select('kategori', [
+        $cats = $sb->selectAllPages('kategori', [
             'select' => 'kategori_id,kategori_adi',
             'order'  => 'kategori_id.asc',
-        ], true, self::CATEGORY_CACHE_TTL);
-        $products = $sb->select(
+        ], self::CATEGORY_CACHE_TTL);
+        // Sayfalı okunur; ürün sayısı 1000'i geçince sayım eksik kalmaz.
+        $products = $sb->selectAllPages(
             'urun',
-            ['select' => 'urun_id,kategori_id'],
-            true,
+            ['select' => 'urun_id,kategori_id', 'order' => 'urun_id.asc'],
             self::PRODUCT_CACHE_TTL
         );
 

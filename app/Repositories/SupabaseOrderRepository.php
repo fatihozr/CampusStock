@@ -142,14 +142,14 @@ final class SupabaseOrderRepository implements OrderRepository
     public function findItems(int $orderId): array
     {
         $sb = $this->client();
-        $detaylar = $sb->select('siparis_detay', ['siparis_id' => 'eq.' . $orderId], false);
-        $productIds = array_values(array_unique(array_map(static fn(array $d): int => (int)$d['urun_id'], $detaylar)));
-        $urunMap = [];
+        $lines = $sb->select('siparis_detay', ['siparis_id' => 'eq.' . $orderId], false);
+        $productIds = array_values(array_unique(array_map(static fn(array $d): int => (int)$d['urun_id'], $lines)));
+        $products = [];
         foreach ($this->client()->selectIn('urun', 'urun_id,urun_adi,gorsel_url', 'urun_id', $productIds) as $u) {
-            $urunMap[(int)$u['urun_id']] = $u;
+            $products[(int)$u['urun_id']] = $u;
         }
 
-        return array_map(static function (array $d) use ($urunMap): array {
+        return array_map(static function (array $d) use ($products): array {
             $pid = (int)$d['urun_id'];
             $qty = (int)($d['adet'] ?? 1);
             $price = (float)($d['birim_fiyat'] ?? 0);
@@ -157,13 +157,13 @@ final class SupabaseOrderRepository implements OrderRepository
                 'id'           => $pid,
                 'order_id'     => (int)$d['siparis_id'],
                 'product_id'   => $pid,
-                'product_name' => $urunMap[$pid]['urun_adi'] ?? ('Ürün #' . $pid),
+                'product_name' => $products[$pid]['urun_adi'] ?? ('Ürün #' . $pid),
                 'quantity'     => $qty,
                 'unit_price'   => $price,
                 'line_total'   => round($qty * $price, 2),
-                'image_url'    => $urunMap[$pid]['gorsel_url'] ?? '',
+                'image_url'    => $products[$pid]['gorsel_url'] ?? '',
             ];
-        }, $detaylar);
+        }, $lines);
     }
 
     public function changeStatus(int $id, OrderStatus $next, ?string $managerId): void

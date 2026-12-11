@@ -21,9 +21,10 @@ final class SupabaseUserRepository implements UserRepository
     public function findManagers(): array
     {
         $sb = $this->client();
-        $managers = $sb->select('yonetici', ['select' => '*']);
-        $generalAdmins = $sb->select('genel_admin', ['select' => 'yonetici_id']);
-        $storeAdmins = $sb->select('kadmin', ['select' => 'yonetici_id,kirtasiye_id']);
+        // Sayfalı okunur (1000 satır sınırı); aynı istekte tekrar okunursa istek içi önbellekten gelir.
+        $managers = $sb->selectAllPages('yonetici', ['select' => '*', 'order' => 'yonetici_id.asc'], 0, true);
+        $generalAdmins = $sb->selectAllPages('genel_admin', ['select' => 'yonetici_id', 'order' => 'yonetici_id.asc'], 0, true);
+        $storeAdmins = $sb->selectAllPages('kadmin', ['select' => 'yonetici_id,kirtasiye_id', 'order' => 'yonetici_id.asc,kirtasiye_id.asc'], 0, true);
 
         $generalSet = [];
         foreach ($generalAdmins as $row) {
@@ -57,9 +58,10 @@ final class SupabaseUserRepository implements UserRepository
 
     public function findMembers(): array
     {
-        $rows = $this->client()->select('kullanici', [
+        $rows = $this->client()->selectAllPages('kullanici', [
             'select' => 'kullanici_id,ad,soyad,email,telefon,il,ilce,mahalle,sokak,zipcode,universite_id',
-        ]);
+            'order'  => 'kullanici_id.asc',
+        ], 0, true);
 
         $members = [];
         foreach ($rows as $r) {

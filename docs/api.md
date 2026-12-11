@@ -664,7 +664,7 @@ Temizlik planının 5. aşamasında yerel veritabanı (SQLite/MySQL) kaldırıld
 - Yerel modda siparişler (`/orders`, `/account/orders`, `GET /api/v1/orders`, iadeler, dashboard, raporlar) tek kaynaktan (örnek veri) okunur; yeni siparişler `Hazırlanıyor` durumuyla başlar.
 
 Temizlik planının 7. aşamasında yerel mod kaldırıldı (K7). Davranış değişiklikleri:
-- Uygulama yalnızca Supabase ile çalışır. `.env` içinde `SUPABASE_URL` veya `SUPABASE_SERVICE_KEY` eksikse her istek `503` ve eksik ayarların adını söyleyen bir HTML sayfası alır; `DB_CONNECTION` ayarı artık okunmaz.
+- Uygulama yalnızca Supabase ile çalışır. `.env` içinde `SUPABASE_URL` veya `SUPABASE_SERVICE_KEY` eksikse her istek `503` alır: API istekleri (`/api/...`) her zamanki JSON hata biçiminde (`errors.missing_settings` eksik ayarların adları), diğer sayfalar açıklayıcı bir HTML sayfası; `DB_CONNECTION` ayarı artık okunmaz.
 - API'de `503` (yerel mod) yanıtı kalktı: `login`, `refresh` ve Bearer token'lı istekler her zaman Supabase Auth'a gider.
 - `GET /api/health` yanıtındaki `database` alanı her zaman `supabase`.
 - Web girişi (`POST /login`) yalnızca `email` alanını okur; kullanıcı adıyla giriş (`username_or_email`) kalktı.

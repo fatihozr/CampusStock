@@ -38,26 +38,30 @@ final class SupabaseStockMovementRepository implements StockMovementRepository
             $query['limit'] = $limit;
         }
 
-        $rows = $sb->select('stok_hareket', $query, false);
-        $urunler = $sb->select('urun', ['select' => 'urun_id,urun_adi']);
+        // Limit yoksa tüm hareketler sayfalı okunur (1000 satır sınırı); ürün adları yalnızca
+        // hareketlerdeki ürünler için okunur (tüm ürün tablosu okunmaz).
+        $rows = $limit === null
+            ? $sb->selectAllPages('stok_hareket', $query)
+            : $sb->select('stok_hareket', $query, false);
+        $productIds = array_values(array_unique(array_map(static fn(array $r): int => (int)($r['urun_id'] ?? 0), $rows)));
         $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']);
 
-        $urunMap = [];
-        foreach ($urunler as $u) {
-            $urunMap[(int)$u['urun_id']] = (string)($u['urun_adi'] ?? '');
+        $productNames = [];
+        foreach ($sb->selectIn('urun', 'urun_id,urun_adi', 'urun_id', $productIds) as $product) {
+            $productNames[(int)$product['urun_id']] = (string)($product['urun_adi'] ?? '');
         }
         $storeMap = [];
         foreach ($stores as $s) {
             $storeMap[(int)$s['kirtasiye_id']] = (string)($s['ad'] ?? '');
         }
 
-        return array_map(function (array $r) use ($urunMap, $storeMap): array {
+        return array_map(function (array $r) use ($productNames, $storeMap): array {
             $pid = (int)($r['urun_id'] ?? 0);
             $sid = (int)($r['kirtasiye_id'] ?? 0);
             return [
                 'id'            => (int)($r['hareket_id'] ?? 0),
                 'product_id'    => $pid,
-                'product_name'  => $urunMap[$pid] ?? ('Ürün #' . $pid),
+                'product_name'  => $productNames[$pid] ?? ('Ürün #' . $pid),
                 'store_id'      => $sid,
                 'store_name'    => $storeMap[$sid] ?? ('Şube #' . $sid),
                 'movement_type' => (string)($r['hareket_tipi'] ?? ''),

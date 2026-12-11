@@ -1805,6 +1805,35 @@ assertTest(
 );
 resetTestData();
 
+// --- 7. aşama (code-review): büyük tablolar 1000 satır sınırına takılmadan sayfalı okunur ---
+$pagingClient = SupabaseClient::getInstance();
+$pagingClient->clearCache();
+$pagingBuilder = new ReflectionMethod(SupabaseClient::class, 'buildQueryString');
+$pagingBuilder->setAccessible(true);
+$pagingCache = new ReflectionProperty(SupabaseClient::class, 'requestCache');
+$pagingCache->setAccessible(true);
+$pagingQuery = ['select' => 'urun_id', 'order' => 'urun_id.asc'];
+$pagingRows = [];
+foreach ([[0, 1000], [1000, 5]] as [$pageOffset, $pageSize]) {
+    $pageKey = 'urun:' . hash('sha256', $pagingBuilder->invoke($pagingClient, $pagingQuery + ['limit' => SupabaseClient::PAGE_SIZE, 'offset' => $pageOffset]));
+    $pagingRows[$pageKey] = array_map(static fn(int $i): array => ['urun_id' => $i], range($pageOffset + 1, $pageOffset + $pageSize));
+}
+$pagingCache->setValue($pagingClient, $pagingRows);
+$pagedRows = $pagingClient->selectAllPages('urun', $pagingQuery, 0, true);
+$pagingClient->clearCache();
+$unpagedReads = [];
+foreach (glob($root . '/app/Repositories/Supabase*Repository.php') as $repoFile) {
+    if (preg_match_all("/->select\(\s*'(urun|stok|kategori|kullanici|yonetici|genel_admin|kadmin|iade)'/", (string)file_get_contents($repoFile), $m)) {
+        $unpagedReads[] = basename($repoFile) . ': ' . implode(',', $m[1]);
+    }
+}
+assertTest(
+    "1000'den fazla satır sayfalarla eksiksiz okunur; ürün, stok, kategori sayımı, kullanıcı ve iade okumaları sayfalı",
+    count($pagedRows) === 1005 && $pagedRows[1004]['urun_id'] === 1005 &&
+    $unpagedReads === ['SupabaseUserRepository.php: kadmin'], // yalnızca tek yöneticinin atamaları (managerStoreIds)
+    implode('; ', $unpagedReads) ?: null
+);
+
 // --- 7. aşama (K7): yerel mod yok; Supabase ayarı eksikse uygulama açılmaz ---
 $savedSupabaseUrl = getenv('SUPABASE_URL');
 $savedSupabaseKey = getenv('SUPABASE_SERVICE_KEY');
@@ -1834,7 +1863,7 @@ assertTest(
     "Yerel mod yok: Supabase ayarı eksikse uygulama 503 ve açıklayıcı mesajla açılmaz; MockDataService ve isEnabled() dalları kalmadı",
     $missingBoth === ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY'] && $placeholderUrl === ['SUPABASE_URL'] && $configComplete === [] &&
     $bootCheckAt !== false && $bootCheckAt < strpos($indexSrcK7, 'session_start()') && $bootCheckAt < strpos($indexSrcK7, 'routes/web.php') &&
-    str_contains($indexSrcK7, 'http_response_code(503)') && !str_contains($indexSrcK7, 'SUPABASE_SERVICE_KEY\')') &&
+    str_contains($indexSrcK7, 'http_response_code(503)') && str_contains($indexSrcK7, "header('Content-Type: application/json; charset=utf-8')") && !str_contains($indexSrcK7, 'SUPABASE_SERVICE_KEY\')') &&
     !class_exists('App\\Services\\MockDataService') && !method_exists(SupabaseClient::class, 'isEnabled') && $localModeRefs === [] &&
     !str_contains((string)file_get_contents($root . '/.env.example'), 'DB_CONNECTION'),
     implode(', ', $localModeRefs) ?: null

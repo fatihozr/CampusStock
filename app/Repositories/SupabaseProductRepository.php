@@ -23,85 +23,81 @@ final class SupabaseProductRepository implements ProductRepository
     public function findAll(?int $storeId = null, ?int $categoryId = null, bool $lowestStockRow = false): array
     {
         $sb = $this->client();
-        $query = [
+        $productQuery = [
             'select' => 'urun_id,urun_adi,aciklama,gorsel_url,kategori_id',
             'order'  => 'urun_id.desc',
         ];
         if ($categoryId !== null) {
-            $query['kategori_id'] = 'eq.' . $categoryId;
+            $productQuery['kategori_id'] = 'eq.' . $categoryId;
         }
 
-        $urunler = $sb->select('urun', $query, true, self::PRODUCT_CACHE_TTL);
-        $kategoriler = $sb->select(
+        // Tablolar sayfalı okunur; 1000 satır sınırında ürün veya stok satırı kaybolmaz.
+        $products = $sb->selectAllPages('urun', $productQuery, self::PRODUCT_CACHE_TTL);
+        $categories = $sb->selectAllPages(
             'kategori',
-            ['select' => 'kategori_id,kategori_adi'],
-            true,
+            ['select' => 'kategori_id,kategori_adi', 'order' => 'kategori_id.asc'],
             self::CATEGORY_CACHE_TTL
         );
-        $stokQuery = ['select' => 'urun_id,kirtasiye_id,fiyat,mevcut_miktar'];
-        if ($storeId !== null) {
-            $stokQuery['kirtasiye_id'] = 'eq.' . $storeId;
-        }
-        $stoklar = $sb->select('stok', $stokQuery);
+        $stocks = $sb->selectAllPages('stok', $this->stockQuery('urun_id,kirtasiye_id,fiyat,mevcut_miktar', $storeId));
 
-        $catMap = [];
-        foreach ($kategoriler as $k) {
-            $catMap[(int)$k['kategori_id']] = trim((string)($k['kategori_adi'] ?? ''));
+        $categoryNames = [];
+        foreach ($categories as $category) {
+            $categoryNames[(int)$category['kategori_id']] = trim((string)($category['kategori_adi'] ?? ''));
         }
 
-        // Ürün bazlı stok ve fiyat haritası
-        $stokMap = [];
-        foreach ($stoklar as $s) {
-            $uid = (int)$s['urun_id'];
-            if (!isset($stokMap[$uid])) {
-                $stokMap[$uid] = [
-                    'fiyat'         => (float)($s['fiyat'] ?? 0),
-                    'mevcut_miktar' => 0,
-                    'kirtasiye_id'  => (int)($s['kirtasiye_id'] ?? 0),
-                    'min_miktar'    => PHP_INT_MAX,
-                    'min_fiyat'     => 0.0,
-                    'min_kirtasiye' => 0,
+        // Ürün bazlı stok ve fiyat özeti
+        $stockByProduct = [];
+        foreach ($stocks as $stock) {
+            $productId = (int)$stock['urun_id'];
+            if (!isset($stockByProduct[$productId])) {
+                $stockByProduct[$productId] = [
+                    'price'        => (float)($stock['fiyat'] ?? 0),
+                    'quantity'     => 0,
+                    'store_id'     => (int)($stock['kirtasiye_id'] ?? 0),
+                    'lowest_qty'   => PHP_INT_MAX,
+                    'lowest_price' => 0.0,
+                    'lowest_store' => 0,
                 ];
             }
-            $qty = (int)($s['mevcut_miktar'] ?? 0);
-            $stokMap[$uid]['mevcut_miktar'] += $qty;
+            $quantity = (int)($stock['mevcut_miktar'] ?? 0);
+            $stockByProduct[$productId]['quantity'] += $quantity;
             // Kritik stok kırtasiye × ürün bazındadır; en düşük stoklu şubenin satırı ayrıca tutulur.
-            if ($qty < $stokMap[$uid]['min_miktar']) {
-                $stokMap[$uid]['min_miktar']    = $qty;
-                $stokMap[$uid]['min_fiyat']     = (float)($s['fiyat'] ?? 0);
-                $stokMap[$uid]['min_kirtasiye'] = (int)($s['kirtasiye_id'] ?? 0);
+            if ($quantity < $stockByProduct[$productId]['lowest_qty']) {
+                $stockByProduct[$productId]['lowest_qty']   = $quantity;
+                $stockByProduct[$productId]['lowest_price'] = (float)($stock['fiyat'] ?? 0);
+                $stockByProduct[$productId]['lowest_store'] = (int)($stock['kirtasiye_id'] ?? 0);
             }
         }
 
         $rows = [];
-        foreach ($urunler as $u) {
-            $uid = (int)$u['urun_id'];
-            if ($storeId !== null && !isset($stokMap[$uid])) {
+        foreach ($products as $product) {
+            $productId = (int)$product['urun_id'];
+            if ($storeId !== null && !isset($stockByProduct[$productId])) {
                 continue;
             }
             // Belirli bir şube istenmişse o şubenin fiyat ve stoğu gösterilir
-            $stokInfo = $stokMap[$uid] ?? ['fiyat' => 0.0, 'mevcut_miktar' => 0, 'kirtasiye_id' => $storeId ?? 1];
-            if ($lowestStockRow && isset($stokMap[$uid])) {
+            $shown = $stockByProduct[$productId] ?? ['price' => 0.0, 'quantity' => 0, 'store_id' => $storeId ?? 1];
+            if ($lowestStockRow && isset($stockByProduct[$productId])) {
                 // Kritik listede, eşiğin altına düşen şubenin miktarı, fiyatı ve kimliği gösterilir;
                 // böylece miktar, etiket ve filtre aynı stok satırına dayanır.
-                $stokInfo = [
-                    'fiyat'         => $stokMap[$uid]['min_fiyat'],
-                    'mevcut_miktar' => $stokMap[$uid]['min_miktar'],
-                    'kirtasiye_id'  => $stokMap[$uid]['min_kirtasiye'],
+                $shown = [
+                    'price'    => $stockByProduct[$productId]['lowest_price'],
+                    'quantity' => $stockByProduct[$productId]['lowest_qty'],
+                    'store_id' => $stockByProduct[$productId]['lowest_store'],
                 ];
             }
-            $catId = (int)($u['kategori_id'] ?? 0);
+            $categoryId = (int)($product['kategori_id'] ?? 0);
 
             $rows[] = [
-                'id'            => $uid,
-                'category_id'   => $catId,
-                'category_name' => $catMap[$catId] ?? 'Genel Kırtasiye',
-                'store_id'      => $stokInfo['kirtasiye_id'],
-                'name'          => (string)($u['urun_adi'] ?? ''),
-                'description'   => (string)($u['aciklama'] ?? ''),
-                'sale_price'    => $stokInfo['fiyat'],
-                'current_stock' => $stokInfo['mevcut_miktar'],
-                'image_url'     => (string)($u['gorsel_url'] ?? ''),
+                'id'            => $productId,
+                'category_id'   => $categoryId,
+                'category_name' => $categoryNames[$categoryId] ?? 'Genel Kırtasiye',
+                'store_id'      => $shown['store_id'],
+                'name'          => (string)($product['urun_adi'] ?? ''),
+                'description'   => (string)($product['aciklama'] ?? ''),
+                'sale_price'    => $shown['price'],
+                'current_stock' => $shown['quantity'],
+                'image_url'     => (string)($product['gorsel_url'] ?? ''),
                 'status'        => 'active',
             ];
         }
@@ -111,10 +107,7 @@ final class SupabaseProductRepository implements ProductRepository
 
     public function stockSnapshot(int $storeId): array
     {
-        $rows = $this->client()->select('stok', [
-            'select'       => 'urun_id,mevcut_miktar',
-            'kirtasiye_id' => 'eq.' . $storeId,
-        ], false);
+        $rows = $this->client()->selectAllPages('stok', $this->stockQuery('urun_id,mevcut_miktar', $storeId));
 
         $snapshot = [];
         foreach ($rows as $row) {
@@ -129,15 +122,25 @@ final class SupabaseProductRepository implements ProductRepository
 
     public function inventoryValue(?int $storeId = null): float
     {
-        $query = ['select' => 'fiyat,mevcut_miktar'];
+        $total = 0.0;
+        foreach ($this->client()->selectAllPages('stok', $this->stockQuery('fiyat,mevcut_miktar', $storeId)) as $stock) {
+            $total += (float)($stock['fiyat'] ?? 0) * (int)($stock['mevcut_miktar'] ?? 0);
+        }
+        return $total;
+    }
+
+    /**
+     * Sayfalı okuma için kararlı sıralı stok sorgusu (stok'un anahtarı urun_id × kirtasiye_id).
+     *
+     * @return array<string, string>
+     */
+    private function stockQuery(string $columns, ?int $storeId): array
+    {
+        $query = ['select' => $columns, 'order' => 'urun_id.asc,kirtasiye_id.asc'];
         if ($storeId !== null) {
             $query['kirtasiye_id'] = 'eq.' . $storeId;
         }
-        $total = 0.0;
-        foreach ($this->client()->select('stok', $query) as $s) {
-            $total += (float)($s['fiyat'] ?? 0) * (int)($s['mevcut_miktar'] ?? 0);
-        }
-        return $total;
+        return $query;
     }
 
     public function create(array $product): int

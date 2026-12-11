@@ -180,16 +180,23 @@ final class SupabaseClient
 
     /**
      * Tablonun tüm satırlarını PAGE_SIZE'lık sayfalarla okur; 1000 satır sınırında kayıt kaybolmaz.
-     * Sorgu kararlı bir sıralama (order) içermelidir. Önbellek kullanılmaz.
+     * Sorgu kararlı bir sıralama (order) içermelidir. TTL verilirse her sayfa oturum önbelleğinde
+     * tutulur; $useRequestCache ile yalnızca istek içi önbellek kullanılır (select ile aynı kurallar,
+     * tabloya yazınca temizlenir). İkisi de verilmezse önbellek kullanılmaz.
      *
      * @param array<string, string|int|float> $query
      * @return list<array<string, mixed>>
      */
-    public function selectAllPages(string $table, array $query): array
+    public function selectAllPages(string $table, array $query, int $sessionCacheTtlSeconds = 0, bool $useRequestCache = false): array
     {
         $rows = [];
         for ($offset = 0; ; $offset += self::PAGE_SIZE) {
-            $page = $this->select($table, $query + ['limit' => self::PAGE_SIZE, 'offset' => $offset], false);
+            $page = $this->select(
+                $table,
+                $query + ['limit' => self::PAGE_SIZE, 'offset' => $offset],
+                $useRequestCache || $sessionCacheTtlSeconds > 0,
+                $sessionCacheTtlSeconds
+            );
             array_push($rows, ...$page);
             if (count($page) < self::PAGE_SIZE) {
                 return $rows;

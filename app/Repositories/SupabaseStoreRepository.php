@@ -32,13 +32,13 @@ final class SupabaseStoreRepository implements StoreRepository
         }
 
         $rows = $sb->select('kirtasiye', $query, true, self::STORE_CACHE_TTL);
-        $univs = $sb->select('universite', ['select' => 'universite_id,ad'], true, self::UNIVERSITY_CACHE_TTL);
-        $univMap = [];
-        foreach ($univs as $u) {
-            $univMap[(int)$u['universite_id']] = (string)($u['ad'] ?? '');
+        $universities = $sb->select('universite', ['select' => 'universite_id,ad'], true, self::UNIVERSITY_CACHE_TTL);
+        $universityNames = [];
+        foreach ($universities as $u) {
+            $universityNames[(int)$u['universite_id']] = (string)($u['ad'] ?? '');
         }
 
-        return array_map(fn(array $r): array => $this->formatRow($r, $univMap), $rows);
+        return array_map(fn(array $r): array => $this->formatRow($r, $universityNames), $rows);
     }
 
     public function find(int $id): ?array
@@ -49,7 +49,7 @@ final class SupabaseStoreRepository implements StoreRepository
             return null;
         }
 
-        $univMap = [];
+        $universityNames = [];
         if (!empty($row['universite_id'])) {
             $u = $sb->findOne(
                 'universite',
@@ -58,10 +58,10 @@ final class SupabaseStoreRepository implements StoreRepository
                 self::UNIVERSITY_CACHE_TTL
             );
             if ($u) {
-                $univMap[(int)$u['universite_id']] = (string)($u['ad'] ?? '');
+                $universityNames[(int)$u['universite_id']] = (string)($u['ad'] ?? '');
             }
         }
-        return $this->formatRow($row, $univMap);
+        return $this->formatRow($row, $universityNames);
     }
 
     public function create(array $store): array
@@ -79,12 +79,12 @@ final class SupabaseStoreRepository implements StoreRepository
     }
 
     /**
-     * @param array<int, string> $univMap
+     * @param array<int, string> $universityNames
      * @return array<string, mixed>
      */
-    private function formatRow(array $r, array $univMap): array
+    private function formatRow(array $r, array $universityNames): array
     {
-        $univId = !empty($r['universite_id']) ? (int)$r['universite_id'] : null;
+        $universityId = !empty($r['universite_id']) ? (int)$r['universite_id'] : null;
         $hours = (string)($r['calisma_saatleri'] ?? '08:30 - 19:00');
         $opens = '08:30';
         $closes = '19:00';
@@ -100,8 +100,8 @@ final class SupabaseStoreRepository implements StoreRepository
 
         return [
             'id'              => (int)($r['kirtasiye_id'] ?? 0),
-            'university_id'   => $univId,
-            'university_name' => $univId !== null ? ($univMap[$univId] ?? 'Üniversite #' . $univId) : 'Bağımsız Şube',
+            'university_id'   => $universityId,
+            'university_name' => $universityId !== null ? ($universityNames[$universityId] ?? 'Üniversite #' . $universityId) : 'Bağımsız Şube',
             'name'            => (string)($r['ad'] ?? ''),
             'address'         => (string)($r['adres'] ?? ''),
             'phone'           => (string)($r['telefon'] ?? ''),
