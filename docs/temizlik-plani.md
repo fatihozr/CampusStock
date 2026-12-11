@@ -18,6 +18,7 @@ Sıralama bağımlılığa göre yapıldı: önce riski sıfır olan silmeler, s
 - [x] **K8 – Genel Admin stok hareketi (verildi, 7. aşama; 2026-12-11 güncellendi): yapamaz, yalnızca KAdmin.** İlk karar "Genel Admin de yapabilir" idi; ER diyagramında Admin Hareket'i KAdmin yapar ve Supabase'de `admin_hareket.(yonetici_id, kirtasiye_id)` `kadmin` tablosuna yabancı anahtarla bağlı (MCP ile doğrulandı). Şema değiştirilmediği için karar "yalnızca KAdmin" olarak güncellendi. Her hareket yapan KAdmin'in kimliğiyle kaydedilir (`admin_hareket.yonetici_id`).
 - [x] **K9 – Stok sayımı (verildi, 7. aşama): kaldırılır.** `Product::update`'e hedef miktar gelince farkı "Stok sayımı düzeltmesi" hareketi olarak yazan yol hiçbir ekrandan veya API'den çağrılmıyordu (panelde ürün ekleme/güncelleme/silme `denyManagementWrite` ile kapalı, form miktar göndermiyor), yalnızca testler kullanıyordu. CLAUDE.md'de sayım kapsam dışı. Stok yalnızca giriş/çıkış hareketiyle değişir; 014 betiği yazılmaz.
 - [x] **K5 – Ders belgeleri (verildi): repodan çıkarılır.** `docs/midterm-project.pdf`, `docs/project-evaluation.pdf`, `docs/Gereksinim_Analizi_...docx` ve `docs/Vize_Uygulama_...pdf` dosyaları. Etkisi: 1. aşamada `git rm --cached` ile takipten çıkarılır, `.gitignore`'a eklenir (diskte kalabilir). Henüz takip edilmeyen `Vize_Uygulama_...pdf` dosyaları hiç commit edilmez.
+- [ ] **K10 – Panelden katalog yazma (karar bekliyor; 8. aşamada bulundu, 2026-12-11).** `manage_catalog` yetkisi hiçbir rolde yok, bu yüzden `Auth::canWriteManagementData()` her zaman `false`; ona bağlı panel öğeleri (ör. kategori ekleme penceresi) hiçbir kullanıcıya çizilmiyor. Yazma uçları da `denyManagementWrite` ile `403` dönüyor. Seçenekler: bu ölü öğeler ve `canWriteManagementData` silinir, ya da Genel Admin'e katalog yazma açılır (rota, servis ve test gerekir).
 
 ## 1. Başka projeden gelen dosyalar (risk: yok)
 
@@ -189,6 +190,7 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 - [ ] 300 satırı geçen view'lar partial'lara bölünür; inline `<script>` ve `<style>` dosyalara taşınır
 - [ ] `user/index.php`'deki rotası olmayan `roles/permissions` (rol yetkileri) ve `settings/smtp/store` (SMTP ayarı) formları ya rotaya bağlanır ya silinir (4b'de fark edildi).
 - [ ] Boş klasörler (`app/Middleware/`, `docs/lighthouse/`) ya kullanılır ya silinir. Artık dolu olan klasörlerdeki gereksiz `.gitkeep` dosyaları kaldırılır.
+  - Yapıldı: `app/Middleware/`, `docs/lighthouse/` ve boş kalan `app/Views/layouts/` silindi; dolu klasörlerdeki `.gitkeep` dosyaları kaldırıldı (`storage/logs`, `storage/uploads` kaldı). Kullanıcı kararıyla `app/Helpers/functions.php`'deki hiç çağrılmayan `log_audit` (denetim logu), `get_stock_brand` (marka), `mask_tc` (TC kimlik) ve `turkish_strcmp` de silindi.
 
 ## 9. Araçlar ve belgeler
 
