@@ -1,6 +1,6 @@
 <?php
-require_once dirname(__DIR__) . '/partials/header.php';
-require_once dirname(__DIR__) . '/partials/sidebar.php';
+include dirname(__DIR__) . '/partials/header.php';
+include dirname(__DIR__) . '/partials/sidebar.php';
 
 /** @var list<array<string, mixed>> $members */
 /** @var array{search: ?string} $filters */
@@ -57,4 +57,4 @@ $dash = static fn(mixed $value): string => ($value === null || $value === '') ? 
     </div>
 </div>
 
-<?php require_once dirname(__DIR__) . '/partials/footer.php'; ?>
+<?php include dirname(__DIR__) . '/partials/footer.php'; ?>

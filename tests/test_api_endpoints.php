@@ -28,6 +28,18 @@ if (file_exists($autoloadPath)) {
 
 use App\Helpers\Csrf;
 use App\Helpers\Auth;
+use App\Controllers\AccountController;
+use App\Controllers\AuthController;
+use App\Controllers\CategoryController;
+use App\Controllers\CustomerController;
+use App\Controllers\DashboardController;
+use App\Controllers\OrderController;
+use App\Controllers\ReportController;
+use App\Controllers\ReturnController;
+use App\Controllers\ShopController;
+use App\Controllers\StockController;
+use App\Controllers\StoreController;
+use App\Controllers\UserController;
 use App\Models\Cart;
 use App\Models\Product;
 use App\Models\Category;
@@ -2065,6 +2077,77 @@ assertTest(
     !class_exists('App\\Services\\MockDataService') && !method_exists(SupabaseClient::class, 'isEnabled') && $localModeRefs === [] &&
     !str_contains((string)file_get_contents($root . '/.env.example'), 'DB_CONNECTION'),
     implode(', ', $localModeRefs) ?: null
+);
+
+// Duman testi: panel ve hesap sayfaları her rolde controller üzerinden, bellek içi veriyle
+// uyarısız ve TypeError'sız çizilir (view'lar strict_types ile çalışır).
+resetTestData();
+$smokeUsers = [];
+foreach ((new User())->getAllUsers() as $smokeProfile) {
+    $smokeUsers[$smokeProfile['role_slug']] ??= $smokeProfile;
+}
+$smokeUsers['uye'] = (new User())->find(3);
+$smokePages = [
+    null    => [['/login', AuthController::class, 'login', []], ['/register', AuthController::class, 'register', []]],
+    'uye'   => [
+        ['/dashboard', DashboardController::class, 'index', []], ['/shop', ShopController::class, 'index', ['store_id' => '1']],
+        ['/account/orders', AccountController::class, 'orders', []], ['/account/university', AccountController::class, 'university', []],
+        ['/account/email', AccountController::class, 'email', []],
+    ],
+    'kadmin' => [
+        ['/dashboard', DashboardController::class, 'index', []], ['/products', StockController::class, 'index', []],
+        ['/products?tab=critical', StockController::class, 'index', ['tab' => 'critical']],
+        ['/products/detail', StockController::class, 'detail', ['id' => '1']], ['/products/movements', StockController::class, 'movements', []],
+        ['/orders', OrderController::class, 'index', []], ['/orders/detail', OrderController::class, 'detail', ['id' => '1']],
+        ['/reports', ReportController::class, 'index', []], ['/reports/pdf', ReportController::class, 'pdf', []],
+        ['/returns', ReturnController::class, 'index', []],
+    ],
+    'admin' => [
+        ['/dashboard', DashboardController::class, 'index', []], ['/products', StockController::class, 'index', []],
+        ['/products/detail', StockController::class, 'detail', ['id' => '1']], ['/products/movements', StockController::class, 'movements', []],
+        ['/orders', OrderController::class, 'index', []], ['/orders/detail', OrderController::class, 'detail', ['id' => '2']],
+        ['/categories', CategoryController::class, 'index', []], ['/customers', CustomerController::class, 'index', []],
+        ['/reports', ReportController::class, 'index', []], ['/reports/pdf', ReportController::class, 'pdf', []],
+        ['/stores', StoreController::class, 'index', []], ['/returns', ReturnController::class, 'index', []],
+        ['/users', UserController::class, 'index', []],
+    ],
+];
+$smokeProblems = [];
+$smokeRendered = 0;
+$savedSmokeGet = $_GET;
+foreach ($smokePages as $smokeRole => $pages) {
+    foreach ($pages as [$smokePath, $smokeClass, $smokeMethod, $smokeQuery]) {
+        Auth::logout();
+        if ($smokeRole !== '') {
+            Auth::login($smokeUsers[$smokeRole]);
+        }
+        $_GET = $smokeQuery;
+        $label = ($smokeRole !== '' ? $smokeRole : 'misafir') . ' ' . $smokePath;
+        set_error_handler(function (int $no, string $msg, string $file, int $line) use (&$smokeProblems, $label): bool {
+            $smokeProblems[] = "{$label}: {$msg} @ " . basename($file) . ":{$line}";
+            return true;
+        });
+        ob_start();
+        try {
+            (new $smokeClass())->$smokeMethod();
+            $html = (string)ob_get_clean();
+            if (!str_contains($html, '</html>')) {
+                $smokeProblems[] = "{$label}: sayfa tamamlanmadı";
+            }
+            $smokeRendered++;
+        } catch (Throwable $e) {
+            ob_end_clean();
+            $smokeProblems[] = "{$label}: " . get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine();
+        }
+        restore_error_handler();
+    }
+}
+Auth::logout();
+$_GET = $savedSmokeGet;
+assertTest(
+    "Duman testi: {$smokeRendered} panel/hesap sayfası her rolde uyarısız ve TypeError'sız çizilir",
+    $smokeProblems === [] && $smokeRendered === array_sum(array_map('count', $smokePages)),
+    implode("\n   ", array_slice(array_unique($smokeProblems), 0, 25)) ?: null
 );
 
 echo "\n-----------------------------------------------\n";
