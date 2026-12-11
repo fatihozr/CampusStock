@@ -94,7 +94,7 @@ class DashboardController
                 'product_name'    => $m['product_name'] ?? 'Kırtasiye Ürünü',
                 'description'     => !empty($m['notes']) ? $m['notes'] : ($isIncome ? 'Stok girişi' : 'Stok çıkışı'),
                 'quantity'        => abs((float)($m['quantity'] ?? 0)),
-                'created_at'      => $m['created_at'] ?? date('Y-m-d H:i:s')
+                'created_at'      => $m['created_at'] ?? null
             ];
         }
 
@@ -194,7 +194,7 @@ class DashboardController
                 'type'         => $isIncome ? 'in' : 'out',
                 'product_name' => $movement['product_name'] ?? 'Kırtasiye Ürünü',
                 'quantity'     => abs((float)($movement['quantity'] ?? 0)),
-                'created_at'   => $movement['created_at'] ?? date('Y-m-d H:i:s'),
+                'created_at'   => $movement['created_at'] ?? null,
             ];
         }
 

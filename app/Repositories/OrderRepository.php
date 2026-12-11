@@ -13,7 +13,8 @@ use DateTimeImmutable;
  *
  * Sipariş satırı (findAll): id, delivery_type, shipping_fee, student_id, student_full_name,
  * student_phone, student_email, store_id, store_name, total_amount, payment_status,
- * payment_method, order_status, created_at.
+ * payment_method, order_status, created_at. Bilinmeyen alan (ödeme kaydı, öğrenci, kırtasiye adı)
+ * null döner.
  */
 interface OrderRepository
 {

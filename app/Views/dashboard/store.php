@@ -125,7 +125,7 @@
                                                 <td><?= e($activity['product_name']) ?></td>
                                                 <td><?= $activity['type'] === 'in' ? 'Giriş' : 'Çıkış' ?></td>
                                                 <td><?= e($activity['quantity']) ?></td>
-                                                <td><?= e(date('d.m.Y H:i', strtotime($activity['created_at']))) ?></td>
+                                                <td><?= e(!empty($activity['created_at']) ? date('d.m.Y H:i', strtotime((string)$activity['created_at'])) : '—') ?></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php else: ?>

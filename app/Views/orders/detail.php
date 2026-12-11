@@ -2,6 +2,7 @@
 /**
  * @var array<string, mixed>         $order
  * @var list<\App\Enums\OrderStatus> $nextStatuses
+ * @var bool                         $statusKnown
  * @var bool                         $canWrite
  */
 
@@ -103,6 +104,8 @@ include dirname(__DIR__) . '/partials/header.php';
                             <small class="text-muted d-block mb-2">İptal edilen siparişin ürünleri stoğa geri eklenir. Teslim edildi ve İptal edildi son durumlardır.</small>
                             <button type="submit" class="btn btn-primary">Güncelle</button>
                         </form>
+                    <?php elseif (!$statusKnown): ?>
+                        <p class="text-muted small">Sipariş durumu tanınmıyor; durumu buradan değiştirilemez.</p>
                     <?php elseif ($nextStatuses === []): ?>
                         <p class="text-muted small">Bu sipariş son durumunda; durumu değiştirilemez.</p>
                     <?php endif; ?>

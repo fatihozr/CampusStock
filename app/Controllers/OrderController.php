@@ -63,6 +63,7 @@ final class OrderController
             'pageTitle'    => 'Sipariş ' . ($order['order_no'] ?? ''),
             'order'        => $order,
             'nextStatuses' => $current?->allowedNext() ?? [],
+            'statusKnown'  => $current !== null,
             'canWrite'     => $actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null),
         ]);
     }

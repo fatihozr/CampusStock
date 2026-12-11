@@ -85,7 +85,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                         $movementIsIncome = $movementQuantity >= 0;
                                     ?>
                                     <tr>
-                                        <td><?= e($movement['created_at'] ?? $movement['tarih'] ?? '') ?></td>
+                                        <td><?= e($movement['created_at'] ?? '—') ?></td>
                                         <td>
                                             <span class="badge <?= $movementIsIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $movementIsIncome ? 'Giriş' : 'Çıkış' ?></span>
                                             <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? $movement['hareket_tipi'] ?? '') ?></div>

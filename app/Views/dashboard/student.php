@@ -96,7 +96,7 @@
                             <?php foreach ($orders as $order): ?>
                                 <tr>
                                     <td class="fw-semibold"><?= e($order['order_no'] ?? ('#' . ($order['id'] ?? ''))) ?></td>
-                                    <td><?= e($order['store_name'] ?? 'Kampüs Kırtasiyesi') ?></td>
+                                    <td><?= e($order['store_name'] ?? '—') ?></td>
                                     <td><span class="badge text-bg-secondary"><?= e($order['order_status'] ?? 'Durum bilinmiyor') ?></span></td>
                                     <td><?= !empty($order['created_at']) ? e(date('d.m.Y H:i', strtotime($order['created_at']))) : '—' ?></td>
                                     <td class="text-end"><?= number_format((float)($order['final_amount'] ?? $order['total_amount'] ?? 0), 2, ',', '.') ?> ₺</td>

@@ -437,26 +437,39 @@ assertTest(
 );
 resetTestData();
 // Kategori yalnızca veritabanındaki alanları taşır; panel kartları uyarısız çizilir.
+/**
+ * Bir panel görünümünü üst bilgi, menü ve alt bilgi olmadan çizer.
+ *
+ * @param array<string, mixed> $vars
+ * @return array{0: string, 1: list<string>} HTML ve PHP uyarıları
+ */
+function renderPanelView(string $view, array $vars): array
+{
+    $warnings = [];
+    set_error_handler(function (int $no, string $msg) use (&$warnings): bool {
+        $warnings[] = $msg;
+        return true;
+    });
+    $code = preg_replace(
+        "#<\?php include dirname\(__DIR__\) \. '/partials/[a-z]+\.php'; \?>|include dirname\(__DIR__\) \. '/partials/[a-z]+\.php';#",
+        '',
+        (string)file_get_contents(__DIR__ . '/../app/Views/' . $view . '.php')
+    );
+    $tmp = tempnam(sys_get_temp_dir(), 'panelview');
+    file_put_contents($tmp, $code);
+    $html = (static function (string $__file, array $__vars): string {
+        extract($__vars);
+        ob_start();
+        include $__file;
+        return (string)ob_get_clean();
+    })($tmp, $vars);
+    unlink($tmp);
+    restore_error_handler();
+    return [$html, $warnings];
+}
+
 $categoryRows = (new Category())->getAll();
-$categoryViewWarnings = [];
-set_error_handler(function (int $no, string $msg) use (&$categoryViewWarnings): bool {
-    $categoryViewWarnings[] = $msg;
-    return true;
-});
-$categoryViewCode = preg_replace(
-    "#<\?php include dirname\(__DIR__\) \. '/partials/[a-z]+\.php'; \?>|include dirname\(__DIR__\) \. '/partials/[a-z]+\.php';#",
-    '',
-    (string)file_get_contents(__DIR__ . '/../app/Views/category/index.php')
-);
-$categoryViewTmp = tempnam(sys_get_temp_dir(), 'catview');
-file_put_contents($categoryViewTmp, $categoryViewCode);
-(function (string $file, array $categories): void {
-    ob_start();
-    include $file;
-    ob_end_clean();
-})($categoryViewTmp, $categoryRows);
-unlink($categoryViewTmp);
-restore_error_handler();
+[, $categoryViewWarnings] = renderPanelView('category/index', ['categories' => $categoryRows]);
 assertTest(
     "Kategori çıktısında uydurma alan yok (description, code, renk, simge); panel kartları uyarısız çizilir",
     $categoryRows !== [] && array_keys($categoryRows[0]) === ['id', 'name', 'slug', 'product_count'] &&
@@ -1214,6 +1227,27 @@ assertTest(
 assertTest(
     "Sipariş kaleminde ürün kimliği tek anahtarda (product_id; tekrar eden id yok)",
     !array_key_exists('id', $created['items'][0]) && (int)$created['items'][0]['product_id'] === 1
+);
+$unknownStatusOrder = ['order_status' => 'Kayıp Durum', 'payment_method' => null, 'payment_status' => null, 'store_name' => null] + $created;
+[$unknownStatusHtml, $unknownStatusWarnings] = renderPanelView('orders/detail', [
+    'order' => $unknownStatusOrder, 'nextStatuses' => [], 'statusKnown' => false, 'canWrite' => true,
+]);
+[$finalStatusHtml] = renderPanelView('orders/detail', [
+    'order' => ['order_status' => 'Teslim edildi'] + $created, 'nextStatuses' => [], 'statusKnown' => true, 'canWrite' => true,
+]);
+$supabaseRepoSources = implode("\n", array_map(
+    fn(string $f): string => (string)file_get_contents(__DIR__ . '/../app/Repositories/' . $f . '.php'),
+    ['SupabaseOrderRepository', 'SupabaseProductRepository', 'SupabaseStoreRepository', 'SupabaseUniversityRepository', 'SupabaseCategoryRepository']
+));
+$fabricatedLiterals = ['Misafir Kullanıcı', "?? 'Nakit'", "?? 'Bekliyor'", "?? 'Hazırlanıyor'", "?? date(", "?? 1)", 'Şube #', 'Genel Kırtasiye', "'08:30'", 'Bağımsız Şube', "'is_active'", "'status'        => 'active'"];
+$foundLiterals = array_values(array_filter($fabricatedLiterals, fn(string $l): bool => str_contains($supabaseRepoSources, $l)));
+assertTest(
+    "Siparişte uydurma varsayılan yok; tanınmayan durum 'son durumda' değil ayrı belirtilir, bilinmeyen alan '—'",
+    $foundLiterals === [] && $unknownStatusWarnings === [] &&
+    str_contains($unknownStatusHtml, 'Sipariş durumu tanınmıyor') && !str_contains($unknownStatusHtml, 'son durumunda') &&
+    str_contains($unknownStatusHtml, '— · —') &&
+    str_contains($finalStatusHtml, 'son durumunda') && !str_contains($finalStatusHtml, 'tanınmıyor'),
+    implode(', ', $foundLiterals) . implode(' | ', $unknownStatusWarnings)
 );
 
 (new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'İptal edildi');

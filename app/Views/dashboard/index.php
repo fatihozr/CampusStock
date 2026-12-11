@@ -194,8 +194,10 @@ include dirname(__DIR__) . '/partials/header.php';
                                                     <?= e($act['quantity']) ?>
                                                 </td>
                                                 <td class="text-muted fs-8">
+                                                    <?php if (!empty($act['created_at'])): ?>
                                                     <?= date('d.m.Y', strtotime($act['created_at'])) ?><br>
                                                     <small><?= date('H:i', strtotime($act['created_at'])) ?></small>
+                                                    <?php else: ?>—<?php endif; ?>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
