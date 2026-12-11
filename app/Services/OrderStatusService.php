@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Helpers\Actor;
 use App\Models\Order;
@@ -46,6 +47,11 @@ final class OrderStatusService
         }
         if (!$current->canTransitionTo($next)) {
             throw new DomainException(sprintf('Sipariş durumu "%s" iken "%s" yapılamaz.', $current->value, $next->value), 422);
+        }
+
+        // Gel-Al siparişinin kargo kaydı yoktur; kargoya verilemez (K2).
+        if ($next === OrderStatus::Shipped && ($order['delivery_type'] ?? null) !== DeliveryType::Shipping->value) {
+            throw new DomainException('Gel-Al siparişi kargoya verilemez.', 422);
         }
 
         $this->orders()->changeStatus($orderId, $next, $actor->managerIdForRpc());

@@ -164,9 +164,14 @@ final class OrderService
         }
 
         if ($orderPayload['clear_cart']) {
-            $cart = new Cart();
-            foreach ($validatedItems as $item) {
-                $cart->removeItem((string)$orderPayload['student_id'], $storeId, $item['product_id']);
+            // Sipariş yazıldı; sepet temizlenemezse sipariş yine başarılıdır, hata loglanır.
+            try {
+                $cart = new Cart();
+                foreach ($validatedItems as $item) {
+                    $cart->removeItem((string)$orderPayload['student_id'], $storeId, $item['product_id']);
+                }
+            } catch (Throwable $e) {
+                error_log('Sipariş #' . ($order['id'] ?? '?') . ' sonrası sepet temizlenemedi: ' . $e->getMessage());
             }
         }
         return $order;

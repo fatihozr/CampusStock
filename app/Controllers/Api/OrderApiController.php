@@ -75,7 +75,8 @@ class OrderApiController extends BaseApiController
         if (empty($body['items']) || !is_array($body['items'])) {
             $this->error('Siparişte en az bir ürün bulunmalıdır.', 422);
         }
-        $delivery = DeliveryType::tryFrom(is_string($body['delivery_type'] ?? null) ? $body['delivery_type'] : DeliveryType::Pickup->value);
+        $rawDelivery = $body['delivery_type'] ?? DeliveryType::Pickup->value;
+        $delivery = is_string($rawDelivery) ? DeliveryType::tryFrom($rawDelivery) : null;
         if ($delivery === null) {
             $this->error('Teslimat türü "pickup" veya "shipping" olmalıdır.', 422);
         }

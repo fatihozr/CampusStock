@@ -365,7 +365,7 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
   ]
 }
 ```
-- `delivery_type`: `pickup` (varsayılan) veya `shipping`. Başka değer `422`.
+- `delivery_type`: `pickup` (alan yoksa varsayılan) veya `shipping`. Başka bir değer (metin olmayan değerler dahil) `422`.
 - API'de ödeme teslimde yapılır: Gel-Al'da kırtasiyede (`Gel-Al (Teslimde)`), kargoda kapıda (`Kapıda Ödeme`). `payment_method` alanı yok sayılır. Demo kart yalnızca `/shop` formunda vardır.
 - Aynı ürün birden fazla kez gelirse adetleri tek kalemde toplanır. Miktar pozitif tam sayı olmalı.
 - **Hatalar:** `422` geçersiz kalem, bilinmeyen ürün, yetersiz stok; `409` fiyat sipariş sırasında değişti; `500` beklenmeyen hata (teknik ayrıntı dönmez, sunucu logunda).
@@ -423,7 +423,7 @@ Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 - **Request Body:** `{"status": "Kargoya verildi"}`
 - **200:** `{"id": 12, "order_status": "Kargoya verildi"}` · **422** geçersiz durum veya izin verilmeyen geçiş.
 - **Durumlar** (Supabase `siparis_durum_check`): `Beklemede`, `Onaylandı`, `Hazırlanıyor`, `Kargoya verildi`, `Teslim edildi`, `İptal edildi`. Yeni siparişler `Hazırlanıyor` ile başlar.
-- **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir.
+- **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir. Gel-Al siparişi (kargo kaydı olmayan) `Kargoya verildi` yapılamaz (`422`).
 
 ### 10.4b Mağaza formu (`POST /shop/checkout`, web)
 `/shop` sayfasındaki sipariş formu öğrencinin sunucudaki sepetinden sipariş verir. Alanlar: `store_id`, `delivery_type` (`pickup` | `shipping`), `payment_method` (`pay_on_delivery` | `online_card_demo`; eski `cash_pickup` kodu kaldırıldı), demo kartta `demo_payment_confirmed=1`. Kart numarası ve CVV sunucuya gönderilmez. Sipariş edilen ürünler sepetten aynı işlemde silinir.

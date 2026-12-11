@@ -70,7 +70,14 @@ class Order
             $sb->clearCache($table);
         }
 
-        return $this->findById($orderId) ?? ['id' => $orderId, 'siparis_id' => $orderId];
+        // Sipariş yazıldı; bundan sonraki okuma hatası siparişi başarısız göstermemeli (öğrenci tekrar sipariş vermesin).
+        try {
+            $order = $this->findById($orderId);
+        } catch (\Throwable $e) {
+            error_log('Sipariş #' . $orderId . ' oluşturuldu ama okunamadı: ' . $e->getMessage());
+            $order = null;
+        }
+        return $order ?? ['id' => $orderId, 'order_no' => self::orderNo($orderId)];
     }
 
     public function findById(int $id): ?array

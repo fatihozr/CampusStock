@@ -107,6 +107,9 @@ begin
         if not found then
             raise exception 'Ürün için kırtasiye stok kaydı bulunamadı (urun_id=%).', v_urun_id;
         end if;
+        if v_fiyat is null or v_fiyat < 0 then
+            raise exception 'Ürünün fiyatı tanımsız (urun_id=%).', v_urun_id;
+        end if;
 
         insert into public.siparis_detay (siparis_id, urun_id, kirtasiye_id, adet, birim_fiyat)
         values (v_siparis_id, v_urun_id, p_kirtasiye_id, v_adet, v_fiyat);
@@ -123,7 +126,7 @@ begin
         );
     end loop;
 
-    if round(v_ara_toplam, 2) <> round(p_expected_subtotal, 2) then
+    if round(v_ara_toplam, 2) is distinct from round(p_expected_subtotal, 2) then
         raise exception 'CS_PRICE_CHANGED: ara toplam %, beklenen %.', v_ara_toplam, p_expected_subtotal;
     end if;
 

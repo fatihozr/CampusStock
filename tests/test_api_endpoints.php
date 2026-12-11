@@ -546,7 +546,7 @@ assertTest(
     expectDomainError(fn() => $statusService->changeStatus($adminActor, 12, 'delivered'), 422) &&
     expectDomainError(fn() => $statusService->changeStatus($adminActor, 12, 'Teslim Edildi'), 422)
 );
-$returnOrders->orders[14] = ['id' => 14, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Hazırlanıyor', 'items' => []];
+$returnOrders->orders[14] = ['id' => 14, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'shipping', 'items' => []];
 $statusService->changeStatus($adminActor, 14, 'Kargoya verildi');
 assertTest(
     "Genel Admin her kırtasiyenin siparişini değiştirir; RPC'ye yönetici kimliği gönderilmez",
@@ -1224,12 +1224,35 @@ assertTest(
     str_contains($orderModelSrc, "if (!self::isUuid(\$filters['student_id'])) {") &&
     (new \App\Models\Order())->getAll(['student_id' => 'yok']) === []
 );
+$returnOrders->orders[15] = ['id' => 15, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'pickup', 'items' => []];
+$returnOrders->orders[16] = ['id' => 16, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor', 'items' => []];
+$pickupStatusService = new \App\Services\OrderStatusService($returnOrders);
+assertTest(
+    "Gel-Al siparişi (veya teslimat türü bilinmeyen sipariş) 'Kargoya verildi' yapılamaz; teslim edildi yapılabilir",
+    expectDomainError(fn() => $pickupStatusService->changeStatus($kadminActor, 15, 'Kargoya verildi'), 422) &&
+    expectDomainError(fn() => $pickupStatusService->changeStatus($kadminActor, 16, 'Kargoya verildi'), 422) &&
+    $pickupStatusService->changeStatus($kadminActor, 15, 'Teslim edildi') === \App\Enums\OrderStatus::Delivered
+);
+assertTest(
+    "Atanmamış yönetici (genel_admin kaydı ve kırtasiye ataması yok) Genel Admin olmaz, hiçbir kırtasiyeyi yönetemez",
+    \App\Models\User::managerRole(true, [])[1] === 'admin' &&
+    \App\Models\User::managerRole(false, [1])[1] === 'kadmin' &&
+    \App\Models\User::managerRole(false, [])[1] === 'kadmin' &&
+    !\App\Helpers\Actor::fromUser(['id' => 'm1', 'role_slug' => \App\Models\User::managerRole(false, [])[1], 'kirtasiye_ids' => []])->canManageOrders(1)
+);
+preg_match('/public function store\(\).*?\n    \}\n/s', $orderApiSrc, $storeBody2);
+assertTest(
+    "POST /api/v1/orders: metin olmayan delivery_type Gel-Al'a düşmez (422); sipariş yazıldıktan sonraki okuma hatası başarısızlık sayılmaz",
+    isset($storeBody2[0]) && str_contains($storeBody2[0], '$delivery = is_string($rawDelivery) ? DeliveryType::tryFrom($rawDelivery) : null;') &&
+    str_contains($orderModelSrc, "oluşturuldu ama okunamadı")
+);
 $sql008 = (string)file_get_contents(__DIR__ . '/../database/supabase/008_order_delivery_and_cart.sql');
 assertTest(
     "008: fiyat RPC'de kilitli stok satırından okunur, ara toplam doğrulanır, kargo ve sepet temizliği aynı işlemde",
     str_contains($sql008, 'drop function if exists public.campusstock_create_student_order(uuid, bigint, jsonb, text, numeric)') &&
     preg_match('/select fiyat\s+into v_fiyat\s+from public\.stok.*?for update/s', $sql008) === 1 &&
-    str_contains($sql008, 'CS_PRICE_CHANGED') && str_contains($sql008, 'insert into public.kargo') &&
+    str_contains($sql008, 'CS_PRICE_CHANGED') && str_contains($sql008, 'is distinct from') && str_contains($sql008, 'if v_fiyat is null') &&
+    str_contains($sql008, 'insert into public.kargo') &&
     str_contains($sql008, 'delete from public.sepet_urun') && !str_contains($sql008, "'unit_price'") &&
     str_contains($orderModelSrc, "'p_expected_subtotal'") && !str_contains($orderModelSrc, "'unit_price' => (float)")
 );
