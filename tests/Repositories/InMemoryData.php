@@ -11,10 +11,10 @@ namespace Tests\Repositories;
  */
 final class InMemoryData
 {
-    /** @var array<int, array{id: int, name: string, city: string, address: string, phone: string}> */
+    /** @var array<int, array{id: int, name: string, city: string, address: string|null, phone: string|null}> */
     public array $universities = [];
 
-    /** @var array<int, array{id: int, university_id: int|null, name: string, address: string, phone: string, tax_number: string, opens_at: string, closes_at: string}> */
+    /** @var array<int, array{id: int, university_id: int|null, name: string, address: string|null, phone: string|null, tax_number: string|null, opens_at: string|null, closes_at: string|null}> */
     public array $stores = [];
 
     /** @var array<int, array{id: int, name: string}> */

@@ -340,7 +340,7 @@ include dirname(__DIR__) . '/partials/header.php';
                             <label for="u_store_ids" class="form-label fw-semibold fs-7 text-secondary">Atanacak kırtasiyeler *</label>
                             <select class="form-select" id="u_store_ids" name="store_ids[]" multiple size="4">
                                 <?php foreach ($stores as $store): ?>
-                                    <option value="<?= (int)$store['id'] ?>"><?= e($store['name']) ?> — <?= e($store['university_name']) ?></option>
+                                    <option value="<?= (int)$store['id'] ?>"><?= e($store['name']) ?> — <?= e($store['university_name'] ?? '—') ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <div class="form-text">Kırtasiye yöneticisi yalnızca seçilen şubeleri görebilir ve yönetebilir.</div>

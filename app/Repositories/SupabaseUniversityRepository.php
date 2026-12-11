@@ -51,16 +51,19 @@ final class SupabaseUniversityRepository implements UniversityRepository
     /** @return array<string, mixed> */
     private function formatRow(array $r): array
     {
-        $name = (string)($r['ad'] ?? '');
         return [
-            'id'        => (int)($r['universite_id'] ?? 0),
-            'name'      => $name,
-            'city'      => (string)($r['il'] ?? ''),
-            'address'   => (string)($r['adres'] ?? ''),
-            'phone'     => (string)($r['telefon'] ?? ''),
-            'code'      => strtoupper(substr((string)preg_replace('/[^A-Za-z]/', '', $name), 0, 4) ?: 'UNV'),
-            'is_active' => 1,
+            'id'      => (int)($r['universite_id'] ?? 0),
+            'name'    => (string)($r['ad'] ?? ''),
+            'city'    => (string)($r['il'] ?? ''),
+            'address' => self::nullIfEmpty($r['adres'] ?? null),
+            'phone'   => self::nullIfEmpty($r['telefon'] ?? null),
         ];
+    }
+
+    private static function nullIfEmpty(mixed $value): ?string
+    {
+        $text = trim((string)$value);
+        return $text !== '' ? $text : null;
     }
 
     private function client(): SupabaseClient

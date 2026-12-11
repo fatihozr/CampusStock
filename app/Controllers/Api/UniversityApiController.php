@@ -31,8 +31,7 @@ class UniversityApiController extends BaseApiController
         if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
 
         if ($role === 'admin') {
-            $onlyActive = isset($_GET['all']) ? false : true;
-            $universities = $this->universityModel->getAll($onlyActive);
+            $universities = $this->universityModel->getAll();
         } else {
             $universityId = $this->getAllowedUniversityId($user);
             $university = $universityId !== null ? $this->universityModel->find($universityId) : null;
@@ -96,7 +95,7 @@ class UniversityApiController extends BaseApiController
             'id'   => (int)$u['id'],
             'name' => (string)$u['name'],
             'city' => (string)$u['city'],
-        ], $this->universityModel->getAll(true));
+        ], $this->universityModel->getAll());
 
         $collator = class_exists(\Collator::class) ? new \Collator('tr_TR') : null;
         usort($list, static fn(array $a, array $b): int => $collator

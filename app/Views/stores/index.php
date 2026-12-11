@@ -58,13 +58,13 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <tr>
                                                 <td>
                                                     <div class="fw-bold text-dark"><?= e($st['name']) ?></div>
-                                                    <small class="text-muted"><?= e($st['address'] ?? '') ?></small>
+                                                    <small class="text-muted"><?= e($st['address'] ?? '—') ?></small>
                                                 </td>
-                                                <td><span class="badge bg-primary-subtle text-primary"><?= e($st['university_name'] ?? '-') ?></span></td>
-                                                <td><i class="bi bi-clock me-1 text-muted"></i><?= e($st['opens_at'] ?? '08:30') ?> - <?= e($st['closes_at'] ?? '19:00') ?></td>
+                                                <td><span class="badge bg-primary-subtle text-primary"><?= e($st['university_name'] ?? '—') ?></span></td>
+                                                <td><i class="bi bi-clock me-1 text-muted"></i><?= e(isset($st['opens_at']) || isset($st['closes_at']) ? ($st['opens_at'] ?? '—') . ' - ' . ($st['closes_at'] ?? '—') : '—') ?></td>
                                                 <td>
-                                                    <div class="fs-7"><?= e($st['phone'] ?? '-') ?></div>
-                                                    <small class="text-muted">VKN: <?= e($st['tax_number'] ?? '-') ?></small>
+                                                    <div class="fs-7"><?= e($st['phone'] ?? '—') ?></div>
+                                                    <small class="text-muted">VKN: <?= e($st['tax_number'] ?? '—') ?></small>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -97,10 +97,10 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <tr>
                                                 <td>
                                                     <div class="fw-bold text-dark"><?= e($u['name']) ?></div>
-                                                    <small class="text-muted"><?= e($u['address'] ?? '') ?></small>
+                                                    <small class="text-muted"><?= e($u['address'] ?? '—') ?></small>
                                                 </td>
                                                 <td><span class="badge bg-light text-dark border"><?= e($u['city'] ?? '') ?></span></td>
-                                                <td class="fs-7"><?= e($u['phone'] ?? '-') ?></td>
+                                                <td class="fs-7"><?= e($u['phone'] ?? '—') ?></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>

@@ -414,6 +414,18 @@ assertTest(
     (new Product())->count(['limit' => 2, 'offset' => 4]) === count($phase3Products) &&
     count((new Product())->getAll(['limit' => 2, 'offset' => 4])) === 2
 );
+// Kırtasiye ve üniversitede uydurma değer yok: bilinmeyen alan null döner.
+$bareStore = (new Store())->store(['university_id' => 1, 'name' => 'Saatsiz Şube']);
+$bareUniversity = (new University())->store(['name' => 'Adressiz Üniversite', 'city' => 'Sivas']);
+assertTest(
+    "Kırtasiye ve üniversitede uydurma alan yok (is_active, code, varsayılan saat); bilinmeyen alan null",
+    !array_key_exists('is_active', $bareStore) && $bareStore['opens_at'] === null && $bareStore['closes_at'] === null &&
+    $bareStore['address'] === null && $bareStore['phone'] === null && $bareStore['tax_number'] === null &&
+    array_keys((new University())->find((int)$bareUniversity['id']) ?? []) === ['id', 'name', 'city', 'address', 'phone'] &&
+    $bareUniversity['address'] === null && $bareUniversity['phone'] === null &&
+    (new Store())->find(1)['opens_at'] !== null
+);
+resetTestData();
 // Kategori yalnızca veritabanındaki alanları taşır; panel kartları uyarısız çizilir.
 $categoryRows = (new Category())->getAll();
 $categoryViewWarnings = [];

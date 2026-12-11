@@ -39,8 +39,6 @@ final class InMemoryUniversityRepository implements UniversityRepository
             'city'      => $u['city'],
             'address'   => $u['address'],
             'phone'     => $u['phone'],
-            'code'      => strtoupper(substr((string)preg_replace('/[^A-Za-z]/', '', $u['name']), 0, 4) ?: 'UNV'),
-            'is_active' => 1,
         ];
     }
 }

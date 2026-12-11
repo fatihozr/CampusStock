@@ -45,8 +45,7 @@ final class ShopService
         $store = $this->stores->find($storeId);
         if (
             !$store ||
-            (int)($store['university_id'] ?? 0) !== $universityId ||
-            (int)($store['is_active'] ?? 1) !== 1
+            (int)($store['university_id'] ?? 0) !== $universityId
         ) {
             return null;
         }
