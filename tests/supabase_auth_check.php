@@ -8,7 +8,7 @@ declare(strict_types=1);
  * Giriş yapar, token'ı doğrular, yeniler, çıkış yapar ve ardından eski token'ları yeniden dener.
  * Token, şifre veya anahtar yazdırılmaz; yalnızca sonuçlar ve Supabase'in hata kodu/mesajı yazılır.
  *
- * Kullanım (DB_CONNECTION=supabase iken, test hesabıyla):
+ * Kullanım (.env içinde SUPABASE_URL ve SUPABASE_SERVICE_KEY dolu iken, test hesabıyla):
  *   PowerShell: $env:CAMPUSSTOCK_TEST_EMAIL='...'; $env:CAMPUSSTOCK_TEST_PASSWORD='...'; php tests/supabase_auth_check.php
  *   Bash:       CAMPUSSTOCK_TEST_EMAIL=... CAMPUSSTOCK_TEST_PASSWORD=... php tests/supabase_auth_check.php
  *
@@ -39,8 +39,8 @@ if ($email === '' || $password === '') {
     fwrite(STDERR, "CAMPUSSTOCK_TEST_EMAIL ve CAMPUSSTOCK_TEST_PASSWORD ortam değişkenleri gerekli.\n");
     exit(2);
 }
-if (!SupabaseClient::isEnabled()) {
-    fwrite(STDERR, "Supabase kapalı (.env içinde DB_CONNECTION=supabase, SUPABASE_URL ve SUPABASE_SERVICE_KEY gerekli).\n");
+if (($missingSettings = SupabaseClient::missingSettings()) !== []) {
+    fwrite(STDERR, "Supabase ayarı eksik (.env): " . implode(', ', $missingSettings) . "\n");
     exit(2);
 }
 

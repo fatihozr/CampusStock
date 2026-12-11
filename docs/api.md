@@ -207,8 +207,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Token nedir:** Supabase Auth'un verdiği oturum token'ıdır (JWT). Sunucu token saklamaz; her istekte token Supabase Auth'a sorulur (istek başına bir kez). Biçimi bozuk veya süresi dolmuş token Supabase'e sorulmadan reddedilir.
 - **Süre:** Token **1 saat** geçerlidir (`expires_in`, `expires_at`). Süre dolunca `POST /api/v1/auth/refresh` ile yenilenir.
 - **Giriş yalnızca e-posta ve şifreyle** yapılır; kullanıcı adıyla giriş desteklenmez (`username` alanı yok sayılır).
-- **Yanıt kodları (Bearer token ile gelen korumalı istekler):** `401` token geçersiz, süresi dolmuş veya çıkışla kapatılmış; yenileyin ya da yeniden giriş yapın. `502` Supabase Auth'a ulaşılamadı; token'ın geçerliliği bilinmiyor, **token'ı silmeyin**, biraz sonra tekrar deneyin. `503` yerel mod. Bu kodlar okuma ve yazma isteklerinde aynıdır; yazma isteğinde CSRF'in `403`'ü yerine bunlar döner.
-- **Yerel mod (Supabase kapalı):** API token girişi yoktur. `login`, `refresh` ve Bearer token taşıyan korumalı istekler `503` döner: *"API token girişi yalnızca Supabase bağlantısıyla çalışır. Yerel modda tarayıcıdan /login ile giriş yapın."*
+- **Yanıt kodları (Bearer token ile gelen korumalı istekler):** `401` token geçersiz, süresi dolmuş veya çıkışla kapatılmış; yenileyin ya da yeniden giriş yapın. `502` Supabase Auth'a ulaşılamadı; token'ın geçerliliği bilinmiyor, **token'ı silmeyin**, biraz sonra tekrar deneyin. Bu kodlar okuma ve yazma isteklerinde aynıdır; yazma isteğinde CSRF'in `403`'ü yerine bunlar döner.
 - **Eski token'lar:** 5. aşamadan önce verilen `cs_...` biçimindeki token'ların hiçbiri artık geçerli değildir (`401`). İstemciler yeniden giriş yapmalıdır.
 
 ### 7.1 Giriş Yap (Login)
@@ -252,7 +251,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 }
 ```
 - **Yanıt değişikliği (5. aşama):** `token` artık Supabase oturum token'ıdır (önceden 30 gün geçerli `cs_...`). `expires_at` ISO 8601 biçimindedir (önceden `2026-12-23 19:58:25`). Yeni alanlar: `expires_in` (saniye) ve `refresh_token`.
-- **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel mod.
+- **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.1a Token Yenile (Refresh)
 - **Metot:** `POST`
@@ -264,7 +263,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 ```
 - **200:** Girişle aynı biçimde yeni `token` ve yeni `refresh_token` döner. Her yenilemede dönen yeni `refresh_token`'ı saklayın; Supabase yenileme token'larını tek kullanımlık sayar (rotation). Gerçek Supabase'de aynı yenileme token'ı hemen ikinci kez denendiğinde kabul edildi (Supabase'in kısa tekrar kullanım aralığı); istemci buna güvenmemeli.
 - **Eski token:** Yenileme, aynı oturumun önceki token'ını kapatmaz; o token kendi süresi dolana kadar geçerli kalır (gerçek Supabase'de doğrulandı).
-- **401:** Yenileme token'ı geçersiz, kullanılmış veya oturum çıkışla kapatılmış. **422:** `refresh_token` boş. **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel mod.
+- **401:** Yenileme token'ı geçersiz, kullanılmış veya oturum çıkışla kapatılmış. **422:** `refresh_token` boş. **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.2 Öğrenci / Müşteri Kaydı (Register)
 - **Metot:** `POST`
@@ -302,7 +301,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/auth/me`
 - **Header:** `Authorization: Bearer <token>`
-- **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı. **503:** Yerel modda Bearer token ile çağrıldı.
+- **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.4 Çıkış Yap (Logout)
 - **Metot:** `POST`
@@ -661,5 +660,11 @@ Temizlik planının 5. aşamasında yerel veritabanı (SQLite/MySQL) kaldırıld
 - API girişi parolanın başındaki ve sonundaki boşluğu web girişi gibi kırpar.
 - `GET /api/health` yanıtındaki `database` alanı yerel modda `mock` döner (önceden `.env`'deki `DB_CONNECTION` değeri, ör. `sqlite`).
 - Yerel modda siparişler (`/orders`, `/account/orders`, `GET /api/v1/orders`, iadeler, dashboard, raporlar) tek kaynaktan (örnek veri) okunur; yeni siparişler `Hazırlanıyor` durumuyla başlar.
+
+Temizlik planının 7. aşamasında yerel mod kaldırıldı (K7). Davranış değişiklikleri:
+- Uygulama yalnızca Supabase ile çalışır. `.env` içinde `SUPABASE_URL` veya `SUPABASE_SERVICE_KEY` eksikse her istek `503` ve eksik ayarların adını söyleyen bir HTML sayfası alır; `DB_CONNECTION` ayarı artık okunmaz.
+- API'de `503` (yerel mod) yanıtı kalktı: `login`, `refresh` ve Bearer token'lı istekler her zaman Supabase Auth'a gider.
+- `GET /api/health` yanıtındaki `database` alanı her zaman `supabase`.
+- Web girişi (`POST /login`) yalnızca `email` alanını okur; kullanıcı adıyla giriş (`username_or_email`) kalktı.
 
 `GET /api/v1/reports/daily-z-report` yanıtı değişti: `total_sales_count` → `total_orders_count`; `cash_total` ve `card_total` kaldırıldı (ödeme yöntemine göre uydurma bir nakit/kart ayrımıydı); iptal edilen siparişler artık sayılmıyor.

@@ -30,7 +30,6 @@ class AuthApiController extends BaseApiController
      */
     public function login(): void
     {
-        $this->requireApiAuthAvailable();
         $body = $this->getJsonBody();
         $email = is_string($body['email'] ?? null) ? trim($body['email']) : '';
         // Web girişi (AuthController) ve kayıt (User::storeUser) gibi baştaki/sondaki boşluk kırpılır.
@@ -59,7 +58,6 @@ class AuthApiController extends BaseApiController
      */
     public function refresh(): void
     {
-        $this->requireApiAuthAvailable();
         $body = $this->getJsonBody();
         $refreshToken = is_string($body['refresh_token'] ?? null) ? trim($body['refresh_token']) : '';
         if ($refreshToken === '') {
@@ -223,7 +221,7 @@ class AuthApiController extends BaseApiController
         Auth::logout();
 
         $token = $this->getBearerToken();
-        if ($token !== null && $this->apiAuth()->isAvailable()) {
+        if ($token !== null) {
             try {
                 $this->apiAuth()->logout($token);
             } catch (Throwable $e) {

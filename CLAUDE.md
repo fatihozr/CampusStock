@@ -52,5 +52,5 @@ Kaldırma sırası ve bekleyen kararlar: `docs/temizlik-plani.md`. Bir adım bit
 - `database/supabase/` altındaki numaralı betikler Supabase'de çalıştırıldı. Değişiklik için yeni numaralı dosya açılır.
 - Stok miktarı hiçbir zaman doğrudan değiştirilmez; her değişiklik stok_hareket kaydıyla yapılır.
 - Supabase MCP salt okunurdur. Şemayı ve veriyi kontrol etmek için kullan; tahmin etme, sorgula. Betik çalıştırmaz: `database/supabase/` altındaki yeni betikleri kullanıcı SQL Editor'da çalıştırır.
-- Yerel veritabanı (SQLite/MySQL, PDO) yoktur. Supabase kapalıyken (yerel mod) tüm veri `MockDataService`'ten gelir ve API token girişi 503 döner.
+- Yerel veritabanı (SQLite/MySQL, PDO) ve yerel mod yoktur. Uygulama yalnızca Supabase ile çalışır; `.env` içinde `SUPABASE_URL` veya `SUPABASE_SERVICE_KEY` eksikse açılmaz (503 ve eksik ayarın adı). Veri erişimi `app/Repositories/` üzerindendir; testler `tests/Repositories/` altındaki bellek içi repository'lerle Supabase'e bağlanmadan çalışır.
 - API Bearer token'ı Supabase Auth oturum token'ıdır; yalnızca `BearerAuth` ile doğrulanır, sunucuda saklanmaz. Gerçek Supabase'e karşı elle kontrol: `tests/supabase_auth_check.php`.

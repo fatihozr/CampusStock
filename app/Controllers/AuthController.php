@@ -54,7 +54,7 @@ class AuthController
     {
         Auth::requireGuest();
 
-        $identifier = trim($_POST['email'] ?? $_POST['username_or_email'] ?? '');
+        $identifier = trim((string)($_POST['email'] ?? ''));
         $password   = trim($_POST['password'] ?? '');
         $remember   = isset($_POST['remember']);
 

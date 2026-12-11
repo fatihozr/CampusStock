@@ -15,14 +15,14 @@
 ## 2. Proje Adı, Amacı ve Özeti
 * **Proje Adı:** **CampusStock** — Üniversiteye Özel Kırtasiye Sipariş ve Stok Yönetim Platformu
 * **Projenin Amacı:** Üniversite öğrencilerinin yalnızca kendi üniversitelerindeki kampüs kırtasiyelerinden ürün seçip sipariş verebilmesini, kırtasiye yöneticilerinin ise stok takibi, kategori yönetimi, sipariş durumu ve iade süreçlerini tek bir web yönetim panelinden yönetebilmesini sağlamak.
-* **Proje Özeti:** PHP 8.2+ (MVC & RESTful API) tabanlı, çift yönlendiricili (`routes/web.php` + GitHub `config/routes.php`), Supabase (REST API + Auth) veri katmanına ve Supabase kapalıyken oturum tabanlı MOCK veriye sahip, Bootstrap 5.3 + Vanilla JS arayüzlü tam kapsamlı bir kırtasiye yönetim platformudur.
+* **Proje Özeti:** PHP 8.2+ (MVC & RESTful API) tabanlı, çift yönlendiricili (`routes/web.php` + GitHub `config/routes.php`), Supabase (REST API + Auth) veri katmanına sahip (yalnızca Supabase ile çalışır), Bootstrap 5.3 + Vanilla JS arayüzlü tam kapsamlı bir kırtasiye yönetim platformudur.
 
 ---
 
 ## 3. Kullanılan Teknolojiler
-* **Backend:** PHP 8.2+, PSR-4 Autoloading, MVC + Service Layer (`OrderService`, `OrderStatusService`, `ReturnService`, `MockDataService`)
+* **Backend:** PHP 8.2+, PSR-4 Autoloading, MVC + Service Layer (`OrderService`, `OrderStatusService`, `ReturnService`) + Repository katmanı (`app/Repositories/`)
 * **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript (`Fetch API`, `SweetAlert2`, `Chart.js`, `TomSelect`, `QRCode.js`), Bootstrap 5.3
-* **Veritabanı Tasarımı:** `docs/er-diyagrami.drawio` ER Diyagramı (Supabase şeması; yerel mod için `MockDataService`)
+* **Veritabanı Tasarımı:** `docs/er-diyagrami.drawio` ER Diyagramı (Supabase şeması)
 * **Güvenlik:** `bcrypt` (`password_hash`/`password_verify`), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları, Bearer Token API kimlik doğrulama
 
 ---
@@ -133,15 +133,6 @@ classDiagram
         +verify(string token) bool
     }
 
-    class MockDataService {
-        +init() void
-        +reset() void
-        +all(string table) array
-        +saveAll(string table, array rows) void
-        +find(string table, int id) array
-        +nextId(string table) int
-    }
-
     class ReturnService {
         -ReturnRequest returns
         -Order orders
@@ -226,7 +217,6 @@ classDiagram
     class StockMovement {
         +getRecent(int limit) array
         +getAll(array filters) array
-        +getPendingMovements() array
         +record(array data) int
     }
 

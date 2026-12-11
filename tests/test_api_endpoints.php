@@ -1,7 +1,7 @@
 <?php
 
 /**
- * CampusStock Kırtasiye API, Güvenlik & Mock Veri Test Süiti
+ * CampusStock Kırtasiye API ve Güvenlik Test Süiti (bellek içi repository'lerle)
  * (docs/er-diyagrami.drawio sınırlarıyla uyumlu)
  */
 
@@ -34,7 +34,6 @@ use App\Models\University;
 use App\Models\Store;
 use App\Models\StockMovement;
 use App\Models\User;
-use App\Services\MockDataService;
 use App\Services\SupabaseClient;
 use App\Repositories\Repositories;
 use Tests\Repositories\InMemoryCartRepository;
@@ -63,7 +62,6 @@ Repositories::useUsers(new InMemoryUserRepository($inMemoryData));
 function resetTestData(): void
 {
     global $inMemoryData;
-    MockDataService::reset();
     $inMemoryData->reset();
 }
 
@@ -89,10 +87,10 @@ function assertTest(string $name, bool $condition, ?string $extra = null): void
     }
 }
 
-// 1. Mock Data & Ürünler (Read)
+// 1. Tohum veri & Ürünler (Read)
 $productModel = new Product();
 $allProds = $productModel->getAll();
-assertTest("Kırtasiye Mock Ürün Listesi", count($allProds) === 10, "Toplam: " . count($allProds));
+assertTest("Kırtasiye Ürün Listesi", count($allProds) === 10, "Toplam: " . count($allProds));
 assertTest(
     "Ürün Stok Kapsamı Mağaza ID'sine Göre Filtrelenir",
     count($productModel->getAll(['store_id' => 1])) === 10 &&
@@ -243,7 +241,7 @@ assertTest("CSRF Token Üretme & Doğrulama", Csrf::verify($csrfToken) && !Csrf:
 $returns = (new \App\Models\ReturnRequest())->getAll();
 $summaryModel = new \App\Models\OrderSummary();
 $orderRows = $summaryModel->getAll();
-assertTest("Mock İade & Sipariş Kayıtları", count($returns) >= 1 && count($orderRows) === 2);
+assertTest("Tohum İade & Sipariş Kayıtları", count($returns) >= 1 && count($orderRows) === 2);
 $currentMonth = date('Y-m');
 $monthlySummary = $summaryModel->getMonthlySummary($currentMonth, 1);
 $storeOneOrders = array_filter($orderRows, fn(array $o): bool => $o['store_id'] === 1 && str_starts_with((string)$o['created_at'], $currentMonth));
@@ -465,7 +463,7 @@ assertTest(
 // 13. Aşama 4: sipariş bazlı iade ve sipariş durum geçişleri
 resetTestData();
 
-/** Testler için bellek içi sipariş kaynağı (mock tabloya dokunmaz). */
+/** Testler için bellek içi sipariş kaynağı (ortak test verisine dokunmaz). */
 final class InMemoryOrderForTests extends \App\Models\Order
 {
     /** @var list<array{0:int, 1:\App\Enums\OrderStatus, 2:?string}> */
@@ -912,28 +910,15 @@ $savedApiSession = $_SESSION ?? [];
 $apiCsrfToken = \App\Helpers\Csrf::token();
 $bearerAuth = \App\Services\BearerAuth::class;
 
-// Yerel mod: Bearer girişi yok (controller 503 döner)
-$bearerAuth::useServer(null);
-$localJwt = FakeAuthServerForTests::jwt(time() + 3600);
-assertTest(
-    "Yerel modda API token girişi kapalı: sunucu yok, token kimseye ait değil, Bearer CSRF muafiyeti sağlamaz",
-    !$bearerAuth::isAvailable() && !\App\Services\ApiAuthService::fromEnvironment()->isAvailable() &&
-    $bearerAuth::user($localJwt) === null &&
-    !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt], [])
-);
 $authApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
 $baseApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/BaseApiController.php');
-$localWrite = $csrfGuard::rejection('/api/v1/orders', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt]);
 assertTest(
-    "Yerel modda giriş ve yenileme 503 döner; Bearer ile gelen okuma ve yazma istekleri de 503 alır (yazmada CSRF 403'ü değil)",
-    preg_match('/function login\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
-    preg_match('/function refresh\(\): void\s*\{\s*\$this->requireApiAuthAvailable\(\);/', $authApiSrc) === 1 &&
-    str_contains($baseApiSrc, '$this->error(\App\Services\BearerAuth::MESSAGE_DISABLED, 503)') &&
-    str_contains($baseApiSrc, '\App\Services\BearerAuth::DISABLED => $this->apiAuthUnavailable()') &&
-    $bearerAuth::status($localJwt) === $bearerAuth::DISABLED &&
-    $localWrite === [503, $bearerAuth::MESSAGE_DISABLED] &&
-    $csrfGuard::rejection('/products/delete', ['HTTP_AUTHORIZATION' => 'Bearer ' . $localJwt])[0] === 403 &&
-    $csrfGuard::rejection('/api/v1/orders', [])[0] === 403
+    "Bearer girişinde yerel mod yolu yok: kimlik sunucusu her zaman Supabase Auth, 503 dalı kaldırıldı",
+    !defined($bearerAuth . '::DISABLED') && !defined($bearerAuth . '::MESSAGE_DISABLED') &&
+    !method_exists($bearerAuth, 'isAvailable') && !method_exists(\App\Services\ApiAuthService::class, 'isAvailable') &&
+    !method_exists(\App\Controllers\Api\BaseApiController::class, 'requireApiAuthAvailable') &&
+    !str_contains($authApiSrc, 'requireApiAuthAvailable') && !str_contains($baseApiSrc, '503') &&
+    (new ReflectionMethod($bearerAuth, 'server'))->getReturnType()?->allowsNull() === false
 );
 
 // Supabase modu (sahte Auth sunucusu)
@@ -994,7 +979,8 @@ assertTest(
     $csrfGuard::rejection('/api/v1/orders/{id}/returns', $networkServer) === [502, $bearerAuth::MESSAGE_UNAVAILABLE] &&
     $bearerAuth::status($expiredJwt) === $bearerAuth::REJECTED && $bearerAuth::status($unknownJwt) === $bearerAuth::REJECTED &&
     $csrfGuard::rejection('/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer ' . $expiredJwt])[0] === 403 &&
-    str_contains($baseApiSrc, '\App\Services\BearerAuth::UNAVAILABLE => $this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502)')
+    str_contains($baseApiSrc, '=== \App\Services\BearerAuth::UNAVAILABLE) {') &&
+    str_contains($baseApiSrc, '$this->error(\App\Services\BearerAuth::MESSAGE_UNAVAILABLE, 502)')
 );
 
 $refreshed = $apiAuth->refresh($login['refresh_token']);
@@ -1033,14 +1019,14 @@ assertTest(
 $bearerAuth::reset();
 $_SESSION = $savedApiSession;
 
-// --- 5. aşama: yerel modda siparişler tek kaynaktan (mock) okunur ---
+// --- 5. aşama: siparişler tek kaynaktan (repository) okunur ---
 resetTestData();
 $localOrders = new \App\Models\Order();
 $listed = $localOrders->getAll();
 $summaryIds = array_column((new \App\Models\OrderSummary())->getAll(), 'id');
 $firstOrder = $localOrders->findById(1);
 assertTest(
-    "Yerel mod: /orders, /account/orders ve raporlar aynı mock siparişleri gösterir",
+    "/orders, /account/orders ve raporlar aynı siparişleri gösterir",
     array_column($listed, 'id') === $summaryIds && $summaryIds === [2, 1] &&
     $listed[0]['order_no'] === 'SIP-00002' && $listed[0]['pickup_code'] === 'CS-0002' &&
     is_array($firstOrder) && count($firstOrder['items']) === 2 && $firstOrder['student_full_name'] === 'Ali Kaya' &&
@@ -1049,7 +1035,7 @@ assertTest(
     $localOrders->findById(999) === null && $localOrders->getOrderItems(999) === []
 );
 assertTest(
-    "Yerel mod: öğrenci yalnızca kendi siparişlerini görür; boş öğrenci kimliği hiçbir sipariş döndürmez",
+    "Öğrenci yalnızca kendi siparişlerini görür; boş öğrenci kimliği hiçbir sipariş döndürmez",
     array_column($localOrders->getAll(['student_id' => 3]), 'id') === [1] &&
     array_column($localOrders->getAll(['student_id' => '3']), 'id') === [1] &&
     $localOrders->getAll(['student_id' => '']) === [] &&
@@ -1080,7 +1066,7 @@ $stockAfterOrder = (float)(new Product())->find(1, 1)['current_stock'];
 $createdId = (int)$created['id'];
 $catalogPrice = (float)(new Product())->find(1, 1)['sale_price'];
 assertTest(
-    "Yerel mod: yeni sipariş mock'a yazılır, 'Hazırlanıyor' ile başlar, stok düşer, fiyat istekten değil stoktan gelir; her ekranda görünür",
+    "Yeni sipariş repository'ye yazılır, 'Hazırlanıyor' ile başlar, stok düşer, fiyat istekten değil stoktan gelir; her ekranda görünür",
     $created['order_status'] === 'Hazırlanıyor' && $created['payment_method'] === 'Gel-Al (Teslimde)' &&
     $created['payment_status'] === 'Bekliyor' && $stockAfterOrder === $stockBefore - 2 &&
     (float)$created['items'][0]['unit_price'] === $catalogPrice && (float)$created['final_amount'] === round($catalogPrice * 2, 2) &&
@@ -1091,7 +1077,7 @@ assertTest(
 (new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'İptal edildi');
 $cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn($o) => $o['id'] === $createdId))[0] ?? [];
 assertTest(
-    "Yerel mod: durum değişikliği kalıcıdır ve iptalde stok geri eklenir (önceki SQLite 'received' sorunu yok)",
+    "Sipariş durum değişikliği kalıcıdır ve iptalde stok geri eklenir (önceki SQLite 'received' sorunu yok)",
     $localOrders->findById($createdId)['order_status'] === 'İptal edildi' &&
     ($cancelledSummary['order_status'] ?? null) === 'İptal edildi' &&
     (float)(new Product())->find(1, 1)['current_stock'] === $stockBefore &&
@@ -1100,7 +1086,7 @@ assertTest(
 
 $localReturnId = (new \App\Services\ReturnService())->createRequest($studentActor, 1, 1, 'Ucu kırık geldi');
 assertTest(
-    "Yerel mod: teslim edilmiş mock siparişte iade açılır; başkasının siparişi bulunamaz",
+    "Teslim edilmiş siparişte iade açılır; başkasının siparişi bulunamaz",
     $localReturnId > 0 &&
     expectDomainError(fn() => (new \App\Services\ReturnService())->createRequest($otherStudent, 1, 3, 'Deneme'), 404)
 );
@@ -1590,7 +1576,7 @@ foreach ($migratedModels7 as $model7 => [$getter7, $setter7, $supabaseClass7]) {
     $src7 = (string)file_get_contents($root . '/app/Models/' . $model7 . '.php');
     if (str_contains($src7, 'isEnabled') || str_contains($src7, 'SupabaseClient') || str_contains($src7, 'MockDataService') ||
         preg_match('/->(select|insert|update|upsert|delete|findOne|rpc)\(\s*\x27/', $src7)) {
-        $modelProblems7[] = $model7 . ': Supabase/mock dalı veya doğrudan tablo çağrısı';
+        $modelProblems7[] = $model7 . ': Supabase dalı veya doğrudan tablo çağrısı';
     }
     $testRepo7 = Repositories::$getter7();
     Repositories::$setter7(null);
@@ -1729,6 +1715,41 @@ assertTest(
 );
 $inMemoryData->carts = [];
 resetTestData();
+
+// --- 7. aşama (K7): yerel mod yok; Supabase ayarı eksikse uygulama açılmaz ---
+$savedSupabaseUrl = getenv('SUPABASE_URL');
+$savedSupabaseKey = getenv('SUPABASE_SERVICE_KEY');
+putenv('SUPABASE_URL=');
+putenv('SUPABASE_SERVICE_KEY=');
+$missingBoth = SupabaseClient::missingSettings();
+putenv('SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co');
+putenv('SUPABASE_SERVICE_KEY=sb_secret_test');
+$placeholderUrl = SupabaseClient::missingSettings();
+putenv('SUPABASE_URL=https://ornek.supabase.co');
+$configComplete = SupabaseClient::missingSettings();
+putenv($savedSupabaseUrl === false ? 'SUPABASE_URL' : 'SUPABASE_URL=' . $savedSupabaseUrl);
+putenv($savedSupabaseKey === false ? 'SUPABASE_SERVICE_KEY' : 'SUPABASE_SERVICE_KEY=' . $savedSupabaseKey);
+unset($savedSupabaseKey);
+$indexSrcK7 = (string)file_get_contents($root . '/index.php');
+$bootCheckAt = strpos($indexSrcK7, 'SupabaseClient::missingSettings()');
+$localModeRefs = [];
+foreach (['app', 'routes'] as $dirK7) {
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $dirK7, FilesystemIterator::SKIP_DOTS)) as $fileK7) {
+        $srcK7 = (string)file_get_contents($fileK7->getPathname());
+        if (preg_match('/MockDataService|isEnabled\(\)|DB_CONNECTION/', $srcK7) === 1) {
+            $localModeRefs[] = substr($fileK7->getPathname(), strlen($root) + 1);
+        }
+    }
+}
+assertTest(
+    "Yerel mod yok: Supabase ayarı eksikse uygulama 503 ve açıklayıcı mesajla açılmaz; MockDataService ve isEnabled() dalları kalmadı",
+    $missingBoth === ['SUPABASE_URL', 'SUPABASE_SERVICE_KEY'] && $placeholderUrl === ['SUPABASE_URL'] && $configComplete === [] &&
+    $bootCheckAt !== false && $bootCheckAt < strpos($indexSrcK7, 'session_start()') && $bootCheckAt < strpos($indexSrcK7, 'routes/web.php') &&
+    str_contains($indexSrcK7, 'http_response_code(503)') && !str_contains($indexSrcK7, 'SUPABASE_SERVICE_KEY\')') &&
+    !class_exists('App\\Services\\MockDataService') && !method_exists(SupabaseClient::class, 'isEnabled') && $localModeRefs === [] &&
+    !str_contains((string)file_get_contents($root . '/.env.example'), 'DB_CONNECTION'),
+    implode(', ', $localModeRefs) ?: null
+);
 
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";

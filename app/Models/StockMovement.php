@@ -39,11 +39,6 @@ class StockMovement
         );
     }
 
-    public function getPendingMovements(): array
-    {
-        return [];
-    }
-
     /**
      * Hareket türünü ve miktarın işaretini belirleyip kaydeder.
      *

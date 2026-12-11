@@ -40,7 +40,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `Helpers/`: Oturum doğrulama, CSRF (`Csrf` belirteç üretir; `CsrfGuard` router'da durum değiştiren her isteği doğrular), doğrulama, işlemi yapan kullanıcı ve sipariş/iade yönetim yetkisinin tek kontrol noktası (`Actor::canManageOrders`), yönlendirme ve görünüm gibi ortak yardımcılar.
 - `Models/`: Ürün, sipariş, sipariş özetleri (`OrderSummary`, dashboard ve raporlar için), iade, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
 - `Repositories/`: Veri erişim katmanı (7. aşamada varlık varlık taşınıyor). Her varlık için arayüz (ör. `ProductRepository`) ve Supabase uygulaması (`SupabaseProductRepository`); `Repositories` tek erişim noktasıdır. Testlerdeki bellek içi uygulamalar `tests/Repositories/` altındadır.
-- `Services/`: Öğrenci mağazası kuralları (`ShopService`: kırtasiye yetkisi, sepet, sipariş verme, teslimat seçenekleri), sipariş oluşturma (`OrderService`: fiyat ve stok yalnızca stok tablosundan, kargo ücreti, demo kart bilgisi), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı), mock veri yönetimi ve Supabase istemcisi.
+- `Services/`: Öğrenci mağazası kuralları (`ShopService`: kırtasiye yetkisi, sepet, sipariş verme, teslimat seçenekleri), sipariş oluşturma (`OrderService`: fiyat ve stok yalnızca stok tablosundan, kargo ücreti, demo kart bilgisi), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı) ve Supabase istemcisi (`SupabaseClient::missingSettings`: açılış için eksik ayarlar).
 - `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir. `shop/index.php` bölümleri `shop/partials/` altındadır (üst çubuk, karşılama, kırtasiye seçimi, sepet, sepet satırı, sipariş özeti, ürün listesi, ürün kartı, sepet düğmesi). Sayfaya özel stil ve modüller `$pageStyles` / `$pageModules` ile `partials/header.php` ve `partials/footer.php` üzerinden yüklenir.
 
 ## `database/`
@@ -61,6 +61,6 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 
 ## Yapılandırma notları
 
-- `DB_CONNECTION=supabase`, Supabase REST API/Auth bağlantısını etkinleştirir. Başka her değer (örnekte `mock`) yerel moddur: veri `MockDataService`'ten gelir, API token girişi `503` döner. Yerel veritabanı (SQLite/MySQL) yoktur.
+- Uygulama yalnızca Supabase ile çalışır: `SUPABASE_URL` ve `SUPABASE_SERVICE_KEY` zorunludur; eksikse `index.php` uygulamayı açmaz (503 ve eksik ayarın adı). `DB_CONNECTION` artık okunmaz. Yerel veritabanı (SQLite/MySQL) ve yerel mod yoktur.
 - `SUPABASE_SERVICE_KEY` yalnızca sunucu tarafında ve `.env` içinde tutulmalıdır; kaynak koda veya tarayıcıya eklenmemelidir.
-- Yerel mock kullanıcıları yalnızca Supabase entegrasyonu etkin değilken kullanılır.
+- Testler Supabase'e bağlanmaz: `tests/Repositories/` altındaki bellek içi repository'ler ve ortak tohum veri (`InMemoryData`) kullanılır.

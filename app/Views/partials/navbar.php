@@ -107,9 +107,7 @@ $totalNotifs = $critCount;
                     <small class="text-muted"><?= e($email) ?></small>
                 </li>
                 <li><a class="dropdown-item py-2" href="<?= base_url('dashboard') ?>"><i class="bi bi-speedometer2 me-2"></i>Kontrol Paneli</a></li>
-                <?php if (\App\Services\SupabaseClient::isEnabled()): ?>
-                    <li><a class="dropdown-item py-2" href="<?= base_url('account/email') ?>"><i class="bi bi-envelope me-2"></i>E-posta Ayarları</a></li>
-                <?php endif; ?>
+                <li><a class="dropdown-item py-2" href="<?= base_url('account/email') ?>"><i class="bi bi-envelope me-2"></i>E-posta Ayarları</a></li>
                 <?php if (Auth::isAdmin()): ?>
                     <li><a class="dropdown-item py-2" href="<?= base_url('users') ?>"><i class="bi bi-people me-2"></i>Kullanıcılar</a></li>
                 <?php endif; ?>

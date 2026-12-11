@@ -163,25 +163,24 @@
 
                 <form action="<?= base_url('login') ?>" method="POST" id="loginForm" class="needs-validation" novalidate>
                     <?= \App\Helpers\Csrf::field() ?>
-                    <?php $supabaseLogin = \App\Services\SupabaseClient::isEnabled(); ?>
                     <div class="mb-3">
-                        <label for="<?= $supabaseLogin ? 'email' : 'username_or_email' ?>" class="form-label fw-semibold fs-7 text-dark ms-1">
-                            <?= $supabaseLogin ? 'E-posta' : 'Kullanıcı Adı veya E-posta' ?>
+                        <label for="email" class="form-label fw-semibold fs-7 text-dark ms-1">
+                            E-posta
                         </label>
                         <div class="input-group shadow-sm rounded-3">
                             <span class="input-group-text" aria-hidden="true"><i class="bi bi-person"></i></span>
                             <input
-                                type="<?= $supabaseLogin ? 'email' : 'text' ?>"
+                                type="email"
                                 class="form-control border-start-0 ps-0"
-                                id="<?= $supabaseLogin ? 'email' : 'username_or_email' ?>"
-                                name="<?= $supabaseLogin ? 'email' : 'username_or_email' ?>"
-                                placeholder="<?= $supabaseLogin ? 'ornek@universite.edu.tr' : 'admin veya admin@campusstock.local' ?>"
+                                id="email"
+                                name="email"
+                                placeholder="ornek@universite.edu.tr"
                                 required
                                 autofocus
-                                autocomplete="<?= $supabaseLogin ? 'email' : 'username' ?>"
+                                autocomplete="email"
                             >
                             <div class="invalid-feedback">
-                                <?= $supabaseLogin ? 'Lütfen geçerli bir e-posta adresi giriniz.' : 'Lütfen kullanıcı adı veya e-posta giriniz.' ?>
+                                Lütfen geçerli bir e-posta adresi giriniz.
                             </div>
                         </div>
                     </div>

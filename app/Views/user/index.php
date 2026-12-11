@@ -322,7 +322,7 @@ include dirname(__DIR__) . '/partials/header.php';
                         <!-- Şifre -->
                         <div class="col-12 col-md-6">
                             <label for="u_password" class="form-label fw-semibold fs-7 text-secondary">Şifre</label>
-                            <input type="password" class="form-control" id="u_password" name="password" placeholder="Yeni şifre (Varsayılan: admin123)">
+                            <input type="password" class="form-control" id="u_password" name="password" placeholder="Boş bırakılırsa ilk şifre: Campus123!">
                         </div>
 
                         <!-- Atanan Yetki Rolü -->
@@ -425,8 +425,8 @@ function prepareEditUserForm(u) {
     document.getElementById('u_id').value = u.id;
     document.getElementById('u_username').value = u.username;
     document.getElementById('u_email').value = u.email;
-    document.getElementById('u_email').readOnly = <?= json_encode(\App\Services\SupabaseClient::isEnabled()) ?>;
-    document.getElementById('u_email_help').classList.toggle('d-none', <?= json_encode(\App\Services\SupabaseClient::isEnabled()) ?>);
+    document.getElementById('u_email').readOnly = true;
+    document.getElementById('u_email_help').classList.add('d-none');
     document.getElementById('u_password').value = '';
     document.getElementById('u_role_id').value = u.role_id;
     document.getElementById('u_role_id').disabled = true;

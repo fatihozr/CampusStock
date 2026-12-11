@@ -44,12 +44,23 @@ final class SupabaseClient
         return self::$instance;
     }
 
-    public static function isEnabled(): bool
+    /**
+     * Uygulamanın açılması için eksik ya da örnek değerde kalmış Supabase ayarlarının adları.
+     * Değerler döndürülmez (gizli anahtar loga veya ekrana yazılmaz). Boş liste: yapılandırma tamam.
+     *
+     * @return list<string>
+     */
+    public static function missingSettings(): array
     {
-        $conn = strtolower((string)App::get('DB_CONNECTION', 'sqlite'));
-        $url  = trim((string)App::get('SUPABASE_URL', ''));
-        $key  = trim((string)App::get('SUPABASE_SERVICE_KEY', ''));
-        return $conn === 'supabase' && $url !== '' && $key !== '' && !str_contains($url, 'xxxxxxxxxxxx');
+        $missing = [];
+        $url = trim((string)App::get('SUPABASE_URL', ''));
+        if ($url === '' || str_contains($url, 'xxxxxxxxxxxx')) {
+            $missing[] = 'SUPABASE_URL';
+        }
+        if (trim((string)App::get('SUPABASE_SERVICE_KEY', '')) === '') {
+            $missing[] = 'SUPABASE_SERVICE_KEY';
+        }
+        return $missing;
     }
 
     public function clearCache(?string $prefix = null): void
