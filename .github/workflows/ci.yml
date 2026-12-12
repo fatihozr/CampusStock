@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 8.2: desteklenen en düşük sürüm (composer.json). 8.6: en güncel kararlı sürüm.
+        php: ['8.2', '8.6']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Composer önbelleği
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ matrix.php }}-
+
+      - name: Bağımlılıklar
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Söz dizimi (php -l)
+        run: composer lint
+
+      # PHP-CS-Fixer 8.6'yı henüz resmi desteklemiyor; biçim ve statik analiz bir kez, 8.2'de çalışır.
+      - name: Biçim (PHP-CS-Fixer, dosyaları değiştirmez)
+        if: matrix.php == '8.2'
+        run: composer cs
+
+      - name: Statik analiz (PHPStan)
+        if: matrix.php == '8.2'
+        run: composer stan
+
+      - name: Testler (PHPUnit)
+        run: composer test
