@@ -92,6 +92,7 @@ final class CatalogWriteTest extends TestCase
                     throw new CapturedApiResponse($data, $statusCode);
                 }
             },
+            default => throw new \InvalidArgumentException("Bilinmeyen katalog controller'ı: {$controller}"),
         };
         $_POST = $body;
         try {

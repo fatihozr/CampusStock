@@ -70,7 +70,7 @@ final class ApiAuthTest extends TestCase
     {
         $login = $this->login;
         $wrongPassword = $this->apiAuth->login('ogrenci@kampus.test', 'yanlis');
-        $callsBefore = $this->fakeAuth->signInCalls;
+        $callsBefore = $this->fakeAuth->signInCallCount();
         $notEmail = $this->apiAuth->login('ogrenci', 'Dogru.123');
         $this->assertTrue(
             $login['token_type'] === 'Bearer' && BearerAuth::isUnexpiredJwt($login['token'], time()) &&
@@ -78,7 +78,7 @@ final class ApiAuthTest extends TestCase
             DateTimeImmutable::createFromFormat(DATE_ATOM, $login['expires_at']) !== false &&
             (string)$login['user']['id'] === '3' && $login['user']['email'] === 'ogrenci@kampus.test' &&
             !array_key_exists('password_hash', $login['user']) &&
-            $wrongPassword === null && $notEmail === null && $this->fakeAuth->signInCalls === $callsBefore
+            $wrongPassword === null && $notEmail === null && $this->fakeAuth->signInCallCount() === $callsBefore
         );
     }
 
@@ -108,11 +108,11 @@ final class ApiAuthTest extends TestCase
     public function testMeResolvesTokenOncePerRequest(): void
     {
         $accessToken = $this->login['token'];
-        $this->fakeAuth->getUserCalls = 0;
+        $this->fakeAuth->resetGetUserCallCount();
         $exemptWithToken = CsrfGuard::allows('POST', self::RETURNS_ROUTE, self::bearer($accessToken), []);
         $meUser = BearerAuth::user($accessToken);
         $this->assertTrue(
-            $exemptWithToken && is_array($meUser) && (string)$meUser['id'] === '3' && $this->fakeAuth->getUserCalls === 1
+            $exemptWithToken && is_array($meUser) && (string)$meUser['id'] === '3' && $this->fakeAuth->getUserCallCount() === 1
         );
     }
 
@@ -122,13 +122,13 @@ final class ApiAuthTest extends TestCase
         $apiCsrfToken = Csrf::token();
         $expiredJwt = FakeAuthServer::jwt(time() - 10);
         $unknownJwt = FakeAuthServer::jwt(time() + 3600);
-        $this->fakeAuth->getUserCalls = 0;
+        $this->fakeAuth->resetGetUserCallCount();
         $expiredExempt = CsrfGuard::allows('POST', self::RETURNS_ROUTE, self::bearer($expiredJwt), []);
         $oldTokenExempt = CsrfGuard::allows('POST', self::RETURNS_ROUTE, self::bearer('cs_' . str_repeat('a', 64)), []);
-        $callsForLocalReject = $this->fakeAuth->getUserCalls;
+        $callsForLocalReject = $this->fakeAuth->getUserCallCount();
         $unknownExempt = CsrfGuard::allows('POST', self::RETURNS_ROUTE, self::bearer($unknownJwt), []);
         $this->assertTrue(
-            !$expiredExempt && !$oldTokenExempt && $callsForLocalReject === 0 && !$unknownExempt && $this->fakeAuth->getUserCalls === 1 &&
+            !$expiredExempt && !$oldTokenExempt && $callsForLocalReject === 0 && !$unknownExempt && $this->fakeAuth->getUserCallCount() === 1 &&
             BearerAuth::user($expiredJwt) === null &&
             CsrfGuard::allows('POST', self::RETURNS_ROUTE, self::bearer($expiredJwt) + ['HTTP_X_CSRF_TOKEN' => $apiCsrfToken], []) &&
             !BearerAuth::isUnexpiredJwt('a.b', time()) && !BearerAuth::isUnexpiredJwt('a..c', time())
@@ -183,9 +183,9 @@ final class ApiAuthTest extends TestCase
         $refreshed = (array)$this->apiAuth->refresh($this->login['refresh_token']);
         BearerAuth::user($refreshed['token']);
         $this->apiAuth->logout($accessToken);
-        $this->fakeAuth->getUserCalls = 0;
+        $this->fakeAuth->resetGetUserCallCount();
         $this->assertTrue(
-            BearerAuth::user($accessToken) === null && $this->fakeAuth->getUserCalls === 1 &&
+            BearerAuth::user($accessToken) === null && $this->fakeAuth->getUserCallCount() === 1 &&
             !CsrfGuard::allows('POST', self::RETURNS_ROUTE, self::bearer($accessToken), []) &&
             BearerAuth::user($refreshed['token']) !== null
         );

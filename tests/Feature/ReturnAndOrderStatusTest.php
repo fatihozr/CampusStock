@@ -275,7 +275,7 @@ final class ReturnAndOrderStatusTest extends TestCase
         preg_match_all("/when '([^']+)'\s+then p_yeni_durum (?:in \(([^)]*)\)|= '([^']+)')/u", $sqlFile, $sqlRules, PREG_SET_ORDER);
         $sqlTransitions = [];
         foreach ($sqlRules as $rule) {
-            $targets = isset($rule[3]) && $rule[3] !== '' ? [$rule[3]] : array_map(fn (string $t): string => trim($t, " '"), explode(',', $rule[2]));
+            $targets = isset($rule[3]) ? [$rule[3]] : array_map(fn (string $t): string => trim($t, " '"), explode(',', $rule[2]));
             sort($targets);
             $sqlTransitions[$rule[1]] = $targets;
         }

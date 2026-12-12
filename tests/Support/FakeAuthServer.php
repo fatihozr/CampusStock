@@ -10,8 +10,8 @@ use RuntimeException;
 /** Testler için sahte Supabase Auth: token'lar bellekte, yenileme token'ı tek kullanımlık. */
 final class FakeAuthServer implements AuthServer
 {
-    public int $getUserCalls = 0;
-    public int $signInCalls = 0;
+    private int $getUserCalls = 0;
+    private int $signInCalls = 0;
     public bool $failNetwork = false;
 
     /** @var list<array{token: string, email: string}> */
@@ -26,6 +26,23 @@ final class FakeAuthServer implements AuthServer
     /** @param array<string, array{password: string, user: array<string, mixed>}> $accounts e-posta => hesap */
     public function __construct(private array $accounts)
     {
+    }
+
+    /** Supabase'e kaç kez token doğrulatıldı (getUser). */
+    public function getUserCallCount(): int
+    {
+        return $this->getUserCalls;
+    }
+
+    public function resetGetUserCallCount(): void
+    {
+        $this->getUserCalls = 0;
+    }
+
+    /** Kaç kez şifreyle giriş denendi. */
+    public function signInCallCount(): int
+    {
+        return $this->signInCalls;
     }
 
     public static function jwt(int $exp): string

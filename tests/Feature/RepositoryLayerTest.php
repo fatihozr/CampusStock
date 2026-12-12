@@ -76,12 +76,13 @@ final class RepositoryLayerTest extends TestCase
                 $appRefsToInMemory[] = basename($phpFile->getPathname());
             }
         }
+        $universityOne = (new University())->find(1);
         $this->assertTrue(
             $modelProblems === [] && !str_contains(self::source('app/Models/Product.php'), 'Stok sayımı') &&
             !str_contains(self::source('app/Controllers/Api/CategoryApiController.php'), 'getTree') &&
             !array_key_exists('kategori_id', (new Category())->getAll()[0] ?? []) &&
             !array_key_exists('kirtasiye_id', (new Store())->find(1) ?? ['kirtasiye_id' => 1]) && (new Store())->find(1)['university_name'] === (new University())->find(1)['name'] &&
-            !array_key_exists('ad', (new University())->find(1) ?? ['ad' => 1]) && count((new Store())->getAll(1)) === 2 &&
+            $universityOne !== null && !array_key_exists('ad', $universityOne) && count((new Store())->getAll(1)) === 2 &&
             array_keys((new StockMovement())->getRecent(1)[0] ?? []) === ['id', 'product_id', 'product_name', 'store_id', 'store_name', 'movement_type', 'quantity', 'notes', 'created_at'] &&
             str_contains(self::source('app/Repositories/SupabaseProductRepository.php'), "'urun_adi'") && $appRefsToInMemory === [],
             implode(', ', array_merge($modelProblems, $appRefsToInMemory))

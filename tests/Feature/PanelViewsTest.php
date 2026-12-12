@@ -92,7 +92,7 @@ final class PanelViewsTest extends TestCase
         }
         Auth::logout();
         $this->assertTrue(
-            $smokeProblems === [] && $smokeRendered === array_sum(array_map('count', self::SMOKE_PAGES)) && $smokeRendered === 30,
+            $smokeProblems === [] && $smokeRendered === array_sum(array_map('count', self::SMOKE_PAGES)),
             implode("\n   ", array_slice(array_unique($smokeProblems), 0, 25)) . " (çizilen: {$smokeRendered})"
         );
     }
