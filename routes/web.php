@@ -172,6 +172,11 @@ Router::post('/api/v1/orders/{id}/status', [OrderApiController::class, 'updateSt
 Router::get('/api/v1/products', [ProductApiController::class, 'index']);
 Router::get('/api/v1/products/{id}', [ProductApiController::class, 'show']);
 Router::post('/api/v1/products/adjust-stock', [ProductApiController::class, 'adjustStock']);
+Router::post('/api/v1/products', [ProductApiController::class, 'store']);
+Router::put('/api/v1/products/{id}', [ProductApiController::class, 'update']);
+Router::delete('/api/v1/products/{id}', [ProductApiController::class, 'destroy']);
+Router::post('/api/v1/stores/{id}/products', [ProductApiController::class, 'addToStore']);
+Router::put('/api/v1/stores/{id}/products/{productId}', [ProductApiController::class, 'updatePrice']);
 
 // Kategori API
 Router::get('/api/v1/categories', [CategoryApiController::class, 'index']);
