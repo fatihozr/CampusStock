@@ -86,6 +86,7 @@ final class StockService
 
     private static function isOutOfStock(array $product): bool
     {
-        return (float)($product['current_stock'] ?? 0) <= 0;
+        // Hiçbir kırtasiyede satılmayan katalog ürünü "stokta olmayan" sayılmaz.
+        return $product['store_id'] !== null && (float)($product['current_stock'] ?? 0) <= 0;
     }
 }

@@ -130,7 +130,11 @@ final class DomainScopeTest extends TestCase
         $expectedCriticalIds = $this->expectedCriticalIds();
         $criticalModel = new Product();
         for ($i = 0; $i < 12; $i++) {
-            $criticalModel->create(['name' => 'Kritik Test ' . $i, 'category_id' => 1, 'sale_price' => 5, 'current_stock' => 0, 'store_id' => 1]);
+            (new \App\Services\ProductCatalogService())->createProduct(
+                new \App\Helpers\Actor('2', 'kadmin', [1]),
+                1,
+                ['name' => 'Kritik Test ' . $i, 'category_id' => '1', 'price' => '5', 'quantity' => '0']
+            );
         }
         $allCriticalCount = $criticalModel->getCriticalStockCount();
         $this->assertTrue(

@@ -11,6 +11,7 @@ namespace App\Repositories;
 final class Repositories
 {
     private static ?ProductRepository $products = null;
+    private static ?ProductImageRepository $productImages = null;
     private static ?CategoryRepository $categories = null;
     private static ?UniversityRepository $universities = null;
     private static ?StoreRepository $stores = null;
@@ -28,6 +29,16 @@ final class Repositories
     public static function useProducts(?ProductRepository $repository): void
     {
         self::$products = $repository;
+    }
+
+    public static function productImages(): ProductImageRepository
+    {
+        return self::$productImages ??= new SupabaseProductImageRepository();
+    }
+
+    public static function useProductImages(?ProductImageRepository $repository): void
+    {
+        self::$productImages = $repository;
     }
 
     public static function categories(): CategoryRepository

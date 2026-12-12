@@ -20,6 +20,8 @@ const KURALLAR = {
     phone: (d) => (telefonNormalize(d) !== null ? null : "Telefon numarası 05XX XXX XX XX biçiminde olmalıdır."),
     zipcode: (d) => (/^\d{5}$/.test(d) ? null : "Posta kodu 5 haneli olmalıdır."),
     int: (d, _p, etiket) => (/^[1-9]\d{0,9}$/.test(d) ? null : `Geçerli bir ${etiket.toLocaleLowerCase("tr-TR")} seçin.`),
+    price: (d, _p, etiket) => (/^\d{1,6}([.,]\d{1,2})?$/.test(d) ? null : `${etiket} 0 veya pozitif bir tutar olmalıdır (ör. 12,50).`),
+    count: (d, _p, etiket) => (/^\d{1,6}$/.test(d) ? null : `${etiket} 0 veya pozitif bir tam sayı olmalıdır.`),
     same: (d, p, _etiket, form) => (form.elements[p]?.value === d ? null : "Parolalar eşleşmiyor."),
     // Ödeme formu (FR-44): mesajlar suçlamaz, ne yapılacağını söyler (UI 9.2)
     kartno: (d) => kartNoHatasi(d),

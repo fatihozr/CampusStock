@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Repositories;
 
 use App\Repositories\ProductRepository;
+use App\Repositories\RecordInUse;
 use Exception;
+use RuntimeException;
 
 /**
  * Testler için bellek içi ürün verisi. Supabase şeması gibi ürün ve kırtasiye × ürün stok
@@ -87,8 +89,10 @@ final class InMemoryProductRepository implements ProductRepository
         return $total;
     }
 
-    public function create(array $product): int
+    public function create(array $product, ?array $listing = null): int
     {
+        // Supabase'deki RPC gibi tek işlem: satışa açma reddedilirse ürün de eklenmez.
+        $before = [$this->db->products, $this->db->stocks, $this->db->movements];
         $id = InMemoryData::nextId($this->db->products);
         $this->db->products[$id] = [
             'id'          => $id,
@@ -97,6 +101,14 @@ final class InMemoryProductRepository implements ProductRepository
             'image_url'   => $product['image_url'],
             'category_id' => $product['category_id'],
         ];
+        if ($listing !== null) {
+            try {
+                $this->addToStore($id, $listing['store_id'], $listing['price'], $listing['quantity'], $listing['manager_id']);
+            } catch (Exception $e) {
+                [$this->db->products, $this->db->stocks, $this->db->movements] = $before;
+                throw $e;
+            }
+        }
         return $id;
     }
 
@@ -113,24 +125,78 @@ final class InMemoryProductRepository implements ProductRepository
         return true;
     }
 
-    public function setPrice(int $productId, int $storeId, float $price): void
+    public function addToStore(int $productId, int $storeId, float $price, int $quantity, string $managerId): void
     {
+        if (!in_array($storeId, $this->db->users[$managerId]['store_ids'] ?? [], true)) {
+            throw new RuntimeException('kirtasiye_yetkisi_yok: kırtasiye bu yöneticiye atanmamış.');
+        }
         if (!isset($this->db->products[$productId])) {
-            throw new Exception("Ürün bulunamadı (ID: {$productId})");
+            throw new RuntimeException("urun_bulunamadi: urun_id={$productId}");
         }
         $key = $productId . ':' . $storeId;
         if (isset($this->db->stocks[$key])) {
-            $this->db->stocks[$key]['price'] = $price;
-            return;
+            throw new RuntimeException("urun_magazada_var: urun_id={$productId}");
         }
         $this->db->stocks[$key] = ['product_id' => $productId, 'store_id' => $storeId, 'price' => $price, 'quantity' => 0];
+        if ($quantity > 0) {
+            (new InMemoryStockMovementRepository($this->db))->record($productId, $storeId, $quantity, 'Giriş', 'Açılış stoğu', 'manual', null, $managerId);
+        }
+    }
+
+    public function updatePrice(int $productId, int $storeId, float $price): bool
+    {
+        $key = $productId . ':' . $storeId;
+        if (!isset($this->db->stocks[$key])) {
+            return false;
+        }
+        $this->db->stocks[$key]['price'] = $price;
+        return true;
+    }
+
+    public function sellerStoreIds(int $productId): array
+    {
+        $storeIds = [];
+        foreach ($this->db->stocks as $s) {
+            if ($s['product_id'] === $productId) {
+                $storeIds[] = $s['store_id'];
+            }
+        }
+        sort($storeIds);
+        return $storeIds;
     }
 
     public function delete(int $id): bool
     {
+        if (!isset($this->db->products[$id])) {
+            return false;
+        }
+        if ($this->isReferenced($id)) {
+            throw new RecordInUse('Ürünün stok hareketi, sipariş veya sepet kaydı var.', 409);
+        }
         unset($this->db->products[$id]);
         $this->db->stocks = array_filter($this->db->stocks, fn (array $s): bool => $s['product_id'] !== $id);
         return true;
+    }
+
+    /** Veritabanındaki gibi: hareket, sipariş kalemi veya sepet satırı olan ürün silinmez. */
+    private function isReferenced(int $id): bool
+    {
+        foreach ($this->db->movements as $m) {
+            if ($m['product_id'] === $id) {
+                return true;
+            }
+        }
+        foreach ($this->db->orders as $order) {
+            if (in_array($id, array_column($order['items'], 'product_id'), true)) {
+                return true;
+            }
+        }
+        foreach ($this->db->carts as $cart) {
+            if (isset($cart['lines'][$id])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function firstStoreId(): int

@@ -39,11 +39,13 @@ interface ProductRepository
     public function inventoryValue(?int $storeId = null): float;
 
     /**
-     * Yalnızca ürünü (ad, açıklama, görsel, kategori) oluşturur; stok satırını setPrice açar.
+     * Ürünü oluşturur. $listing verilirse aynı işlemde ürün o kırtasiyede fiyatıyla satışa açılır ve
+     * açılış stoğu (quantity > 0) "Giriş" hareketiyle yazılır (Supabase: campusstock_create_product).
      *
      * @param array{name: string, description: string, image_url: string, category_id: int} $product
+     * @param array{store_id: int, price: float, quantity: int, manager_id: string}|null $listing
      */
-    public function create(array $product): int;
+    public function create(array $product, ?array $listing = null): int;
 
     /**
      * Verilen ürün alanlarını günceller.
@@ -54,11 +56,31 @@ interface ProductRepository
     public function update(int $id, array $fields): bool;
 
     /**
-     * Kırtasiyedeki satış fiyatını yazar. Stok satırı yoksa miktarı 0 olan yeni satır açar;
-     * miktar burada hiçbir zaman yazılmaz (yalnızca stok hareketiyle değişir).
+     * Katalogdaki ürünü kırtasiyede satışa açar: stok satırı fiyatla ve 0 miktarla açılır, açılış
+     * stoğu varsa "Giriş" hareketi yazılır. Hepsi tek işlemdir (campusstock_add_product_to_store).
      */
-    public function setPrice(int $productId, int $storeId, float $price): void;
+    public function addToStore(int $productId, int $storeId, float $price, int $quantity, string $managerId): void;
 
+    /**
+     * Kırtasiyedeki satış fiyatını değiştirir; miktara dokunmaz.
+     *
+     * @return bool ürün bu kırtasiyede satılmıyorsa false
+     */
+    public function updatePrice(int $productId, int $storeId, float $price): bool;
+
+    /**
+     * Ürünü satan (stok satırı olan) kırtasiyeler.
+     *
+     * @return list<int>
+     */
+    public function sellerStoreIds(int $productId): array;
+
+    /**
+     * Ürünü ve stok satırlarını siler (campusstock_delete_product).
+     *
+     * @throws RecordInUse stok hareketi, sipariş kalemi veya sepet satırı varsa
+     * @return bool ürün bulunamadıysa false
+     */
     public function delete(int $id): bool;
 
     /** Kırtasiye belirtilmediğinde kullanılan ilk kırtasiye; yoksa 0. */

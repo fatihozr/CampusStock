@@ -17,6 +17,7 @@ use Tests\Repositories\InMemoryCartRepository;
 use Tests\Repositories\InMemoryCategoryRepository;
 use Tests\Repositories\InMemoryData;
 use Tests\Repositories\InMemoryOrderRepository;
+use Tests\Repositories\InMemoryProductImageRepository;
 use Tests\Repositories\InMemoryProductRepository;
 use Tests\Repositories\InMemoryReturnRepository;
 use Tests\Repositories\InMemoryStockMovementRepository;
@@ -44,6 +45,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         self::$runningTest = static::class . "::" . $this->name();
         $this->data = new InMemoryData();
         Repositories::useProducts(new InMemoryProductRepository($this->data));
+        Repositories::useProductImages(new InMemoryProductImageRepository());
         Repositories::useCategories(new InMemoryCategoryRepository($this->data));
         Repositories::useUniversities(new InMemoryUniversityRepository($this->data));
         Repositories::useStores(new InMemoryStoreRepository($this->data));

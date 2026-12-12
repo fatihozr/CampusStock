@@ -474,9 +474,7 @@ final class SupabaseClient
         array $extraHeaders = [],
         ?string $bearerToken = null
     ): array {
-        if ($this->baseUrl === '' || $this->serviceKey === '') {
-            throw new RuntimeException('Supabase yapılandırması eksik (.env içinde SUPABASE_URL ve SUPABASE_SERVICE_KEY kontrol edin).');
-        }
+        $this->requireConfig();
 
         $url = $this->baseUrl . $path;
         $headers = [
@@ -491,11 +489,75 @@ final class SupabaseClient
 
         $jsonBody = $payload !== null ? json_encode($payload, JSON_UNESCAPED_UNICODE) : null;
 
+        return $this->send($method, $url, $headers, $jsonBody);
+    }
+
+    /**
+     * Supabase Storage'a dosya yükler (aynı yolda dosya varsa hata verir). Gövde JSON değil,
+     * dosyanın kendisidir; içerik türünü çağıran belirler.
+     */
+    public function uploadObject(string $bucket, string $path, string $bytes, string $contentType): void
+    {
+        $this->requireConfig();
+        $this->send('POST', $this->objectUrl($bucket, $path), [
+            'apikey: ' . $this->serviceKey,
+            'Authorization: Bearer ' . $this->serviceKey,
+            'Content-Type: ' . $contentType,
+            'x-upsert: false',
+        ], $bytes);
+    }
+
+    public function deleteObject(string $bucket, string $path): void
+    {
+        $this->requireConfig();
+        $this->send('DELETE', $this->objectUrl($bucket, $path), [
+            'apikey: ' . $this->serviceKey,
+            'Authorization: Bearer ' . $this->serviceKey,
+        ], null);
+    }
+
+    /** Herkese açık depodaki dosyanın adresi (tarayıcı görseli buradan okur). */
+    public function publicObjectUrl(string $bucket, string $path): string
+    {
+        return $this->baseUrl . '/storage/v1/object/public/' . rawurlencode($bucket) . '/' . $this->encodePath($path);
+    }
+
+    /** publicObjectUrl ile üretilmiş adresin depodaki yolu; bu depoya ait değilse null. */
+    public function objectPathFromPublicUrl(string $bucket, string $url): ?string
+    {
+        $prefix = $this->baseUrl . '/storage/v1/object/public/' . rawurlencode($bucket) . '/';
+        if ($this->baseUrl === '' || !str_starts_with($url, $prefix)) {
+            return null;
+        }
+        $path = rawurldecode(substr($url, strlen($prefix)));
+        return $path !== '' && !str_contains($path, '..') ? $path : null;
+    }
+
+    private function objectUrl(string $bucket, string $path): string
+    {
+        return $this->baseUrl . '/storage/v1/object/' . rawurlencode($bucket) . '/' . $this->encodePath($path);
+    }
+
+    private function encodePath(string $path): string
+    {
+        return implode('/', array_map('rawurlencode', explode('/', $path)));
+    }
+
+    private function requireConfig(): void
+    {
+        if ($this->baseUrl === '' || $this->serviceKey === '') {
+            throw new RuntimeException('Supabase yapılandırması eksik (.env içinde SUPABASE_URL ve SUPABASE_SERVICE_KEY kontrol edin).');
+        }
+    }
+
+    /** @param list<string> $headers */
+    private function send(string $method, string $url, array $headers, ?string $body): array
+    {
         if (function_exists('curl_init')) {
-            return $this->sendViaCurl($method, $url, $headers, $jsonBody);
+            return $this->sendViaCurl($method, $url, $headers, $body);
         }
 
-        return $this->sendViaStreams($method, $url, $headers, $jsonBody);
+        return $this->sendViaStreams($method, $url, $headers, $body);
     }
 
     private function sendViaCurl(string $method, string $url, array $headers, ?string $jsonBody): array

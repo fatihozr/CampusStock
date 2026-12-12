@@ -103,9 +103,9 @@ final class Actor
     }
 
     /**
-     * Kategori, üniversite ve kırtasiye ekleme/düzenleme yetkisinin tek kontrol noktası: rolün
-     * 'catalog' yetkisi (Role). Yalnızca Genel Admin'de vardır; KAdmin ve öğrenci yazamaz.
-     * Ürün kataloğu panelden veya API'den yazılmaz (K10).
+     * Kategori, üniversite, kırtasiye ve ürün kataloğu yazma yetkisinin tek kontrol noktası: rolün
+     * 'catalog' yetkisi (Role). Yalnızca Genel Admin'de vardır. KAdmin'in ürün ekleme ve
+     * düzenleme kuralları ProductCatalogService'tedir.
      */
     public function canManageCatalog(): bool
     {

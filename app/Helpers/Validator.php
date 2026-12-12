@@ -20,7 +20,8 @@ namespace App\Helpers;
  *
  * Kurallar: required, email, min:N, max:N (karakter), password (en az bir harf ve bir rakam),
  * phone (05XX XXX XX XX), zipcode (5 hane), int (pozitif tam sayı),
- * id (pozitif tam sayı veya UUID), same:alan.
+ * id (pozitif tam sayı veya UUID), same:alan, price (0 veya pozitif tutar, en fazla 2 ondalık; virgül de olur),
+ * count (0 veya pozitif tam sayı, ör. stok miktarı).
  */
 final class Validator
 {
@@ -130,6 +131,10 @@ final class Validator
             'id' => preg_match('/^[1-9]\d{0,9}$/', $value) === 1
                 || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) === 1
                 ? null : sprintf('Geçersiz %s.', mb_strtolower($label, 'UTF-8')),
+            'price' => preg_match('/^\d{1,6}([.,]\d{1,2})?$/', $value) === 1
+                ? null : sprintf('%s 0 veya pozitif bir tutar olmalıdır (ör. 12,50).', $label),
+            'count' => preg_match('/^\d{1,6}$/', $value) === 1
+                ? null : sprintf('%s 0 veya pozitif bir tam sayı olmalıdır.', $label),
             'same' => isset($this->data[(string)$param]) && is_scalar($this->data[(string)$param])
                 && hash_equals((string)$this->data[(string)$param], $value)
                 ? null : 'Parolalar eşleşmiyor.',
