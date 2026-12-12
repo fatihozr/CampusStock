@@ -218,7 +218,10 @@ Akış: tarayıcı → PHP → Supabase. Bu aşama üç ayrı oturumda yapılır
 
 ## 9. Araçlar ve belgeler
 
-- [ ] Composer dev bağımlılıkları: PHPUnit, PHPStan, PHP-CS-Fixer. Mevcut test betiği PHPUnit'e taşınır.
-- [ ] GitHub Actions: her push'ta lint, PHPStan ve testler
-- [ ] README, `docs/api.md`, `docs/file-guide.md` ve `docs/requirements.md` son duruma göre güncellenir
+- [x] Composer dev bağımlılıkları: PHPUnit, PHPStan, PHP-CS-Fixer. Mevcut test betiği PHPUnit'e taşınır.
+  - Yapıldı (2026-12-12): PHPUnit 11.5, PHPStan 2 (seviye 5), PHP-CS-Fixer 3 (PSR-12); `config.platform.php` 8.2. `tests/test_api_endpoints.php` bölüm başına bir sınıf olarak `tests/Feature/` altına taşındı (20 sınıf), test sayısı 172 → 172, adlar `#[TestDox]` ile aynı; eski betik yeni testlerin hepsi geçtikten sonra silindi. PHPStan hataları uygulamada düzeltildi (`redirect()` sonrası erişilemeyen `return`/`exit`, gereksiz `??`, kullanılmayan özellik); baseline yok. Yok sayılan iki kural `phpstan.neon.dist`'tedir: view değişkenleri (`extract()` ile gelir; eksik değişkeni panel smoke testi yakalar) ve `tests/Feature/` içindeki gerileme bekçisi testlerinde "her zaman doğru" uyarıları. PHP-CS-Fixer PHP 8.6'yı resmi desteklemediği için yerelde `setUnsupportedPhpVersionAllowed(true)` ile çalışır. Komutlar: `composer test`, `lint`, `cs`, `cs-fix`, `stan`, `check`; Stop hook `composer test`.
+- [x] GitHub Actions: her push'ta lint, PHPStan ve testler
+  - Yapıldı (2026-12-12): `.github/workflows/ci.yml`, push ve pull request'te PHP 8.2 ve 8.6 matrisi (setup-php 8.6'nın kararlı sürümünü kuruyor); lint ve PHPUnit iki sürümde, PHP-CS-Fixer (dry-run) ve PHPStan 8.2'de.
+- [x] README, `docs/api.md`, `docs/file-guide.md` ve `docs/requirements.md` son duruma göre güncellenir
+  - Yapıldı (2026-12-12): test komutları ve araç dosyaları belgelendi; `docs/api.md` 10.2 `verify-pickup` kapalı (`403`) olarak işaretlendi; `docs/requirements.md` veri gereksinimleri Supabase şemasına (olmayan `prev_stock`, `next_stock`, `siparis_no`, `toplam_tutar` kaldırıldı), işlev gereksinimleri ve UML gerçek metotlara göre düzeltildi.
   - `docs/api.md` kapalı yazma uçlarını (`denyManagementWrite`: ürün, kategori, üniversite yazmaları ve diğerleri) çalışıyormuş gibi anlatıyor; 7. aşamada yalnızca ürün bölümüne (2.3–2.6) not düşüldü. K10'da (2026-12-12) ürün, kategori, üniversite ve kırtasiye yazma bölümleri düzeltildi; kalan kapalı uçlardan `POST /api/v1/products/adjust-stock` 2.3'te kapalı olarak işaretli; `POST /api/v1/orders/verify-pickup` (10.2) hâlâ çalışıyormuş gibi anlatılıyor, bu maddede düzeltilir.

@@ -7,7 +7,10 @@ Bu rehber, CampusStock'un güncel MVC yapısını ve ana bileşenlerin sorumlulu
 - `index.php`: Uygulamanın ana giriş noktası; yapılandırmayı yükler ve rotaları çalıştırır.
 - `router.php`: PHP'nin yerel geliştirme sunucusunda istekleri uygulamaya yönlendirir.
 - `.env.example`: Yerel ve Supabase bağlantıları için örnek ayarlar.
-- `composer.json`: PHP sürümü ve PSR-4 autoload tanımı.
+- `composer.json`: PHP sürümü, PSR-4 autoload, geliştirme araçları (PHPUnit, PHPStan, PHP-CS-Fixer) ve `composer test` / `lint` / `cs` / `cs-fix` / `stan` / `check` betikleri.
+- `phpunit.xml.dist`, `phpstan.neon.dist`, `.php-cs-fixer.dist.php`: Test, statik analiz (seviye 5) ve PSR-12 biçim ayarları. Önbellekler `storage/cache/` altına yazılır.
+- `bin/lint.php`: Tüm PHP dosyalarını `php -l` ile denetler (`composer lint`); yalnızca komut satırından çalışır.
+- `.github/workflows/ci.yml`: GitHub Actions; her push ve pull request'te PHP 8.2 ve 8.6 üzerinde lint ve PHPUnit, 8.2'de ayrıca PHP-CS-Fixer ve PHPStan.
 
 ## `app/`
 
@@ -39,7 +42,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `Enums/`: Sipariş (`OrderStatus`) ve iade (`ReturnStatus`) durumları (değerler Supabase CHECK kurallarıyla aynı); teslimat türü ve kargo ücreti kuralı (`DeliveryType`: Gel-Al / kargo, 49,90 TL, 500 TL ve üstü ücretsiz); ödeme yöntemi (`PaymentMethod`: teslimde ödeme / demo kart).
 - `Helpers/`: Oturum doğrulama, CSRF (`Csrf` belirteç üretir; `CsrfGuard` router'da durum değiştiren her isteği doğrular), doğrulama, işlemi yapan kullanıcı ve yetkilerin tek kontrol noktaları (`Actor::canManageOrders` sipariş/iade, `Actor::canAdjustStock` stok hareketi, `Actor::canManageCatalog` kategori/üniversite/kırtasiye tanımları), yönlendirme ve görünüm gibi ortak yardımcılar.
 - `Models/`: Ürün, sipariş, sipariş özetleri (`OrderSummary`, dashboard ve raporlar için), iade, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
-- `Repositories/`: Veri erişim katmanı (7. aşamada varlık varlık taşınıyor). Her varlık için arayüz (ör. `ProductRepository`) ve Supabase uygulaması (`SupabaseProductRepository`); `Repositories` tek erişim noktasıdır. Testlerdeki bellek içi uygulamalar `tests/Repositories/` altındadır.
+- `Repositories/`: Veri erişim katmanı. Her varlık için arayüz (ör. `ProductRepository`) ve Supabase uygulaması (`SupabaseProductRepository`); `Repositories` tek erişim noktasıdır. Testlerdeki bellek içi uygulamalar `tests/Repositories/` altındadır.
 - `Services/`: Öğrenci mağazası kuralları (`ShopService`: kırtasiye yetkisi, sepet, sipariş verme, teslimat seçenekleri), sipariş oluşturma (`OrderService`: fiyat ve stok yalnızca stok tablosundan, kargo ücreti, demo kart bilgisi), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), pano özetleri ve genel arama (`DashboardService`), stok ekranı ve elle stok hareketi (`StockService`), kategori, üniversite ve kırtasiye ekleme/düzenleme (`CatalogService`: yetki yalnızca Genel Admin, doğrulama, tekillik; ret için `CatalogRejected`), hesap işlemleri (`AccountService`: üniversite seçimi, e-posta değişikliği), öğrenci kaydı (`RegistrationService`, ret için `RegistrationRejected`), API'de kırtasiye/üniversite erişimi (`StoreAccessService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı; e-posta değişikliği de buradan) ve Supabase istemcisi (`SupabaseClient::missingSettings`: açılış için eksik ayarlar).
 - `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir. `shop/index.php` bölümleri `shop/partials/` altındadır (üst çubuk, karşılama, kırtasiye seçimi, sepet, sepet satırı, sipariş özeti, ürün listesi, ürün kartı, sepet düğmesi). Panelde `dashboard/partials/` (KPI kartları, son hareketler, kritik stoklar), `user/partials/` (kullanıcı tablosu, rol matrisi, kullanıcı ve silme pencereleri) ve `stores/partials/` (üniversite ve kırtasiye ekleme/düzenleme pencereleri) aynı düzendedir. Sayfaya özel stil ve modüller `$pageStyles` / `$pageModules` ile `partials/header.php` ve `partials/footer.php` üzerinden yüklenir.
 
@@ -60,7 +63,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
   - `css/shop.css`: Mağaza sayfasının stilleri. `css/auth.css` kayıt sayfasının, `css/login.css` giriş sayfasının, `css/print.css` yazdırılabilir raporun stilidir.
   - View'larda inline `<style>`, gövdeli `<script>` ve `on*` işleyicisi yoktur (test bunu denetler); tek istisna `partials/footer.php`'deki importmap'tir.
 - `routes/web.php`: Web rotaları ve `/api/v1` JSON API rotaları.
-- `tests/`: Otomatik test paketi (`test_api_endpoints.php`) ve gerçek Supabase Auth'a karşı elle çalıştırılan API token kontrolü (`supabase_auth_check.php`).
+- `tests/`: PHPUnit test paketi. Testler `Feature/` altında bölüm başına bir sınıftır; ortak kurulum `TestCase.php` (her testten önce bellek içi repository'leri ve oturumu sıfırlar), başlangıç `bootstrap.php`, sahte Auth sunucusu ve yardımcılar `Support/`, bellek içi repository'ler `Repositories/` altındadır. `supabase_auth_check.php` gerçek Supabase Auth'a karşı elle çalıştırılan API token kontrolüdür.
 - `storage/`: Uygulama günlükleri ve yüklemeler için dizin.
 
 ## Yapılandırma notları
