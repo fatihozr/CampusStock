@@ -16,6 +16,7 @@ use App\Controllers\UserController;
 use App\Controllers\StoreController;
 use App\Controllers\ReturnController;
 use App\Controllers\ShopController;
+use App\Controllers\StoreApplicationController;
 // API Controllers
 use App\Controllers\Api\ProductApiController;
 use App\Controllers\Api\CartApiController;
@@ -26,6 +27,7 @@ use App\Controllers\Api\AuthApiController;
 use App\Controllers\Api\UniversityApiController;
 use App\Controllers\Api\StoreApiController;
 use App\Controllers\Api\OrderApiController;
+use App\Controllers\Api\StoreApplicationApiController;
 
 // ==========================================================
 // 1. KULLANICI KİMLİK DOĞRULAMA (AUTH) ROTALARI
@@ -110,6 +112,14 @@ Router::get('/reports/pdf', [ReportController::class, 'pdf']);
 Router::get('/stores', [StoreController::class, 'index']);
 Router::post('/stores/store', [StoreController::class, 'storeBranch']);
 Router::post('/stores/update', [StoreController::class, 'updateBranch']);
+
+// Kırtasiye başvurusu: öğrenci başvurur, Genel Admin onaylar veya reddeder
+Router::get('/store-application', [StoreApplicationController::class, 'form']);
+Router::post('/store-application', [StoreApplicationController::class, 'store']);
+Router::post('/store-application/withdraw', [StoreApplicationController::class, 'withdraw']);
+Router::get('/store-applications', [StoreApplicationController::class, 'index']);
+Router::post('/store-applications/approve', [StoreApplicationController::class, 'approve']);
+Router::post('/store-applications/reject', [StoreApplicationController::class, 'reject']);
 Router::post('/universities/store', [StoreController::class, 'storeUniversity']);
 Router::post('/universities/update', [StoreController::class, 'updateUniversity']);
 
@@ -184,6 +194,13 @@ Router::get('/api/v1/cart', [CartApiController::class, 'index']);
 Router::post('/api/v1/cart/items', [CartApiController::class, 'store']);
 Router::put('/api/v1/cart/items/{productId}', [CartApiController::class, 'update']);
 Router::delete('/api/v1/cart/items/{productId}', [CartApiController::class, 'destroy']);
+
+// Kırtasiye başvuruları
+Router::get('/api/v1/store-applications', [StoreApplicationApiController::class, 'index']);
+Router::post('/api/v1/store-applications', [StoreApplicationApiController::class, 'store']);
+Router::get('/api/v1/store-applications/{id}', [StoreApplicationApiController::class, 'show']);
+Router::put('/api/v1/store-applications/{id}', [StoreApplicationApiController::class, 'update']);
+Router::delete('/api/v1/store-applications/{id}', [StoreApplicationApiController::class, 'destroy']);
 
 // Kategori API
 Router::get('/api/v1/categories', [CategoryApiController::class, 'index']);
