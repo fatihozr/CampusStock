@@ -34,7 +34,7 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "composer --working-dir=\"$CLAUDE_PROJECT_DIR\" test 1>&2 || exit 2" }
+          { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && { if command -v composer >/dev/null 2>&1; then composer test; else php vendor/bin/phpunit; fi; } 1>&2 || exit 2" }
         ]
       }
     ]
