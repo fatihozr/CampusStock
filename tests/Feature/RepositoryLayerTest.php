@@ -100,7 +100,7 @@ final class RepositoryLayerTest extends TestCase
         } catch (Throwable $e) {
             $noStockRowCaught = str_contains($e->getMessage(), 'stok kaydı yok');
         }
-        $productModel->update(1, ['sale_price' => 190, 'store_id' => 2]);
+        $this->data->stocks['1:2'] = ['product_id' => 1, 'store_id' => 2, 'price' => 190.0, 'quantity' => 0];
         $productModel->adjustStock(1, 2, 'purchase', 'manual', null, null, null, 2);
         $critical = array_column($productModel->getCriticalStock(50), null, 'id');
         $negativeCaught = false;

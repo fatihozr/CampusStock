@@ -4,21 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Helpers\Actor;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\University;
+use App\Services\ProductCatalogService;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 use Throwable;
 
-/** Tohum veri: ürünler (okuma, ekleme, güncelleme, silme), yetersiz stok, kategoriler, üniversite ve kırtasiyeler. */
+/** Tohum veri: ürün okuma ve açılış stoğu, yetersiz stok, kategoriler, üniversite ve kırtasiyeler. */
 final class ProductCatalogTest extends TestCase
 {
-    private function createTestProduct(Product $productModel): int
+    /** KAdmin (kırtasiye 1) yeni ürünü fiyat ve açılış stoğuyla ekler. */
+    private function createTestProduct(): int
     {
-        return (int)$productModel->create(['name' => 'Test Kalem', 'category_id' => 1, 'sale_price' => 50, 'current_stock' => 10, 'store_id' => 1]);
+        $product = (new ProductCatalogService())->createProduct(
+            new Actor('2', 'kadmin', [1]),
+            1,
+            ['name' => 'Test Kalem', 'category_id' => '1', 'price' => '50', 'quantity' => '10']
+        );
+        return (int)$product['id'];
     }
 
     #[TestDox('Kırtasiye Ürün Listesi')]
@@ -53,7 +61,7 @@ final class ProductCatalogTest extends TestCase
     public function testOpeningStockIsRecordedAsMovement(): void
     {
         $productModel = new Product();
-        $newProdId = $this->createTestProduct($productModel);
+        $newProdId = $this->createTestProduct();
         $newProductMovements = (new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 1]);
         $this->assertTrue(
             (float)$productModel->find($newProdId, 1)['current_stock'] === 10.0 &&
@@ -61,31 +69,6 @@ final class ProductCatalogTest extends TestCase
             ($newProductMovements[0]['movement_type'] ?? '') === 'Giriş' &&
             (new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 2]) === []
         );
-    }
-
-    // Stok sayımı kapsam dışı: güncelleme miktarı değiştirmez, hareket yazmaz
-    #[TestDox('Ürün güncellemesi ad ve fiyatı yazar, gelen miktarı yok sayar ve stok hareketi yazmaz')]
-    public function testUpdateIgnoresQuantity(): void
-    {
-        $productModel = new Product();
-        $newProdId = $this->createTestProduct($productModel);
-        $updated = $productModel->update($newProdId, ['name' => 'Test Kalem 2', 'sale_price' => 60, 'current_stock' => 14, 'store_id' => 1]);
-        $foundNew = $productModel->find($newProdId, 1);
-        $this->assertTrue(
-            $updated && $foundNew['name'] === 'Test Kalem 2' && (float)$foundNew['sale_price'] === 60.0 &&
-            (float)$foundNew['current_stock'] === 10.0 &&
-            count((new StockMovement())->getAll(['product_id' => $newProdId, 'store_id' => 1])) === 1 &&
-            $productModel->update(999999, ['name' => 'Yok']) === false
-        );
-    }
-
-    #[TestDox('Ürün CRUD (Silme)')]
-    public function testDeleteProduct(): void
-    {
-        $productModel = new Product();
-        $newProdId = $this->createTestProduct($productModel);
-        $productModel->delete($newProdId);
-        $this->assertTrue($productModel->find($newProdId) === null);
     }
 
     #[TestDox('Yetersiz Stok Hata Yönetimi')]

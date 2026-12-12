@@ -10,6 +10,7 @@ use Exception;
 
 /**
  * Ürün listesi, süzme ve stok hareketleri. Veri erişimi ProductRepository'dedir.
+ * Ürün ekleme, düzenleme, silme ve kırtasiyede satışa açma ProductCatalogService'tedir.
  */
 class Product
 {
@@ -35,7 +36,7 @@ class Product
 
         $filtered = [];
         foreach ($this->repository->findAll($storeId, $categoryId, $lowStock) as $row) {
-            if ($lowStock && (float)$row['current_stock'] > self::CRITICAL_STOCK_THRESHOLD) {
+            if ($lowStock && ($row['store_id'] === null || (float)$row['current_stock'] > self::CRITICAL_STOCK_THRESHOLD)) {
                 continue;
             }
             if ($search !== '') {
@@ -104,82 +105,6 @@ class Product
         return count($this->getAll($filters));
     }
 
-    /**
-     * Ürünü oluşturur, kırtasiyede fiyatıyla stok satırını açar; açılış stoğu bir giriş hareketidir.
-     *
-     * @param array{name?: string, description?: string, image_url?: string, category_id?: int, store_id?: int|null, sale_price?: float, current_stock?: float} $data
-     */
-    public function create(array $data): int
-    {
-        $newId = $this->repository->create([
-            'name'        => trim((string)($data['name'] ?? 'Yeni Kırtasiye Ürünü')),
-            'description' => (string)($data['description'] ?? ''),
-            'image_url'   => (string)($data['image_url'] ?? ''),
-            'category_id' => !empty($data['category_id']) ? (int)$data['category_id'] : 1,
-        ]);
-
-        $storeId = $this->resolveStoreId($data['store_id'] ?? null);
-        if ($storeId <= 0) {
-            return $newId;
-        }
-
-        $this->repository->setPrice($newId, $storeId, (float)($data['sale_price'] ?? 0));
-
-        $stock = max(0, (int)round((float)($data['current_stock'] ?? 0)));
-        if ($stock > 0) {
-            $this->adjustStock($newId, $stock, 'purchase', 'manual', null, 'Yeni ürün açılış stoğu', null, $storeId);
-        }
-
-        return $newId;
-    }
-
-    /**
-     * Ürün alanlarını ve kırtasiyedeki satış fiyatını günceller. Miktar burada değişmez;
-     * stok yalnızca stok giriş/çıkış hareketiyle değişir.
-     *
-     * @param array{name?: string, description?: string, image_url?: string, category_id?: int, store_id?: int|null, sale_price?: float} $data
-     */
-    public function update(int $id, array $data): bool
-    {
-        $fields = [];
-        if (isset($data['name'])) {
-            $fields['name'] = trim((string)$data['name']);
-        }
-        if (array_key_exists('description', $data)) {
-            $fields['description'] = (string)$data['description'];
-        }
-        if (array_key_exists('image_url', $data)) {
-            $fields['image_url'] = (string)$data['image_url'];
-        }
-        if (isset($data['category_id'])) {
-            $fields['category_id'] = (int)$data['category_id'];
-        }
-
-        // Kırtasiye ürün alanları yazılmadan önce belirlenir; hata olursa hiçbir şey yarım kalmaz.
-        $hasPrice = array_key_exists('sale_price', $data);
-        $storeId = 0;
-        if ($hasPrice) {
-            $storeId = $this->resolveStoreId($data['store_id'] ?? null);
-            if ($storeId <= 0) {
-                throw new Exception('Ürün güncellemesi için geçerli bir kırtasiye şubesi bulunamadı.');
-            }
-        }
-
-        if ($fields !== [] && !$this->repository->update($id, $fields)) {
-            return false;
-        }
-        if ($hasPrice) {
-            $this->repository->setPrice($id, $storeId, (float)$data['sale_price']);
-        }
-
-        return true;
-    }
-
-    public function delete(int $id): bool
-    {
-        return $this->repository->delete($id);
-    }
-
     public function adjustStock(int $productId, float $quantityChange, string $type, string $refType = 'manual', ?string $refId = null, ?string $notes = null, int|string|null $userId = null, ?int $storeId = null): bool
     {
         $resolvedStoreId = $this->resolveStoreId($storeId);
@@ -241,6 +166,10 @@ class Product
         $row['sale_price']         = (float)($row['sale_price'] ?? 0);
         $row['stock_status_label'] = $stock <= 0 ? 'Tükendi' : ($stock <= $min ? 'Kritik' : 'Yeterli');
         $row['badge_class']        = $stock <= 0 ? 'bg-danger-subtle text-danger' : ($stock <= $min ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success');
+        if (($row['store_id'] ?? null) === null) {
+            $row['stock_status_label'] = 'Satışta değil';
+            $row['badge_class']        = 'bg-secondary-subtle text-secondary';
+        }
 
         return $row;
     }

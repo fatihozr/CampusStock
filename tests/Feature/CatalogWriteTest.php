@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Controllers\Api\CategoryApiController;
-use App\Controllers\Api\ProductApiController;
 use App\Controllers\Api\StoreApiController;
 use App\Controllers\Api\UniversityApiController;
-use App\Controllers\StockController;
 use App\Helpers\Actor;
 use App\Helpers\Auth;
 use App\Models\Category;
@@ -29,7 +27,7 @@ use Tests\TestCase;
 /**
  * Katalog yazma: kategori, üniversite ve kırtasiyeyi yalnızca Genel Admin ekler ve düzenler;
  * yetki tek yerde (Role 'catalog' → Actor::canManageCatalog → CatalogService).
- * Ürün ekleme, düzenleme ve silme panelde ve API'de yok.
+ * Ürün kataloğunun kuralları ProductManagementTest'tedir.
  */
 final class CatalogWriteTest extends TestCase
 {
@@ -295,27 +293,27 @@ final class CatalogWriteTest extends TestCase
         $this->assertTrue(!in_array(false, $results, true), self::failedChecks($results));
     }
 
-    #[TestDox('Ürün yazma rotaları ve uçları yok (adjust-stock kalır); katalog yazma rotaları kayıtlı')]
-    public function testProductWriteRoutesAreGone(): void
+    #[TestDox('Ürün ve katalog yazma rotaları kayıtlı; API\'den stok ve teslim kodu uçları kapalı kalır')]
+    public function testWriteRoutesAreRegistered(): void
     {
         $routeKeys = self::routeKeys();
-        $removedProductRoutes = ['GET /products/create', 'POST /products/store', 'POST /products/update', 'POST /products/delete',
-            'POST /api/v1/products', 'PUT /api/v1/products/{id}', 'POST /api/v1/products/update', 'DELETE /api/v1/products/{id}'];
+        $productRoutes = ['GET /products/create', 'POST /products/store', 'GET /products/edit', 'POST /products/update', 'POST /products/delete',
+            'GET /products/catalog', 'POST /products/add-to-store', 'POST /products/price', 'POST /api/v1/products',
+            'PUT /api/v1/products/{id}', 'DELETE /api/v1/products/{id}', 'POST /api/v1/stores/{id}/products',
+            'PUT /api/v1/stores/{id}/products/{productId}'];
         $catalogRoutes = ['POST /categories/store', 'POST /categories/update', 'POST /universities/store', 'POST /universities/update',
             'POST /stores/store', 'POST /stores/update', 'POST /api/v1/categories', 'PUT /api/v1/categories/{id}',
             'POST /api/v1/universities', 'PUT /api/v1/universities/{id}', 'POST /api/v1/stores', 'PUT /api/v1/stores/{id}'];
+        $missing = array_diff(array_merge($productRoutes, $catalogRoutes), $routeKeys);
         $this->assertTrue(
-            array_intersect($removedProductRoutes, $routeKeys) === [] && array_diff($catalogRoutes, $routeKeys) === [] &&
-            in_array('POST /api/v1/products/adjust-stock', $routeKeys, true) && in_array('POST /api/v1/orders/verify-pickup', $routeKeys, true) &&
-            array_intersect(['store', 'update', 'destroy'], get_class_methods(ProductApiController::class)) === [] &&
-            array_intersect(['create', 'store', 'update', 'delete'], get_class_methods(StockController::class)) === [] &&
-            !file_exists(self::root() . '/app/Views/stock/create.php') && !file_exists(self::root() . '/app/Views/dashboard/partials/quick-action-modal.php'),
-            implode(', ', array_merge(array_intersect($removedProductRoutes, $routeKeys), array_diff($catalogRoutes, $routeKeys)))
+            $missing === [] &&
+            in_array('POST /api/v1/products/adjust-stock', $routeKeys, true) && in_array('POST /api/v1/orders/verify-pickup', $routeKeys, true),
+            implode(', ', $missing)
         );
     }
 
     // Panel: ekleme/düzenleme pencereleri yalnızca Genel Admin'e çizilir; ürün yazma öğeleri hiç yok.
-    #[TestDox("Panel: kategori, üniversite ve kırtasiye ekleme/düzenleme pencereleri yalnızca Genel Admin'e; ürün ekleme/düzenleme/silme öğesi yok")]
+    #[TestDox("Panel: kategori, üniversite ve kırtasiye ekleme/düzenleme pencereleri yalnızca Genel Admin'e")]
     public function testPanelShowsCatalogFormsOnlyToAdmin(): void
     {
         Auth::login(self::API_USERS['admin']);
@@ -328,8 +326,6 @@ final class CatalogWriteTest extends TestCase
         [$managerCategoryHtml] = self::renderPanelView('category/index', ['categories' => (new Category())->getAll()]);
         [$managerStoresHtml] = self::renderPanelView('stores/index', ['universities' => (new University())->getAll(), 'stores' => (new Store())->getAll()]);
         Auth::logout();
-        $stockViewsSource = self::source('app/Views/stock/index.php') . self::source('app/Views/stock/detail.php')
-            . self::source('app/Views/dashboard/index.php') . self::source('public/assets/js/products.js');
         $catalogJs = self::source('public/assets/js/catalog.js');
         $checks = [
             'uyarısız' => $adminCategoryWarnings === [] && $adminStoresWarnings === [],
@@ -342,7 +338,6 @@ final class CatalogWriteTest extends TestCase
                 && str_contains($adminStoresHtml, 'universities/update') && str_contains($adminStoresHtml, 'stores/update'),
             'flash kaçışlı' => str_contains($adminStoresHtml, 'Uyarı &lt;b&gt;'),
             'KAdmin pencere görmez' => !str_contains($managerCategoryHtml, 'categoryFormModal') && !str_contains($managerStoresHtml, 'FormModal'),
-            'ürün yazma öğesi yok' => !preg_match('/addProductModal|editProductModal|quickActionModal|products\/(create|store|update|delete)\b/', $stockViewsSource),
             'catalog.js metni value ile yazar' => !str_contains($catalogJs, 'innerHTML') && str_contains($catalogJs, "querySelectorAll('[data-catalog-modal]')"),
         ];
         $this->assertTrue(!in_array(false, $checks, true), self::failedChecks($checks));

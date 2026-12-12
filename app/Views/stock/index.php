@@ -16,7 +16,15 @@ include dirname(__DIR__) . '/partials/header.php';
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
                 <div>
                     <h4 class="fw-bold mb-1 text-dark">Ürünler ve Stok</h4>
-                    <p class="text-muted mb-0">Supabase ürün ve stok kayıtları</p>
+                    <p class="text-muted mb-0">Ürün kataloğu ve kırtasiye stokları</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <?php if ($selectedStoreId !== null): ?>
+                        <a href="<?= base_url('products/catalog?store_id=' . (int)$selectedStoreId) ?>" class="btn btn-primary"><i class="bi bi-journal-plus me-1"></i>Katalogdan ekle</a>
+                        <a href="<?= base_url('products/create?store_id=' . (int)$selectedStoreId) ?>" class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Yeni ürün</a>
+                    <?php elseif (Auth::hasRole('admin')): ?>
+                        <a href="<?= base_url('products/create') ?>" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Yeni ürün</a>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -122,7 +130,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 <?php if (!empty($product['image_url'])): ?>
                                                     <img src="<?= e($product['image_url']) ?>" alt="" width="44" height="44" class="rounded object-fit-cover">
                                                 <?php else: ?>
-                                                    <div class="rounded bg-light d-flex align-items-center justify-content-center" style="width:44px;height:44px"><i class="bi bi-box text-secondary"></i></div>
+                                                    <div class="rounded bg-light d-flex align-items-center justify-content-center product-thumb-placeholder"><i class="bi bi-box text-secondary"></i></div>
                                                 <?php endif; ?>
                                                 <div>
                                                     <a class="fw-semibold text-dark text-decoration-none" href="<?= base_url('products/detail?id=' . (int)$product['id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>"><?= e($product['name']) ?></a>
@@ -131,8 +139,8 @@ include dirname(__DIR__) . '/partials/header.php';
                                             </div>
                                         </td>
                                         <td><?= e($product['category_name'] ?? '—') ?></td>
-                                        <td class="text-end"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</td>
-                                        <td class="text-end <?= (float)$product['current_stock'] <= 0 ? 'text-danger fw-bold' : '' ?>"><?= number_format((float)$product['current_stock'], 0, ',', '.') ?></td>
+                                        <td class="text-end"><?= $product['store_id'] === null ? '—' : number_format((float)$product['sale_price'], 2, ',', '.') . ' ₺' ?></td>
+                                        <td class="text-end <?= $product['store_id'] !== null && (float)$product['current_stock'] <= 0 ? 'text-danger fw-bold' : '' ?>"><?= $product['store_id'] === null ? 'Satışta değil' : number_format((float)$product['current_stock'], 0, ',', '.') ?></td>
                                         <td class="text-end text-nowrap">
                                             <a href="<?= base_url('products/detail?id=' . (int)$product['id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-sm btn-outline-primary" title="Detay"><i class="bi bi-eye"></i></a>
                                             <?php if (Auth::canAdjustStoreStock()): ?>

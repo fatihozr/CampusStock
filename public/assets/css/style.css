@@ -885,3 +885,19 @@ a:hover { color: var(--c-primary-hover); }
     background: #fef9c3;
     box-shadow: 0 0 0 4px #fef9c3;
 }
+
+/* Ürün ekranları (stock/index, stock/detail, products/form) */
+.product-thumb-placeholder {
+    width: 44px;
+    height: 44px;
+}
+
+.product-detail-image {
+    max-height: 240px;
+    width: 100%;
+    object-fit: contain;
+}
+
+.product-form-container {
+    max-width: 760px;
+}

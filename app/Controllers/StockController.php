@@ -9,6 +9,7 @@ use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\StockMovement;
+use App\Services\ProductCatalogService;
 use App\Services\StockService;
 use DomainException;
 use Throwable;
@@ -72,6 +73,7 @@ class StockController
             'product'      => $product,
             'selectedStoreId' => $storeId,
             'movements'    => $movements,
+            'canEdit'      => (new ProductCatalogService())->canEdit(Actor::fromAuth(), $storeId, $id),
             'flashSuccess' => $_SESSION['flash_success'] ?? null,
             'flashError'   => $_SESSION['flash_error'] ?? null
         ]);

@@ -44,7 +44,7 @@
 
 ## 5. İşleve Dayalı Gereksinimler (10 Adet)
 1. Kullanıcılar güvenli giriş/çıkış yapabilmeli ve rolüne göre yetkilendirilmelidir.
-2. Genel Admin kategori, üniversite ve kırtasiye ekleyip düzenleyebilmeli; KAdmin atandığı kırtasiyede stok giriş/çıkışı yapabilmelidir.
+2. Genel Admin kategori, üniversite, kırtasiye ve katalog ürünü ekleyip düzenleyebilmeli, geçmişi olmayan ürünü silebilmeli; KAdmin katalogdaki ürünü kırtasiyesine ekleyip fiyatını belirleyebilmeli, katalogda olmayan ürünü ekleyebilmeli ve stok giriş/çıkışı yapabilmelidir.
 3. Arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir.
 5. Öğrenci sepetinde fiyat, miktar ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır.
@@ -65,19 +65,20 @@
 
 ---
 
-## 7. Örnek Kullanıcı Senaryoları (5 Adet)
+## 7. Örnek Kullanıcı Senaryoları (6 Adet)
 1. **Sipariş teslimi:** KAdmin `/orders` ekranında siparişi açar ve durumunu Hazırlanıyor → Teslim edildi olarak günceller.
 2. **Kritik Stok Uyarısı & Girişi:** Yönetici üst bardaki bildirim zilinde kritik stok uyarısını görür, `/products?tab=critical` sayfasına gider ve "Stok Girişi" modalından stok ekler.
 3. **Öğrenci iadesi:** Öğrenci `/account/orders` sayfasında teslim edilmiş siparişin ürün satırından iade talebi açar; KAdmin `/returns` sayfasından talebi onaylar ve ürün stoğa geri döner.
 4. **Kampüs Şubesi Ekleme:** Genel Admin `/stores` sayfasından yeni üniversite ve kırtasiye şubesi tanımlar.
-5. **Harici Frontend API Girişi:** React/mobil istemci `POST /api/v1/auth/login` ile Bearer token alır ve `GET /api/v1/stores/1/products` ile ürünleri çeker.
+5. **Yeni ürün:** KAdmin `/products/catalog` sayfasında ürünü arar; varsa fiyat ve açılış stoğuyla kırtasiyesine ekler, yoksa `/products/create` ile adını, kategorisini, görselini, fiyatını ve stoğunu girer. Ürün o kırtasiyede satışa açılır; hatalı girdide form alan alan uyarır.
+6. **Harici Frontend API Girişi:** React/mobil istemci `POST /api/v1/auth/login` ile Bearer token alır ve `GET /api/v1/stores/1/products` ile ürünleri çeker.
 
 ---
 
 ## 8. Kullanıcı Rolleri ve Yetkiler
 * **Genel Admin (`admin`):** Tüm üniversiteler, kırtasiyeler, kullanıcılar, roller, raporlar ve stok işlemleri üzerinde tam yetki.
-* **Kırtasiye Yöneticisi (`kadmin`):** Bağlı olduğu kırtasiyenin ürünlerini, stok giriş/çıkışlarını, siparişlerini (durum güncelleme) ve iade taleplerini yönetir.
-* **Üye / Öğrenci (`uye`):** Kendi üniversitesindeki kırtasiyeleri görüntüler, sepet oluşturur, sipariş verir ve iade/değerlendirme yapar.
+* **Kırtasiye Yöneticisi (`kadmin`):** Bağlı olduğu kırtasiyenin ürünlerini, stok giriş/çıkışlarını, siparişlerini (durum güncelleme) ve iade taleplerini yönetir. Ürünün ad, açıklama ve görselini yalnızca tek satıcısı kendi kırtasiyesiyken değiştirir; başka kırtasiye de satıyorsa bu yetki Genel Admin'dedir.
+* **Üye / Öğrenci (`uye`):** Kendi üniversitesindeki kırtasiyeleri görüntüler, sepet oluşturur, sipariş verir ve iade talebi açar. Ürün puanlama ve yorum planlanıyor.
 
 ---
 

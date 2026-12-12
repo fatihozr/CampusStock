@@ -142,17 +142,20 @@ final class SupabaseProductRepository implements ProductRepository
         return $query;
     }
 
-    public function create(array $product): int
+    public function create(array $product, ?array $listing = null): int
     {
-        $inserted = $this->client()->insert('urun', [
-            'urun_adi'    => $product['name'],
-            'aciklama'    => $product['description'],
-            'gorsel_url'  => $product['image_url'],
-            'kategori_id' => $product['category_id'],
+        $sb = $this->client();
+        $newId = (int)$sb->rpc('campusstock_create_product', [
+            'p_ad'          => $product['name'],
+            'p_aciklama'    => $product['description'],
+            'p_gorsel_url'  => $product['image_url'],
+            'p_kategori_id' => $product['category_id'],
+            'p_kirtasiye_id' => $listing['store_id'] ?? null,
+            'p_fiyat'       => $listing['price'] ?? null,
+            'p_miktar'      => $listing['quantity'] ?? null,
+            'p_yonetici_id' => $listing['manager_id'] ?? null,
         ]);
-
-        $row = $inserted[0] ?? $inserted;
-        $newId = (int)($row['urun_id'] ?? 0);
+        $this->clearProductCaches();
         if ($newId <= 0) {
             throw new Exception('Supabase ürün oluşturulamadı.');
         }
@@ -173,44 +176,66 @@ final class SupabaseProductRepository implements ProductRepository
                 $payload[$column] = $fields[$key];
             }
         }
-        if ($payload !== []) {
-            $this->client()->update('urun', ['urun_id' => 'eq.' . $id], $payload);
+        if ($payload === []) {
+            return $this->client()->findOne('urun', ['urun_id' => 'eq.' . $id], 'urun_id') !== null;
         }
-        return true;
+        return $this->client()->update('urun', ['urun_id' => 'eq.' . $id], $payload, true) !== [];
     }
 
-    public function setPrice(int $productId, int $storeId, float $price): void
+    public function addToStore(int $productId, int $storeId, float $price, int $quantity, string $managerId): void
     {
-        $sb = $this->client();
-        $filters = [
+        $this->client()->rpc('campusstock_add_product_to_store', [
+            'p_urun_id'      => $productId,
+            'p_kirtasiye_id' => $storeId,
+            'p_fiyat'        => $price,
+            'p_miktar'       => $quantity,
+            'p_yonetici_id'  => $managerId,
+        ]);
+        $this->clearProductCaches();
+    }
+
+    public function updatePrice(int $productId, int $storeId, float $price): bool
+    {
+        $updated = $this->client()->update('stok', [
             'urun_id'      => 'eq.' . $productId,
             'kirtasiye_id' => 'eq.' . $storeId,
-        ];
+        ], ['fiyat' => $price], true);
+        return $updated !== [];
+    }
 
-        if ($sb->findOne('stok', $filters) !== null) {
-            if ($sb->update('stok', $filters, ['fiyat' => $price], true) === []) {
-                throw new Exception('Ürün fiyatı güncellenemedi; lütfen tekrar deneyin.');
-            }
-            return;
-        }
-
-        // Miktar gönderilmez (011): çakışmada var olan stoğu sıfırlamaz, yeni satır 0 ile başlar.
-        $inserted = $sb->upsert('stok', [
-            'urun_id'      => $productId,
-            'kirtasiye_id' => $storeId,
-            'fiyat'        => $price,
-        ], 'urun_id,kirtasiye_id');
-        if ($inserted === []) {
-            throw new Exception('Ürün fiyatı kaydedilemedi.');
-        }
+    public function sellerStoreIds(int $productId): array
+    {
+        $rows = $this->client()->selectAllPages('stok', [
+            'select'  => 'kirtasiye_id',
+            'urun_id' => 'eq.' . $productId,
+            'order'   => 'kirtasiye_id.asc',
+        ]);
+        return array_map(fn (array $row): int => (int)$row['kirtasiye_id'], $rows);
     }
 
     public function delete(int $id): bool
     {
-        $sb = $this->client();
-        $sb->delete('stok', ['urun_id' => 'eq.' . $id]);
-        $sb->delete('urun', ['urun_id' => 'eq.' . $id]);
+        try {
+            $this->client()->rpc('campusstock_delete_product', ['p_urun_id' => $id]);
+        } catch (Exception $e) {
+            if (str_contains($e->getMessage(), 'urun_kullanimda')) {
+                throw new RecordInUse('Ürünün stok hareketi, sipariş veya sepet kaydı var.', 409, $e);
+            }
+            if (str_contains($e->getMessage(), 'urun_bulunamadi')) {
+                return false;
+            }
+            throw $e;
+        } finally {
+            $this->clearProductCaches();
+        }
         return true;
+    }
+
+    /** RPC'ler tablo önbelleğini kendiliğinden temizlemez; liste bir sonraki istekte güncel okunur. */
+    private function clearProductCaches(): void
+    {
+        $this->client()->clearCache('urun');
+        $this->client()->clearCache('stok');
     }
 
     public function firstStoreId(): int

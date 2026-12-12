@@ -15,7 +15,7 @@ use Throwable;
  * Kategori, üniversite ve kırtasiye tanımlarının eklenmesi ve düzenlenmesi (K10).
  * Yetkinin tek kontrol noktası burasıdır: Actor::canManageCatalog (rolün 'catalog' yetkisi,
  * yalnızca Genel Admin). Web rotaları ve API uçları bu servisi çağırır.
- * Ürün kataloğu (ürün ekleme, düzenleme, silme) panelde ve API'de yoktur.
+ * Ürün kataloğu ayrı servistedir: ProductCatalogService.
  */
 final class CatalogService
 {

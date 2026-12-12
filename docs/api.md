@@ -36,7 +36,7 @@ Hata durumunda:
 
 ## 📦 2. Ürün ve Stok API'leri (`/products`)
 
-> **Not:** Ürünler API'den yalnızca okunur. Ürün ekleme, güncelleme ve silme uçları (`POST /api/v1/products`, `PUT /api/v1/products/{id}`, `POST /api/v1/products/update`, `DELETE /api/v1/products/{id}`) 2026-12-12'de kaldırıldı ve **404** döner (K10; 13. bölüm). 2.3'teki stok ucu `403` döner. Stok giriş/çıkışı panelden (`POST /products/stock-in`, `/products/stock-out`) yalnızca kırtasiyeye atanmış KAdmin tarafından yapılır; Genel Admin stok hareketi yapmaz.
+> **Not:** Ürün ekleme, güncelleme, silme, kırtasiyede satışa açma ve fiyat uçları 2.4–2.8'dedir. 2.3'teki stok ucu `403` döner. Stok giriş/çıkışı panelden (`POST /products/stock-in`, `/products/stock-out`) yalnızca kırtasiyeye atanmış KAdmin tarafından yapılır; Genel Admin stok hareketi yapmaz.
 
 ### 2.1 Tüm Ürünleri Listele & Filtrele
 - **Metot:** `GET`
@@ -99,6 +99,25 @@ Hata durumunda:
   "notes": "Toptancıdan yeni koli girişi"
 }
 ```
+
+---
+
+### 2.4–2.8 Ürün yazma uçları
+
+Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CSRF-Token` başlığı zorunludur.
+
+| # | Metot ve adres | Kim | Gövde | Başarı |
+|---|---|---|---|---|
+| 2.4 | `POST /api/v1/products` | Genel Admin, KAdmin | `name`, `category_id`, `description?`; KAdmin için ayrıca `price`, `quantity`, `store_id?`. Görsel için `multipart/form-data` ile `image` | `201` |
+| 2.5 | `PUT /api/v1/products/{id}` | Genel Admin; KAdmin yalnızca ürünün tek satıcısı kendi kırtasiyesiyse | `name`, `category_id`, `description?`, `remove_image?`, `store_id?` | `200` |
+| 2.6 | `DELETE /api/v1/products/{id}` | Genel Admin | — | `200` |
+| 2.7 | `POST /api/v1/stores/{id}/products` | O kırtasiyenin KAdmin'i | `product_id`, `price`, `quantity` | `201` |
+| 2.8 | `PUT /api/v1/stores/{id}/products/{productId}` | O kırtasiyenin KAdmin'i | `price` | `200` |
+
+- `data`, ürünün 2.1'deki biçimidir (silmede yalnızca `id`). Hiçbir kırtasiyede satılmayan üründe `store_id` ve `sale_price` `null` döner.
+- `price` 0 veya pozitiftir, en fazla 2 ondalık (`12.50` veya `"12,50"`); `quantity` 0 veya pozitif tam sayıdır ve açılış stoğu olarak `Giriş` hareketiyle yazılır.
+- `PUT` tam güncellemedir: gönderilmeyen `description` boşalır. Görsel yalnızca `POST` ile yüklenebilir (JPEG, PNG, WebP; en fazla 2 MB); var olan ürünün görseli panelden değiştirilir.
+- Hata kodları: `400` yoldaki kimlik geçersiz, `403` yetki yok, `404` ürün yok veya kırtasiyede satılmıyor, `409` aynı adda ürün var, ürün zaten satışta veya geçmişi olduğu için silinemiyor, `422` alan hataları (`errors`: alan adı → mesaj), `500` kayıt yazılamadı.
 
 ---
 
@@ -710,7 +729,7 @@ Temizlik planının 7. aşamasında yerel mod kaldırıldı (K7). Davranış de�
 - Web girişi (`POST /login`) yalnızca `email` alanını okur; kullanıcı adıyla giriş (`username_or_email`) kalktı.
 - Günlük ve aylık sipariş özetleri (`daily-z-report`, dashboard, raporlar) gün sınırını Europe/Istanbul saatiyle hesaplar. Önceden sınır UTC gece yarısıydı ve 00:00–03:00 arasındaki siparişler önceki güne sayılıyordu. Takvimde olmayan tarih (`2026-02-30`) artık `422` döner (önceden 2 Mart sayılıyordu).
 
-Panelden katalog yazma kararıyla (K10, 2026-12-12) ürün ekleme, düzenleme ve silme kaldırıldı. Bu adresler hiçbir kullanıcıya açık değildi (panel `403`, API `403` dönüyordu); artık **404** döner:
+Panelden katalog yazma kararıyla (K10, 2026-12-12) ürün ekleme, düzenleme ve silme bir süre kaldırıldı. Aynı gün alınan yeni kararla yeniden açıldı; güncel adresler 2.4–2.8'dedir. Yalnızca `POST /api/v1/products/update` geri gelmedi. O sırada kaldırılan adresler:
 
 | Kaldırılan adres | Ne yapıyordu |
 |---|---|
