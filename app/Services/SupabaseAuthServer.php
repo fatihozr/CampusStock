@@ -57,6 +57,19 @@ final class SupabaseAuthServer implements AuthServer
         }
     }
 
+    public function updateEmail(string $accessToken, string $newEmail): bool
+    {
+        try {
+            $this->client->authUpdateCurrentUserWithAccessToken($accessToken, ['email' => $newEmail]);
+        } catch (RuntimeException $e) {
+            if (in_array($e->getCode(), [400, 422], true)) {
+                return false;
+            }
+            throw $e;
+        }
+        return true;
+    }
+
     /** @param callable(): array<string, mixed> $call */
     private function sessionOrNull(callable $call): ?array
     {

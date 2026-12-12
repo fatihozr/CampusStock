@@ -26,4 +26,10 @@ interface AuthServer
 
     /** Token'ın oturumunu kapatır. Token zaten geçersizse sessizce döner. */
     public function signOut(string $accessToken): void;
+
+    /**
+     * Oturumun e-postasını değiştirir; Supabase yeni adrese doğrulama bağlantısı gönderir.
+     * Adres kabul edilmezse (geçersiz ya da başka hesapta) false döner.
+     */
+    public function updateEmail(string $accessToken, string $newEmail): bool;
 }

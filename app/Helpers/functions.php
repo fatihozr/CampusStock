@@ -55,7 +55,7 @@ if (!function_exists('redirect')) {
     /**
      * Redirect to relative path or absolute URL
      */
-    function redirect(string $path): void
+    function redirect(string $path): never
     {
         if (!headers_sent()) {
             if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {

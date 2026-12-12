@@ -50,6 +50,7 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\SupabaseClient;
 use App\Services\DashboardService;
+use App\Services\AccountService;
 use App\Repositories\Repositories;
 use Tests\Repositories\InMemoryCartRepository;
 use Tests\Repositories\InMemoryCategoryRepository;
@@ -1044,6 +1045,18 @@ final class FakeAuthServerForTests implements \App\Services\AuthServer
     public function signOut(string $accessToken): void
     {
         unset($this->sessions[$accessToken]);
+    }
+
+    /** @var list<array{token: string, email: string}> */
+    public array $emailUpdates = [];
+
+    public function updateEmail(string $accessToken, string $newEmail): bool
+    {
+        if (!isset($this->sessions[$accessToken]) || $newEmail === 'alinmis@example.com') {
+            return false;
+        }
+        $this->emailUpdates[] = ['token' => $accessToken, 'email' => $newEmail];
+        return true;
     }
 
     private function newSession(array $user): array
@@ -2196,6 +2209,42 @@ assertTest(
         && $searchResults === []
         && $firstProductName !== '' && $searchHits !== []
         && array_keys($searchHits[0]) === ['type', 'title', 'subtitle', 'url']
+);
+
+// Hesap işlemleri AccountService'te: üniversite seçimi listede olmalı; e-posta değişikliği
+// şifreyle yeniden doğrular, başka kullanıcının bilgisini ve kullanılamayan adresi reddeder.
+resetTestData();
+$accountAuth = new FakeAuthServerForTests([
+    'ogrenci@kampus.test' => ['password' => 'Dogru.123', 'user' => ['id' => '3', 'email' => 'ogrenci@kampus.test']],
+    'diger@kampus.test'   => ['password' => 'Dogru.123', 'user' => ['id' => '4', 'email' => 'diger@kampus.test']],
+]);
+$accountService = new AccountService(authServer: $accountAuth);
+$accountMessage = static function (callable $call): ?string {
+    try {
+        $call();
+        return null;
+    } catch (DomainException $e) {
+        return $e->getMessage();
+    }
+};
+$universityIdForAccount = (int)((new University())->getAll()[0]['id'] ?? 0);
+$accountChecks = [
+    'geçersiz üniversite'   => $accountMessage(fn() => $accountService->changeUniversity('3', ['1'], [])) === 'Lütfen listeden geçerli bir üniversite seçin.',
+    'listede olmayan'       => $accountMessage(fn() => $accountService->changeUniversity('3', '99999', [])) === 'Seçilen üniversite listede bulunamadı. Lütfen tekrar seçin.',
+    'geçerli üniversite'    => $universityIdForAccount > 0 && $accountService->changeUniversity('3', (string)$universityIdForAccount, []) === $universityIdForAccount,
+    'aynı e-posta'          => $accountMessage(fn() => $accountService->requestEmailChange('3', 'ogrenci@kampus.test', 'Dogru.123', 'OGRENCI@kampus.test')) === 'Yeni e-posta mevcut e-postadan farklı olmalıdır.',
+    'yanlış şifre'          => $accountMessage(fn() => $accountService->requestEmailChange('3', 'ogrenci@kampus.test', 'yanlis', 'yeni@kampus.test')) === 'Mevcut e-posta veya şifre doğrulanamadı.',
+    'başka kullanıcı'       => $accountMessage(fn() => $accountService->requestEmailChange('3', 'diger@kampus.test', 'Dogru.123', 'yeni@kampus.test')) === 'Girilen bilgiler oturum açmış kullanıcıya ait değil.',
+    'kullanılamayan adres'  => $accountMessage(fn() => $accountService->requestEmailChange('3', 'ogrenci@kampus.test', 'Dogru.123', 'alinmis@example.com')) === 'Yeni e-posta adresi kullanılamıyor veya başka bir hesaba bağlı.',
+    'hiç güncelleme olmadı' => $accountAuth->emailUpdates === [],
+    'başarılı istek'        => $accountMessage(fn() => $accountService->requestEmailChange('3', ' ogrenci@kampus.test ', 'Dogru.123', 'yeni@kampus.test')) === null
+        && count($accountAuth->emailUpdates) === 1 && $accountAuth->emailUpdates[0]['email'] === 'yeni@kampus.test',
+];
+$accountControllerSource = (string)file_get_contents(__DIR__ . '/../app/Controllers/AccountController.php');
+assertTest(
+    "Hesap işlemleri AccountService'te; controller SupabaseClient'ı doğrudan kullanmaz",
+    !in_array(false, $accountChecks, true) && !str_contains($accountControllerSource, 'SupabaseClient'),
+    implode(', ', array_keys(array_filter($accountChecks, fn(bool $ok): bool => !$ok)))
 );
 
 // Pano: grafik verisi inline script yerine canvas özniteliklerinde, kaçışlı JSON olarak gelir;
