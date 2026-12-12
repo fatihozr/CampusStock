@@ -43,7 +43,7 @@
 ---
 
 ## 5. İşleve Dayalı Gereksinimler (10 Adet)
-1. Kullanıcılar güvenli giriş/çıkış yapabilmeli ve rolüne göre yetkilendirilmelidir.
+1. Ziyaretçi oturum açmadan ana sayfada (`/`) sitenin ne işe yaradığını, nasıl çalıştığını, rolleri ve kırtasiyesi olan kampüsleri (kırtasiye adı, adresi, çalışma saatleri) görebilmeli; buradan kayda, girişe ve kırtasiye başvurusuna geçebilmelidir. Kullanıcılar güvenli giriş/çıkış yapabilmeli ve rolüne göre yetkilendirilmelidir.
 2. Genel Admin kategori, üniversite, kırtasiye ve katalog ürünü ekleyip düzenleyebilmeli, geçmişi olmayan ürünü silebilmeli; KAdmin katalogdaki ürünü kırtasiyesine ekleyip fiyatını belirleyebilmeli, katalogda olmayan ürünü ekleyebilmeli ve stok giriş/çıkışı yapabilmelidir.
 3. Arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir.
@@ -65,7 +65,7 @@
 
 ---
 
-## 7. Örnek Kullanıcı Senaryoları (8 Adet)
+## 7. Örnek Kullanıcı Senaryoları (9 Adet)
 1. **Sipariş teslimi:** KAdmin `/orders` ekranında siparişi açar ve durumunu Hazırlanıyor → Teslim edildi olarak günceller.
 2. **Kritik Stok Uyarısı & Girişi:** Yönetici üst bardaki bildirim zilinde kritik stok uyarısını görür, `/products?tab=critical` sayfasına gider ve "Stok Girişi" modalından stok ekler.
 3. **Öğrenci iadesi:** Öğrenci `/account/orders` sayfasında teslim edilmiş siparişin ürün satırından iade talebi açar; KAdmin `/returns` sayfasından talebi onaylar ve ürün stoğa geri döner.
@@ -74,6 +74,7 @@
 6. **Harici Frontend API Girişi:** React/mobil istemci `POST /api/v1/auth/login` ile Bearer token alır ve `GET /api/v1/stores/1/products` ile ürünleri çeker.
 7. **Sepet:** Öğrenci `/shop` sayfasında kırtasiyesini seçer; ürün kartları hemen görünür. Karttaki **Sepete ekle** düğmesine basınca düğme **− 1 +** olur, sayfa yenilenmez ve yerinden kaymaz. Sağdaki sepet şeridinde (telefonda sağ alttaki düğmeyle açılan panelde) kalemler, adetler ve toplam anında güncellenir. Stoktan fazla eklemek istenirse "Yetersiz stok" uyarısı çıkar. **Siparişi tamamla** teslimat ve ödeme penceresini açar.
 8. **Kırtasiye başvurusu:** Öğrenci menüdeki **Kırtasiye Başvurusu** sayfasında (`/store-application`) kırtasiye adını, adresini, telefonunu, vergi numarasını ve çalışma saatlerini girer; hatalı alanlar formda tek tek işaretlenir. Genel Admin **Kırtasiye Başvuruları** sayfasında (`/store-applications`) başvuruyu görür ve onaylar. Kırtasiye öğrencinin üniversitesinde açılır; öğrenci çıkış yapıp aynı bilgilerle girdiğinde kırtasiye paneline yönlenir ve üye listesinde artık görünmez. Reddedilen başvuruda öğrenci gerekçeyi kendi sayfasında görür.
+9. **İlk ziyaret:** Ziyaretçi site adresini açar; ana sayfada (`/`) adımları ve kendi üniversitesindeki kırtasiyeleri görür, **Öğrenci olarak kayıt ol** ile kayıt sayfasına geçer. Oturumu açık bir kullanıcı aynı sayfada **Panele git** bağlantısını görür. Kırtasiye listesi yüklenemezse sayfa yine açılır ve kısa bir uyarı gösterilir.
 
 ---
 

@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 194 dosya temiz |
+| Söz dizimi (`composer lint`) | 205 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 193 test, 321 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 204 test, 532 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -59,6 +59,21 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | API | `GET`, `POST`, `PUT`, `DELETE` ve geçersiz yol kimliği | `200`, `201`, `200`, `200`, `400` |
 | Ekran | Başvuru formu ve Genel Admin listesi; menü bağlantıları | Her alanın etiketi ve hata yeri var, çıktı kaçışlı, PHP uyarısı yok |
 | Kural | Yönetici formu (`UserAccountTest`) | Tek kırtasiye seçilir; birden fazla kırtasiye ve yöneticisi olan kırtasiye reddedilir |
+
+## Ana sayfa, iskelet ve ortak bileşenler (`tests/Feature/HomePageTest.php`, `tests/Feature/LayoutTest.php`, `tests/Feature/ComponentsTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Ana sayfa verisi | Yalnızca kırtasiyesi olan üniversiteler, Türkçe sırayla; kırtasiyede yalnızca ad, adres, saat (vergi no ve telefon yok) |
+| Başarılı | `GET /` | Oturum istemez, `HomeController::index`'e gider |
+| Ekran | Ziyaretçi ve oturum açmış kullanıcı | Ziyaretçi giriş/kayıt, kullanıcı "Panele git" görür; tek `<h1>`; adlar kaçışlı |
+| Hatalı durum | Kırtasiye yok / Supabase hatası | Boş durum; hata olursa sayfa açılır, kısa uyarı çıkar, teknik ayrıntı yalnızca loga yazılır |
+| Kural | Tek iskelet | `<!DOCTYPE>` yalnızca `partials/header.php` ve bağımsız hata sayfalarında |
+| Güvenlik | CDN dosyaları | Her jsdelivr dosyası sabit sürümlü, `sha384` bütünlük kontrollü ve `crossorigin`; Chart.js yalnızca panoda |
+| Ekran | Flash, sayfa başlığı, boş durum, durum rozeti | Değerler kaçışlı; hata `role="alert"`, başarı `role="status"`; rozet rengi duruma göre; boş durumda "—" |
+| Kural | Kopya yok | Hiçbir sayfa flash mesajını kendisi basmaz; durum rozetleri ortak bileşenden gelir |
+
+375 px ve 1280 px ekran görüntüleriyle elle bakıldı: ana sayfada yatay kaydırma yok, menü düğmeleri tek satırda.
 
 ## Testlerin kapsamadıkları
 

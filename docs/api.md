@@ -739,6 +739,8 @@ async function submitCampusOrder(storeId, cartItems) {
 
 ## 🗑️ 13. Kaldırılan Web Adresleri
 
+**Değişen web adresi (2026-12-12):** `GET /` artık girişe veya panele yönlendirmez; herkese açık ana sayfayı (`HomeController::index`) **200** ile döndürür. Oturum açmış kullanıcı sayfada "Panele git" bağlantısını görür. `/api/v1` uçlarında değişiklik yok.
+
 Temizlik planının 2. aşamasında eski öğrenci mağazası (`MagazaController`) silindi. Aşağıdaki web adresleri eskiden `/shop`, `/account/orders` veya `/dashboard`'a yönlendiriyordu; artık **404** döner. Öğrenci mağazası `/shop`, sipariş geçmişi `/account/orders` adresindedir.
 
 | Eski adres | Eskiden yönlendirdiği yer |
