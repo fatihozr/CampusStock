@@ -22,4 +22,7 @@ interface CategoryRepository
     public function find(int $id): ?array;
 
     public function create(string $name): int;
+
+    /** @return array<string, mixed>|null güncellenen satır; kategori yoksa null */
+    public function update(int $id, string $name): ?array;
 }

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Helpers\Actor;
 use App\Models\Store;
 use App\Models\Product;
+use App\Services\CatalogService;
 use App\Services\StoreAccessService;
 
 class StoreApiController extends BaseApiController
@@ -88,6 +90,32 @@ class StoreApiController extends BaseApiController
             ],
             'products' => $products
         ], 'Mağaza ürünleri listelendi.');
+    }
+
+    /**
+     * POST /api/v1/stores (yalnızca Genel Admin)
+     */
+    public function store(): void
+    {
+        $body = $this->getJsonBody();
+        $this->catalogWrite(
+            fn(CatalogService $catalog, Actor $actor): array => $catalog->createStore($actor, $body),
+            'Kırtasiye eklendi.',
+            201
+        );
+    }
+
+    /**
+     * PUT /api/v1/stores/{id} (yalnızca Genel Admin)
+     */
+    public function update(mixed $id = null): void
+    {
+        $storeId = $this->requirePathId($id, 'Geçersiz mağaza kimliği.');
+        $body = $this->getJsonBody();
+        $this->catalogWrite(
+            fn(CatalogService $catalog, Actor $actor): array => $catalog->updateStore($actor, $storeId, $body),
+            'Kırtasiye güncellendi.'
+        );
     }
 
     private function ensureStoreAccess(array $user, array $store): void

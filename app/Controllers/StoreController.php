@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Helpers\Actor;
 use App\Helpers\Auth;
 use App\Models\University;
 use App\Models\Store;
+use App\Services\CatalogService;
 
 class StoreController
 {
+    use HandlesCatalogWrites;
+
     private University $universityModel;
     private Store $storeModel;
 
@@ -22,35 +26,56 @@ class StoreController
 
     public function index(): void
     {
-        $universities = $this->universityModel->getAll();
-        $stores = $this->storeModel->getAll();
-
         view('stores.index', [
             'pageTitle'    => 'Üniversiteler & Kırtasiye Şubeleri',
-            'universities' => $universities,
-            'stores'       => $stores
+            'universities' => $this->universityModel->getAll(),
+            'stores'       => $this->storeModel->getAll(),
+            'flashSuccess' => $_SESSION['flash_success'] ?? null,
+            'flashError'   => $_SESSION['flash_error'] ?? null,
         ]);
+
+        unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     }
 
+    /** POST /universities/store */
     public function storeUniversity(): void
     {
-        Auth::denyManagementWrite();
-        if (!empty($_POST['name']) && !empty($_POST['city'])) {
-            $this->universityModel->store($_POST);
-            $_SESSION['flash_message'] = 'Yeni üniversite başarıyla eklendi.';
-            $_SESSION['flash_type'] = 'success';
-        }
-        redirect('/stores');
+        $this->runCatalogWrite(
+            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->createUniversity($actor, $_POST),
+            'Yeni üniversite eklendi.',
+            '/stores'
+        );
     }
 
+    /** POST /universities/update */
+    public function updateUniversity(): void
+    {
+        $id = self::postedId();
+        $this->runCatalogWrite(
+            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->updateUniversity($actor, $id, $_POST),
+            'Üniversite bilgileri güncellendi.',
+            '/stores'
+        );
+    }
+
+    /** POST /stores/store */
     public function storeBranch(): void
     {
-        Auth::denyManagementWrite();
-        if (!empty($_POST['name']) && !empty($_POST['university_id'])) {
-            $this->storeModel->store($_POST);
-            $_SESSION['flash_message'] = 'Yeni kırtasiye şubesi başarıyla eklendi.';
-            $_SESSION['flash_type'] = 'success';
-        }
-        redirect('/stores');
+        $this->runCatalogWrite(
+            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->createStore($actor, $_POST),
+            'Yeni kırtasiye şubesi eklendi.',
+            '/stores'
+        );
+    }
+
+    /** POST /stores/update */
+    public function updateBranch(): void
+    {
+        $id = self::postedId();
+        $this->runCatalogWrite(
+            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->updateStore($actor, $id, $_POST),
+            'Kırtasiye bilgileri güncellendi.',
+            '/stores'
+        );
     }
 }

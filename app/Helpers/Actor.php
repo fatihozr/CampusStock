@@ -102,6 +102,16 @@ final class Actor
             && in_array($storeId, $this->storeIds, true);
     }
 
+    /**
+     * Kategori, üniversite ve kırtasiye ekleme/düzenleme yetkisinin tek kontrol noktası: rolün
+     * 'catalog' yetkisi (Role). Yalnızca Genel Admin'de vardır; KAdmin ve öğrenci yazamaz.
+     * Ürün kataloğu panelden veya API'den yazılmaz (K10).
+     */
+    public function canManageCatalog(): bool
+    {
+        return $this->hasPermission('catalog');
+    }
+
     /** Rolün yetki listesinde bu modül var mı (Role tek kaynak). */
     public function hasPermission(string $module): bool
     {

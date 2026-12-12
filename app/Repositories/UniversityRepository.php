@@ -22,4 +22,10 @@ interface UniversityRepository
      * @return array<string, mixed> oluşturulan satır
      */
     public function create(array $university): array;
+
+    /**
+     * @param array{name: string, city: string, address: string|null, phone: string|null} $university
+     * @return array<string, mixed>|null güncellenen satır; üniversite yoksa null
+     */
+    public function update(int $id, array $university): ?array;
 }

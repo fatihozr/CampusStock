@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Helpers\Actor;
 use App\Models\Category;
-use Exception;
+use App\Services\CatalogService;
 
 class CategoryApiController extends BaseApiController
 {
@@ -26,11 +27,29 @@ class CategoryApiController extends BaseApiController
     }
 
     /**
-     * POST /api/v1/categories
+     * POST /api/v1/categories (yalnızca Genel Admin)
      */
     public function store(): void
     {
-        $this->denyManagementWrite();
+        $body = $this->getJsonBody();
+        $this->catalogWrite(
+            fn(CatalogService $catalog, Actor $actor): array => $catalog->createCategory($actor, $body),
+            'Kategori eklendi.',
+            201
+        );
+    }
+
+    /**
+     * PUT /api/v1/categories/{id} (yalnızca Genel Admin)
+     */
+    public function update(mixed $id = null): void
+    {
+        $categoryId = $this->requirePathId($id, 'Geçersiz kategori kimliği.');
+        $body = $this->getJsonBody();
+        $this->catalogWrite(
+            fn(CatalogService $catalog, Actor $actor): array => $catalog->updateCategory($actor, $categoryId, $body),
+            'Kategori güncellendi.'
+        );
     }
 }
 

@@ -66,7 +66,27 @@ final class SupabaseStoreRepository implements StoreRepository
 
     public function create(array $store): array
     {
-        $inserted = $this->client()->insert('kirtasiye', [
+        $inserted = $this->client()->insert('kirtasiye', self::toColumns($store));
+
+        return $this->formatRow($inserted[0] ?? $inserted, []);
+    }
+
+    public function update(int $id, array $store): ?array
+    {
+        $updated = $this->client()->update('kirtasiye', ['kirtasiye_id' => 'eq.' . $id], self::toColumns($store));
+        // Üniversite adıyla birlikte dönmesi için satır yeniden okunur (update önbelleği temizler).
+        return is_array($updated[0] ?? null) ? $this->find($id) : null;
+    }
+
+    /**
+     * Çalışma saatleri tek kolonda "08:30 - 19:00" biçiminde tutulur.
+     *
+     * @param array{university_id: int|null, name: string, address: string|null, phone: string|null, tax_number: string|null, opens_at: string|null, closes_at: string|null} $store
+     * @return array<string, mixed>
+     */
+    private static function toColumns(array $store): array
+    {
+        return [
             'ad'               => $store['name'],
             'adres'            => $store['address'],
             'telefon'          => $store['phone'],
@@ -75,9 +95,7 @@ final class SupabaseStoreRepository implements StoreRepository
                 ? ($store['opens_at'] ?? '') . ' - ' . ($store['closes_at'] ?? '')
                 : null,
             'universite_id'    => $store['university_id'],
-        ]);
-
-        return $this->formatRow($inserted[0] ?? $inserted, []);
+        ];
     }
 
     /**

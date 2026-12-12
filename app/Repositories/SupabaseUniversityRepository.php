@@ -38,14 +38,30 @@ final class SupabaseUniversityRepository implements UniversityRepository
 
     public function create(array $university): array
     {
-        $inserted = $this->client()->insert('universite', [
+        $inserted = $this->client()->insert('universite', self::toColumns($university));
+
+        return $this->formatRow($inserted[0] ?? $inserted);
+    }
+
+    public function update(int $id, array $university): ?array
+    {
+        $updated = $this->client()->update('universite', ['universite_id' => 'eq.' . $id], self::toColumns($university));
+        $row = $updated[0] ?? null;
+        return is_array($row) ? $this->formatRow($row) : null;
+    }
+
+    /**
+     * @param array{name: string, city: string, address: string|null, phone: string|null} $university
+     * @return array<string, string|null>
+     */
+    private static function toColumns(array $university): array
+    {
+        return [
             'ad'      => $university['name'],
             'il'      => $university['city'],
             'adres'   => $university['address'],
             'telefon' => $university['phone'],
-        ]);
-
-        return $this->formatRow($inserted[0] ?? $inserted);
+        ];
     }
 
     /** @return array<string, mixed> */

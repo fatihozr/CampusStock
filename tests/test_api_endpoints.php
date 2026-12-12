@@ -448,8 +448,8 @@ assertTest(
 );
 resetTestData();
 // Kırtasiye ve üniversitede uydurma değer yok: bilinmeyen alan null döner.
-$bareStore = (new Store())->store(['university_id' => 1, 'name' => 'Saatsiz Şube']);
-$bareUniversity = (new University())->store(['name' => 'Adressiz Üniversite', 'city' => 'Sivas']);
+$bareStore = (new Store())->create(['university_id' => 1, 'name' => 'Saatsiz Şube']);
+$bareUniversity = (new University())->create(['name' => 'Adressiz Üniversite', 'city' => 'Sivas']);
 assertTest(
     "Kırtasiye ve üniversitede uydurma alan yok (is_active, code, varsayılan saat); bilinmeyen alan null",
     !array_key_exists('is_active', $bareStore) && $bareStore['opens_at'] === null && $bareStore['closes_at'] === null &&
@@ -891,34 +891,34 @@ assertTest(
 );
 assertTest(
     "CSRF: belirteçsiz ve yanlış belirteçli POST reddedilir",
-    !$csrfGuard::allows('POST', '/products/delete', [], []) &&
-    !$csrfGuard::allows('POST', '/products/delete', [], ['_csrf_token' => 'yanlis']) &&
-    !$csrfGuard::allows('POST', '/products/delete', ['HTTP_X_CSRF_TOKEN' => 'yanlis'], []) &&
-    !$csrfGuard::allows('POST', '/products/delete', [], ['_csrf_token' => ['dizi']])
+    !$csrfGuard::allows('POST', '/categories/store', [], []) &&
+    !$csrfGuard::allows('POST', '/categories/store', [], ['_csrf_token' => 'yanlis']) &&
+    !$csrfGuard::allows('POST', '/categories/store', ['HTTP_X_CSRF_TOKEN' => 'yanlis'], []) &&
+    !$csrfGuard::allows('POST', '/categories/store', [], ['_csrf_token' => ['dizi']])
 );
 assertTest(
     "CSRF: doğru belirteç form alanıyla veya X-CSRF-Token başlığıyla kabul edilir",
-    $csrfGuard::allows('POST', '/products/delete', [], ['_csrf_token' => $goodToken]) &&
+    $csrfGuard::allows('POST', '/categories/store', [], ['_csrf_token' => $goodToken]) &&
     $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_X_CSRF_TOKEN' => $goodToken], [])
 );
 assertTest(
     "CSRF: PUT, PATCH ve DELETE de (form _method ile gelse bile) doğrulanır",
-    !$csrfGuard::allows('PUT', '/api/v1/products/{id}', [], []) &&
-    !$csrfGuard::allows('PATCH', '/api/v1/products/{id}', [], []) &&
-    !$csrfGuard::allows('DELETE', '/api/v1/products/{id}', [], ['_method' => 'DELETE']) &&
-    $csrfGuard::allows('DELETE', '/api/v1/products/{id}', [], ['_csrf_token' => $goodToken])
+    !$csrfGuard::allows('PUT', '/api/v1/categories/{id}', [], []) &&
+    !$csrfGuard::allows('PATCH', '/api/v1/categories/{id}', [], []) &&
+    !$csrfGuard::allows('DELETE', '/api/v1/categories/{id}', [], ['_method' => 'DELETE']) &&
+    $csrfGuard::allows('DELETE', '/api/v1/categories/{id}', [], ['_csrf_token' => $goodToken])
 );
 assertTest(
     "CSRF: yalnızca geçerli Bearer token ile gelen API isteği muaf; geçersiz token veya web rotası muaf değil",
     $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer gecerli-token'], [], $acceptBearer) &&
     !$csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer sahte'], [], $acceptBearer) &&
     $csrfGuard::allows('POST', '/api/v1/orders/{id}/returns', ['HTTP_AUTHORIZATION' => 'Bearer sahte', 'HTTP_X_CSRF_TOKEN' => $goodToken], [], $acceptBearer) &&
-    !$csrfGuard::allows('POST', '/products/delete', ['HTTP_AUTHORIZATION' => 'Bearer gecerli-token'], [], $acceptBearer)
+    !$csrfGuard::allows('POST', '/categories/store', ['HTTP_AUTHORIZATION' => 'Bearer gecerli-token'], [], $acceptBearer)
 );
 $_SESSION = [];
 assertTest(
     "CSRF: oturumda belirteç yokken hiçbir belirteç kabul edilmez",
-    !$csrfGuard::allows('POST', '/products/delete', [], ['_csrf_token' => $goodToken])
+    !$csrfGuard::allows('POST', '/categories/store', [], ['_csrf_token' => $goodToken])
 );
 $_SESSION = $savedCsrfSession;
 
@@ -945,8 +945,14 @@ $formsWithoutToken = [];
 $postFormTotal = 0;
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS)) as $file) {
     // Her POST formu ayrı ayrı: açılış etiketinden </form>'a kadar Csrf::field() olmalı (tırnak ve satır sonu fark etmez).
-    preg_match_all('/<form\b(?:<\?.*?\?>|[^>])*?method\s*=\s*["\']?post\b.*?<\/form>/is', (string)file_get_contents($file->getPathname()), $postForms);
-    $postFormTotal += count($postForms[0]);
+    // PHP etiketi kendi kapanış işaretini aşamaz; aşsaydı aynı dosyadaki bir GET formu geri izleme sınırını
+    // doldurur ve preg_match_all false döndürüp dosyayı sessizce atlardı.
+    $postFormCount = preg_match_all('/<form\b(?:<\?(?:(?!\?>).)*+\?>|[^>])*?method\s*=\s*["\']?post\b.*?<\/form>/is', (string)file_get_contents($file->getPathname()), $postForms);
+    if ($postFormCount === false) {
+        $formsWithoutToken[] = $file->getFilename() . ' (taranamadı: ' . preg_last_error_msg() . ')';
+        continue;
+    }
+    $postFormTotal += $postFormCount;
     foreach ($postForms[0] as $i => $formHtml) {
         if (!str_contains($formHtml, 'Csrf::field()')) {
             $formsWithoutToken[] = $file->getFilename() . '#' . ($i + 1);
@@ -957,7 +963,8 @@ $authApiSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthA
 preg_match('/public function login\(\).*?\n    \}\n/s', $authApiSrc, $loginBody);
 assertTest(
     "CSRF: Router merkezi kontrolü çağırır, controller'larda tekil kontrol kalmadı, her POST formunda belirteç var",
-    str_contains($routerSrc, 'CsrfGuard::allows(') && $perControllerChecks === [] && $formsWithoutToken === [] && $postFormTotal >= 20
+    str_contains($routerSrc, 'CsrfGuard::allows(') && $perControllerChecks === [] && $formsWithoutToken === [] && $postFormTotal >= 18,
+    implode(', ', $formsWithoutToken) . ' (POST formu: ' . $postFormTotal . ')'
 );
 assertTest(
     "CSRF: Bearer token korumayla controller'da aynı okunur (Apache başlık yedeği, büyük/küçük harf, ek boşluk)",
@@ -2519,6 +2526,264 @@ assertTest(
     "Controller'larda çift yetki kontrolü yok (constructor'da rol kontrolü varsa metotlarda tekrarlanmaz)",
     $doubleAuthProblems === [],
     implode(', ', $doubleAuthProblems) ?: null
+);
+
+// ==========================================================
+// Katalog yazma (K10): kategori, üniversite ve kırtasiyeyi yalnızca Genel Admin ekler ve
+// düzenler; yetki tek yerde (Role 'catalog' → Actor::canManageCatalog → CatalogService).
+// Ürün ekleme, düzenleme ve silme panelde ve API'de yok.
+// ==========================================================
+resetTestData();
+$catalogAdmin = new \App\Helpers\Actor('admin-k10', 'admin');
+$catalogManager = new \App\Helpers\Actor('kadmin-k10', 'kadmin', [1]);
+$catalogStudent = new \App\Helpers\Actor('uye-k10', 'uye', [], 1);
+$catalogRejection = static function (callable $call): ?array {
+    try {
+        $call();
+        return null;
+    } catch (\App\Services\CatalogRejected $e) {
+        return [$e->getCode(), $e->fieldErrors];
+    }
+};
+$catalog = new \App\Services\CatalogService();
+
+$appSources = '';
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app', FilesystemIterator::SKIP_DOTS)) as $file) {
+    $appSources .= (string)file_get_contents($file->getPathname());
+}
+assertTest(
+    "Katalog yetkisi tek kaynakta: yalnızca Genel Admin'in rolünde 'catalog' var; canWriteManagementData ve manage_catalog kalmadı",
+    $catalogAdmin->canManageCatalog() && !$catalogManager->canManageCatalog() && !$catalogStudent->canManageCatalog() &&
+    array_key_exists('catalog', Role::getAvailableModules()) &&
+    !method_exists(Auth::class, 'canWriteManagementData') && !method_exists(Auth::class, 'denyManagementWrite') &&
+    !str_contains($appSources, 'canWriteManagementData') && !str_contains($appSources, 'manage_catalog')
+);
+
+$createdCategory = $catalog->createCategory($catalogAdmin, ['name' => '  Sanat Malzemeleri ']);
+$renamedCategory = $catalog->updateCategory($catalogAdmin, (int)$createdCategory['id'], ['name' => 'Sanat & Hobi']);
+$categoryChecks = [
+    'ekleme' => $createdCategory['name'] === 'Sanat Malzemeleri' && (new Category())->find((int)$createdCategory['id']) !== null,
+    'düzenleme' => $renamedCategory['name'] === 'Sanat & Hobi' && (new Category())->find((int)$createdCategory['id'])['name'] === 'Sanat & Hobi',
+    'kendi adını korur' => ($catalog->updateCategory($catalogAdmin, 1, ['name' => 'Kalem & Yazı Gereçleri'])['name'] ?? null) === 'Kalem & Yazı Gereçleri',
+    'boş ad 422' => $catalogRejection(fn() => $catalog->createCategory($catalogAdmin, ['name' => '   ']))[0] === 422,
+    'uydurma varsayılan ad yok' => !str_contains($appSources, 'Yeni Kategori\''),
+    'büyük/küçük harf farkıyla aynı ad 409' => $catalogRejection(fn() => $catalog->createCategory($catalogAdmin, ['name' => 'sanat & hobi']))
+        === [409, ['name' => 'Bu adla bir kategori zaten var.']],
+    'başka kategorinin adı 409' => $catalogRejection(fn() => $catalog->updateCategory($catalogAdmin, 2, ['name' => 'Kalem & Yazı Gereçleri']))[0] === 409,
+    'olmayan kategori 404' => $catalogRejection(fn() => $catalog->updateCategory($catalogAdmin, 999, ['name' => 'Yok']))[0] === 404,
+    'KAdmin 403' => $catalogRejection(fn() => $catalog->createCategory($catalogManager, ['name' => 'KAdmin Kategorisi']))[0] === 403,
+    'öğrenci 403' => $catalogRejection(fn() => $catalog->updateCategory($catalogStudent, 1, ['name' => 'Öğrenci']))[0] === 403,
+    'oturumsuz 403' => $catalogRejection(fn() => $catalog->createCategory(null, ['name' => 'Oturumsuz']))[0] === 403,
+    'reddedilen yazma yok' => count((new Category())->getAll()) === 6,
+];
+// Ön kontrolden sonra oluşan tekillik ihlali (aynı anda iki istek) 409'a çevrilir; yabancı anahtar 409'u çevrilmez.
+$raceCategories = new Category(new class implements \App\Repositories\CategoryRepository {
+    public string $failure = 'duplicate key value violates unique constraint "kategori_kategori_adi_key"';
+    public function findAll(): array { return []; }
+    public function find(int $id): ?array { return null; }
+    public function create(string $name): int { throw new RuntimeException('Supabase Hatası (409): ' . $this->failure, 409); }
+    public function update(int $id, string $name): ?array { return null; }
+});
+$categoryChecks['yarışta UNIQUE ihlali 409'] = $catalogRejection(fn() => (new \App\Services\CatalogService($raceCategories))->createCategory($catalogAdmin, ['name' => 'Aynı anda']))[0] === 409;
+try {
+    $raceStores = new Store(new class implements \App\Repositories\StoreRepository {
+        public function findAll(?int $universityId = null): array { return []; }
+        public function find(int $id): ?array { return null; }
+        public function create(array $store): array { throw new RuntimeException('Supabase Hatası (409): insert or update on table "kirtasiye" violates foreign key constraint "kirtasiye_universite_id_fkey"', 409); }
+        public function update(int $id, array $store): ?array { return null; }
+    });
+    (new \App\Services\CatalogService(new Category(), new University(), $raceStores))->createStore($catalogAdmin, ['university_id' => '1', 'name' => 'FK Şube']);
+    $categoryChecks['yabancı anahtar 409 tekillik sayılmaz'] = false;
+} catch (\App\Services\CatalogRejected $e) {
+    $categoryChecks['yabancı anahtar 409 tekillik sayılmaz'] = false;
+} catch (RuntimeException $e) {
+    $categoryChecks['yabancı anahtar 409 tekillik sayılmaz'] = $e->getCode() === 409;
+}
+assertTest(
+    "Kategori: Genel Admin ekler ve düzenler; boş ad 422, aynı ad 409 (yarışta da), olmayan 404; KAdmin, öğrenci ve oturumsuz 403",
+    !in_array(false, $categoryChecks, true),
+    implode(', ', array_keys(array_filter($categoryChecks, fn(bool $ok): bool => !$ok))) ?: null
+);
+
+resetTestData();
+$createdUniversity = $catalog->createUniversity($catalogAdmin, ['name' => 'Ege Üniversitesi', 'city' => 'İzmir', 'address' => '', 'phone' => '0232 311 10 10']);
+$updatedUniversity = $catalog->updateUniversity($catalogAdmin, (int)$createdUniversity['id'], ['name' => 'Ege Üniversitesi', 'city' => 'İzmir', 'address' => 'Bornova', 'phone' => '']);
+$universityChecks = [
+    'ekleme' => $createdUniversity['city'] === 'İzmir' && $createdUniversity['address'] === null && $createdUniversity['phone'] === '0232 311 10 10',
+    'düzenleme' => $updatedUniversity['address'] === 'Bornova' && $updatedUniversity['phone'] === null,
+    'il zorunlu 422' => ($catalogRejection(fn() => $catalog->createUniversity($catalogAdmin, ['name' => 'İlsiz']))[1]['city'] ?? null) === 'İl zorunludur.',
+    'dizi alan 422' => $catalogRejection(fn() => $catalog->createUniversity($catalogAdmin, ['name' => ['dizi'], 'city' => 'Sivas']))[0] === 422,
+    'olmayan üniversite 404' => $catalogRejection(fn() => $catalog->updateUniversity($catalogAdmin, 999, ['name' => 'Yok', 'city' => 'Yok']))[0] === 404,
+    'KAdmin 403' => $catalogRejection(fn() => $catalog->createUniversity($catalogManager, ['name' => 'X', 'city' => 'Y']))[0] === 403,
+    'öğrenci 403' => $catalogRejection(fn() => $catalog->updateUniversity($catalogStudent, 1, ['name' => 'X', 'city' => 'Y']))[0] === 403,
+    'reddedilen yazma yok' => count((new University())->getAll()) === 4 && (new University())->find(1)['name'] === 'İstanbul Teknik Üniversitesi (İTÜ)',
+];
+assertTest(
+    "Üniversite: Genel Admin ekler ve düzenler (ad ve il zorunlu, boş adres/telefon null); KAdmin ve öğrenci 403",
+    !in_array(false, $universityChecks, true),
+    implode(', ', array_keys(array_filter($universityChecks, fn(bool $ok): bool => !$ok))) ?: null
+);
+
+resetTestData();
+$createdStore = $catalog->createStore($catalogAdmin, [
+    'university_id' => '3', 'name' => 'Boğaziçi Kuzey Kırtasiye', 'address' => 'Kuzey Kampüs', 'phone' => '0212 359 00 00',
+    'tax_number' => '5554443332', 'opens_at' => '09:00', 'closes_at' => '17:30',
+]);
+$updatedStore = $catalog->updateStore($catalogAdmin, (int)$createdStore['id'], [
+    'university_id' => '1', 'name' => 'Boğaziçi Kuzey Kırtasiye', 'tax_number' => '5554443332', 'opens_at' => '08:00', 'closes_at' => '',
+]);
+$storeChecks = [
+    'ekleme' => $createdStore['university_name'] === 'Boğaziçi Üniversitesi' && $createdStore['opens_at'] === '09:00' && $createdStore['closes_at'] === '17:30',
+    'düzenleme' => $updatedStore['university_id'] === 1 && $updatedStore['university_name'] === 'İstanbul Teknik Üniversitesi (İTÜ)'
+        && $updatedStore['opens_at'] === '08:00' && $updatedStore['closes_at'] === null && $updatedStore['address'] === null,
+    'olmayan üniversite 422' => ($catalogRejection(fn() => $catalog->createStore($catalogAdmin, ['university_id' => '99', 'name' => 'Sahipsiz']))[1]['university_id'] ?? null) === 'Seçilen üniversite bulunamadı.',
+    'üniversite zorunlu 422' => isset($catalogRejection(fn() => $catalog->createStore($catalogAdmin, ['name' => 'Üniversitesiz']))[1]['university_id']),
+    'saat biçimi 422' => isset($catalogRejection(fn() => $catalog->createStore($catalogAdmin, ['university_id' => '1', 'name' => 'Saatli', 'opens_at' => '25:00']))[1]['opens_at']),
+    'başka kırtasiyenin vergi no 409' => $catalogRejection(fn() => $catalog->createStore($catalogAdmin, ['university_id' => '1', 'name' => 'Kopya', 'tax_number' => '1234567890']))
+        === [409, ['tax_number' => 'Bu vergi numarası başka bir kırtasiyede kayıtlı.']],
+    'düzenlemede başkasının vergi no 409' => $catalogRejection(fn() => $catalog->updateStore($catalogAdmin, 1, ['university_id' => '1', 'name' => 'İTÜ', 'tax_number' => '9876543210']))[0] === 409,
+    'olmayan kırtasiye 404' => $catalogRejection(fn() => $catalog->updateStore($catalogAdmin, 999, ['university_id' => '1', 'name' => 'Yok']))[0] === 404,
+    'KAdmin kendi kırtasiyesini de düzenleyemez 403' => $catalogRejection(fn() => $catalog->updateStore($catalogManager, 1, ['university_id' => '1', 'name' => 'KAdmin']))[0] === 403,
+    'öğrenci 403' => $catalogRejection(fn() => $catalog->createStore($catalogStudent, ['university_id' => '1', 'name' => 'Öğrenci']))[0] === 403,
+    'reddedilen yazma yok' => count((new Store())->getAll()) === 4 && (new Store())->find(1)['name'] === 'İTÜ Ayazağa Merkez Kırtasiye',
+];
+assertTest(
+    "Kırtasiye: Genel Admin ekler ve düzenler (üniversite var olmalı, saat SS:DD, vergi no tekil 409); KAdmin ve öğrenci 403",
+    !in_array(false, $storeChecks, true),
+    implode(', ', array_keys(array_filter($storeChecks, fn(bool $ok): bool => !$ok))) ?: null
+);
+
+// API: aynı servis; Genel Admin 201/200, KAdmin ve öğrenci 403, oturumsuz 401, geçersiz kimlik 400.
+resetTestData();
+$catalogApi = static function (string $controllerClass, string $method, array $args, array $body): array {
+    $controller = new class ($controllerClass) {
+        public function __construct(private string $class)
+        {
+        }
+        public function call(string $method, array $args): void
+        {
+            $api = match ($this->class) {
+                'category' => new class extends \App\Controllers\Api\CategoryApiController {
+                    protected function json(mixed $data, int $statusCode = 200): never { throw new CapturedApiResponse($data, $statusCode); }
+                },
+                'university' => new class extends \App\Controllers\Api\UniversityApiController {
+                    protected function json(mixed $data, int $statusCode = 200): never { throw new CapturedApiResponse($data, $statusCode); }
+                },
+                'store' => new class extends \App\Controllers\Api\StoreApiController {
+                    protected function json(mixed $data, int $statusCode = 200): never { throw new CapturedApiResponse($data, $statusCode); }
+                },
+            };
+            $api->$method(...$args);
+        }
+    };
+    $savedPost = $_POST;
+    $_POST = $body;
+    try {
+        $controller->call($method, $args);
+        return [0, null];
+    } catch (CapturedApiResponse $r) {
+        return [$r->status, $r->data];
+    } finally {
+        $_POST = $savedPost;
+    }
+};
+$apiCatalogUsers = [
+    'admin'  => ['id' => 'admin-k10', 'email' => 'admin-k10@example.test', 'role_slug' => 'admin'],
+    'kadmin' => ['id' => 'kadmin-k10', 'email' => 'kadmin-k10@example.test', 'role_slug' => 'kadmin', 'store_ids' => [1]],
+    'uye'    => ['id' => 'uye-k10', 'email' => 'uye-k10@example.test', 'role_slug' => 'uye'],
+];
+$apiCatalogResults = [];
+Auth::logout();
+$apiCatalogResults['oturumsuz kategori'] = $catalogApi('category', 'store', [], ['name' => 'Oturumsuz'])[0] === 401;
+Auth::login($apiCatalogUsers['admin']);
+[$status, $response] = $catalogApi('category', 'store', [], ['name' => 'API Kategorisi']);
+$apiCatalogResults['admin kategori ekler 201'] = $status === 201 && ($response['data']['name'] ?? null) === 'API Kategorisi';
+$apiCategoryId = (int)($response['data']['id'] ?? 0);
+[$status, $response] = $catalogApi('category', 'update', [(string)$apiCategoryId], ['name' => 'API Kategorisi 2']);
+$apiCatalogResults['admin kategori düzenler 200'] = $status === 200 && ($response['data']['name'] ?? null) === 'API Kategorisi 2';
+[$status, $response] = $catalogApi('category', 'store', [], ['name' => 'API Kategorisi 2']);
+$apiCatalogResults['aynı ad 409 alan hatasıyla'] = $status === 409 && isset($response['errors']['name']);
+$apiCatalogResults['geçersiz kimlik 400'] = $catalogApi('category', 'update', ['abc'], ['name' => 'X'])[0] === 400;
+[$status, $response] = $catalogApi('university', 'store', [], ['name' => 'API Üniversitesi', 'city' => 'Eskişehir']);
+$apiCatalogResults['admin üniversite ekler 201'] = $status === 201 && ($response['data']['city'] ?? null) === 'Eskişehir';
+$apiCatalogResults['admin üniversite düzenler 200'] = $catalogApi('university', 'update', ['1'], ['name' => 'İTÜ', 'city' => 'İstanbul'])[0] === 200
+    && (new University())->find(1)['name'] === 'İTÜ';
+[$status, $response] = $catalogApi('university', 'store', [], ['name' => 'İlsiz']);
+$apiCatalogResults['eksik il 422'] = $status === 422 && isset($response['errors']['city']);
+[$status, $response] = $catalogApi('store', 'store', [], ['university_id' => '2', 'name' => 'API Şube', 'opens_at' => '10:00', 'closes_at' => '16:00']);
+$apiCatalogResults['admin kırtasiye ekler 201'] = $status === 201 && ($response['data']['university_name'] ?? null) === 'Orta Doğu Teknik Üniversitesi (ODTÜ)';
+$apiCatalogResults['admin kırtasiye düzenler 200'] = $catalogApi('store', 'update', ['3'], ['university_id' => '2', 'name' => 'ODTÜ Çarşı'])[0] === 200
+    && (new Store())->find(3)['name'] === 'ODTÜ Çarşı';
+foreach (['kadmin', 'uye'] as $role) {
+    Auth::logout();
+    Auth::login($apiCatalogUsers[$role]);
+    $apiCatalogResults[$role . ' 403'] = $catalogApi('category', 'store', [], ['name' => $role . ' kategorisi'])[0] === 403
+        && $catalogApi('category', 'update', ['1'], ['name' => $role])[0] === 403
+        && $catalogApi('university', 'store', [], ['name' => $role, 'city' => 'X'])[0] === 403
+        && $catalogApi('university', 'update', ['1'], ['name' => $role, 'city' => 'X'])[0] === 403
+        && $catalogApi('store', 'store', [], ['university_id' => '1', 'name' => $role])[0] === 403
+        && $catalogApi('store', 'update', ['1'], ['university_id' => '1', 'name' => $role])[0] === 403;
+}
+Auth::logout();
+$apiCatalogResults['reddedilenler yazılmadı'] = count((new Category())->getAll()) === 6 && (new Category())->find(1)['name'] === 'Kalem & Yazı Gereçleri'
+    && (new Store())->find(1)['name'] === 'İTÜ Ayazağa Merkez Kırtasiye';
+assertTest(
+    "API: kategori, üniversite ve kırtasiye ekleme (201) ve düzenleme (200) Genel Admin'e açık; KAdmin ve öğrenci 403, oturumsuz 401",
+    !in_array(false, $apiCatalogResults, true),
+    implode(', ', array_keys(array_filter($apiCatalogResults, fn(bool $ok): bool => !$ok))) ?: null
+);
+
+$routeKeys = array_map(fn(array $r): string => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+$removedProductRoutes = ['GET /products/create', 'POST /products/store', 'POST /products/update', 'POST /products/delete',
+    'POST /api/v1/products', 'PUT /api/v1/products/{id}', 'POST /api/v1/products/update', 'DELETE /api/v1/products/{id}'];
+$catalogRoutes = ['POST /categories/store', 'POST /categories/update', 'POST /universities/store', 'POST /universities/update',
+    'POST /stores/store', 'POST /stores/update', 'POST /api/v1/categories', 'PUT /api/v1/categories/{id}',
+    'POST /api/v1/universities', 'PUT /api/v1/universities/{id}', 'POST /api/v1/stores', 'PUT /api/v1/stores/{id}'];
+$productApiMethods = get_class_methods(\App\Controllers\Api\ProductApiController::class);
+$stockMethods = get_class_methods(StockController::class);
+assertTest(
+    "Ürün yazma rotaları ve uçları yok (adjust-stock kalır); katalog yazma rotaları kayıtlı",
+    array_intersect($removedProductRoutes, $routeKeys) === [] && array_diff($catalogRoutes, $routeKeys) === [] &&
+    in_array('POST /api/v1/products/adjust-stock', $routeKeys, true) && in_array('POST /api/v1/orders/verify-pickup', $routeKeys, true) &&
+    array_intersect(['store', 'update', 'destroy'], $productApiMethods) === [] &&
+    array_intersect(['create', 'store', 'update', 'delete'], $stockMethods) === [] &&
+    !file_exists(__DIR__ . '/../app/Views/stock/create.php') && !file_exists(__DIR__ . '/../app/Views/dashboard/partials/quick-action-modal.php'),
+    implode(', ', array_merge(array_intersect($removedProductRoutes, $routeKeys), array_diff($catalogRoutes, $routeKeys))) ?: null
+);
+
+// Panel: ekleme/düzenleme pencereleri yalnızca Genel Admin'e çizilir; ürün yazma öğeleri hiç yok.
+resetTestData();
+Auth::login($apiCatalogUsers['admin']);
+[$adminCategoryHtml, $adminCategoryWarnings] = renderPanelView('category/index', ['categories' => (new Category())->getAll()]);
+[$adminStoresHtml, $adminStoresWarnings] = renderPanelView('stores/index', [
+    'universities' => (new University())->getAll(), 'stores' => (new Store())->getAll(), 'flashSuccess' => null, 'flashError' => 'Uyarı <b>',
+]);
+Auth::logout();
+Auth::login($apiCatalogUsers['kadmin']);
+[$managerCategoryHtml] = renderPanelView('category/index', ['categories' => (new Category())->getAll()]);
+[$managerStoresHtml] = renderPanelView('stores/index', ['universities' => (new University())->getAll(), 'stores' => (new Store())->getAll()]);
+Auth::logout();
+$stockViewsSource = (string)file_get_contents(__DIR__ . '/../app/Views/stock/index.php') . (string)file_get_contents(__DIR__ . '/../app/Views/stock/detail.php')
+    . (string)file_get_contents(__DIR__ . '/../app/Views/dashboard/index.php') . (string)file_get_contents(__DIR__ . '/../public/assets/js/products.js');
+$catalogJs = (string)file_get_contents(__DIR__ . '/../public/assets/js/catalog.js');
+$panelCatalogChecks = [
+    'uyarısız' => $adminCategoryWarnings === [] && $adminStoresWarnings === [],
+    'kategori penceresi ve düzenle düğmeleri' => str_contains($adminCategoryHtml, 'id="categoryFormModal"')
+        && substr_count($adminCategoryHtml, 'data-bs-target="#categoryFormModal" data-record=') === 5
+        && str_contains($adminCategoryHtml, 'categories/update'),
+    'üniversite ve kırtasiye pencereleri' => str_contains($adminStoresHtml, 'id="universityFormModal"') && str_contains($adminStoresHtml, 'id="storeFormModal"')
+        && substr_count($adminStoresHtml, 'data-bs-target="#storeFormModal" data-record=') === 3
+        && substr_count($adminStoresHtml, 'data-bs-target="#universityFormModal" data-record=') === 3
+        && str_contains($adminStoresHtml, 'universities/update') && str_contains($adminStoresHtml, 'stores/update'),
+    'flash kaçışlı' => str_contains($adminStoresHtml, 'Uyarı &lt;b&gt;'),
+    'KAdmin pencere görmez' => !str_contains($managerCategoryHtml, 'categoryFormModal') && !str_contains($managerStoresHtml, 'FormModal'),
+    'ürün yazma öğesi yok' => !preg_match('/addProductModal|editProductModal|quickActionModal|products\/(create|store|update|delete)\b/', $stockViewsSource),
+    'catalog.js metni value ile yazar' => !str_contains($catalogJs, 'innerHTML') && str_contains($catalogJs, "querySelectorAll('[data-catalog-modal]')"),
+];
+assertTest(
+    "Panel: kategori, üniversite ve kırtasiye ekleme/düzenleme pencereleri yalnızca Genel Admin'e; ürün ekleme/düzenleme/silme öğesi yok",
+    !in_array(false, $panelCatalogChecks, true),
+    implode(', ', array_keys(array_filter($panelCatalogChecks, fn(bool $ok): bool => !$ok))) ?: null
 );
 
 echo "\n-----------------------------------------------\n";

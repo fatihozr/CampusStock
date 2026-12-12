@@ -18,11 +18,6 @@ include dirname(__DIR__) . '/partials/header.php';
                     <h4 class="fw-bold mb-1 text-dark">Ürünler ve Stok</h4>
                     <p class="text-muted mb-0">Supabase ürün ve stok kayıtları</p>
                 </div>
-                <?php if (Auth::canWriteManagementData()): ?>
-                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
-                        <i class="bi bi-plus-lg me-1"></i> Ürün ekle
-                    </button>
-                <?php endif; ?>
             </div>
 
             <?php if (!empty($flashSuccess)): ?>
@@ -144,14 +139,6 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#quickStockModal" data-direction="in" data-action="<?= e(base_url('products/stock-in')) ?>" data-product-id="<?= (int)$product['id'] ?>" data-store-id="<?= (int)$product['store_id'] ?>" data-product-name="<?= e($product['name']) ?>" data-current-stock="<?= e((string)$product['current_stock']) ?>" title="Stok girişi" aria-label="<?= e($product['name']) ?> için stok girişi"><i class="bi bi-plus-lg"></i></button>
                                                 <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#quickStockModal" data-direction="out" data-action="<?= e(base_url('products/stock-out')) ?>" data-product-id="<?= (int)$product['id'] ?>" data-store-id="<?= (int)$product['store_id'] ?>" data-product-name="<?= e($product['name']) ?>" data-current-stock="<?= e((string)$product['current_stock']) ?>" title="Stok çıkışı" aria-label="<?= e($product['name']) ?> için stok çıkışı"><i class="bi bi-dash-lg"></i></button>
                                             <?php endif; ?>
-                                            <?php if (Auth::canWriteManagementData()): ?>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-product="<?= e(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" data-bs-toggle="modal" data-bs-target="#editProductModal" title="Düzenle"><i class="bi bi-pencil"></i></button>
-                                                <form action="<?= base_url('products/delete') ?>" method="POST" class="d-inline" data-confirm="Bu ürünü ve ilişkili stok kaydını silmek istiyor musunuz?">
-                                                    <?= \App\Helpers\Csrf::field() ?>
-                                                    <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
-                                                </form>
-                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -186,61 +173,6 @@ include dirname(__DIR__) . '/partials/header.php';
         </form>
     </div></div>
 </div>
-<?php endif; ?>
-
-<?php if (Auth::canWriteManagementData()): ?>
-<div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <form action="<?= base_url('products/store') ?>" method="POST">
-                <?= \App\Helpers\Csrf::field() ?>
-                <div class="modal-header"><h5 class="modal-title">Ürün ekle</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
-                <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label">Ürün adı</label><input name="name" class="form-control" required maxlength="200"></div>
-                        <div class="col-md-6"><label class="form-label">Kategori</label>
-                            <select name="category_id" class="form-select" required>
-                                <?php foreach ($categories as $category): ?><option value="<?= (int)$category['id'] ?>"><?= e($category['name']) ?></option><?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-6"><label class="form-label">Fiyat (₺)</label><input name="sale_price" type="number" class="form-control" min="0" step="0.01" value="0" required></div>
-                        <div class="col-md-6"><label class="form-label">Başlangıç stoğu</label><input name="current_stock" type="number" class="form-control" min="0" step="1" value="0" required></div>
-                        <div class="col-12"><label class="form-label">Görsel URL</label><input name="image_url" type="url" class="form-control" maxlength="2048"></div>
-                        <div class="col-12"><label class="form-label">Açıklama</label><textarea name="description" class="form-control" rows="3"></textarea></div>
-                    </div>
-                </div>
-                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button><button type="submit" class="btn btn-primary">Kaydet</button></div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <form action="<?= base_url('products/update') ?>" method="POST">
-                <?= \App\Helpers\Csrf::field() ?>
-                <input type="hidden" name="id" id="editProductId">
-                <div class="modal-header"><h5 class="modal-title">Ürün bilgilerini düzenle</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
-                <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-md-6"><label class="form-label">Ürün adı</label><input name="name" id="editProductName" class="form-control" required maxlength="200"></div>
-                        <div class="col-md-6"><label class="form-label">Kategori</label>
-                            <select name="category_id" id="editProductCategory" class="form-select" required>
-                                <?php foreach ($categories as $category): ?><option value="<?= (int)$category['id'] ?>"><?= e($category['name']) ?></option><?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="col-md-6"><label class="form-label">Fiyat (₺)</label><input name="sale_price" id="editProductPrice" type="number" class="form-control" min="0" step="0.01" required></div>
-                        <div class="col-12"><label class="form-label">Görsel URL</label><input name="image_url" id="editProductImage" type="url" class="form-control" maxlength="2048"></div>
-                        <div class="col-12"><label class="form-label">Açıklama</label><textarea name="description" id="editProductDescription" class="form-control" rows="3"></textarea></div>
-                    </div>
-                </div>
-                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button><button type="submit" class="btn btn-primary">Değişiklikleri kaydet</button></div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

@@ -29,9 +29,22 @@ class Store
         return $this->repository->find($id);
     }
 
-    public function store(array $data): array
+    /** Doğrulama ve yetki CatalogService'tedir. */
+    public function create(array $data): array
     {
-        return $this->repository->create([
+        return $this->repository->create(self::normalize($data));
+    }
+
+    /** @return array<string, mixed>|null kırtasiye yoksa null */
+    public function update(int $id, array $data): ?array
+    {
+        return $this->repository->update($id, self::normalize($data));
+    }
+
+    /** @return array{university_id: int|null, name: string, address: string|null, phone: string|null, tax_number: string|null, opens_at: string|null, closes_at: string|null} */
+    private static function normalize(array $data): array
+    {
+        return [
             'university_id' => !empty($data['university_id']) ? (int)$data['university_id'] : null,
             'name'          => trim((string)($data['name'] ?? '')),
             'address'       => self::nullIfEmpty($data['address'] ?? null),
@@ -39,7 +52,7 @@ class Store
             'tax_number'    => self::nullIfEmpty($data['tax_number'] ?? null),
             'opens_at'      => self::nullIfEmpty($data['opens_at'] ?? null),
             'closes_at'     => self::nullIfEmpty($data['closes_at'] ?? null),
-        ]);
+        ];
     }
 
     public function getStoreProducts(int $storeId, array $filters = []): array

@@ -11,8 +11,8 @@ class Role
             'id'          => 1,
             'slug'        => 'admin',
             'name'        => 'Genel Admin',
-            'description' => 'Tüm üniversitelerin stok, hareket ve sipariş bilgilerini görüntüler; sipariş durumunu ve iade kararını yönetir.',
-            'permissions' => ['dashboard', 'inventory', 'stocks', 'reports', 'users', 'order_management']
+            'description' => 'Tüm üniversitelerin stok, hareket ve sipariş bilgilerini görüntüler; sipariş durumunu ve iade kararını yönetir; kategori, üniversite ve kırtasiye tanımlarını ekler ve düzenler.',
+            'permissions' => ['dashboard', 'inventory', 'stocks', 'reports', 'users', 'order_management', 'catalog']
         ],
         [
             'id'          => 2,
@@ -65,6 +65,7 @@ class Role
             'reports'   => 'Raporlar',
             'users'     => 'Kullanıcı & Rol Yönetimi',
             'order_management' => 'Sipariş Durumu & İade Kararı',
+            'catalog'   => 'Kategori, Üniversite & Kırtasiye Tanımları',
             'shop'      => 'Kampüs Kırtasiyeleri',
             'orders'    => 'Kendi Siparişleri',
             'profile'   => 'Profil'

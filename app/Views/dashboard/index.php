@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Helpers\Auth;
-
 $pageModules = ['js/dashboard.js'];
 include dirname(__DIR__) . '/partials/header.php';
 ?>
@@ -25,13 +23,6 @@ include dirname(__DIR__) . '/partials/header.php';
                     </h4>
                     <p class="text-muted mb-0 fs-7">Kırtasiye stok ve siparişlerine genel bakış</p>
                 </div>
-                <?php if (Auth::canWriteManagementData()): ?>
-                <div class="mt-3 mt-md-0 d-flex gap-2">
-                    <button class="ds-btn ds-btn-primary hover-lift shadow-sm" data-bs-toggle="modal" data-bs-target="#quickActionModal">
-                        <i class="bi bi-lightning-charge-fill"></i> Hızlı İşlem
-                    </button>
-                </div>
-                <?php endif; ?>
             </div>
 
             <?php include __DIR__ . '/partials/kpi-cards.php'; ?>
@@ -76,9 +67,5 @@ include dirname(__DIR__) . '/partials/header.php';
         </div>
     </main>
 </div>
-
-<?php if (Auth::canWriteManagementData()): ?>
-<?php include __DIR__ . '/partials/quick-action-modal.php'; ?>
-<?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

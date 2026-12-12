@@ -32,9 +32,30 @@ final class InMemoryCategoryRepository implements CategoryRepository
 
     public function create(string $name): int
     {
+        $this->assertUniqueName($name, null);
         $id = InMemoryData::nextId($this->db->categories);
         $this->db->categories[$id] = ['id' => $id, 'name' => $name];
         return $id;
+    }
+
+    public function update(int $id, string $name): ?array
+    {
+        if (!isset($this->db->categories[$id])) {
+            return null;
+        }
+        $this->assertUniqueName($name, $id);
+        $this->db->categories[$id]['name'] = $name;
+        return $this->formatRow($this->db->categories[$id]);
+    }
+
+    /** Supabase'deki UNIQUE (kategori_adi) kısıtı: PostgREST'in 409 hatasını taklit eder. */
+    private function assertUniqueName(string $name, ?int $exceptId): void
+    {
+        foreach ($this->db->categories as $id => $category) {
+            if ($id !== $exceptId && $category['name'] === $name) {
+                throw new \RuntimeException('Supabase Hatası (409): duplicate key value violates unique constraint "kategori_kategori_adi_key"', 409);
+            }
+        }
     }
 
     /** @return array{id: int, name: string, slug: string} */

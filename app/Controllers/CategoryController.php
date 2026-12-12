@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Helpers\Actor;
 use App\Helpers\Auth;
 use App\Models\Category;
-use Exception;
+use App\Services\CatalogService;
 
 class CategoryController
 {
+    use HandlesCatalogWrites;
+
     private Category $categoryModel;
 
     public function __construct()
@@ -36,20 +39,24 @@ class CategoryController
         unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     }
 
-    /**
-     * Store new category
-     */
+    /** POST /categories/store: yeni kategori (yetki ve doğrulama CatalogService'te). */
     public function store(): void
     {
-        Auth::denyManagementWrite();
+        $this->runCatalogWrite(
+            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->createCategory($actor, $_POST),
+            'Yeni kategori eklendi.',
+            '/categories'
+        );
+    }
 
-        try {
-            $this->categoryModel->store($_POST);
-            $_SESSION['flash_success'] = 'Yeni kategori başarıyla eklendi.';
-        } catch (Exception $e) {
-            $_SESSION['flash_error'] = $e->getMessage();
-        }
-
-        redirect('/categories');
+    /** POST /categories/update: kategori adını değiştirir. */
+    public function update(): void
+    {
+        $id = self::postedId();
+        $this->runCatalogWrite(
+            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->updateCategory($actor, $id, $_POST),
+            'Kategori güncellendi.',
+            '/categories'
+        );
     }
 }

@@ -24,4 +24,10 @@ interface StoreRepository
      * @return array<string, mixed> oluşturulan satır
      */
     public function create(array $store): array;
+
+    /**
+     * @param array{university_id: int|null, name: string, address: string|null, phone: string|null, tax_number: string|null, opens_at: string|null, closes_at: string|null} $store
+     * @return array<string, mixed>|null güncellenen satır; kırtasiye yoksa null
+     */
+    public function update(int $id, array $store): ?array;
 }
