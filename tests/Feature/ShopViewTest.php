@@ -183,8 +183,8 @@ final class ShopViewTest extends TestCase
         $this->assertStringNotContainsString('name="store_id" value="0"', preg_replace('#<template.*?</template>#s', '', $shopHtml));
     }
 
-    #[TestDox('Kartta en düşük fiyat, onu veren kırtasiye ve satıcı listesine bağlantı; tek satıcıda karşılaştırma metni yok')]
-    public function testCardShowsLowestOfferAndSellerLink(): void
+    #[TestDox('Kartın tamamı ürün detayına gider (stretched-link, klavyeyle açılır); satıcı sayısı bağlantısız "N kırtasiyede"; sepet düğmesi bağlantının dışında ve üstünde; arayüzde "en düşük" yok')]
+    public function testCardLinksToDetailAndShowsSellerCount(): void
     {
         [$html] = self::renderShop([
             'currentUser' => ['id' => '3', 'university_id' => 1],
@@ -194,11 +194,30 @@ final class ShopViewTest extends TestCase
             'flashSuccess' => null, 'flashError' => null,
         ] + self::cartState([], []));
 
-        $this->assertStringContainsString('href="' . base_url('shop/products/1') . '"', $html);
-        $this->assertStringContainsString('3 kırtasiyede · fiyatları karşılaştır', $html);
-        $this->assertStringContainsString('Yalnızca bu kırtasiyede satılıyor', $html);
-        $this->assertMatchesRegularExpression('#data-card-cart="1:2"[^>]*>.*?name="store_id" value="2"#s', $html);
+        // Kartta ürün detayına giden tek bağlantı ad bağlantısıdır; stretched-link onu kartın tamamına yayar.
+        // Gerçek <a> olduğu için Tab ile odaklanır ve Enter ile açılır; ayrı tabindex veya JS tıklaması gerekmez.
+        $this->assertMatchesRegularExpression('#<a class="shop-product-link stretched-link" href="' . preg_quote(base_url('shop/products/1'), '#') . '">Kalem</a>#', $html);
+        $this->assertSame(2, substr_count($html, 'stretched-link'));
+        $this->assertSame(2, substr_count($html, 'href="' . base_url('shop/products/')));
+        // Satıcı sayısı düz metin, sayı ürüne göre değişir
+        $this->assertMatchesRegularExpression('#<span class="shop-offer-count js-product-sellers">3 kırtasiyede</span>#', $html);
+        $this->assertMatchesRegularExpression('#<span class="shop-offer-count js-product-sellers">1 kırtasiyede</span>#', $html);
+        $this->assertStringNotContainsString('karşılaştır', $html);
+        $this->assertStringNotContainsString('Yalnızca bu kırtasiyede', $html);
+        // Arayüzde "en düşük" ifadesi yok; süzgecin varsayılanı yalnızca "Bütün kırtasiyeler"
+        $this->assertStringNotContainsString('en düşük', mb_strtolower($html));
+        $this->assertMatchesRegularExpression('#<option value=""[^>]*>Bütün kırtasiyeler</option>#', $html);
+        // Sepet formu bağlantının içinde değil (iç içe etkileşimli öğe yok) ve CSS'te bağlantı katmanının üstünde
+        $this->assertMatchesRegularExpression('#</a>\s*</h3>.*?data-card-cart="1:2"[^>]*>.*?name="store_id" value="2"#s', $html);
+        $this->assertMatchesRegularExpression('#\.shop-product-card \.shop-card-cart \{\s*position: relative;\s*z-index: 2;#', self::source('public/assets/css/shop.css'));
+        $this->assertStringContainsString('.shop-product-link:focus-visible::after', self::source('public/assets/css/shop.css'));
         $this->assertStringContainsString('Kampüsündeki ürünler', $html);
+
+        // Ürün detayı ve shop.js'teki metinler de "en düşük" ve "karşılaştır" demez
+        $shopJs = self::source('public/assets/js/shop.js');
+        $this->assertStringContainsString('" kırtasiyede"', $shopJs);
+        $this->assertStringNotContainsString('karşılaştır', $shopJs);
+        $this->assertStringNotContainsString('en düşük', mb_strtolower((string)preg_replace('#/\*.*?\*/|//[^\n]*#s', '', $shopJs)));
     }
 
     // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri

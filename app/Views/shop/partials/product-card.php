@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 /**
- * Ürün kartı: görsel, ad, en düşük fiyat ve onu veren kırtasiye, stok, satıcı sayısı ve sepet düğmesi.
- * Ürün adı ve "Fiyatları karşılaştır" bağlantısı ürün detayına (satıcı listesi) gider.
+ * Ürün kartı: görsel, ad, kampüsteki en ucuz fiyat ve onu veren kırtasiye, stok, satıcı sayısı
+ * ("2 kırtasiyede", bağlantı değil) ve sepet düğmesi.
+ * Kartın tamamı ürün detayına (satıcı listesi) gider: ürün adındaki bağlantı stretched-link ile kartı
+ * kaplar, klavyede de Tab ile bu bağlantıya gelinip Enter ile açılır. Sepet düğmeleri bağlantının
+ * üstünde durur (shop.css .shop-card-cart), basınca detaya gitmez, kendi işini yapar.
  * "Sepete ekle" ürünü karttaki kırtasiyeden (en ucuz olan) ekler; ürün o kırtasiyeden sepetteyse
  * − adet + gösterilir. shop.js fiyat yenilenince kırtasiyeyi, fiyatı ve stoğu değiştirir.
  *
@@ -48,7 +51,7 @@ $detailUrl = base_url('shop/products/' . $productId);
                 <small class="text-uppercase fw-semibold text-muted mb-1"><?= e($categoryName) ?></small>
             <?php endif; ?>
             <h3 class="shop-product-name mb-2" data-sesli>
-                <a class="shop-product-link" href="<?= e($detailUrl) ?>"><?= e($product['name']) ?></a>
+                <a class="shop-product-link stretched-link" href="<?= e($detailUrl) ?>"><?= e($product['name']) ?></a>
             </h3>
             <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="shop-product-price js-product-price" data-sesli data-sesli-metin="<?= e($price) ?> Türk lirası"><?= e($price) ?> ₺</span>
@@ -58,7 +61,7 @@ $detailUrl = base_url('shop/products/' . $productId);
                 <i class="bi bi-shop-window" aria-hidden="true"></i>
                 <span class="js-product-store" data-sesli><?= e($product['store_name']) ?></span>
                 <br>
-                <a class="shop-offer-compare js-product-sellers" href="<?= e($detailUrl) ?>"><?= $sellerCount > 1 ? e($sellerCount . ' kırtasiyede · fiyatları karşılaştır') : 'Yalnızca bu kırtasiyede satılıyor' ?></a>
+                <span class="shop-offer-count js-product-sellers"><?= e($sellerCount . ' kırtasiyede') ?></span>
             </p>
             <div class="mt-auto">
                 <?php $productName = (string)$product['name']; $returnProductId = null; include __DIR__ . '/cart-controls.php'; ?>

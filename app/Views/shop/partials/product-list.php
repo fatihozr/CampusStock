@@ -34,7 +34,7 @@ $filtered = $selectedStore !== null;
     <div class="shop-section-heading">
         <div>
             <h2 id="products-heading" data-sesli><?= $filtered ? e($selectedStore['name']) . ' ürünleri' : 'Kampüsündeki ürünler' ?></h2>
-            <p><?= $filtered ? 'Bu kırtasiyenin stoktaki ürünleri ve fiyatları.' : 'Her üründe kampüste stokta olan en düşük fiyatı görürsün.' ?></p>
+            <p><?= $filtered ? 'Bu kırtasiyenin stoktaki ürünleri ve fiyatları.' : 'Kampüsündeki kırtasiyelerin stoktaki ürünleri. Ürüne dokununca bütün satıcıları fiyatlarıyla görürsün.' ?></p>
             <?php /* Sesli Oku (K6): görünen ürünlerin adını, fiyatını ve stoğunu okur. */ include dirname(__DIR__, 2) . '/partials/sesli-oku.php'; ?>
         </div>
         <div class="text-end">

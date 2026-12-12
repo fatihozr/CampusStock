@@ -73,7 +73,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <div class="shop-section-heading">
                     <div>
                         <h2 id="offers-heading">Bu ürünü satan kırtasiyeler</h2>
-                        <p>Kampüsündeki kırtasiyeler, en düşük fiyattan başlayarak.</p>
+                        <p>Kampüsündeki kırtasiyeler, fiyata göre artan sırada.</p>
                     </div>
                     <?php /* Sesli Oku (K6): satıcıların adını, fiyatını ve stoğunu okur. */ include dirname(__DIR__) . '/partials/sesli-oku.php'; ?>
                 </div>

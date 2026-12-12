@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Kırtasiye süzgeci: varsayılan "Bütün kırtasiyeler" kampüsteki en düşük fiyatları gösterir;
+ * Kırtasiye süzgeci: varsayılan "Bütün kırtasiyeler" her ürünü kampüsteki en ucuz satıcısıyla gösterir;
  * bir kırtasiye seçilirse yalnızca onun stoktaki ürünleri, onun fiyatıyla listelenir.
  *
  * @var list<array> $stores
@@ -14,7 +14,7 @@ $selectedStoreId = (int)($selectedStore['id'] ?? 0);
 <form class="shop-store-switch" method="GET" action="<?= base_url('shop') ?>" aria-label="Kırtasiyeye göre süz">
     <label class="shop-store-switch-label" for="store-switch"><i class="bi bi-shop-window" aria-hidden="true"></i> Kırtasiye</label>
     <select id="store-switch" class="form-select" name="store_id">
-        <option value="" <?= $selectedStoreId === 0 ? 'selected' : '' ?>>Bütün kırtasiyeler (en düşük fiyat)</option>
+        <option value="" <?= $selectedStoreId === 0 ? 'selected' : '' ?>>Bütün kırtasiyeler</option>
         <?php foreach ($stores as $store): ?>
             <option value="<?= (int)$store['id'] ?>" <?= $selectedStoreId === (int)$store['id'] ? 'selected' : '' ?>><?= e($store['name'] ?? '—') ?></option>
         <?php endforeach; ?>

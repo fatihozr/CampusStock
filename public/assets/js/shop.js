@@ -9,7 +9,7 @@
  * - Sepet düğmelerinin anahtarı "ürün:kırtasiye"dir; aynı ürün iki kırtasiyeden sepette olabilir.
  * - Ürün arama ve kategori süzme (yalnızca görünüm).
  * - Mağaza sayfasında kartların fiyatı, kırtasiyesi ve stoğu 15 saniyede bir sunucudan yenilenir.
- * - En düşük fiyat, stok, tutar ve kargo ücreti sunucudan gelir; burada hesaplanmaz.
+ * - Kartta gösterilen fiyat, stok, tutar ve kargo ücreti sunucudan gelir; burada hesaplanmaz.
  * - Sesli Oku (K6): data-sesli işaretli ürün bilgilerini okur.
  *
  * Kart numarası ve güvenlik kodu sunucuya gönderilmez: bu alanların name özelliği yoktur. Demo kartta
@@ -359,9 +359,7 @@ function kartiGuncelle(kart, teklif) {
     if (magaza) magaza.textContent = teklif.store_name;
     const saticilar = kart.querySelector(".js-product-sellers");
     if (saticilar) {
-        saticilar.textContent = teklif.seller_count > 1
-            ? teklif.seller_count + " kırtasiyede · fiyatları karşılaştır"
-            : "Yalnızca bu kırtasiyede satılıyor";
+        saticilar.textContent = (Number(teklif.seller_count) || 0) + " kırtasiyede";
     }
     // En ucuz kırtasiye değiştiyse "Sepete ekle" artık o kırtasiyeden ekler.
     if (kutu) {
