@@ -241,8 +241,14 @@ foreach (['', '   ', 'kisa1', 'sadeceharf', '12345678', str_repeat('a1', 37)] as
     } catch (RuntimeException) {
     }
 }
-$registerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
-preg_match('/function register\(\): void\s*\{(.*?)Validator::make/s', $registerSrc, $registerHead);
+$paddedRegistration = (new \App\Services\RegistrationService())->register([
+    'first_name' => 'Ada', 'last_name' => 'Kırp', 'email' => 'Kirpma@Kampus.test',
+    'password' => " abc12345\t", 'password_confirmation' => 'abc12345 ', 'phone' => '05321234567',
+    'university_id' => (string)array_key_first($inMemoryData->universities), 'city' => 'Ankara', 'district' => 'Çankaya',
+    'neighborhood' => 'Merkez', 'street' => 'Bir sokak', 'zipcode' => '06100',
+]);
+$registrationTrimmed = ($inMemoryData->users[$paddedRegistration['id']]['password'] ?? null) === 'abc12345'
+    && $paddedRegistration['email'] === 'kirpma@kampus.test';
 $trimMismatch = [];
 foreach ([' abc1234', 'abc12345 ', "\tabc12345\n", ' 1234567a'] as $i => $padded) {
     $apiAccepts = !\App\Helpers\Validator::make(['password' => trim($padded)], ['password' => 'required|' . User::PASSWORD_RULE])->fails();
@@ -258,7 +264,7 @@ foreach ([' abc1234', 'abc12345 ', "\tabc12345\n", ' 1234567a'] as $i => $padded
 }
 assertTest(
     "Kayıt şifreyi kırpıp doğrular: başında/sonunda boşluk olan şifrede API ve model aynı kararı verir (500 değil 422), kırpılmış hali saklanır",
-    $trimMismatch === [] && isset($registerHead[1]) && str_contains($registerHead[1], 'trim($body[$passwordField])'),
+    $trimMismatch === [] && $registrationTrimmed,
     implode(', ', $trimMismatch) ?: null
 );
 $shortUpdateRejected = false;
@@ -272,7 +278,7 @@ assertTest(
     $passwordErrors === [] && !$userModel->emailExists('zayif-sifre@kampus.test') && $shortUpdateRejected &&
     $inMemoryData->users[$createdKadmin['id']]['password'] === 'Yonetici.2026' &&
     !defined(User::class . '::DEFAULT_PASSWORD') &&
-    str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php'), "'required|' . User::PASSWORD_RULE"),
+    str_contains((string)file_get_contents(__DIR__ . '/../app/Services/RegistrationService.php'), "'required|' . User::PASSWORD_RULE"),
     implode(', ', $passwordErrors) ?: null
 );
 $kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'store_ids' => [2]]);
@@ -2245,6 +2251,36 @@ assertTest(
     "Hesap işlemleri AccountService'te; controller SupabaseClient'ı doğrudan kullanmaz",
     !in_array(false, $accountChecks, true) && !str_contains($accountControllerSource, 'SupabaseClient'),
     implode(', ', array_keys(array_filter($accountChecks, fn(bool $ok): bool => !$ok)))
+);
+
+// Kayıt RegistrationService'te: eksik alanlar 422 + alan hataları, listede olmayan üniversite 422,
+// kayıtlı e-posta (büyük/küçük harf farkıyla) 409; controller yalnızca yanıtı yazar.
+resetTestData();
+$registrationBase = [
+    'first_name' => 'Deniz', 'last_name' => 'Kaya', 'email' => 'deniz@kampus.test',
+    'password' => 'abc12345', 'password_confirmation' => 'abc12345', 'phone' => '05321234568',
+    'university_id' => '1', 'city' => 'Ankara', 'district' => 'Çankaya',
+    'neighborhood' => 'Merkez', 'street' => 'Bir sokak', 'zipcode' => '06100',
+];
+$registrationRejection = static function (array $input): ?\App\Services\RegistrationRejected {
+    try {
+        (new \App\Services\RegistrationService())->register($input);
+        return null;
+    } catch (\App\Services\RegistrationRejected $e) {
+        return $e;
+    }
+};
+$missingFields = $registrationRejection(['email' => 'x']);
+$unknownUniversity = $registrationRejection(['university_id' => '99999'] + $registrationBase);
+$firstRegistration = $registrationRejection($registrationBase);
+$repeatRegistration = $registrationRejection(['email' => 'DENIZ@kampus.test'] + $registrationBase);
+assertTest(
+    "Kayıt RegistrationService'te: 422 alan hataları, listede olmayan üniversite 422, kayıtlı e-posta 409",
+    $missingFields?->getCode() === 422 && isset($missingFields->fieldErrors['first_name'], $missingFields->fieldErrors['email'])
+        && $unknownUniversity?->getCode() === 422 && array_keys($unknownUniversity->fieldErrors) === ['university_id']
+        && $firstRegistration === null
+        && $repeatRegistration?->getCode() === 409 && array_keys($repeatRegistration->fieldErrors) === ['email']
+        && !str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php'), 'Validator::make')
 );
 
 // Pano: grafik verisi inline script yerine canvas özniteliklerinde, kaçışlı JSON olarak gelir;
