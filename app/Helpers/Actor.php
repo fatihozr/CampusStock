@@ -45,7 +45,7 @@ final class Actor
             $role = 'uye';
         }
         if ($storeIds === null) {
-            $raw = $user['store_ids'] ?? (isset($user['store_id']) ? [$user['store_id']] : []);
+            $raw = $user['store_ids'] ?? [];
             $storeIds = is_array($raw) ? $raw : [$raw];
         }
         $storeIds = array_values(array_filter(array_map('intval', $storeIds), fn(int $id): bool => $id > 0));

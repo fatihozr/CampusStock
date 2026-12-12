@@ -7,7 +7,6 @@ namespace App\Controllers\Api;
 use App\Enums\DeliveryType;
 use App\Enums\PaymentMethod;
 use App\Enums\ReturnStatus;
-use App\Helpers\Actor;
 use App\Helpers\Validator;
 use App\Services\OrderService;
 use App\Services\OrderStatusService;
@@ -34,7 +33,7 @@ class OrderApiController extends BaseApiController
     public function index(): void
     {
         $authUser = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
-        $actor = Actor::fromUser($authUser);
+        $actor = $this->actor($authUser);
         $requestedStore = !empty($_GET['store_id']) ? (int)$_GET['store_id'] : null;
 
         $filters = [
@@ -125,7 +124,7 @@ class OrderApiController extends BaseApiController
         if (!$order) {
             $this->error('Sipariş bulunamadı.', 404);
         }
-        $actor = Actor::fromUser($user);
+        $actor = $this->actor($user);
         $ownsOrder = $actor->isStudent() && (string)($order['student_id'] ?? '') === $actor->id;
         $managesStore = $actor->canManageStore(isset($order['store_id']) ? (int)$order['store_id'] : null);
         if (!$ownsOrder && !$managesStore) {
@@ -158,7 +157,7 @@ class OrderApiController extends BaseApiController
 
         try {
             $returnId = (new ReturnService())->createRequest(
-                Actor::fromUser($authUser),
+                $this->actor($authUser),
                 (int)$input['order_id'],
                 (int)$input['product_id'],
                 (string)$input['reason']
@@ -203,7 +202,7 @@ class OrderApiController extends BaseApiController
         }
 
         try {
-            $next = (new OrderStatusService())->changeStatus(Actor::fromUser($authUser), $orderId, $status);
+            $next = (new OrderStatusService())->changeStatus($this->actor($authUser), $orderId, $status);
         } catch (DomainException $e) {
             $code = in_array($e->getCode(), [403, 404, 422], true) ? $e->getCode() : 422;
             $this->error($e->getMessage(), $code);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Api;
 
 use App\Helpers\Actor;
+use App\Models\User;
 use App\Services\StoreAccessService;
 use DomainException;
 
@@ -135,9 +136,15 @@ class BaseApiController
         return $user;
     }
 
-    /** Token sahibinden işlemi yapan kullanıcı (yetki kontrolleri Service'lerde bununla yapılır). */
+    /**
+     * İşlemi yapan kullanıcı (yetki kontrolleri Service'lerde bununla yapılır). KAdmin atamaları
+     * oturumdaki kopyadan değil depodan okunur: geri alınan atama bir sonraki istekte geçerli olur.
+     */
     protected function actor(array $user): Actor
     {
+        if (strtolower((string)($user['role_slug'] ?? '')) === 'kadmin') {
+            return Actor::fromUser($user, (new User())->managerStoreIds((string)$user['id']));
+        }
         return Actor::fromUser($user);
     }
 
@@ -148,7 +155,13 @@ class BaseApiController
     protected function managedStoreId(array $user): ?int
     {
         $raw = $_GET['store_id'] ?? null;
-        $requested = is_scalar($raw) && (int)$raw > 0 ? (int)$raw : null;
+        $requested = null;
+        if ($raw !== null && $raw !== '') {
+            $requested = is_string($raw) || is_int($raw) ? filter_var((string)$raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+            if ($requested === false) {
+                $this->error('Geçersiz kırtasiye kimliği.', 400);
+            }
+        }
         try {
             return (new StoreAccessService())->managedStoreId($this->actor($user), $requested);
         } catch (DomainException $e) {

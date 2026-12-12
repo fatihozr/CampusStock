@@ -10,14 +10,14 @@ include dirname(__DIR__) . '/partials/header.php';
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
-    <!-- Sidebar Partial -->
+    <!-- Kenar çubuğu -->
     <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
 
-    <!-- Main Content Area -->
+    <!-- Ana içerik -->
     <main class="main-content">
         <div class="container-fluid p-0">
 
-            <!-- Flash Messages -->
+            <!-- Bildirimler -->
             <?php if (!empty($flashSuccess)): ?>
                 <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 p-3 mb-4 border-0 rounded-3 shadow-sm" role="alert">
                     <i class="bi bi-check-circle-fill fs-4 text-success flex-shrink-0"></i>
@@ -37,7 +37,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 </div>
             <?php endif; ?>
 
-            <!-- Page Title & Header Actions -->
+            <!-- Sayfa başlığı ve işlemler -->
             <div class="d-md-flex align-items-center justify-content-between mb-4">
                 <div>
                     <h4 class="fw-bold mb-1 text-dark">Kullanıcı ve Rol Yönetimi (RBAC)</h4>
@@ -52,7 +52,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <?php endif; ?>
             </div>
 
-            <!-- Tab Navigation Bar -->
+            <!-- Sekmeler -->
             <div class="card border-0 shadow-sm rounded-3">
                 <div class="card-header bg-white pt-3 pb-0 border-bottom-0">
                     <ul class="nav nav-tabs card-header-tabs border-bottom-0" id="userTabs" role="tablist">

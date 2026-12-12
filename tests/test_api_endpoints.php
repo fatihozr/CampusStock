@@ -215,7 +215,7 @@ $createdKadmin = $userModel->storeUser([
 assertTest(
     "Kırtasiye yöneticisi birden fazla şubeye atanabilir",
     ($createdKadmin['store_ids'] ?? []) === [1, 2]
-        && (int)($createdKadmin['store_id'] ?? 0) === 1
+        && !array_key_exists('store_id', $createdKadmin)
 );
 $invalidStoreRejected = false;
 try {
@@ -2307,22 +2307,36 @@ $stockRules = [
     'oturum yok'          => $stockRule(fn() => $stockService->recordManualMovement(null, 1, $stockProductId, '2', 1, 'not')) === 403,
     'genel admin'         => $stockRule(fn() => $stockService->recordManualMovement(new \App\Helpers\Actor('a1', 'admin'), 1, $stockProductId, '2', 1, 'not')) === 403,
     'atanmamış kırtasiye' => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 2, $stockProductId, '2', 1, 'not')) === 403,
-    'sıfır miktar'        => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '0', 1, 'not')) === "Miktar 0'dan büyük olmalıdır.",
-    'sayı olmayan miktar' => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, 'iki', 1, 'not')) === "Miktar 0'dan büyük olmalıdır.",
+    'sıfır miktar'        => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '0', 1, 'not')) === 'Miktar 1 veya daha büyük bir tam sayı olmalıdır.',
+    'sayı olmayan miktar' => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, 'iki', 1, 'not')) === 'Miktar 1 veya daha büyük bir tam sayı olmalıdır.',
     'bilinmeyen ürün'     => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, 99999, '2', 1, 'not')) === 'Bu ürün seçili kırtasiyede bulunamadı.',
     'giriş'               => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '3', 1, 'Elle giriş')) === 'ok',
     'çıkış'               => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '1', -1, 'Elle çıkış')) === 'ok',
 ];
 $stockAfter = (float)((new Product())->find($stockProductId, 1)['current_stock'] ?? 0);
 $movementCountAfter = count((new StockMovement())->getAll(['product_id' => $stockProductId, 'store_id' => 1]));
-$returnBase = rtrim(base_url(), '/') . '/';
+// Dönüş adresi isteğin sunucusuyla karşılaştırılır; APP_URL'deki adres farklı olabilir (localhost / 127.0.0.1).
+$savedHttpHost = $_SERVER['HTTP_HOST'] ?? null;
+$_SERVER['HTTP_HOST'] = '127.0.0.1:8000';
+$returnBasePath = rtrim('/' . trim((string)parse_url(base_url(), PHP_URL_PATH), '/'), '/');
+$returnOrigin = 'http://127.0.0.1:8000' . $returnBasePath;
 $returnChecks = [
-    StockController::localReturnPath($returnBase . 'products/detail?id=3', '/products') === '/products/detail?id=3',
-    StockController::localReturnPath('https://kotu.example/products', '/products') === '/products',
-    StockController::localReturnPath($returnBase . '/kotu.example', '/products') === '/products',
-    StockController::localReturnPath(['dizi'], '/products') === '/products',
-    StockController::localReturnPath(null, '/products') === '/products',
+    'aynı sunucu'      => StockController::localReturnPath($returnOrigin . '/products/detail?id=3&store_id=2', '/products') === '/products/detail?id=3&store_id=2',
+    'başka site'       => StockController::localReturnPath('https://kotu.example/products', '/products') === '/products',
+    'başka port'       => StockController::localReturnPath('http://127.0.0.1:9999' . $returnBasePath . '/products/detail?id=3', '/products') === '/products',
+    'çift eğik çizgi'  => StockController::localReturnPath($returnOrigin . '//kotu.example', '/products') === '/products',
+    'dizi'             => StockController::localReturnPath(['dizi'], '/products') === '/products',
+    'yok'              => StockController::localReturnPath(null, '/products') === '/products',
 ];
+$_SERVER['HTTP_HOST'] = '';
+$returnChecks['sunucu bilinmiyor'] = StockController::localReturnPath($returnOrigin . '/products/detail?id=3', '/products') === '/products';
+if ($savedHttpHost === null) {
+    unset($_SERVER['HTTP_HOST']);
+} else {
+    $_SERVER['HTTP_HOST'] = $savedHttpHost;
+}
+$stockRules['kesirli miktar'] = $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '2.5', 1, 'not')) === 'Miktar 1 veya daha büyük bir tam sayı olmalıdır.';
+$stockRules['yetersiz stok'] = str_starts_with((string)$stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, (string)((int)$stockAfter + 1), -1, 'not')), 'Yetersiz stok: ');
 assertTest(
     "Stok ekranı StockService'te: özet ve sekme doğru; elle hareket kuralları, stok_hareket kaydı ve yerel dönüş adresi",
     $stockProductId > 0
@@ -2332,14 +2346,14 @@ assertTest(
         && abs($stockAfter - ($stockBefore + 2)) < 0.001
         && $movementCountAfter === $movementCountBefore + 2
         && !in_array(false, $returnChecks, true),
-    implode(', ', array_keys(array_filter($stockRules, fn(bool $ok): bool => !$ok))) . ' | dönüş: ' . json_encode($returnChecks)
+    implode(', ', array_keys(array_filter($stockRules + $returnChecks, fn(bool $ok): bool => !$ok))) ?: null
 );
 
 // API'de kırtasiye/üniversite erişimi tek yerde (StoreAccessService): birden fazla kırtasiyeye
 // atanmış KAdmin hepsini görür (yalnızca birincisini değil); öğrenci kendi üniversitesini.
 resetTestData();
 $storeAccess = new \App\Services\StoreAccessService();
-$multiManager = \App\Helpers\Actor::fromUser(['id' => 'k9', 'role_slug' => 'kadmin', 'store_id' => 1, 'store_ids' => [1, 3]]);
+$multiManager = \App\Helpers\Actor::fromUser(['id' => 'k9', 'role_slug' => 'kadmin', 'store_ids' => [1, 3]]);
 $accessStudent = \App\Helpers\Actor::fromUser(['id' => '3', 'role_slug' => 'uye', 'university_id' => 2]);
 $accessAdmin = \App\Helpers\Actor::fromUser(['id' => 'a1', 'role_slug' => 'admin']);
 $storeIdsOf = static fn(array $stores): array => array_map(fn(array $s): int => (int)$s['id'], $stores);
@@ -2376,6 +2390,55 @@ assertTest(
     "API kırtasiye/üniversite erişimi StoreAccessService'te; çok kırtasiyeli KAdmin hepsini görür",
     !in_array(false, $accessChecks, true),
     implode(', ', array_keys(array_filter($accessChecks, fn(bool $ok): bool => !$ok))) ?: null
+);
+
+// API (code-review düzeltmeleri): KAdmin atamaları oturumdaki kopyadan değil depodan okunur;
+// geçersiz ?store_id= 400 döner; /universities/{id}/stores KAdmin'e yalnızca atandığı kırtasiyeleri verir.
+resetTestData();
+$captureApi = static function (object $controller, string $method, array $args, array $query): array {
+    $savedGet = $_GET;
+    $_GET = $query;
+    try {
+        $controller->$method(...$args);
+        return [0, null];
+    } catch (CapturedApiResponse $r) {
+        return [$r->status, $r->data];
+    } finally {
+        $_GET = $savedGet;
+    }
+};
+$capturingProductApi = new class extends \App\Controllers\Api\ProductApiController {
+    protected function json(mixed $data, int $statusCode = 200): never
+    {
+        throw new CapturedApiResponse($data, $statusCode);
+    }
+};
+$capturingUniversityApi = new class extends \App\Controllers\Api\UniversityApiController {
+    protected function json(mixed $data, int $statusCode = 200): never
+    {
+        throw new CapturedApiResponse($data, $statusCode);
+    }
+};
+$apiManager = (new User())->storeUser([
+    'email' => 'api-kadmin@example.test', 'password' => 'Yonetici.2026', 'role_id' => 2,
+    'first_name' => 'Api', 'last_name' => 'Yonetici', 'store_ids' => [1, 3],
+]);
+Auth::login((new User())->find($apiManager['id']));
+[$beforeRevokeStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => '3']);
+(new User())->updateUser($apiManager['id'], ['first_name' => 'Api', 'last_name' => 'Yonetici', 'store_ids' => [1]]);
+[$afterRevokeStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => '3']);
+[$zeroStoreStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => '0']);
+[$textStoreStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => 'abc']);
+[$ownStoreStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => '1']);
+[$universityStoresStatus, $universityStores] = $captureApi($capturingUniversityApi, 'stores', ['1'], []);
+Auth::logout();
+$universityStoreIds = array_map(fn(array $s): int => (int)$s['id'], $universityStores['data'] ?? []);
+assertTest(
+    "API: geri alınan KAdmin ataması hemen geçerli, geçersiz store_id 400, üniversitenin kırtasiyeleri KAdmin'e süzülür",
+    $beforeRevokeStatus === 200 && $afterRevokeStatus === 403
+        && $zeroStoreStatus === 400 && $textStoreStatus === 400 && $ownStoreStatus === 200
+        && $universityStoresStatus === 200 && $universityStoreIds === [1],
+    json_encode([$beforeRevokeStatus, $afterRevokeStatus, $zeroStoreStatus, $textStoreStatus, $ownStoreStatus, $universityStoresStatus, $universityStoreIds])
 );
 
 // Pano: grafik verisi inline script yerine canvas özniteliklerinde, kaçışlı JSON olarak gelir;

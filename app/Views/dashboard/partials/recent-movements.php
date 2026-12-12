@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-                <!-- Recent Transactions Table (Sol Kolon) -->
+                <!-- Son stok hareketleri (sol sütun) -->
                 <div class="col-12 col-lg-8 fade-up delay-3">
                     <div class="ds-card h-100">
                         <div class="ds-card-header">

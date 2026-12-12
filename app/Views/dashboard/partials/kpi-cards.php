@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-            <!-- KPI Cards Grid -->
+            <!-- Özet kartları -->
             <div class="row g-3 mb-4">
                 <!-- 1. Toplam Stok Kalemi -->
                 <div class="col-12 col-sm-6 col-lg-3 fade-up delay-1">

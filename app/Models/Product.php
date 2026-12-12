@@ -224,8 +224,10 @@ class Product
         if (!empty($storeId)) {
             return (int)$storeId;
         }
-        if (!empty($_SESSION['user']['store_id'])) {
-            return (int)$_SESSION['user']['store_id'];
+        // KAdmin oturumunda ilk atanmış kırtasiye
+        $sessionStoreIds = $_SESSION['user']['store_ids'] ?? [];
+        if (is_array($sessionStoreIds) && !empty($sessionStoreIds[0])) {
+            return (int)$sessionStoreIds[0];
         }
         return $this->repository->firstStoreId();
     }

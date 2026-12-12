@@ -193,17 +193,36 @@ class StockController
     }
 
     /**
-     * Formun geldiği sayfaya dönüş adresi. Yalnızca uygulamanın kendi sayfaları kabul edilir;
-     * Referer başka bir siteyi gösteriyorsa (açık yönlendirme) varsayılan sayfaya dönülür.
+     * Formun geldiği sayfaya dönüş adresi (redirect() için uygulama köküne göre yol).
+     * Referer isteğin geldiği sunucudan (HTTP_HOST) ve uygulamanın klasöründen değilse
+     * (açık yönlendirme) varsayılan sayfaya dönülür. APP_URL'deki adres farklı olsa da
+     * (ör. localhost ile 127.0.0.1) karşılaştırma isteğin kendi sunucusuyla yapılır.
      */
     public static function localReturnPath(mixed $referer, string $fallback): string
     {
-        $base = rtrim(base_url(), '/') . '/';
-        if (!is_string($referer) || !str_starts_with($referer, $base)) {
+        $parts = is_string($referer) ? parse_url($referer) : false;
+        if (!is_array($parts) || !isset($parts['host'])) {
             return $fallback;
         }
-        $path = '/' . substr($referer, strlen($base));
-        return str_starts_with($path, '//') ? $fallback : $path;
+        $refererHost = $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $requestHost = is_string($_SERVER['HTTP_HOST'] ?? null) ? $_SERVER['HTTP_HOST'] : '';
+        if ($requestHost === '' || strcasecmp($refererHost, $requestHost) !== 0) {
+            return $fallback;
+        }
+
+        $path = $parts['path'] ?? '/';
+        $basePath = rtrim('/' . trim((string)parse_url(base_url(), PHP_URL_PATH), '/'), '/');
+        if ($basePath !== '') {
+            if ($path !== $basePath && !str_starts_with($path, $basePath . '/')) {
+                return $fallback;
+            }
+            $path = substr($path, strlen($basePath)) ?: '/';
+        }
+        if (!str_starts_with($path, '/') || str_starts_with($path, '//')) {
+            return $fallback;
+        }
+
+        return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
     public function movements(): void

@@ -91,7 +91,6 @@ final class ApiAuthService
      */
     private static function publicUser(array $user): array
     {
-        $storeIds = $user['store_ids'] ?? (!empty($user['store_id']) ? [(int)$user['store_id']] : []);
         return [
             'id'            => $user['id'],
             'username'      => $user['username'] ?? '',
@@ -103,8 +102,7 @@ final class ApiAuthService
             'role_id'       => (int)($user['role_id'] ?? 3),
             'role_slug'     => $user['role_slug'] ?? 'uye',
             'role_name'     => $user['role_name'] ?? 'Üye',
-            'store_id'      => $user['store_id'] ?? null,
-            'store_ids'     => $storeIds,
+            'store_ids'     => $user['store_ids'] ?? [],
         ];
     }
 }

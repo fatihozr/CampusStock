@@ -10,14 +10,14 @@ include dirname(__DIR__) . '/partials/header.php';
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
-    <!-- Sidebar Partial -->
+    <!-- Kenar çubuğu -->
     <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
 
-    <!-- Main Content Area -->
+    <!-- Ana içerik -->
     <main class="main-content">
         <div class="container-fluid p-0">
 
-            <!-- Page Title & Header Actions -->
+            <!-- Sayfa başlığı ve işlemler -->
             <div class="d-md-flex align-items-center justify-content-between mb-4 fade-up delay-1">
                 <div>
                     <h4 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.5px;">
@@ -36,9 +36,9 @@ include dirname(__DIR__) . '/partials/header.php';
 
             <?php include __DIR__ . '/partials/kpi-cards.php'; ?>
 
-            <!-- Dashboard Charts Row -->
+            <!-- Grafikler -->
             <div class="row g-4 mb-4">
-                <!-- Monthly Trend Chart -->
+                <!-- Aylık stok hareketleri grafiği -->
                 <div class="col-12 col-lg-8 fade-up delay-2">
                     <div class="ds-card h-100">
                         <div class="ds-card-header">
@@ -51,7 +51,7 @@ include dirname(__DIR__) . '/partials/header.php';
                         </div>
                     </div>
                 </div>
-                <!-- Product Categories Chart -->
+                <!-- Kategorilere göre ürün grafiği -->
                 <div class="col-12 col-lg-4 fade-up delay-3">
                     <div class="ds-card h-100">
                         <div class="ds-card-header">
@@ -66,7 +66,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 </div>
             </div>
 
-            <!-- Content Split: Recent Activity & Critical Stocks -->
+            <!-- Son hareketler ve kritik stoklar -->
             <div class="row g-4 mb-4">
                 <?php include __DIR__ . '/partials/recent-movements.php'; ?>
 

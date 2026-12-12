@@ -46,7 +46,7 @@ Hata durumunda:
   - `category_id`: Belirli bir kategorideki ürünler (Örn: `?category_id=2`)
   - `limit`: Sayfa başı kayıt (Varsayılan: `100`)
   - `offset`: Sayfalama başlangıcı (Varsayılan: `0`)
-  - `store_id`: Yalnızca bu kırtasiyenin ürünleri. Genel Admin her kırtasiyeyi seçebilir (verilmezse tümü); Kırtasiye Yöneticisi yalnızca atandığı kırtasiyeleri seçebilir (verilmezse ilk ataması, atanmadığı kırtasiye `403`).
+  - `store_id`: Yalnızca bu kırtasiyenin ürünleri. Genel Admin her kırtasiyeyi seçebilir (verilmezse tümü); Kırtasiye Yöneticisi yalnızca atandığı kırtasiyeleri seçebilir (verilmezse ilk ataması, atanmadığı kırtasiye `403`). Pozitif tam sayı değilse (`0`, `abc`) `400`. Atamalar her istekte veritabanından okunur; geri alınan atama oturum kapanmadan geçerli olur.
 - **Davranış değişikliği (2026-12-12):** `q`/`search` metin değilse (ör. `q[]=`) yok sayılır.
 
 **Başarılı Yanıt Örneği (`200 OK`):**
@@ -252,7 +252,6 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
       "role_id": 3,
       "role_slug": "uye",
       "role_name": "Üye (Öğrenci / Müşteri)",
-      "store_id": null,
       "store_ids": []
     }
   }
@@ -260,6 +259,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 ```
 - **Yanıt değişikliği (5. aşama):** `token` artık Supabase oturum token'ıdır (önceden 30 gün geçerli `cs_...`). `expires_at` ISO 8601 biçimindedir (önceden `2026-12-23 19:58:25`). Yeni alanlar: `expires_in` (saniye) ve `refresh_token`.
 - **Yanıt değişikliği (2026-12-11):** `user.kirtasiye_id` ve `user.kirtasiye_ids` alanlarının adı `store_id` ve `store_ids` oldu.
+- **Yanıt değişikliği (2026-12-12):** `user.store_id` kaldırıldı; `store_ids[0]`'ı tekrar ediyordu. Kırtasiye atamaları yalnızca `store_ids` dizisindedir (üyede boş dizi).
 - **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.1a Token Yenile (Refresh)
@@ -312,6 +312,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Header:** `Authorization: Bearer <token>`
 - **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı.
 - **Yanıt değişikliği (2026-12-11):** Profil anahtarları İngilizcedir: `kirtasiye_id` → `store_id`, `kirtasiye_ids` → `store_ids`, `universite_id` → `university_id`, `il`/`ilce`/`mahalle`/`sokak`/`zipcode` → `city`/`district`/`neighborhood`/`street`/`zip_code`. Veritabanında karşılığı olmayan `status` (her zaman `active`) kaldırıldı; boş telefon ve adres alanları `null` döner.
+- **Yanıt değişikliği (2026-12-12):** `store_id` kaldırıldı (yalnızca `store_ids`); üye profilinde `store_ids` boş dizidir.
 
 ### 7.4 Çıkış Yap (Logout)
 - **Metot:** `POST`
@@ -342,6 +343,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 ### 8.3 Üniversiteye Ait Mağazaları Listele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/universities/{id}/stores`
+- **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi bu listede yalnızca atandığı kırtasiyeleri görür (`/api/v1/stores` ile aynı kural); önceden üniversitedeki bütün kırtasiyeler dönüyordu.
 
 ---
 

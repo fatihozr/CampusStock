@@ -73,7 +73,8 @@ class UniversityApiController extends BaseApiController
         }
         $this->ensureUniversityAccess($user, $univId);
 
-        $stores = $this->storeModel->getAll($univId);
+        // Görünür üniversitede de KAdmin yalnızca atandığı kırtasiyeleri görür (/stores ile aynı süzgeç).
+        $stores = (new StoreAccessService($this->storeModel))->visibleStores($this->actor($user), $univId);
         $this->success($stores, 'Kampüs kırtasiye mağazaları listesi.');
     }
 

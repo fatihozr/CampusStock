@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-                <!-- Critical Stocks (Sağ Kolon) -->
+                <!-- Kritik stoklar (sağ sütun) -->
                 <div class="col-12 col-lg-4 fade-up delay-4">
                     <div class="ds-card h-100">
                         <div class="ds-card-header" style="background: var(--c-danger-subtle);">

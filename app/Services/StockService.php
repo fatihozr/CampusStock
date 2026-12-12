@@ -66,15 +66,22 @@ final class StockService
         if ($actor === null || !$actor->canAdjustStock($storeId)) {
             throw new DomainException('Stok giriş/çıkışını yalnızca kırtasiyeye atanmış yönetici (KAdmin) yapabilir.', 403);
         }
-        if (!is_numeric($quantity) || (float)$quantity <= 0) {
-            throw new DomainException("Miktar 0'dan büyük olmalıdır.");
+        // Stok miktarı tam sayıdır; 2.5 gibi bir değer yuvarlanıp sessizce değişmesin diye reddedilir.
+        $amount = filter_var(trim($quantity), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($amount === false) {
+            throw new DomainException('Miktar 1 veya daha büyük bir tam sayı olmalıdır.');
         }
-        if ($productId <= 0 || $this->products->find($productId, $storeId) === null) {
+        $product = $productId > 0 ? $this->products->find($productId, $storeId) : null;
+        if ($product === null) {
             throw new DomainException('Bu ürün seçili kırtasiyede bulunamadı.');
+        }
+        $available = (float)($product['current_stock'] ?? 0);
+        if ($sign < 0 && $amount > $available) {
+            throw new DomainException('Yetersiz stok: ' . (string)($product['name'] ?? '') . ' için mevcut stok ' . (int)$available . '.');
         }
 
         $type = $sign > 0 ? 'purchase' : 'sale';
-        $this->products->adjustStock($productId, ($sign > 0 ? 1 : -1) * (float)$quantity, $type, 'manual', null, $notes, $actor->id, $storeId);
+        $this->products->adjustStock($productId, ($sign > 0 ? 1 : -1) * $amount, $type, 'manual', null, $notes, $actor->id, $storeId);
     }
 
     private static function isOutOfStock(array $product): bool
