@@ -157,7 +157,7 @@ final class InMemoryUserRepository implements UserRepository
         if ($user === null || !$user['is_manager']) {
             return [];
         }
-        $storeIds = array_values(array_unique(array_filter($user['store_ids'], static fn(int $s): bool => $s > 0)));
+        $storeIds = array_values(array_unique(array_filter($user['store_ids'], static fn (int $s): bool => $s > 0)));
         sort($storeIds, SORT_NUMERIC);
         return $storeIds;
     }

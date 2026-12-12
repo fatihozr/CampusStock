@@ -58,7 +58,7 @@ class DashboardController
         $assignedIds = Auth::storeIds();
         $assignedStores = $assignedIds === [] ? [] : array_values(array_filter(
             $storeModel->getAll(),
-            fn(array $store): bool => in_array((int)$store['id'], $assignedIds, true)
+            fn (array $store): bool => in_array((int)$store['id'], $assignedIds, true)
         ));
 
         $requestedStoreId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;

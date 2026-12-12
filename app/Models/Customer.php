@@ -31,7 +31,7 @@ final class Customer
             $universityNames[(int)$u['id']] = (string)($u['name'] ?? '');
         }
         $members = array_map(
-            fn(array $row): array => $this->formatMember($row, $universityNames),
+            fn (array $row): array => $this->formatMember($row, $universityNames),
             $this->repository->findMembers()
         );
 

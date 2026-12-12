@@ -135,7 +135,7 @@ final class InMemoryOrderRepository implements OrderRepository
         if ($order === null) {
             return [];
         }
-        return array_map(fn(array $line): array => [
+        return array_map(fn (array $line): array => [
             'order_id'     => $orderId,
             'product_id'   => $line['product_id'],
             'product_name' => $this->db->products[$line['product_id']]['name'] ?? null,

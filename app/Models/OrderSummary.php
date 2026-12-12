@@ -47,7 +47,7 @@ final class OrderSummary
             max(0, (int)($filters['offset'] ?? 0))
         );
 
-        return array_map(static fn(array $r): array => [
+        return array_map(static fn (array $r): array => [
             'id'             => (int)$r['id'],
             'order_no'       => Order::orderNo((int)$r['id']),
             'student_name'   => $r['student_name'],
@@ -105,14 +105,14 @@ final class OrderSummary
         foreach ($totals as $pid => $t) {
             $rows[] = ['product_id' => (int)$pid, 'total_sold_qty' => $t['total_sold_qty'], 'total_revenue' => round($t['total_revenue'], 2)];
         }
-        usort($rows, fn(array $a, array $b): int => $b['total_sold_qty'] <=> $a['total_sold_qty']);
+        usort($rows, fn (array $a, array $b): int => $b['total_sold_qty'] <=> $a['total_sold_qty']);
         return $rows;
     }
 
     /** @return array{total_orders_count:int, total_revenue:float} */
     private function summarize(DateTimeImmutable $start, DateTimeImmutable $endExclusive, ?int $storeId): array
     {
-        $orders = array_filter($this->allOrders($start, $endExclusive, $storeId), fn(array $o): bool => !self::isCancelled($o));
+        $orders = array_filter($this->allOrders($start, $endExclusive, $storeId), fn (array $o): bool => !self::isCancelled($o));
         return [
             'total_orders_count' => count($orders),
             'total_revenue'      => round(array_sum(array_column($orders, 'total_amount')), 2),

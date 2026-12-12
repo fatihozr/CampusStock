@@ -34,7 +34,7 @@ class ProductApiController extends BaseApiController
         }
 
         $products = array_map(
-            fn(array $product): array => $this->toApiProduct($product),
+            fn (array $product): array => $this->toApiProduct($product),
             $this->productModel->getAll($filters)
         );
         $totalCount = $this->productModel->count($filters);
@@ -92,4 +92,3 @@ class ProductApiController extends BaseApiController
 
 
 }
-

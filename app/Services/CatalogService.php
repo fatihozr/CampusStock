@@ -37,7 +37,7 @@ final class CatalogService
     {
         $this->authorize($actor);
         $name = $this->validCategoryName($input, null);
-        $id = $this->write(fn(): int => $this->categories->create($name));
+        $id = $this->write(fn (): int => $this->categories->create($name));
 
         return $this->listedCategory($id) ?? ['id' => $id, 'name' => $name];
     }
@@ -49,7 +49,7 @@ final class CatalogService
         $this->requireExisting($this->categories->find($id), 'Kategori bulunamadı.');
         $name = $this->validCategoryName($input, $id);
 
-        $updated = $this->requireExisting($this->write(fn(): ?array => $this->categories->update($id, $name)), 'Kategori bulunamadı.');
+        $updated = $this->requireExisting($this->write(fn (): ?array => $this->categories->update($id, $name)), 'Kategori bulunamadı.');
 
         return $this->listedCategory($id) ?? $updated;
     }
@@ -71,7 +71,7 @@ final class CatalogService
         $this->authorize($actor);
         $data = $this->validUniversity($input);
 
-        return $this->write(fn(): array => $this->universities->create($data));
+        return $this->write(fn (): array => $this->universities->create($data));
     }
 
     /** @return array<string, mixed> güncellenen üniversite */
@@ -81,7 +81,7 @@ final class CatalogService
         $this->requireExisting($this->universities->find($id), 'Üniversite bulunamadı.');
         $data = $this->validUniversity($input);
 
-        return $this->requireExisting($this->write(fn(): ?array => $this->universities->update($id, $data)), 'Üniversite bulunamadı.');
+        return $this->requireExisting($this->write(fn (): ?array => $this->universities->update($id, $data)), 'Üniversite bulunamadı.');
     }
 
     /** @return array<string, mixed> oluşturulan kırtasiye */
@@ -89,7 +89,7 @@ final class CatalogService
     {
         $this->authorize($actor);
         $data = $this->validStore($input, null);
-        $created = $this->write(fn(): array => $this->stores->create($data));
+        $created = $this->write(fn (): array => $this->stores->create($data));
 
         return $this->stores->find((int)$created['id']) ?? $created;
     }
@@ -101,7 +101,7 @@ final class CatalogService
         $this->requireExisting($this->stores->find($id), 'Kırtasiye bulunamadı.');
         $data = $this->validStore($input, $id);
 
-        return $this->requireExisting($this->write(fn(): ?array => $this->stores->update($id, $data)), 'Kırtasiye bulunamadı.');
+        return $this->requireExisting($this->write(fn (): ?array => $this->stores->update($id, $data)), 'Kırtasiye bulunamadı.');
     }
 
     private function authorize(?Actor $actor): void

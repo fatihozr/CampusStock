@@ -41,7 +41,7 @@ class StoreController
     public function storeUniversity(): void
     {
         $this->runCatalogWrite(
-            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->createUniversity($actor, $_POST),
+            fn (CatalogService $catalog, ?Actor $actor): array => $catalog->createUniversity($actor, $_POST),
             'Yeni üniversite eklendi.',
             '/stores'
         );
@@ -52,7 +52,7 @@ class StoreController
     {
         $id = self::postedId();
         $this->runCatalogWrite(
-            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->updateUniversity($actor, $id, $_POST),
+            fn (CatalogService $catalog, ?Actor $actor): array => $catalog->updateUniversity($actor, $id, $_POST),
             'Üniversite bilgileri güncellendi.',
             '/stores'
         );
@@ -62,7 +62,7 @@ class StoreController
     public function storeBranch(): void
     {
         $this->runCatalogWrite(
-            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->createStore($actor, $_POST),
+            fn (CatalogService $catalog, ?Actor $actor): array => $catalog->createStore($actor, $_POST),
             'Yeni kırtasiye şubesi eklendi.',
             '/stores'
         );
@@ -73,7 +73,7 @@ class StoreController
     {
         $id = self::postedId();
         $this->runCatalogWrite(
-            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->updateStore($actor, $id, $_POST),
+            fn (CatalogService $catalog, ?Actor $actor): array => $catalog->updateStore($actor, $id, $_POST),
             'Kırtasiye bilgileri güncellendi.',
             '/stores'
         );

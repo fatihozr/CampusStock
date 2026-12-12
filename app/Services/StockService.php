@@ -52,7 +52,7 @@ final class StockService
             'products'          => $products,
             'totalProductCount' => count($allProducts),
             'outOfStockCount'   => count(array_filter($allProducts, [self::class, 'isOutOfStock'])),
-            'totalQuantity'     => array_sum(array_map(fn(array $p): float => (float)($p['current_stock'] ?? 0), $allProducts)),
+            'totalQuantity'     => array_sum(array_map(fn (array $p): float => (float)($p['current_stock'] ?? 0), $allProducts)),
             'inventoryValue'    => $this->products->getInventoryValue($storeId),
         ];
     }

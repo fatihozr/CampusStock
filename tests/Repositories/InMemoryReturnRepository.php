@@ -76,7 +76,7 @@ final class InMemoryReturnRepository implements ReturnRepository
         if ($order === null || $order['student_id'] !== $studentId) {
             throw new RuntimeException('Sipariş bulunamadı.');
         }
-        $line = array_values(array_filter($order['items'], fn(array $l): bool => $l['product_id'] === $productId))[0] ?? null;
+        $line = array_values(array_filter($order['items'], fn (array $l): bool => $l['product_id'] === $productId))[0] ?? null;
         if ($line === null) {
             throw new RuntimeException('Ürün bu siparişte bulunamadı.');
         }
@@ -105,7 +105,7 @@ final class InMemoryReturnRepository implements ReturnRepository
         }
         $order = $this->db->orders[$r['order_id']];
         $quantity = array_sum(array_map(
-            fn(array $l): int => $l['product_id'] === $r['product_id'] ? $l['quantity'] : 0,
+            fn (array $l): int => $l['product_id'] === $r['product_id'] ? $l['quantity'] : 0,
             $order['items']
         ));
 

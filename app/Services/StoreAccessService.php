@@ -30,7 +30,7 @@ final class StoreAccessService
         if ($actor->isStoreManager()) {
             return array_values(array_filter(
                 $this->stores->getAll($universityFilter),
-                fn(array $store): bool => in_array((int)$store['id'], $actor->storeIds, true)
+                fn (array $store): bool => in_array((int)$store['id'], $actor->storeIds, true)
             ));
         }
         if ($actor->isStudent() && $actor->universityId !== null) {
@@ -68,10 +68,10 @@ final class StoreAccessService
         }
         if ($actor->isStoreManager()) {
             $ids = array_map(
-                fn(array $store): int => (int)($store['university_id'] ?? 0),
+                fn (array $store): int => (int)($store['university_id'] ?? 0),
                 $this->visibleStores($actor)
             );
-            return array_values(array_unique(array_filter($ids, fn(int $id): bool => $id > 0)));
+            return array_values(array_unique(array_filter($ids, fn (int $id): bool => $id > 0)));
         }
 
         return [];

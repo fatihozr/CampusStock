@@ -78,7 +78,7 @@ final class ShopController
         $storeId = $this->postedInt('store_id');
 
         $this->attempt(
-            fn() => $this->shop->addToCart($userId, $universityId, $storeId, $this->postedInt('product_id'), $this->postedInt('quantity')),
+            fn () => $this->shop->addToCart($userId, $universityId, $storeId, $this->postedInt('product_id'), $this->postedInt('quantity')),
             $storeId,
             'Öğrenci sepetine ürün eklenemedi',
             'Ürün sepete eklenemedi. Stok ve ürün bilgilerini kontrol edip tekrar deneyin.'
@@ -93,7 +93,7 @@ final class ShopController
         $quantity = $this->postedInt('quantity');
 
         $this->attempt(
-            fn() => $this->shop->updateCart($userId, $universityId, $storeId, $this->postedInt('product_id'), $quantity),
+            fn () => $this->shop->updateCart($userId, $universityId, $storeId, $this->postedInt('product_id'), $quantity),
             $storeId,
             'Öğrenci sepeti güncellenemedi',
             'Sepet güncellenemedi. Stok ve ürün bilgilerini kontrol edip tekrar deneyin.'
@@ -107,7 +107,7 @@ final class ShopController
         $storeId = $this->postedInt('store_id');
 
         $this->attempt(
-            fn() => $this->shop->removeFromCart($userId, $universityId, $storeId, $this->postedInt('product_id')),
+            fn () => $this->shop->removeFromCart($userId, $universityId, $storeId, $this->postedInt('product_id')),
             $storeId,
             'Öğrenci sepetinden ürün çıkarılamadı',
             'Ürün sepetten çıkarılamadı. Lütfen tekrar deneyin.'
@@ -134,7 +134,7 @@ final class ShopController
 
         $order = $this->attempt(
             // Demo kartta yalnızca kart sahibi ve son 4 hane gelir; tam numara ve CVV formdan gönderilmez.
-            fn() => $this->shop->checkout(
+            fn () => $this->shop->checkout(
                 $userId,
                 $universityId,
                 $storeId,
@@ -171,7 +171,7 @@ final class ShopController
         }
 
         $order = $this->attempt(
-            fn() => $this->shop->replaceCartAndCheckout($userId, $universityId, $storeId, $quantities),
+            fn () => $this->shop->replaceCartAndCheckout($userId, $universityId, $storeId, $quantities),
             $storeId,
             'Eski sipariş formundan sipariş oluşturulamadı',
             'Sipariş oluşturulamadı. Stok bilgilerini kontrol edip tekrar deneyin.'

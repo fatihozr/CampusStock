@@ -212,14 +212,23 @@ final class InMemoryData
     /** @return list<array<string, mixed>> Genel Admin, bir KAdmin (1 numaralı kırtasiye) ve üç üye. */
     private static function userSeed(): array
     {
-        $manager = static fn(string $id, string $first, string $last, string $email, bool $isGeneral, array $storeIds): array => [
+        $manager = static fn (string $id, string $first, string $last, string $email, bool $isGeneral, array $storeIds): array => [
             'id' => $id, 'is_manager' => true, 'is_general_admin' => $isGeneral, 'store_ids' => $storeIds,
             'first_name' => $first, 'last_name' => $last, 'email' => $email, 'password' => 'Test.1234',
             'phone' => null, 'city' => null, 'district' => null, 'neighborhood' => null, 'street' => null,
             'zip_code' => null, 'university_id' => null,
         ];
-        $member = static fn(string $id, string $first, string $last, string $email, string $phone, string $district,
-            string $neighborhood, string $street, string $zip): array => [
+        $member = static fn (
+            string $id,
+            string $first,
+            string $last,
+            string $email,
+            string $phone,
+            string $district,
+            string $neighborhood,
+            string $street,
+            string $zip
+        ): array => [
             'id' => $id, 'is_manager' => false, 'is_general_admin' => false, 'store_ids' => [],
             'first_name' => $first, 'last_name' => $last, 'email' => $email, 'password' => 'Test.1234',
             'phone' => $phone, 'city' => 'İstanbul', 'district' => $district, 'neighborhood' => $neighborhood,

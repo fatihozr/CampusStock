@@ -116,7 +116,7 @@ final class SupabaseProductRepository implements ProductRepository
             }
         }
 
-        return array_map(fn(int $stock): int => max(0, $stock), $snapshot);
+        return array_map(fn (int $stock): int => max(0, $stock), $snapshot);
     }
 
     public function inventoryValue(?int $storeId = null): float

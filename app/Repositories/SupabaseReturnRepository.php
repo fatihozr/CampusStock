@@ -32,7 +32,7 @@ final class SupabaseReturnRepository implements ReturnRepository
 
         $orderMap = [];
         foreach ($sb->selectIn('siparis', 'siparis_id,kullanici_id,kirtasiye_id', 'siparis_id', array_map(
-            static fn(array $r): int => (int)$r['siparis_id'],
+            static fn (array $r): int => (int)$r['siparis_id'],
             $rows
         )) as $o) {
             $orderMap[(int)$o['siparis_id']] = $o;
@@ -40,15 +40,15 @@ final class SupabaseReturnRepository implements ReturnRepository
         if ($storeId !== null) {
             $rows = array_values(array_filter(
                 $rows,
-                static fn(array $r): bool => (int)($orderMap[(int)$r['siparis_id']]['kirtasiye_id'] ?? 0) === $storeId
+                static fn (array $r): bool => (int)($orderMap[(int)$r['siparis_id']]['kirtasiye_id'] ?? 0) === $storeId
             ));
         }
 
         $productNames = [];
-        foreach ($sb->selectIn('urun', 'urun_id,urun_adi', 'urun_id', array_map(static fn(array $r): int => (int)$r['urun_id'], $rows)) as $u) {
+        foreach ($sb->selectIn('urun', 'urun_id,urun_adi', 'urun_id', array_map(static fn (array $r): int => (int)$r['urun_id'], $rows)) as $u) {
             $productNames[(int)$u['urun_id']] = (string)($u['urun_adi'] ?? '');
         }
-        $studentIds = array_values(array_filter(array_map(static fn(array $o): string => (string)($o['kullanici_id'] ?? ''), $orderMap)));
+        $studentIds = array_values(array_filter(array_map(static fn (array $o): string => (string)($o['kullanici_id'] ?? ''), $orderMap)));
         $userNames = [];
         foreach ($sb->selectIn('kullanici', 'kullanici_id,ad,soyad', 'kullanici_id', $studentIds) as $k) {
             $userNames[(string)$k['kullanici_id']] = trim(($k['ad'] ?? '') . ' ' . ($k['soyad'] ?? ''));

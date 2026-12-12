@@ -52,7 +52,7 @@ class ReportApiController extends BaseApiController
             $productNames[(int)$product['id']] = $product['name'];
         }
 
-        $rows = array_map(fn(array $row): array => [
+        $rows = array_map(fn (array $row): array => [
             'product_id'     => $row['product_id'],
             'product_name'   => $productNames[$row['product_id']] ?? null,
             'total_sold_qty' => $row['total_sold_qty'],

@@ -108,7 +108,7 @@ final class ReturnService
      */
     public function statusesForOrders(array $orders): array
     {
-        return $this->returns->statusesForOrders(array_map(fn(array $o): int => (int)($o['id'] ?? 0), $orders));
+        return $this->returns->statusesForOrders(array_map(fn (array $o): int => (int)($o['id'] ?? 0), $orders));
     }
 
     private function authorizedPendingReturn(Actor $actor, int $returnId): array

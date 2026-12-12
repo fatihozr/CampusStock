@@ -48,7 +48,7 @@ final class Actor
             $raw = $user['store_ids'] ?? [];
             $storeIds = is_array($raw) ? $raw : [$raw];
         }
-        $storeIds = array_values(array_filter(array_map('intval', $storeIds), fn(int $id): bool => $id > 0));
+        $storeIds = array_values(array_filter(array_map('intval', $storeIds), fn (int $id): bool => $id > 0));
 
         $universityId = (int)($user['university_id'] ?? 0);
 

@@ -37,7 +37,7 @@ class UniversityApiController extends BaseApiController
             ? $this->universityModel->getAll()
             : array_values(array_filter(
                 $this->universityModel->getAll(),
-                fn(array $university): bool => in_array((int)$university['id'], $visibleIds, true)
+                fn (array $university): bool => in_array((int)$university['id'], $visibleIds, true)
             ));
 
         $this->success($universities, 'Üniversite listesi başarıyla getirildi.');
@@ -87,7 +87,7 @@ class UniversityApiController extends BaseApiController
     {
         $body = $this->getJsonBody();
         $this->catalogWrite(
-            fn(CatalogService $catalog, Actor $actor): array => $catalog->createUniversity($actor, $body),
+            fn (CatalogService $catalog, Actor $actor): array => $catalog->createUniversity($actor, $body),
             'Üniversite eklendi.',
             201
         );
@@ -102,7 +102,7 @@ class UniversityApiController extends BaseApiController
         $universityId = $this->requirePathId($id, 'Geçersiz üniversite kimliği.');
         $body = $this->getJsonBody();
         $this->catalogWrite(
-            fn(CatalogService $catalog, Actor $actor): array => $catalog->updateUniversity($actor, $universityId, $body),
+            fn (CatalogService $catalog, Actor $actor): array => $catalog->updateUniversity($actor, $universityId, $body),
             'Üniversite güncellendi.'
         );
     }
@@ -113,14 +113,14 @@ class UniversityApiController extends BaseApiController
      */
     private function publicList(): void
     {
-        $list = array_map(static fn(array $u): array => [
+        $list = array_map(static fn (array $u): array => [
             'id'   => (int)$u['id'],
             'name' => (string)$u['name'],
             'city' => (string)$u['city'],
         ], $this->universityModel->getAll());
 
         $collator = class_exists(\Collator::class) ? new \Collator('tr_TR') : null;
-        usort($list, static fn(array $a, array $b): int => $collator
+        usort($list, static fn (array $a, array $b): int => $collator
             ? $collator->compare($a['name'], $b['name'])
             : strcmp(mb_strtolower($a['name'], 'UTF-8'), mb_strtolower($b['name'], 'UTF-8')));
 

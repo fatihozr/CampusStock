@@ -24,12 +24,12 @@ final class SupabaseAuthServer implements AuthServer
 
     public function signInWithPassword(string $email, string $password): ?array
     {
-        return $this->sessionOrNull(fn(): array => $this->client->authSignInWithPassword($email, $password));
+        return $this->sessionOrNull(fn (): array => $this->client->authSignInWithPassword($email, $password));
     }
 
     public function refreshSession(string $refreshToken): ?array
     {
-        return $this->sessionOrNull(fn(): array => $this->client->authRefreshSession($refreshToken));
+        return $this->sessionOrNull(fn (): array => $this->client->authRefreshSession($refreshToken));
     }
 
     public function getUser(string $accessToken): ?array

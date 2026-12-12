@@ -77,7 +77,7 @@ if ($missingSettings !== []) {
     exit;
 }
 
-$secure = filter_var(\App\Config\App::get('SESSION_SECURE', false), FILTER_VALIDATE_BOOLEAN) 
+$secure = filter_var(\App\Config\App::get('SESSION_SECURE', false), FILTER_VALIDATE_BOOLEAN)
           || (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on');
 
 if (session_status() === PHP_SESSION_NONE) {

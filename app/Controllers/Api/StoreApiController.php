@@ -96,7 +96,7 @@ class StoreApiController extends BaseApiController
     {
         $body = $this->getJsonBody();
         $this->catalogWrite(
-            fn(CatalogService $catalog, Actor $actor): array => $catalog->createStore($actor, $body),
+            fn (CatalogService $catalog, Actor $actor): array => $catalog->createStore($actor, $body),
             'Kırtasiye eklendi.',
             201
         );
@@ -111,7 +111,7 @@ class StoreApiController extends BaseApiController
         $storeId = $this->requirePathId($id, 'Geçersiz mağaza kimliği.');
         $body = $this->getJsonBody();
         $this->catalogWrite(
-            fn(CatalogService $catalog, Actor $actor): array => $catalog->updateStore($actor, $storeId, $body),
+            fn (CatalogService $catalog, Actor $actor): array => $catalog->updateStore($actor, $storeId, $body),
             'Kırtasiye güncellendi.'
         );
     }
