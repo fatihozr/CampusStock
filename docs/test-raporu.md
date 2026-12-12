@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 210 dosya temiz |
+| Söz dizimi (`composer lint`) | 212 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 221 test, 652 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 226 test, 748 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -85,7 +85,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 |---|---|---|
 | Başarılı | Ana sayfa verisi | Yalnızca kırtasiyesi olan üniversiteler, Türkçe sırayla; kırtasiyede yalnızca ad, adres, saat (vergi no ve telefon yok) |
 | Başarılı | `GET /` | Oturum istemez, `HomeController::index`'e gider |
-| Ekran | Ziyaretçi ve oturum açmış kullanıcı | Ziyaretçi giriş/kayıt, kullanıcı "Panele git" görür; tek `<h1>`; adlar kaçışlı |
+| Ekran | Ziyaretçi ve oturum açmış kullanıcı | Ziyaretçi giriş/kayıt, öğrenci "Mağazaya git" (`/shop`), yönetici "Panele git" (`/dashboard`) görür; tek `<h1>`; adlar kaçışlı |
 | Hatalı durum | Kırtasiye yok / Supabase hatası | Boş durum; hata olursa sayfa açılır, kısa uyarı çıkar, teknik ayrıntı yalnızca loga yazılır |
 | Kural | Tek iskelet | `<!DOCTYPE>` yalnızca `partials/header.php` ve bağımsız hata sayfalarında |
 | Güvenlik | CDN dosyaları | Her jsdelivr dosyası sabit sürümlü, `sha384` bütünlük kontrollü ve `crossorigin`; Chart.js yalnızca panoda |
@@ -93,6 +93,27 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Kural | Kopya yok | Hiçbir sayfa flash mesajını kendisi basmaz; durum rozetleri ortak bileşenden gelir |
 
 375 px ve 1280 px ekran görüntüleriyle elle bakıldı: ana sayfada yatay kaydırma yok, menü düğmeleri tek satırda.
+
+## Öğrencinin başlangıç sayfası ve üst çubuk (`tests/Feature/StudentLandingTest.php`, `tests/Feature/ShopViewTest.php`, `tests/Feature/PanelViewsTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Girişten sonraki başlangıç sayfası | Öğrenci `/shop`, KAdmin ve Genel Admin `/dashboard` (`Auth::homePath()`) |
+| Kural | Giriş, oturum açıkken giriş sayfası, yetkisiz sayfa, üniversite seçimi | Hepsi başlangıç sayfasına gider; kodda öğrenciyi `/dashboard`'a gönderen yönlendirme kalmadı |
+| Yetkisiz | Öğrenci `/dashboard` açar | Mağazaya yönlenir; öğrenci panosu (`dashboard/student.php`) yok; öğrencinin `dashboard` izni yok |
+| Ekran | Öğrenci sayfaları (mağaza, ürün detayı, siparişler, üniversite, e-posta, başvuru) | Üst çubuk var, kenar menü ve panoya bağlantı yok; bulunulan sayfa `aria-current="page"`; ad kaçışlı; çıkış CSRF'li form |
+| Ekran | Yönetici aynı sayfayı (`/account/email`) açar | Panel düzeni: kenar menü var, öğrenci üst çubuğu yok |
+| Ekran | Ürün kartı | Kartın tek bağlantısı ad (stretched-link); satıcı sayısı bağlantısız "N kırtasiyede"; sepet formu bağlantının dışında ve üstünde (`z-index`); sayfada ve `shop.js`'te "en düşük" ve "karşılaştır" yok |
+
+**Tarayıcıda elle denetim (13.12.2026).** Uygulama bellek içi test verisiyle yerelde çalıştırıldı (Supabase'e yazılmadı), Edge ile 28 madde denendi, hepsi geçti:
+
+- Kartta görselin ve metnin üstüne tıklamak ürün detayını açtı; "Sepete ekle" ve "+" tıklaması sayfayı değiştirmedi, kartta − 1 + göründü, adet 2 oldu.
+- Tab ile karttaki bağlantıya gelindi; odak çerçevesi bütün kartın çevresinde göründü; Enter ürün detayını açtı.
+- "2 kırtasiyede" ve "1 kırtasiyede" düz metin olarak göründü; süzgeç "Bütün kırtasiyeler"; mağazada ve ürün detayında "en düşük" yok.
+- Öğrenci `/dashboard` → `/shop`; oturum açıkken `/login` öğrenciyi `/shop`'a, KAdmin'i `/dashboard`'a götürdü; KAdmin panosu ve kenar menüsü yerinde.
+- 375 px'te mağaza, ürün detayı, siparişler ve başvuru sayfasında yatay kaydırma yok; üst çubukta yalnız ikonlar.
+- Tarayıcı konsolunda JS hatası yok.
+
 
 ## Testlerin kapsamadıkları
 

@@ -625,7 +625,7 @@ Sepetin tamamından, her kırtasiye için ayrı sipariş oluşturur. Bütün sip
 ### 10.6c Mağaza web adresleri (`/shop`)
 | Adres | Ne yapar |
 |---|---|
-| `GET /shop` | Kampüsteki bütün kırtasiyelerin stoktaki ürünleri. Her kartta en düşük fiyat, onu veren kırtasiye ve satıcı sayısı görünür. `?store_id=` verilirse yalnızca o kırtasiyenin ürünleri, o kırtasiyenin fiyatıyla listelenir (başka üniversitenin kırtasiyesiyse mesajla `/shop`'a döner). |
+| `GET /shop` | Öğrencinin girişten sonraki başlangıç sayfası. Kampüsteki bütün kırtasiyelerin stoktaki ürünleri; her kartta kampüsteki en ucuz fiyat, onu veren kırtasiye ve bağlantısız satıcı sayısı ("2 kırtasiyede") görünür. Kartın tamamı ürün detayına gider; karttaki sepet düğmeleri gitmez. `?store_id=` verilirse yalnızca o kırtasiyenin ürünleri, o kırtasiyenin fiyatıyla listelenir (başka üniversitenin kırtasiyesiyse mesajla `/shop`'a döner). |
 | `GET /shop/products/{id}` | Ürün detayı ve satıcı listesi (10.6b ile aynı sıra); her satırdan o kırtasiyeden sepete eklenir. Ürün yoksa "Ürün bulunamadı." mesajıyla `/shop`'a döner. |
 | `GET /shop/stock-snapshot` | Kartlar için her ürünün güncel en uygun teklifi: `{"products": [{"id", "price", "store_id", "store_name", "stock", "seller_count"}], "updated_at"}`. Stoğu biten ürün listede yer almaz. `?store_id=` süzgeci `/shop` ile aynıdır. Sayfa 15 saniyede bir çağırır. |
 
@@ -808,7 +808,19 @@ async function submitCampusOrder(storeId, cartItems) {
 
 ## 🗑️ 13. Kaldırılan Web Adresleri
 
-**Değişen web adresi (2026-12-12):** `GET /` artık girişe veya panele yönlendirmez; herkese açık ana sayfayı (`HomeController::index`) **200** ile döndürür. Oturum açmış kullanıcı sayfada "Panele git" bağlantısını görür. `/api/v1` uçlarında değişiklik yok.
+**Değişen web adresi (2026-12-12):** `GET /` artık girişe veya panele yönlendirmez; herkese açık ana sayfayı (`HomeController::index`) **200** ile döndürür. Oturum açmış kullanıcı sayfada başlangıç sayfasının bağlantısını görür (öğrenci "Mağazaya git", yönetici "Panele git"). `/api/v1` uçlarında değişiklik yok.
+
+**Değişen web adresleri (2026-12-13), öğrencinin panosu kaldırıldı:**
+
+| Adres | Önce | Şimdi |
+|---|---|---|
+| `POST /login` (başarılı) | Herkes `/dashboard`'a gider | Öğrenci `/shop`'a, KAdmin ve Genel Admin `/dashboard`'a gider (`Auth::homePath()`) |
+| `GET /login`, `GET /register` (oturum açıkken) | `/dashboard` | Kullanıcının başlangıç sayfası |
+| `GET /dashboard` (öğrenci) | Öğrenci panosu (kırtasiyeler, son siparişler) | **302** → `/shop`. KAdmin ve Genel Admin için değişmedi |
+| `POST /account/university` (başarılı) | `/dashboard` | `/shop` |
+| Yetkisiz sayfa (`requirePermission`) | `/dashboard` ve hata mesajı | Başlangıç sayfası ve hata mesajı |
+
+Öğrenci sayfaları (`/shop`, `/shop/products/{id}`, `/account/orders`, `/account/university`, `/account/email`, `/store-application`) kenar menü yerine üst çubukla açılır. `/api/v1` uçlarında değişiklik yok.
 
 Temizlik planının 2. aşamasında eski öğrenci mağazası (`MagazaController`) silindi. Aşağıdaki web adresleri eskiden `/shop`, `/account/orders` veya `/dashboard`'a yönlendiriyordu; artık **404** döner. Öğrenci mağazası `/shop`, sipariş geçmişi `/account/orders` adresindedir.
 
