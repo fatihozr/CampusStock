@@ -2,14 +2,14 @@
 
 Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` altındaki bellek içi depolar). Tüm kontroller: `composer check`.
 
-## Son sonuç (12.12.2026)
+## Son sonuç (13.12.2026)
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 205 dosya temiz |
+| Söz dizimi (`composer lint`) | 210 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 204 test, 532 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 221 test, 652 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -29,7 +29,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | API | `POST`, `PUT`, `DELETE` ve kırtasiye ürün uçları | `201`, `200`, `400`, `404` doğru döner |
 | Ekran | Form ve katalog sayfası | PHP uyarısı yok, çıktı kaçışlı, alanlar role göre |
 
-## Mağaza ve sepet senaryoları (`tests/Feature/CartApiTest.php`, `tests/Feature/ShopViewTest.php`)
+## Mağaza ve sepet senaryoları (`tests/Feature/CartApiTest.php`, `tests/Feature/ShopViewTest.php`, `tests/Feature/CartTest.php`)
 
 | Tür | Senaryo | Beklenen |
 |---|---|---|
@@ -42,6 +42,25 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Ekran | Afiş kaldırıldı; sepet şeridi, kalem şablonu ve sipariş penceresi çiziliyor | PHP uyarısı yok, gerekli kimlikler var |
 | Ekran | Sepetteki ürünün kartında − adet +, olmayanda "Sepete ekle"; stok sınırında + kapalı | Formlar JS olmadan da `/shop/cart/*`'e gider |
 | Ekran | `shop.js` sepeti yalnızca `api.js` ile değiştirir | `fetch` ve sayfa yenileme yok |
+| Başarılı | İki kırtasiyeden ürün eklenir | Tek sepet, kırtasiyeye göre iki grup; kargo ücreti kırtasiye başına toplanır |
+| Hatalı girdi | Ürünü satmayan kırtasiyeden ekleme; kalem silmede kırtasiye yok | `422` |
+| Ekran | Gruplu sepet şeridi, kalem anahtarı ürün:kırtasiye; ürün detay sayfası ve boş durumu | PHP uyarısı yok, satıcılar verilen sırada, en ucuzda "En uygun" |
+
+## Fiyat karşılaştırma ve çok kırtasiyeli sipariş (`tests/Feature/MultiStoreShopTest.php`, `tests/Feature/CartApiTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Kartta en düşük fiyat | Stokta olan en ucuz kırtasiye; stoğu 0 olan ve başka üniversitedeki kırtasiye hesaba girmez |
+| Başarılı | Fiyat eşitliği | Stoğu çok olan kırtasiye önce |
+| Başarılı | Ürün detayı ve `GET /api/v1/products/{id}/stores` | Satıcılar fiyata göre artan, fiyat ve stokla; stoğu 0 olan listede yok |
+| Başarılı | Kırtasiye süzgeci (`/shop?store_id=`) | Yalnızca o kırtasiyenin ürünleri ve fiyatı; stok yenilemesi de aynı süzgeçle |
+| Başarılı | İki kırtasiyeli sepetten tek onay (`POST /api/v1/cart/checkout`) | `201`, iki sipariş, her biri kendi fiyatı ve kargo ücretiyle; sepet boşalır, iki stok da düşer |
+| Hatalı durum | İkinci kırtasiyenin siparişinde fiyat değişmiş | `409`; ilk sipariş, stok düşüşü ve sepet temizliği geri alınır (hepsi ya da hiçbiri) |
+| Hatalı durum | Bir gruptaki kalem stok üstünde | `422`, hiçbir sipariş yok, sepet olduğu gibi |
+| Hatalı girdi | Boş sepet, geçersiz teslimat türü; bilinmeyen ürün; yolda harfli kimlik | `422`; `404`; `400` |
+| Yetkisiz | Başka üniversitenin kırtasiyesine süzme veya stok görme; yöneticinin satıcı listesi veya sipariş isteği; oturumsuz | `403`; oturumsuz `401` |
+| Kural | Başka üniversitedeki kırtasiyeden kalan sepet satırı | Gösterilmez ve siparişe girmez |
+| Veritabanı | 017 betiği | Tek fonksiyon, her kırtasiye için 009 fonksiyonunu çağırır, üniversite denetler; yalnızca `service_role` çalıştırır; tablo değiştirmez |
 
 ## Kırtasiye başvurusu senaryoları (`tests/Feature/StoreApplicationTest.php`, `tests/Feature/UserAccountTest.php`)
 
