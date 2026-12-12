@@ -9,7 +9,10 @@ use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\StockMovement;
+use App\Services\StockService;
+use DomainException;
 use Exception;
+use Throwable;
 
 class StockController
 {
@@ -29,45 +32,21 @@ class StockController
     {
         $search    = self::inputString($_GET, 'search');
         $category  = self::inputString($_GET, 'category');
-        $statusTab = self::inputString($_GET, 'tab', 'all');
-
-        $storeId = $this->selectedStoreId();
-        $storeFilters = $storeId !== null ? ['store_id' => $storeId] : [];
-        $allProducts = $this->productModel->getAll($storeFilters);
-        $totalProductCount = count($allProducts);
-        $outOfStockCount = count(array_filter($allProducts, fn(array $p): bool => (float)$p['current_stock'] <= 0));
-        $totalQuantity = array_sum(array_map(fn(array $p): float => (float)$p['current_stock'], $allProducts));
-        $inventoryValue = $this->productModel->getInventoryValue($storeId);
-
-        $filters = [];
-        if ($search !== '') $filters['search'] = $search;
-        if ($category !== '') $filters['category_id'] = (int)$category;
-        if ($statusTab === 'critical') $filters['low_stock'] = true;
-        if ($storeId !== null) $filters['store_id'] = $storeId;
-
-        $products = $this->productModel->getAll($filters);
-        if ($statusTab === 'out_of_stock') {
-            $products = array_values(array_filter($products, fn(array $p): bool => (float)$p['current_stock'] <= 0));
-        }
-        $categories = $this->categoryModel->getAll();
+        $statusTab = self::inputString($_GET, 'tab', StockService::TAB_ALL);
+        $storeId   = $this->selectedStoreId();
 
         view('stock.index', [
-            'pageTitle'         => 'Kırtasiye Ürünleri & Stok',
-            'currentUser'       => Auth::user(),
-            'products'          => $products,
-            'categories'        => $categories,
-            'search'            => $search,
-            'selectedCategory'  => $category,
-            'statusTab'         => $statusTab,
-            'selectedStoreId'   => $storeId,
-            'assignedStores'    => $this->assignedStores(),
-            'totalProductCount' => $totalProductCount,
-            'outOfStockCount'   => $outOfStockCount,
-            'totalQuantity'     => $totalQuantity,
-            'inventoryValue'    => $inventoryValue,
-            'flashSuccess'      => $_SESSION['flash_success'] ?? null,
-            'flashError'        => $_SESSION['flash_error'] ?? null
-        ]);
+            'pageTitle'        => 'Kırtasiye Ürünleri & Stok',
+            'currentUser'      => Auth::user(),
+            'categories'       => $this->categoryModel->getAll(),
+            'search'           => $search,
+            'selectedCategory' => $category,
+            'statusTab'        => $statusTab,
+            'selectedStoreId'  => $storeId,
+            'assignedStores'   => $this->assignedStores(),
+            'flashSuccess'     => $_SESSION['flash_success'] ?? null,
+            'flashError'       => $_SESSION['flash_error'] ?? null,
+        ] + (new StockService($this->productModel))->overview($storeId, $search, $category, $statusTab));
 
         unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     }
@@ -177,46 +156,54 @@ class StockController
 
     public function stockIn(): void
     {
-        $this->recordManualMovement(1, 'purchase', 'Stok Girişi', 'Stok girişi başarıyla kaydedildi.');
+        $this->recordManualMovement(1, 'Stok Girişi', 'Stok girişi başarıyla kaydedildi.');
     }
 
     public function stockOut(): void
     {
-        $this->recordManualMovement(-1, 'sale', 'Stok Çıkışı', 'Stok çıkışı başarıyla kaydedildi.');
+        $this->recordManualMovement(-1, 'Stok Çıkışı', 'Stok çıkışı başarıyla kaydedildi.');
+    }
+
+    /** Panelden elle stok giriş/çıkışı (Admin Hareket); kural ve yetki StockService'te. */
+    private function recordManualMovement(int $sign, string $defaultNote, string $successMessage): void
+    {
+        try {
+            (new StockService($this->productModel))->recordManualMovement(
+                Actor::fromAuth(),
+                $this->selectedStoreId(),
+                (int)self::inputString($_POST, 'product_id', '0'),
+                self::inputString($_POST, 'quantity'),
+                $sign,
+                self::inputString($_POST, 'notes', self::inputString($_POST, 'description', $defaultNote))
+            );
+            $_SESSION['flash_success'] = $successMessage;
+        } catch (DomainException $e) {
+            if ($e->getCode() === 403) {
+                http_response_code(403);
+                echo '403 - ' . e($e->getMessage());
+                exit;
+            }
+            $_SESSION['flash_error'] = $e->getMessage();
+        } catch (Throwable $e) {
+            error_log('Elle stok hareketi kaydedilemedi: ' . $e->getMessage());
+            $_SESSION['flash_error'] = 'Stok hareketi kaydedilemedi. Lütfen daha sonra tekrar deneyin.';
+        }
+
+        redirect(self::localReturnPath($_SERVER['HTTP_REFERER'] ?? null, '/products'));
     }
 
     /**
-     * Panelden elle stok giriş/çıkışı (Admin Hareket). Yetki tek yerde: Actor::canAdjustStock
-     * (KAdmin + 'stocks' yetkisi + kırtasiye ataması). Hareketi yapan yöneticinin kimliği kaydedilir.
+     * Formun geldiği sayfaya dönüş adresi. Yalnızca uygulamanın kendi sayfaları kabul edilir;
+     * Referer başka bir siteyi gösteriyorsa (açık yönlendirme) varsayılan sayfaya dönülür.
      */
-    private function recordManualMovement(int $sign, string $type, string $defaultNote, string $successMessage): void
+    public static function localReturnPath(mixed $referer, string $fallback): string
     {
-        $storeId = $this->selectedStoreId();
-        if (!(Actor::fromAuth()?->canAdjustStock($storeId) ?? false)) {
-            http_response_code(403);
-            echo '403 - Stok giriş/çıkışını yalnızca kırtasiyeye atanmış yönetici (KAdmin) yapabilir.';
-            exit;
+        $base = rtrim(base_url(), '/') . '/';
+        if (!is_string($referer) || !str_starts_with($referer, $base)) {
+            return $fallback;
         }
-
-        try {
-            $productId = (int)($_POST['product_id'] ?? 0);
-            $quantity  = (float)($_POST['quantity'] ?? 0);
-            $notes     = self::inputString($_POST, 'notes', self::inputString($_POST, 'description', $defaultNote));
-
-            if ($quantity <= 0) {
-                throw new Exception("Miktar 0'dan büyük olmalıdır.");
-            }
-            if ($productId <= 0 || !$this->productModel->find($productId, $storeId)) {
-                throw new Exception('Bu ürün seçili kırtasiyede bulunamadı.');
-            }
-
-            $this->productModel->adjustStock($productId, $sign * $quantity, $type, 'manual', null, $notes, Auth::user()['id'] ?? null, $storeId);
-            $_SESSION['flash_success'] = $successMessage;
-        } catch (Exception $e) {
-            $_SESSION['flash_error'] = $e->getMessage();
-        }
-
-        redirect($_SERVER['HTTP_REFERER'] ?? '/products');
+        $path = '/' . substr($referer, strlen($base));
+        return str_starts_with($path, '//') ? $fallback : $path;
     }
 
     public function movements(): void

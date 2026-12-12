@@ -365,10 +365,11 @@ $stockAdmin = new \App\Helpers\Actor('a1', 'admin');
 $stockMember = new \App\Helpers\Actor('3', 'uye', [1]);
 $stockControllerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/StockController.php');
 assertTest(
-    "Stok giriş/çıkışı yetkisi tek yerde (Actor::canAdjustStock): yalnızca atanmış KAdmin; Genel Admin ve üye yapamaz",
+    "Stok giriş/çıkışı yetkisi tek yerde (StockService → Actor::canAdjustStock): yalnızca atanmış KAdmin; Genel Admin ve üye yapamaz",
     $stockKadmin->canAdjustStock(1) && !$stockKadmin->canAdjustStock(2) && !$stockKadmin->canAdjustStock(null) &&
     !$stockAdmin->canAdjustStock(1) && !$stockAdmin->canAdjustStock(null) && !$stockMember->canAdjustStock(1) &&
-    substr_count($stockControllerSrc, 'canAdjustStock(') === 1 &&
+    substr_count($stockControllerSrc, 'canAdjustStock(') === 0 &&
+    substr_count((string)file_get_contents(__DIR__ . '/../app/Services/StockService.php'), 'canAdjustStock(') === 1 &&
     !str_contains($stockControllerSrc, "requireRole('kadmin')") && !str_contains($stockControllerSrc, "requirePermission('stocks')")
 );
 Auth::login([
@@ -2281,6 +2282,57 @@ assertTest(
         && $firstRegistration === null
         && $repeatRegistration?->getCode() === 409 && array_keys($repeatRegistration->fieldErrors) === ['email']
         && !str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php'), 'Validator::make')
+);
+
+// Stok ekranı StockService'te: özet sayılar, sekme süzmesi ve elle stok hareketi kuralları.
+// Elle hareket yalnızca atanmış KAdmin'le, pozitif miktarla, kırtasiyedeki ürüne yapılır ve
+// stok_hareket kaydı oluşturur. Dönüş adresi yalnızca uygulamanın kendi sayfası olabilir.
+resetTestData();
+$stockService = new \App\Services\StockService();
+$stockOverview = $stockService->overview(1, '', '', \App\Services\StockService::TAB_ALL);
+$outOfStockOverview = $stockService->overview(1, '', '', \App\Services\StockService::TAB_OUT_OF_STOCK);
+$stockProductId = (int)($stockOverview['products'][0]['id'] ?? 0);
+$stockBefore = (float)((new Product())->find($stockProductId, 1)['current_stock'] ?? 0);
+$movementCountBefore = count((new StockMovement())->getAll(['product_id' => $stockProductId, 'store_id' => 1]));
+$stockRule = static function (callable $call): int|string {
+    try {
+        $call();
+        return 'ok';
+    } catch (DomainException $e) {
+        return $e->getCode() === 403 ? 403 : $e->getMessage();
+    }
+};
+$stockManager = new \App\Helpers\Actor('k1', 'kadmin', [1]);
+$stockRules = [
+    'oturum yok'          => $stockRule(fn() => $stockService->recordManualMovement(null, 1, $stockProductId, '2', 1, 'not')) === 403,
+    'genel admin'         => $stockRule(fn() => $stockService->recordManualMovement(new \App\Helpers\Actor('a1', 'admin'), 1, $stockProductId, '2', 1, 'not')) === 403,
+    'atanmamış kırtasiye' => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 2, $stockProductId, '2', 1, 'not')) === 403,
+    'sıfır miktar'        => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '0', 1, 'not')) === "Miktar 0'dan büyük olmalıdır.",
+    'sayı olmayan miktar' => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, 'iki', 1, 'not')) === "Miktar 0'dan büyük olmalıdır.",
+    'bilinmeyen ürün'     => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, 99999, '2', 1, 'not')) === 'Bu ürün seçili kırtasiyede bulunamadı.',
+    'giriş'               => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '3', 1, 'Elle giriş')) === 'ok',
+    'çıkış'               => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '1', -1, 'Elle çıkış')) === 'ok',
+];
+$stockAfter = (float)((new Product())->find($stockProductId, 1)['current_stock'] ?? 0);
+$movementCountAfter = count((new StockMovement())->getAll(['product_id' => $stockProductId, 'store_id' => 1]));
+$returnBase = rtrim(base_url(), '/') . '/';
+$returnChecks = [
+    StockController::localReturnPath($returnBase . 'products/detail?id=3', '/products') === '/products/detail?id=3',
+    StockController::localReturnPath('https://kotu.example/products', '/products') === '/products',
+    StockController::localReturnPath($returnBase . '/kotu.example', '/products') === '/products',
+    StockController::localReturnPath(['dizi'], '/products') === '/products',
+    StockController::localReturnPath(null, '/products') === '/products',
+];
+assertTest(
+    "Stok ekranı StockService'te: özet ve sekme doğru; elle hareket kuralları, stok_hareket kaydı ve yerel dönüş adresi",
+    $stockProductId > 0
+        && $stockOverview['totalProductCount'] === count($stockOverview['products'])
+        && count($outOfStockOverview['products']) === $stockOverview['outOfStockCount']
+        && !in_array(false, $stockRules, true)
+        && abs($stockAfter - ($stockBefore + 2)) < 0.001
+        && $movementCountAfter === $movementCountBefore + 2
+        && !in_array(false, $returnChecks, true),
+    implode(', ', array_keys(array_filter($stockRules, fn(bool $ok): bool => !$ok))) . ' | dönüş: ' . json_encode($returnChecks)
 );
 
 // Pano: grafik verisi inline script yerine canvas özniteliklerinde, kaçışlı JSON olarak gelir;
