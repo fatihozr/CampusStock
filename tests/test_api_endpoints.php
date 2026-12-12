@@ -49,6 +49,7 @@ use App\Models\Store;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\SupabaseClient;
+use App\Services\DashboardService;
 use App\Repositories\Repositories;
 use Tests\Repositories\InMemoryCartRepository;
 use Tests\Repositories\InMemoryCategoryRepository;
@@ -2165,6 +2166,36 @@ assertTest(
     "Duman testi: {$smokeRendered} panel/hesap sayfası her rolde uyarısız ve TypeError'sız çizilir",
     $smokeProblems === [] && $smokeRendered === array_sum(array_map('count', $smokePages)),
     implode("\n   ", array_slice(array_unique($smokeProblems), 0, 25)) ?: null
+);
+
+// Pano mantığı DashboardService'te: ay etiketleri art arda son üç ay, kategori grafiği
+// ürünü olan kategoriler, arama en az iki karakter, kırtasiye özeti yalnızca o kırtasiye.
+resetTestData();
+$dashboardService = new DashboardService();
+$adminOverview = $dashboardService->adminOverview();
+$expectedMonths = [];
+for ($back = 2; $back >= 0; $back--) {
+    $expectedMonths[] = (new DateTimeImmutable('first day of this month'))->modify("-{$back} months")->format('Y-m');
+}
+$storeOverview = $dashboardService->storeOverview(1, null);
+$otherStoreOverview = $dashboardService->storeOverview(999, null);
+$searchResults = $dashboardService->searchProducts('  k ', null);
+$firstProductName = (string)((new Product())->getAll()[0]['name'] ?? '');
+$searchHits = $dashboardService->searchProducts(mb_substr($firstProductName, 0, 4), 1);
+assertTest(
+    "Pano verisi DashboardService'ten gelir; aylar art arda, arama en az 2 karakter, kırtasiye özeti kırtasiyeye özel",
+    $adminOverview['chartTrendLabels'] === $expectedMonths
+        && count($adminOverview['chartTrendData']) === 3
+        && count($adminOverview['chartCategoryLabels']) === count($adminOverview['chartCategoryData'])
+        && !in_array(0, $adminOverview['chartCategoryData'], true)
+        && array_keys($adminOverview['stats']) === ['total_stock_items', 'critical_stock', 'member_count', 'daily_order_count', 'daily_revenue']
+        && count($adminOverview['recentActivities']) <= DashboardService::RECENT_MOVEMENT_LIMIT
+        && $storeOverview['stats']['total_stock_items'] > 0
+        && $otherStoreOverview['stats']['total_stock_items'] === 0
+        && $otherStoreOverview['recentActivities'] === []
+        && $searchResults === []
+        && $firstProductName !== '' && $searchHits !== []
+        && array_keys($searchHits[0]) === ['type', 'title', 'subtitle', 'url']
 );
 
 // Pano: grafik verisi inline script yerine canvas özniteliklerinde, kaçışlı JSON olarak gelir;
