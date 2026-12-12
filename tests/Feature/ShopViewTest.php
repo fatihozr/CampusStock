@@ -8,10 +8,10 @@ use App\Services\ShopService;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\TestCase;
 
-/** /shop görünümü: partial'lar, dış JS/CSS, Sesli Oku ve erişilebilirlik. */
+/** /shop görünümü: partial'lar, dış JS/CSS, sepet şeridi, Sesli Oku ve erişilebilirlik. */
 final class ShopViewTest extends TestCase
 {
-    private const PARTIALS = ['topbar', 'hero', 'store-list', 'cart', 'cart-item', 'checkout-form', 'product-list', 'product-card', 'cart-fab'];
+    private const PARTIALS = ['topbar', 'store-list', 'cart', 'cart-item', 'checkout-form', 'product-list', 'product-card', 'cart-fab'];
 
     private static function shopViewDir(): string
     {
@@ -62,11 +62,12 @@ final class ShopViewTest extends TestCase
                 1 => ['id' => 1, 'name' => 'Kalem', 'image_url' => '', 'sale_price' => 25.5, 'current_stock' => 7, 'quantity' => 2, 'line_total' => 51.0, 'available' => true],
             ]],
             'deliveryOptions' => (new ShopService())->deliveryOptions(51.0),
+            'canCheckout' => true,
             'shopFlash' => null,
         ]);
     }
 
-    #[TestDox("/shop görünümü partial'lara bölündü; satır içi <style>, <script> ve style özniteliği yok; index 100 satırın altında")]
+    #[TestDox("/shop görünümü partial'lara bölündü; karşılama afişi kaldırıldı; satır içi <style>, <script> ve style özniteliği yok; index 100 satırın altında")]
     public function testShopViewIsSplitWithoutInlineAssets(): void
     {
         $shopViewDir = self::shopViewDir();
@@ -79,7 +80,8 @@ final class ShopViewTest extends TestCase
             array_filter(self::PARTIALS, fn (string $n): bool => !is_file($shopViewDir . '/partials/' . $n . '.php')) === [] &&
             array_filter($shopViewSources, fn (string $s): bool => (bool)preg_match('/<style|<script|\sstyle="/i', $s)) === [] &&
             count((array)file($shopViewDir . '/index.php')) < 100 &&
-            is_file(self::root() . '/public/assets/css/shop.css') && str_contains($shopCss, '.shop-hero') &&
+            is_file(self::root() . '/public/assets/css/shop.css') && !str_contains($shopCss, '.shop-hero') && !is_file($shopViewDir . '/partials/hero.php') &&
+            str_contains($shopCss, '.shop-layout {') && str_contains($shopCss, '.shop-qty {') &&
             preg_match_all('/^\.shop-cart-fab \{/m', $shopCss) === 1 && preg_match_all('/^\.shop-cart-count \{/m', $shopCss) === 1
         );
     }
@@ -89,7 +91,7 @@ final class ShopViewTest extends TestCase
     {
         $shopJs = self::source('public/assets/js/shop.js');
         $this->assertTrue(
-            str_contains($shopJs, 'import { api } from "./api.js";') && str_contains($shopJs, 'import { sesliOkuKur } from "./sesli-oku.js";') &&
+            str_contains($shopJs, 'import { api, ApiHatasi, MESAJLAR } from "./api.js";') && str_contains($shopJs, 'import { sesliOkuKur } from "./sesli-oku.js";') &&
             !str_contains($shopJs, 'fetch(') && str_contains($shopJs, 'api("shop/stock-snapshot?store_id="') &&
             self::cardInputsHaveNoName()
         );
@@ -121,9 +123,10 @@ final class ShopViewTest extends TestCase
     public function testShopRendersWithRequiredIds(): void
     {
         [$shopHtml, $shopWarnings] = self::renderSampleShop();
-        $requiredIds = ['main-content', 'store-select-heading', 'cart', 'cart-total', 'cart-unsaved-warning', 'cart-stock-warning',
-            'checkout-form', 'demo-card-fields', 'demo-payment-confirmed', 'checkout-total', 'checkout-submit', 'products',
-            'shop-search', 'shop-product-count', 'stock-sync-status', 'shop-filter-empty', 'cart-quantity-1', 'add-quantity-1'];
+        $requiredIds = ['main-content', 'store-switch', 'cart', 'cart-heading', 'cart-items', 'cart-empty', 'cart-item-template', 'cart-total',
+            'cart-count-badge', 'cart-stock-warning', 'cart-checkout-open', 'cart-fab-count', 'checkout-modal', 'checkout-form', 'demo-card-fields',
+            'demo-payment-confirmed', 'checkout-total', 'checkout-submit', 'products', 'shop-search', 'shop-product-count', 'stock-sync-status',
+            'shop-filter-empty', 'shop-notice'];
         $missingIds = array_values(array_filter($requiredIds, fn (string $id): bool => !str_contains($shopHtml, 'id="' . $id . '"')));
         $csrfFields = substr_count($shopHtml, 'name="_csrf_token"');
         $this->assertTrue(
@@ -154,6 +157,7 @@ final class ShopViewTest extends TestCase
                 1 => ['id' => 1, 'name' => 'Kalem', 'image_url' => 'k.jpg', 'sale_price' => 25.5, 'current_stock' => 7, 'quantity' => 1, 'line_total' => 25.5, 'available' => true],
             ]],
             'deliveryOptions' => (new ShopService())->deliveryOptions(25.5),
+            'canCheckout' => true,
             'shopFlash' => null,
         ]);
         preg_match_all('/<(input|select)\b[^>]*>/i', $a11yHtml, $formFields);
@@ -173,7 +177,7 @@ final class ShopViewTest extends TestCase
         $this->assertTrue(
             $a11yWarnings === [] && $unlabelled === [] && count($images[0]) >= 2 &&
             array_filter($images[0], fn (string $img): bool => !str_contains($img, 'alt=')) === [] &&
-            $brokenAnchors === [] && substr_count($a11yHtml, '<legend') === 2 && str_contains($a11yHtml, 'aria-current="true"') &&
+            $brokenAnchors === [] && substr_count($a11yHtml, '<legend') === 2 && str_contains($a11yHtml, 'for="store-switch"') &&
             preg_match('/<button[^>]*data-shop-filter="\*"[^>]*aria-pressed="true"/', $a11yHtml) === 1 &&
             str_contains($a11yHtml, 'ürününü sepetten çıkar'),
             implode('; ', array_merge(array_map(fn (string $f): string => 'etiketsiz: ' . substr($f, 0, 60), $unlabelled), array_map(fn (string $a): string => 'kırık #' . $a, $brokenAnchors)))
@@ -186,7 +190,7 @@ final class ShopViewTest extends TestCase
         // Üniversitesi olmayan öğrenci görünüme gelmez; ShopController onu /account/university'ye yönlendirir.
         [$noStoreHtml] = self::renderShop([
             'currentUser' => ['id' => '3', 'university_id' => 1], 'stores' => [], 'selectedStore' => null, 'products' => [],
-            'cart' => ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0], 'deliveryOptions' => [], 'shopFlash' => null,
+            'cart' => ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0], 'deliveryOptions' => [], 'canCheckout' => false, 'shopFlash' => null,
         ]);
         [$shopHtml] = self::renderSampleShop();
         $this->assertTrue(
@@ -195,5 +199,40 @@ final class ShopViewTest extends TestCase
             preg_match('#aria-live="polite">[^<]*</div>\s*<small id="stock-sync-time"#', $shopHtml) === 1 &&
             str_contains(self::source('public/assets/js/shop.js'), 'lastCheck.textContent')
         );
+    }
+    // Kart: sepette olmayan üründe "Sepete ekle", sepettekinde − adet +; JS yoksa formlar /shop/cart/* rotalarına gider
+    #[TestDox('Kartta sepette olmayan ürün "Sepete ekle", sepetteki ürün − adet + gösterir; stok sınırında + kapalı; formlar JS olmadan da çalışır')]
+    public function testCardShowsAddButtonOrQuantityStepper(): void
+    {
+        [$html, $warnings] = self::renderShop([
+            'currentUser' => ['id' => '3', 'university_id' => 1],
+            'stores' => [['id' => 1, 'name' => 'Merkez', 'address' => 'A']],
+            'selectedStore' => ['id' => 1, 'name' => 'Merkez'],
+            'products' => [
+                ['id' => 1, 'name' => 'Kalem', 'category_name' => 'Yazı', 'image_url' => '', 'sale_price' => 25.5, 'current_stock' => 2],
+                ['id' => 2, 'name' => 'Defter', 'category_name' => 'Kağıt', 'image_url' => '', 'sale_price' => 40.0, 'current_stock' => 9],
+            ],
+            'cart' => ['cart_id' => 9, 'total' => 51.0, 'quantity' => 2, 'items' => [
+                1 => ['id' => 1, 'name' => 'Kalem', 'image_url' => '', 'sale_price' => 25.5, 'current_stock' => 2, 'quantity' => 2, 'line_total' => 51.0, 'available' => true],
+            ]],
+            'deliveryOptions' => (new ShopService())->deliveryOptions(51.0),
+            'canCheckout' => true,
+            'shopFlash' => null,
+        ]);
+        $card = static function (string $html, int $id): string {
+            return preg_match('#<div class="shop-card-cart[^"]*" data-card-cart="' . $id . '">(.*?)</div>\s*</div>\s*</article>#s', $html, $m) === 1 ? $m[1] : '';
+        };
+        $inCart = $card($html, 1);
+        $notInCart = $card($html, 2);
+
+        $this->assertSame([], $warnings);
+        $this->assertMatchesRegularExpression('#data-cart-action="add"[^>]*hidden#', $inCart);
+        $this->assertMatchesRegularExpression('#<output[^>]*data-field="quantity"[^>]*>2</output>#', $inCart);
+        $this->assertMatchesRegularExpression('#value="3" data-field="increase"[^>]*disabled#', $inCart);
+        $this->assertMatchesRegularExpression('#data-cart-action="update"[^>]*hidden#', $notInCart);
+        $this->assertStringContainsString('Sepete ekle', $notInCart);
+        $this->assertStringContainsString('action="' . base_url('shop/cart/add') . '"', $notInCart);
+        $this->assertStringContainsString('action="' . base_url('shop/cart/update') . '"', $inCart);
+        $this->assertStringNotContainsString('type="number"', $inCart . $notInCart);
     }
 }

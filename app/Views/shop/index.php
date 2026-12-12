@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 /**
  * Öğrenci mağazası (/shop). Veri ShopController/ShopService'ten gelir; bölümler shop/partials altında.
+ * Ürünler solda, sepet sağda şerit olarak durur (telefonda sağdan açılan panel). Sepet işlemleri
+ * shop.js ile /api/v1/cart uçlarından sayfa yenilenmeden yapılır; JS yoksa formlar yine çalışır.
  * Stil public/assets/css/shop.css, davranış public/assets/js/shop.js (ES modülü).
  *
  * @var array $currentUser
@@ -12,6 +14,7 @@ declare(strict_types=1);
  * @var list<array> $products
  * @var array $cart
  * @var list<array> $deliveryOptions
+ * @var bool $canCheckout
  * @var array|null $shopFlash
  */
 $pageStyles = ['css/shop.css'];
@@ -19,10 +22,8 @@ $pageModules = ['js/shop.js'];
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 
-<main id="main-content" class="container py-4 shop-shell">
+<main id="main-content" class="container-fluid py-4 shop-shell">
     <?php include __DIR__ . '/partials/topbar.php'; ?>
-
-    <?php include __DIR__ . '/partials/hero.php'; ?>
 
     <?php if (!empty($shopFlash)): ?>
         <div class="alert alert-<?= e($shopFlash['type'] ?? 'info') ?> alert-dismissible fade show" role="status">
@@ -39,30 +40,21 @@ include dirname(__DIR__) . '/partials/header.php';
         <div class="card border-0 shadow-sm">
             <div class="card-body text-center py-5 text-muted">Üniversitenize bağlı aktif kırtasiye bulunamadı.</div>
         </div>
-    <?php else: ?>
+    <?php elseif (!$selectedStore): ?>
         <?php include __DIR__ . '/partials/store-list.php'; ?>
-
-        <?php if ($selectedStore): ?>
-            <?php
-            $cartCanCheckout = !empty($cart['items']);
-            foreach ($cart['items'] ?? [] as $cartItem) {
-                if (
-                    empty($cartItem['available']) ||
-                    (int)$cartItem['quantity'] > (int)$cartItem['current_stock']
-                ) {
-                    $cartCanCheckout = false;
-                }
-            }
-            $cartQuantity = (int)($cart['quantity'] ?? 0);
-            ?>
+    <?php else: ?>
+        <?php $cartQuantities = array_map(fn (array $item): int => (int)$item['quantity'], $cart['items'] ?? []); ?>
+        <div class="shop-layout">
+            <div class="shop-main">
+                <?php include __DIR__ . '/partials/store-list.php'; ?>
+                <?php include __DIR__ . '/partials/product-list.php'; ?>
+            </div>
             <?php include __DIR__ . '/partials/cart.php'; ?>
+        </div>
 
-            <?php include __DIR__ . '/partials/product-list.php'; ?>
-
-            <?php include __DIR__ . '/partials/cart-fab.php'; ?>
-        <?php else: ?>
-            <div class="alert alert-light border" role="status">Ürünleri görüntülemek için yukarıdan bir kırtasiye seçin.</div>
-        <?php endif; ?>
+        <?php include __DIR__ . '/partials/checkout-form.php'; ?>
+        <?php include __DIR__ . '/partials/cart-fab.php'; ?>
+        <div id="shop-notice" class="shop-notice" role="status" aria-live="polite" hidden></div>
     <?php endif; ?>
 </main>
 

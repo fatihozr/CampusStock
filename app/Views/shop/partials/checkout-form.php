@@ -3,20 +3,27 @@
 declare(strict_types=1);
 
 /**
- * Sipariş özeti: teslimat türü, ödeme yöntemi, demo kart alanları ve ödenecek tutar.
- * Tutarlar ve kargo ücreti sunucudan (ShopService::deliveryOptions) gelir.
+ * Sipariş penceresi (sepet şeridindeki "Siparişi tamamla" açar): teslimat türü, ödeme yöntemi,
+ * demo kart alanları ve ödenecek tutar. Tutarlar ve kargo ücreti sunucudan (ShopService::deliveryOptions)
+ * gelir; sepet değişince shop.js bunları /api/v1/cart yanıtındaki değerlerle günceller.
  *
  * @var array $selectedStore
  * @var list<array> $deliveryOptions
- * @var bool $cartCanCheckout
+ * @var bool $canCheckout
  */
 ?>
-<form id="checkout-form" action="<?= base_url('shop/checkout') ?>" method="POST" class="card border-0 shadow-sm">
+<div class="modal fade" id="checkout-modal" tabindex="-1" aria-labelledby="checkout-modal-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
+<form id="checkout-form" action="<?= base_url('shop/checkout') ?>" method="POST" class="modal-content">
+    <div class="modal-header">
+        <h2 class="modal-title h5" id="checkout-modal-title">Siparişi tamamla</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+    </div>
     <?= \App\Helpers\Csrf::field() ?>
     <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
     <input type="hidden" name="demo_payment_confirmed" id="demo-payment-confirmed" value="0">
     <input type="hidden" name="card_last4" id="demo-card-last4" value="">
-    <div class="card-body">
+    <div class="modal-body">
         <fieldset class="mb-4">
             <legend class="h6 fw-bold mb-3">Teslimat</legend>
             <div class="row g-3">
@@ -33,11 +40,9 @@ declare(strict_types=1);
                                     <small class="text-muted">
                                         <?php if ($option['type'] === \App\Enums\DeliveryType::Pickup->value): ?>
                                             Siparişini kırtasiyeden Gel-Al koduyla teslim al. Ücretsiz.
-                                        <?php elseif ($option['fee'] > 0): ?>
-                                            Kargo ücreti <?= e(number_format($option['fee'], 2, ',', '.')) ?> ₺.
-                                            <?= e(number_format(\App\Enums\DeliveryType::FREE_SHIPPING_THRESHOLD, 2, ',', '.')) ?> ₺ ve üstü siparişlerde ücretsiz.
                                         <?php else: ?>
-                                            Bu siparişte kargo ücretsiz.
+                                            <span data-delivery-fee="<?= e($option['type']) ?>"><?= $option['fee'] > 0 ? 'Kargo ücreti ' . e(number_format($option['fee'], 2, ',', '.')) . ' ₺.' : 'Bu siparişte kargo ücretsiz.' ?></span>
+                                            <?= e(number_format(\App\Enums\DeliveryType::FREE_SHIPPING_THRESHOLD, 2, ',', '.')) ?> ₺ ve üstü siparişlerde ücretsiz.
                                         <?php endif; ?>
                                     </small>
                                 </span>
@@ -100,11 +105,13 @@ declare(strict_types=1);
             </div>
         </div>
 
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
-            <div class="fw-bold">Ödenecek tutar: <span id="checkout-total" aria-live="polite"><?= e(number_format((float)($deliveryOptions[0]['total'] ?? 0), 2, ',', '.')) ?> ₺</span></div>
-            <button id="checkout-submit" class="btn btn-primary" type="submit" <?= $cartCanCheckout ? '' : 'disabled' ?>>
-                <i class="bi bi-bag-check me-1"></i> Siparişi tamamla
-            </button>
-        </div>
+    </div>
+    <div class="modal-footer justify-content-between">
+        <div class="fw-bold">Ödenecek tutar: <span id="checkout-total" aria-live="polite"><?= e(number_format((float)($deliveryOptions[0]['total'] ?? 0), 2, ',', '.')) ?> ₺</span></div>
+        <button id="checkout-submit" class="btn btn-primary" type="submit" <?= $canCheckout ? '' : 'disabled' ?>>
+            <i class="bi bi-bag-check me-1" aria-hidden="true"></i> Siparişi ver
+        </button>
     </div>
 </form>
+</div>
+</div>

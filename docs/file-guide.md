@@ -35,7 +35,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `ReportController.php`: Rapor ekranları ve dışa aktarma.
 - `ShopController.php`: Öğrenci mağazası (`/shop`): kırtasiye seçimi, sepet, sipariş verme ve stok anlık görüntüsü. İnce bir katmandır; kurallar `ShopService`'tedir.
 
-`Controllers/Api/` içindeki denetleyiciler auth, üniversite, mağaza, ürün, kategori, sipariş (iade talebi dahil), üye ve rapor API'lerini sunar. Endpoint listesi için [API rehberine](api.md) bakın.
+`Controllers/Api/` içindeki denetleyiciler auth, üniversite, mağaza, ürün, kategori, öğrenci sepeti, sipariş (iade talebi dahil), üye ve rapor API'lerini sunar. Endpoint listesi için [API rehberine](api.md) bakın.
 
 ### Diğer uygulama katmanları
 
@@ -45,7 +45,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `Models/`: Ürün, sipariş, sipariş özetleri (`OrderSummary`, dashboard ve raporlar için), iade, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
 - `Repositories/`: Veri erişim katmanı. Her varlık için arayüz (ör. `ProductRepository`) ve Supabase uygulaması (`SupabaseProductRepository`); `Repositories` tek erişim noktasıdır. Testlerdeki bellek içi uygulamalar `tests/Repositories/` altındadır.
 - `Services/`: Öğrenci mağazası kuralları (`ShopService`: kırtasiye yetkisi, sepet, sipariş verme, teslimat seçenekleri), sipariş oluşturma (`OrderService`: fiyat ve stok yalnızca stok tablosundan, kargo ücreti, demo kart bilgisi), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), pano özetleri ve genel arama (`DashboardService`), stok ekranı ve elle stok hareketi (`StockService`), kategori, üniversite ve kırtasiye ekleme/düzenleme (`CatalogService`: yetki yalnızca Genel Admin, doğrulama, tekillik; ret için `CatalogRejected`), ürün kataloğu (`ProductCatalogService`: yetki, doğrulama, görsel denetimi, silme kuralı), hesap işlemleri (`AccountService`: üniversite seçimi, e-posta değişikliği), öğrenci kaydı (`RegistrationService`, ret için `RegistrationRejected`), API'de kırtasiye/üniversite erişimi (`StoreAccessService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı; e-posta değişikliği de buradan) ve Supabase istemcisi (`SupabaseClient::missingSettings`: açılış için eksik ayarlar).
-- `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir. `shop/index.php` bölümleri `shop/partials/` altındadır (üst çubuk, karşılama, kırtasiye seçimi, sepet, sepet satırı, sipariş özeti, ürün listesi, ürün kartı, sepet düğmesi). Panelde `dashboard/partials/` (KPI kartları, son hareketler, kritik stoklar), `user/partials/` (kullanıcı tablosu, rol matrisi, kullanıcı ve silme pencereleri) ve `stores/partials/` (üniversite ve kırtasiye ekleme/düzenleme pencereleri) aynı düzendedir. Sayfaya özel stil ve modüller `$pageStyles` / `$pageModules` ile `partials/header.php` ve `partials/footer.php` üzerinden yüklenir.
+- `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir. `shop/index.php` bölümleri `shop/partials/` altındadır (üst çubuk, kırtasiye seçimi, sağdaki sepet şeridi, sepet satırı, sipariş penceresi, ürün listesi, ürün kartı, telefonda sepet düğmesi). Panelde `dashboard/partials/` (KPI kartları, son hareketler, kritik stoklar), `user/partials/` (kullanıcı tablosu, rol matrisi, kullanıcı ve silme pencereleri) ve `stores/partials/` (üniversite ve kırtasiye ekleme/düzenleme pencereleri) aynı düzendedir. Sayfaya özel stil ve modüller `$pageStyles` / `$pageModules` ile `partials/header.php` ve `partials/footer.php` üzerinden yüklenir.
 
 ## `database/`
 
@@ -56,7 +56,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 - `docs/`: API, gereksinim ve proje rehberleri. `er-diyagrami.drawio` alan modelinin (ER diyagramı) tek kopyasıdır.
 - `public/assets/`: Tarayıcıda kullanılan stil, JavaScript ve görseller.
   - `js/api.js`: Sunucuya giden her isteğin geçtiği tek fonksiyon (CSRF başlığı, hata mesajları).
-  - `js/shop.js`: Mağaza sayfası (ES modülü): arama/süzme, sepet uyarıları, 15 saniyede bir stok yenileme, teslimat/ödeme seçimi.
+  - `js/shop.js`: Mağaza sayfası (ES modülü): sepet işlemleri `/api/v1/cart` ile sayfa yenilenmeden (kart düğmeleri, sepet şeridi, sipariş penceresindeki tutarlar), arama/süzme, 15 saniyede bir stok yenileme, teslimat/ödeme seçimi.
   - `js/sesli-oku.js` ve `app/Views/partials/sesli-oku.php`: Sesli Oku; tarayıcının Türkçe sesiyle `data-sesli` işaretli öğeleri okur (mağazada ürün adı, fiyatı, stoğu).
   - `js/app.js`: Panelin ortak davranışları (ES modülü; `partials/footer.php` her panel sayfasında yükler): kenar çubuğu, genel arama, tema, `<form data-confirm>` onayı, `<select data-auto-submit>`.
   - `js/theme-init.js`: Kayıtlı koyu temayı sayfa çizilmeden uygular; `<head>` içinde modül olmadan yüklenir.

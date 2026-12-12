@@ -3,21 +3,25 @@
 declare(strict_types=1);
 
 /**
- * Ürün kartı: görsel, ad, fiyat, stok ve sepete ekleme formu.
+ * Ürün kartı: görsel, ad, fiyat, stok ve sepet düğmesi. Ürün sepette değilse "Sepete ekle",
+ * sepetteyse − adet + gösterilir; shop.js her sepet işleminden sonra ikisini değiştirir.
  *
  * @var array $product
  * @var array $selectedStore
+ * @var array<int, int> $cartQuantities ürün kimliği => sepetteki adet
  */
 ?>
 <?php
 $stock = (int)floor((float)$product['current_stock']);
 $imageUrl = trim((string)($product['image_url'] ?? ''));
 $categoryName = trim((string)($product['category_name'] ?? ''));
+$productId = (int)$product['id'];
+$inCart = (int)($cartQuantities[$productId] ?? 0);
 ?>
-<div class="col-12 col-sm-6 col-lg-4 shop-product-col"
+<div class="col-12 col-sm-6 col-xl-4 col-xxl-3 shop-product-col"
      data-product-name="<?= e($product['name']) ?>"
      data-product-category="<?= e($categoryName) ?>">
-    <article class="card shop-product-card h-100" data-stock-product="<?= (int)$product['id'] ?>">
+    <article class="card shop-product-card h-100" data-stock-product="<?= $productId ?>" data-stock="<?= $stock ?>">
         <div class="shop-product-image-frame bg-light rounded-top overflow-hidden">
             <?php if ($imageUrl !== ''): ?>
                 <img src="<?= e($imageUrl) ?>"
@@ -45,26 +49,25 @@ $categoryName = trim((string)($product['category_name'] ?? ''));
                 <span class="shop-product-price" data-sesli data-sesli-metin="<?= e(number_format((float)$product['sale_price'], 2, ',', '.')) ?> Türk lirası"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</span>
                 <span class="badge shop-stock-status js-product-stock" data-sesli data-sesli-metin="Stok <?= $stock ?> adet">Stok: <?= $stock ?></span>
             </div>
-            <form action="<?= base_url('shop/cart/add') ?>" method="POST" class="mt-auto">
-                <?= \App\Helpers\Csrf::field() ?>
-                <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
-                <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
-                <label class="form-label small mb-1" for="add-quantity-<?= (int)$product['id'] ?>">Miktar</label>
-                <div class="input-group">
-                    <input id="add-quantity-<?= (int)$product['id'] ?>"
-                           class="form-control text-end"
-                           type="number"
-                           name="quantity"
-                           min="1"
-                           max="<?= $stock ?>"
-                           data-stock-product-id="<?= (int)$product['id'] ?>"
-                           value="1"
-                           required>
-                    <button class="btn btn-primary js-stock-add" type="submit" <?= $stock <= 0 ? 'disabled' : '' ?>>
-                        <i class="bi bi-cart-plus me-1"></i> Sepete ekle
+            <div class="shop-card-cart mt-auto" data-card-cart="<?= $productId ?>">
+                <form action="<?= base_url('shop/cart/add') ?>" method="POST" data-cart-action="add" data-no-loading="true" <?= $inCart > 0 ? 'hidden' : '' ?>>
+                    <?= \App\Helpers\Csrf::field() ?>
+                    <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
+                    <input type="hidden" name="product_id" value="<?= $productId ?>">
+                    <input type="hidden" name="quantity" value="1">
+                    <button class="btn btn-primary w-100 js-stock-add" type="submit" <?= $stock <= 0 ? 'disabled' : '' ?>>
+                        <i class="bi bi-cart-plus me-1" aria-hidden="true"></i> Sepete ekle
                     </button>
-                </div>
-            </form>
+                </form>
+                <form action="<?= base_url('shop/cart/update') ?>" method="POST" class="shop-qty shop-qty-card" data-cart-action="update" data-no-loading="true" <?= $inCart > 0 ? '' : 'hidden' ?>>
+                    <?= \App\Helpers\Csrf::field() ?>
+                    <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
+                    <input type="hidden" name="product_id" value="<?= $productId ?>">
+                    <button class="shop-qty-btn" type="submit" name="quantity" value="<?= max(0, $inCart - 1) ?>" data-field="decrease" aria-label="<?= e($product['name']) ?> adedini azalt"><i class="bi bi-dash" aria-hidden="true"></i></button>
+                    <output class="shop-qty-value" data-field="quantity" aria-label="Sepetteki <?= e($product['name']) ?> adedi"><?= $inCart ?></output>
+                    <button class="shop-qty-btn" type="submit" name="quantity" value="<?= $inCart + 1 ?>" data-field="increase" aria-label="<?= e($product['name']) ?> adedini artır" <?= $inCart >= $stock ? 'disabled' : '' ?>><i class="bi bi-plus" aria-hidden="true"></i></button>
+                </form>
+            </div>
         </div>
     </article>
 </div>
