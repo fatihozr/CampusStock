@@ -15,7 +15,6 @@ use App\Controllers\UserController;
 use App\Controllers\StoreController;
 use App\Controllers\ReturnController;
 use App\Controllers\ShopController;
-
 // API Controllers
 use App\Controllers\Api\ProductApiController;
 use App\Controllers\Api\CategoryApiController;
@@ -35,7 +34,9 @@ Router::get('/register', [AuthController::class, 'register']);
 Router::post('/login', [AuthController::class, 'handleLogin']);
 Router::post('/logout', [AuthController::class, 'logout']);
 // Eski GET bağlantıları/yer imleri: hiçbir şey yapmadan girişe yönlendirir (GET durum değiştirmez).
-Router::get('/logout', function (): void { redirect('/login'); });
+Router::get('/logout', function (): void {
+    redirect('/login');
+});
 Router::get('/account/email', [AccountController::class, 'email']);
 Router::post('/account/email', [AccountController::class, 'requestEmailChange']);
 Router::get('/account/university', [AccountController::class, 'university']);
@@ -177,5 +178,9 @@ Router::get('/api/v1/reports/top-selling', [ReportApiController::class, 'topSell
 Router::get('/api/v1/reports/inventory-valuation', [ReportApiController::class, 'inventoryValuation']);
 
 // Kısayol Yönlendirmeleri
-Router::get('/stock', function (): void { redirect('/products'); });
-Router::get('/stocks', function (): void { redirect('/products'); });
+Router::get('/stock', function (): void {
+    redirect('/products');
+});
+Router::get('/stocks', function (): void {
+    redirect('/products');
+});

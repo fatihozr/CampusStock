@@ -226,4 +226,3 @@ class BaseApiController
         $this->error('Yönetici hesapları yalnızca görüntüleme yetkisine sahiptir.', 403);
     }
 }
-

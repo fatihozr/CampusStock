@@ -28,7 +28,7 @@ final class SupabaseOrderRepository implements OrderRepository
         $rpcResult = $sb->rpc('campusstock_create_student_order', self::withCardDetails($order, [
             'p_kullanici_id'      => $this->requireUuid($order['student_id']),
             'p_kirtasiye_id'      => $order['store_id'],
-            'p_items'             => array_map(static fn(array $item): array => [
+            'p_items'             => array_map(static fn (array $item): array => [
                 'product_id' => (int)$item['product_id'],
                 'quantity'   => (int)$item['quantity'],
             ], $items),
@@ -85,8 +85,8 @@ final class SupabaseOrderRepository implements OrderRepository
         if ($orders === []) {
             return [];
         }
-        $orderIds = array_map(static fn(array $o): int => (int)$o['siparis_id'], $orders);
-        $studentIds = array_values(array_unique(array_filter(array_map(static fn(array $o): string => (string)($o['kullanici_id'] ?? ''), $orders))));
+        $orderIds = array_map(static fn (array $o): int => (int)$o['siparis_id'], $orders);
+        $studentIds = array_values(array_unique(array_filter(array_map(static fn (array $o): string => (string)($o['kullanici_id'] ?? ''), $orders))));
 
         $totalMap = [];
         foreach ($this->client()->selectIn('siparis_toplam', 'siparis_id,toplam_tutar', 'siparis_id', $orderIds) as $t) {
@@ -143,7 +143,7 @@ final class SupabaseOrderRepository implements OrderRepository
     {
         $sb = $this->client();
         $lines = $sb->select('siparis_detay', ['siparis_id' => 'eq.' . $orderId], false);
-        $productIds = array_values(array_unique(array_map(static fn(array $d): int => (int)$d['urun_id'], $lines)));
+        $productIds = array_values(array_unique(array_map(static fn (array $d): int => (int)$d['urun_id'], $lines)));
         $products = [];
         foreach ($this->client()->selectIn('urun', 'urun_id,urun_adi,gorsel_url', 'urun_id', $productIds) as $u) {
             $products[(int)$u['urun_id']] = $u;
@@ -195,7 +195,7 @@ final class SupabaseOrderRepository implements OrderRepository
         if ($orders === []) {
             return [];
         }
-        $orderIds = array_map(static fn(array $o): int => (int)$o['siparis_id'], $orders);
+        $orderIds = array_map(static fn (array $o): int => (int)$o['siparis_id'], $orders);
         $totals = [];
         foreach ($this->client()->selectIn('siparis_toplam', 'siparis_id,toplam_tutar', 'siparis_id', $orderIds) as $t) {
             $totals[(int)$t['siparis_id']] = (float)($t['toplam_tutar'] ?? 0);
@@ -204,7 +204,7 @@ final class SupabaseOrderRepository implements OrderRepository
         foreach ($this->client()->selectIn('odeme', 'siparis_id,odeme_yontemi,odeme_durumu', 'siparis_id', $orderIds) as $p) {
             $payments[(int)$p['siparis_id']] = $p;
         }
-        $studentIds = array_values(array_unique(array_filter(array_map(static fn(array $o): string => (string)($o['kullanici_id'] ?? ''), $orders))));
+        $studentIds = array_values(array_unique(array_filter(array_map(static fn (array $o): string => (string)($o['kullanici_id'] ?? ''), $orders))));
         $students = [];
         foreach ($this->client()->selectIn('kullanici', 'kullanici_id,ad,soyad', 'kullanici_id', $studentIds) as $u) {
             $students[(string)$u['kullanici_id']] = trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? ''));

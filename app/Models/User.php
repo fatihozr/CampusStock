@@ -274,7 +274,7 @@ class User
 
         $storeIds = array_values(array_unique(array_filter(
             array_map('intval', $rawIds),
-            static fn(int $id): bool => $id > 0
+            static fn (int $id): bool => $id > 0
         )));
         if ($storeIds === []) {
             throw new RuntimeException('Kırtasiye yöneticisi için en az bir kırtasiye seçilmelidir.');

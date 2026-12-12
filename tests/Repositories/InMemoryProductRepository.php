@@ -27,7 +27,7 @@ final class InMemoryProductRepository implements ProductRepository
 
             $stockRows = array_values(array_filter(
                 $this->db->stocks,
-                fn(array $s): bool => $s['product_id'] === $id && ($storeId === null || $s['store_id'] === $storeId)
+                fn (array $s): bool => $s['product_id'] === $id && ($storeId === null || $s['store_id'] === $storeId)
             ));
             if ($storeId !== null && $stockRows === []) {
                 continue;
@@ -38,7 +38,7 @@ final class InMemoryProductRepository implements ProductRepository
                 $quantity = 0;
                 $rowStoreId = $storeId;
             } elseif ($lowestStockRow) {
-                usort($stockRows, fn(array $a, array $b): int => $a['quantity'] <=> $b['quantity']);
+                usort($stockRows, fn (array $a, array $b): int => $a['quantity'] <=> $b['quantity']);
                 $price = $stockRows[0]['price'];
                 $quantity = $stockRows[0]['quantity'];
                 $rowStoreId = $stockRows[0]['store_id'];
@@ -61,7 +61,7 @@ final class InMemoryProductRepository implements ProductRepository
             ];
         }
 
-        usort($rows, fn(array $a, array $b): int => $b['id'] <=> $a['id']);
+        usort($rows, fn (array $a, array $b): int => $b['id'] <=> $a['id']);
         return $rows;
     }
 
@@ -129,7 +129,7 @@ final class InMemoryProductRepository implements ProductRepository
     public function delete(int $id): bool
     {
         unset($this->db->products[$id]);
-        $this->db->stocks = array_filter($this->db->stocks, fn(array $s): bool => $s['product_id'] !== $id);
+        $this->db->stocks = array_filter($this->db->stocks, fn (array $s): bool => $s['product_id'] !== $id);
         return true;
     }
 

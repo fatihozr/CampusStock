@@ -33,7 +33,7 @@ class CategoryApiController extends BaseApiController
     {
         $body = $this->getJsonBody();
         $this->catalogWrite(
-            fn(CatalogService $catalog, Actor $actor): array => $catalog->createCategory($actor, $body),
+            fn (CatalogService $catalog, Actor $actor): array => $catalog->createCategory($actor, $body),
             'Kategori eklendi.',
             201
         );
@@ -48,9 +48,8 @@ class CategoryApiController extends BaseApiController
         $categoryId = $this->requirePathId($id, 'Geçersiz kategori kimliği.');
         $body = $this->getJsonBody();
         $this->catalogWrite(
-            fn(CatalogService $catalog, Actor $actor): array => $catalog->updateCategory($actor, $categoryId, $body),
+            fn (CatalogService $catalog, Actor $actor): array => $catalog->updateCategory($actor, $categoryId, $body),
             'Kategori güncellendi.'
         );
     }
 }
-

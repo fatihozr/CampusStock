@@ -18,7 +18,7 @@ final class InMemoryCartRepository implements CartRepository
         $cart = $this->findCart($userId, $storeId);
         return [
             'cart_id'    => $cart['id'] ?? null,
-            'quantities' => array_filter($cart['lines'] ?? [], fn(int $q): bool => $q > 0),
+            'quantities' => array_filter($cart['lines'] ?? [], fn (int $q): bool => $q > 0),
         ];
     }
 

@@ -454,11 +454,11 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - **Yanıt değişikliği (2026-12-11):** Kalemlerde ürün kimliğini tekrar eden `id` alanı kaldırıldı; ürün kimliği yalnızca `product_id`'dedir.
 - **Yanıt değişikliği (2026-12-11):** Bilinmeyen alan uydurulmaz, `null` döner: ödeme kaydı yoksa `payment_method`/`payment_status` (önceden "Nakit"/"Bekliyor"), öğrencisi bulunamayan siparişte `student_id`, `student_full_name` (önceden "Misafir Kullanıcı"), `student_phone`, `student_email`; kırtasiye adı bulunamazsa `store_name` (önceden "Şube #id").
 - **Yanıt değişikliği (2026-12-12):** Ürünü artık bulunamayan bir kalemde `product_name` `null` döner (önceden "Ürün #id").
-### 10.2 Gel-Al Teslimat Kodunu Doğrula (Kasiyer Ekranı İçin)
-Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
+### 10.2 Gel-Al Teslimat Kodunu Doğrula (kullanılmıyor)
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/orders/verify-pickup`
-- **Request Body:**
+- **Durum:** Her kullanıcıya `403` döner (oturum yoksa `401`). Gel-Al siparişi panelden, sipariş durumu `Teslim edildi` yapılarak kapatılır (10.4). Aşağıdaki gövde eski tasarımdır, işlenmez.
+- **Request Body (eski):**
 ```json
 {
   "pickup_code": "CS-1310"

@@ -114,8 +114,7 @@ final class SupabaseClient
         array $query = ['select' => '*'],
         bool $useCache = true,
         int $sessionCacheTtlSeconds = 0
-    ): array
-    {
+    ): array {
         if (!isset($query['select'])) {
             $query['select'] = '*';
         }
@@ -474,8 +473,7 @@ final class SupabaseClient
         ?array $payload = null,
         array $extraHeaders = [],
         ?string $bearerToken = null
-    ): array
-    {
+    ): array {
         if ($this->baseUrl === '' || $this->serviceKey === '') {
             throw new RuntimeException('Supabase yapılandırması eksik (.env içinde SUPABASE_URL ve SUPABASE_SERVICE_KEY kontrol edin).');
         }
@@ -563,7 +561,7 @@ final class SupabaseClient
         $responseHeaders = [];
         $headerLines = function_exists('http_get_last_response_headers')
             ? http_get_last_response_headers()
-            : ($http_response_header ?? []);
+            : $http_response_header;
         if (is_array($headerLines)) {
             foreach ($headerLines as $line) {
                 if (preg_match('#^HTTP/\S+\s+(\d+)#', $line, $m)) {

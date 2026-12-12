@@ -43,7 +43,7 @@ class CategoryController
     public function store(): void
     {
         $this->runCatalogWrite(
-            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->createCategory($actor, $_POST),
+            fn (CatalogService $catalog, ?Actor $actor): array => $catalog->createCategory($actor, $_POST),
             'Yeni kategori eklendi.',
             '/categories'
         );
@@ -54,7 +54,7 @@ class CategoryController
     {
         $id = self::postedId();
         $this->runCatalogWrite(
-            fn(CatalogService $catalog, ?Actor $actor): array => $catalog->updateCategory($actor, $id, $_POST),
+            fn (CatalogService $catalog, ?Actor $actor): array => $catalog->updateCategory($actor, $id, $_POST),
             'Kategori güncellendi.',
             '/categories'
         );

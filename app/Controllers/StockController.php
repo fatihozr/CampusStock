@@ -58,11 +58,12 @@ class StockController
 
         if (!$product) {
             redirect('/products');
-            return;
         }
 
         $movementFilters = ['product_id' => $id];
-        if ($storeId !== null) $movementFilters['store_id'] = $storeId;
+        if ($storeId !== null) {
+            $movementFilters['store_id'] = $storeId;
+        }
         $movements = $this->movementModel->getAll($movementFilters);
 
         view('stock.detail', [
@@ -154,7 +155,9 @@ class StockController
         $storeId = $this->selectedStoreId();
         $selectedId = !empty($_GET['product_id']) ? (int)$_GET['product_id'] : null;
         $filters = $selectedId ? ['product_id' => $selectedId] : [];
-        if ($storeId !== null) $filters['store_id'] = $storeId;
+        if ($storeId !== null) {
+            $filters['store_id'] = $storeId;
+        }
         $movements = $this->movementModel->getAll($filters);
 
         view('stock.movements', [
@@ -192,7 +195,7 @@ class StockController
         $storeIds = Auth::storeIds();
         return array_values(array_filter(
             (new \App\Models\Store())->getAll(),
-            fn(array $store): bool => in_array((int)$store['id'], $storeIds, true)
+            fn (array $store): bool => in_array((int)$store['id'], $storeIds, true)
         ));
     }
 }

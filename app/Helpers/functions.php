@@ -10,7 +10,7 @@ if (!function_exists('view')) {
     {
         extract($data);
         $baseDir = dirname(__DIR__, 2);
-        
+
         // Convert dot notation to slash (e.g. 'auth.login' -> 'auth/login')
         $viewFile = str_replace('.', '/', $viewPath);
         $fullPath = $baseDir . '/app/Views/' . $viewFile . '.php';
@@ -36,7 +36,7 @@ if (!function_exists('base_url')) {
             $scriptName = dirname($_SERVER['SCRIPT_NAME'] ?? '');
             $baseUrl = rtrim($scriptName, '/\\');
         }
-        
+
         return $baseUrl . '/' . ltrim($path, '/');
     }
 }

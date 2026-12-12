@@ -24,7 +24,7 @@ class ReturnRequest
     public function getAll(?int $storeId = null): array
     {
         return array_map(
-            static fn(array $r): array => ['order_no' => Order::orderNo((int)$r['order_id'])] + $r,
+            static fn (array $r): array => ['order_no' => Order::orderNo((int)$r['order_id'])] + $r,
             $this->repository->findAll($storeId)
         );
     }
@@ -43,7 +43,7 @@ class ReturnRequest
      */
     public function statusesForOrders(array $orderIds): array
     {
-        $orderIds = array_values(array_unique(array_filter(array_map('intval', $orderIds), fn(int $id): bool => $id > 0)));
+        $orderIds = array_values(array_unique(array_filter(array_map('intval', $orderIds), fn (int $id): bool => $id > 0)));
         return $orderIds === [] ? [] : $this->repository->statusesForOrders($orderIds);
     }
 

@@ -254,8 +254,8 @@ final class SupabaseUserRepository implements UserRepository
             'yonetici_id' => 'eq.' . $id,
         ], false);
         $storeIds = array_values(array_unique(array_filter(
-            array_map(static fn(array $row): int => (int)$row['kirtasiye_id'], $rows),
-            static fn(int $storeId): bool => $storeId > 0
+            array_map(static fn (array $row): int => (int)$row['kirtasiye_id'], $rows),
+            static fn (int $storeId): bool => $storeId > 0
         )));
         sort($storeIds, SORT_NUMERIC);
         return $storeIds;

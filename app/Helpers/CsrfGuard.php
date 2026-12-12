@@ -172,6 +172,6 @@ final class CsrfGuard
      */
     private static function defaultBearerValidator(): Closure
     {
-        return static fn(string $token): bool => BearerAuth::user($token) !== null;
+        return static fn (string $token): bool => BearerAuth::user($token) !== null;
     }
 }

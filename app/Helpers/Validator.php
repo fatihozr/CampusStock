@@ -89,7 +89,7 @@ final class Validator
         // Parola ve parola tekrarı (same:) dışındaki alanlarda baştaki/sondaki boşluk sayılmaz
         $value = $raw === null ? '' : (string)$raw;
         $keepRaw = in_array('password', $rules, true)
-            || array_filter($rules, static fn(string $r): bool => str_starts_with($r, 'same:')) !== [];
+            || array_filter($rules, static fn (string $r): bool => str_starts_with($r, 'same:')) !== [];
         $check = $keepRaw ? $value : trim($value);
 
         if ($check === '') {

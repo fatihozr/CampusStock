@@ -4,7 +4,11 @@
 
 ## Komutlar
 - Sunucu: `php -S 127.0.0.1:8000 router.php`
-- Testler: `php tests/test_api_endpoints.php` (çıkış kodu 0 = geçti)
+- Bağımlılıklar: `composer install`
+- Testler: `composer test` (PHPUnit; testler `tests/Feature/` altında, ortak kurulum `tests/TestCase.php`, yardımcılar `tests/Support/`)
+- Tüm kontroller: `composer check` (sırasıyla `composer lint`, `composer cs`, `composer stan`, `composer test`; CI da bunları çalıştırır)
+- Biçim düzeltme: `composer cs-fix` (PSR-12)
+- Statik analiz: `composer stan` (PHPStan seviye 5, `phpstan.neon.dist`)
 - Tek dosya söz dizimi kontrolü: `php -l <dosya>`
 
 ## Alan modeli (tek doğru kaynak: `docs/er-diyagrami.drawio`)
@@ -43,7 +47,7 @@ Kaldırma sırası ve bekleyen kararlar: `docs/temizlik-plani.md`. Bir adım bit
 - Gizli anahtar ve `SUPABASE_SERVICE_KEY` koda, loga veya tarayıcıya yazılmaz. Tam kart numarası ve CVV hiçbir yerde saklanmaz ya da sunucuya gönderilmez; yalnızca son 4 hane tutulur.
 
 ## Bir iş ne zaman biter
-- Değişen her PHP dosyası `php -l` kontrolünden temiz geçer, `php tests/test_api_endpoints.php` geçer. Yeni davranış için test eklenir.
+- Değişen her PHP dosyası `php -l` kontrolünden temiz geçer, `composer check` (lint, PHP-CS-Fixer, PHPStan, PHPUnit) geçer. Yeni davranış için test eklenir.
 - Bir şey silindiyse ona yapılan başka referans kalmadığı `grep` ile gösterilir (rota, `use`, view, JS import, sidebar bağlantısı, docs).
 - Davranışı değiştiren her şey (rota, API yanıtı, veritabanı) özette açıkça belirtilir. Rota veya API değiştiyse `docs/api.md` güncellenir.
 

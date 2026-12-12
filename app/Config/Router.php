@@ -43,7 +43,7 @@ class Router
     private static function addRoute(string $method, string $path, array|callable $handler): void
     {
         $normalizedPath = '/' . trim($path, '/');
-        
+
         // Convert route pattern {param} to regex
         $pattern = preg_replace('/\{([a-zA-Z0-9_]+)\}/', '(?P<$1>[^/]+)', $normalizedPath);
         $regex = '#^' . $pattern . '$#u';

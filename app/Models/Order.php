@@ -36,7 +36,7 @@ class Order
     public function createOrder(array $orderData, array $items): array
     {
         try {
-            $orderId = $this->repository->create($orderData, array_map(static fn(array $item): array => [
+            $orderId = $this->repository->create($orderData, array_map(static fn (array $item): array => [
                 'product_id' => (int)$item['product_id'],
                 'quantity'   => (int)$item['quantity'],
             ], $items));
@@ -146,7 +146,7 @@ class Order
     private static function positiveIds(mixed $ids): array
     {
         $ids = is_array($ids) ? $ids : [$ids];
-        return array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
+        return array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
     }
 
     public static function orderNo(int $id): string

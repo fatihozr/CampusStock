@@ -111,7 +111,7 @@ final class OrderController
         }
         return array_values(array_filter(
             (new Store())->getAll(),
-            fn(array $store): bool => in_array((int)$store['id'], Auth::storeIds(), true)
+            fn (array $store): bool => in_array((int)$store['id'], Auth::storeIds(), true)
         ));
     }
 
@@ -120,6 +120,5 @@ final class OrderController
         $_SESSION['flash_message'] = $message;
         $_SESSION['flash_type'] = $type;
         redirect($to);
-        exit;
     }
 }

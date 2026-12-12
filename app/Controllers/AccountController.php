@@ -137,7 +137,7 @@ class AccountController
     {
         Auth::requireAuth();
 
-        $input = static fn(string $key): string => is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
+        $input = static fn (string $key): string => is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
         try {
             (new AccountService())->requestEmailChange(
                 (string)(Auth::user()['id'] ?? ''),

@@ -38,7 +38,7 @@ final class SupabaseStoreRepository implements StoreRepository
             $universityNames[(int)$u['universite_id']] = (string)($u['ad'] ?? '');
         }
 
-        return array_map(fn(array $r): array => $this->formatRow($r, $universityNames), $rows);
+        return array_map(fn (array $r): array => $this->formatRow($r, $universityNames), $rows);
     }
 
     public function find(int $id): ?array

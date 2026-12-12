@@ -78,7 +78,7 @@ final class ShopService
             $storeId = (int)$selectedStore['id'];
             $products = array_values(array_filter(
                 $this->products->getAll(['store_id' => $storeId]),
-                static fn(array $product): bool => (float)($product['current_stock'] ?? 0) > 0
+                static fn (array $product): bool => (float)($product['current_stock'] ?? 0) > 0
             ));
             $cart = $this->cart->getForStore($userId, $storeId);
         }
@@ -100,7 +100,7 @@ final class ShopService
      */
     public function deliveryOptions(float $subtotal): array
     {
-        return array_map(static fn(DeliveryType $type): array => [
+        return array_map(static fn (DeliveryType $type): array => [
             'type'  => $type->value,
             'label' => $type->label(),
             'fee'   => $type->feeFor($subtotal),
@@ -159,8 +159,7 @@ final class ShopService
         PaymentMethod $payment,
         ?string $cardHolder = null,
         ?string $cardLast4 = null
-    ): array
-    {
+    ): array {
         $this->requireStore($universityId, $storeId);
 
         $cartSummary = $this->cart->getForStore($userId, $storeId);

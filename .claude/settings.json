@@ -2,7 +2,11 @@
   "permissions": {
     "allow": [
       "Bash(php -l *)",
-      "Bash(php tests/test_api_endpoints.php)"
+      "Bash(composer test)",
+      "Bash(composer lint)",
+      "Bash(composer stan)",
+      "Bash(composer cs)",
+      "Bash(composer check)"
     ],
     "ask": [
       "Bash(git push *)"
@@ -30,7 +34,7 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "php \"$CLAUDE_PROJECT_DIR/tests/test_api_endpoints.php\" 1>&2 || exit 2" }
+          { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && { if command -v composer >/dev/null 2>&1; then composer test; else php vendor/bin/phpunit; fi; } 1>&2 || exit 2" }
         ]
       }
     ]

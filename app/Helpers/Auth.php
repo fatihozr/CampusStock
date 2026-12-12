@@ -51,7 +51,7 @@ class Auth
     {
         self::init();
         self::$storeIdsCache = null;
-        
+
         // Regenerate session ID for security against session fixation if headers not sent
         if (!headers_sent()) {
             session_regenerate_id(true);
@@ -115,7 +115,6 @@ class Auth
         if (!self::check()) {
             $_SESSION['flash_error'] = 'GÜVENLİK UYARISI: Lütfen önce sisteme kullanıcı adınız ve şifreniz ile giriş yapınız.';
             redirect('/login');
-            exit;
         }
     }
 
@@ -134,7 +133,6 @@ class Auth
     {
         if (self::check()) {
             redirect('/dashboard');
-            exit;
         }
     }
 
@@ -143,11 +141,15 @@ class Auth
      */
     public static function hasPermission(string $module): bool
     {
-        if (!self::check()) return false;
-        
+        if (!self::check()) {
+            return false;
+        }
+
         $user = self::user();
-        if (empty($user)) return false;
-        
+        if (empty($user)) {
+            return false;
+        }
+
         // Fetch fresh permissions from role model
         $roleModel = new Role();
         $role = $roleModel->findBySlug($user['role_slug'] ?? '');
@@ -161,9 +163,13 @@ class Auth
      */
     public static function isAdmin(): bool
     {
-        if (!self::check()) return false;
+        if (!self::check()) {
+            return false;
+        }
         $user = self::user();
-        if (empty($user)) return false;
+        if (empty($user)) {
+            return false;
+        }
         return strtolower($user['role_slug'] ?? '') === 'admin';
     }
 
@@ -172,9 +178,13 @@ class Auth
      */
     public static function isManager(): bool
     {
-        if (!self::check()) return false;
+        if (!self::check()) {
+            return false;
+        }
         $user = self::user();
-        if (empty($user)) return false;
+        if (empty($user)) {
+            return false;
+        }
         $slug = strtolower($user['role_slug'] ?? '');
         return in_array($slug, ['admin', 'kadmin'], true);
     }
@@ -247,9 +257,13 @@ class Auth
      */
     public static function hasRole(string|array $roles): bool
     {
-        if (!self::check()) return false;
+        if (!self::check()) {
+            return false;
+        }
         $user = self::user();
-        if (empty($user)) return false;
+        if (empty($user)) {
+            return false;
+        }
         $userRole = strtolower($user['role_slug'] ?? '');
         if (is_array($roles)) {
             $roles = array_map('strtolower', $roles);
@@ -268,7 +282,6 @@ class Auth
         if (!self::hasPermission($module)) {
             $_SESSION['flash_error'] = 'YETKİSİZ ERİŞİM! Bu sayfayı (' . htmlspecialchars($module) . ') görüntüleme yetkiniz bulunmamaktadır!';
             redirect('/dashboard');
-            exit;
         }
     }
 

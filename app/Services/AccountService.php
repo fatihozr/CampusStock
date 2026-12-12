@@ -41,7 +41,7 @@ final class AccountService
 
         $listed = array_filter(
             $this->universities->getAll(),
-            fn(array $university): bool => (int)$university['id'] === $universityId
+            fn (array $university): bool => (int)$university['id'] === $universityId
         );
         if ($listed === []) {
             throw new DomainException('Seçilen üniversite listede bulunamadı. Lütfen tekrar seçin.');

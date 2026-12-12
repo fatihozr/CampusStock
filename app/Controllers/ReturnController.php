@@ -66,6 +66,5 @@ final class ReturnController
         $_SESSION['flash_message'] = $message;
         $_SESSION['flash_type'] = $type;
         redirect('/returns');
-        exit;
     }
 }

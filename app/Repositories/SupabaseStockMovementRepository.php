@@ -43,7 +43,7 @@ final class SupabaseStockMovementRepository implements StockMovementRepository
         $rows = $limit === null
             ? $sb->selectAllPages('stok_hareket', $query)
             : $sb->select('stok_hareket', $query, false);
-        $productIds = array_values(array_unique(array_map(static fn(array $r): int => (int)($r['urun_id'] ?? 0), $rows)));
+        $productIds = array_values(array_unique(array_map(static fn (array $r): int => (int)($r['urun_id'] ?? 0), $rows)));
         $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']);
 
         $productNames = [];

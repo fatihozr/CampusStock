@@ -42,7 +42,7 @@ class StockMovement
     /**
      * Hareket türünü ve miktarın işaretini belirleyip kaydeder.
      *
-     * @param array{product_id: int, store_id: int, movement_type?: string, quantity: int|float, notes?: string, reference_type?: string, reference_id?: string|null, user_id?: string|null} $data
+     * @param array{product_id?: int, store_id?: int, movement_type?: string, quantity?: int|float, notes?: string, reference_type?: string, reference_id?: string|null, user_id?: string|null} $data
      */
     public function record(array $data): int
     {
