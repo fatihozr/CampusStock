@@ -58,7 +58,6 @@ class StockController
 
         if (!$product) {
             redirect('/products');
-            return;
         }
 
         $movementFilters = ['product_id' => $id];

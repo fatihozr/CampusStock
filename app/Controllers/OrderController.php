@@ -120,6 +120,5 @@ final class OrderController
         $_SESSION['flash_message'] = $message;
         $_SESSION['flash_type'] = $type;
         redirect($to);
-        exit;
     }
 }

@@ -115,7 +115,6 @@ class Auth
         if (!self::check()) {
             $_SESSION['flash_error'] = 'GÜVENLİK UYARISI: Lütfen önce sisteme kullanıcı adınız ve şifreniz ile giriş yapınız.';
             redirect('/login');
-            exit;
         }
     }
 
@@ -134,7 +133,6 @@ class Auth
     {
         if (self::check()) {
             redirect('/dashboard');
-            exit;
         }
     }
 
@@ -268,7 +266,6 @@ class Auth
         if (!self::hasPermission($module)) {
             $_SESSION['flash_error'] = 'YETKİSİZ ERİŞİM! Bu sayfayı (' . htmlspecialchars($module) . ') görüntüleme yetkiniz bulunmamaktadır!';
             redirect('/dashboard');
-            exit;
         }
     }
 

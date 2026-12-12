@@ -191,7 +191,6 @@ final class ShopController
         }
         $_SESSION['orders_flash'] = ['type' => 'success', 'message' => 'Siparişiniz alındı. ' . $message];
         redirect('/account/orders');
-        exit;
     }
 
     /**
@@ -226,7 +225,6 @@ final class ShopController
     {
         $_SESSION['shop_flash'] = ['message' => $message, 'type' => $type];
         redirect($storeId !== null && $storeId > 0 ? '/shop?store_id=' . $storeId : '/shop');
-        exit;
     }
 
     private function sendJson(array $payload, int $statusCode = 200): never

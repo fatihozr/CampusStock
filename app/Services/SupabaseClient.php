@@ -563,7 +563,7 @@ final class SupabaseClient
         $responseHeaders = [];
         $headerLines = function_exists('http_get_last_response_headers')
             ? http_get_last_response_headers()
-            : ($http_response_header ?? []);
+            : $http_response_header;
         if (is_array($headerLines)) {
             foreach ($headerLines as $line) {
                 if (preg_match('#^HTTP/\S+\s+(\d+)#', $line, $m)) {

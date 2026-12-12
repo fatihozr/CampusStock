@@ -6,19 +6,16 @@ namespace App\Controllers\Api;
 
 use App\Helpers\Actor;
 use App\Models\Store;
-use App\Models\Product;
 use App\Services\CatalogService;
 use App\Services\StoreAccessService;
 
 class StoreApiController extends BaseApiController
 {
     private Store $storeModel;
-    private Product $productModel;
 
     public function __construct()
     {
         $this->storeModel = new Store();
-        $this->productModel = new Product();
     }
 
     /**

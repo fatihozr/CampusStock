@@ -1,0 +1,18 @@
+parameters:
+    level: 5
+    paths:
+        - app
+        - routes
+        - tests
+        - index.php
+        - router.php
+    excludePaths:
+        # Eski betik PHPUnit'e taşınırken geçici olarak dışarıda; taşıma bitince silinir.
+        - tests/test_api_endpoints.php
+    tmpDir: storage/cache/phpstan
+    ignoreErrors:
+        # Görünüm değişkenleri controller'dan extract() ile gelir; PHPStan bunları izleyemez.
+        # Eksik değişkeni panel duman testi (tests/Feature/PanelSmokeTest) yakalar.
+        -
+            identifier: variable.undefined
+            path: app/Views/*

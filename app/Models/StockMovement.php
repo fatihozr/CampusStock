@@ -48,7 +48,7 @@ class StockMovement
     {
         $movementType = strtolower(trim((string)($data['movement_type'] ?? 'giris')));
         $referenceType = strtolower(trim((string)($data['reference_type'] ?? '')));
-        $quantity = (int)round((float)($data['quantity'] ?? 0));
+        $quantity = (int)round((float)$data['quantity']);
         if ($quantity === 0) {
             throw new RuntimeException('Stok hareketi miktarı sıfır olamaz.');
         }
@@ -77,7 +77,7 @@ class StockMovement
             $notes = 'Stok düzeltmesi';
         }
 
-        $storeId = (int)($data['store_id'] ?? 0);
+        $storeId = (int)$data['store_id'];
         if ($storeId <= 0) {
             throw new RuntimeException('Stok hareketi için geçerli bir kırtasiye şubesi bulunamadı.');
         }
@@ -86,7 +86,7 @@ class StockMovement
         $referenceId = $data['reference_id'] ?? null;
 
         return $this->repository->record(
-            (int)($data['product_id'] ?? 0),
+            (int)$data['product_id'],
             $storeId,
             $quantity,
             $movementType,

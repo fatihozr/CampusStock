@@ -10,7 +10,6 @@ declare(strict_types=1);
  * @var string      $logoutFormClass   formun CSS sınıfları (her çağrıda verilir; aynı sayfada önceki değer sızmasın)
  */
 $logoutLabel ??= null;
-$logoutFormClass ??= 'd-inline';
 ?>
 <form method="POST" action="<?= e(base_url('logout')) ?>" class="<?= e($logoutFormClass) ?>">
     <?= \App\Helpers\Csrf::field() ?>

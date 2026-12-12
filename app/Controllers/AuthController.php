@@ -63,20 +63,17 @@ class AuthController
         if (empty($identifier) || empty($password)) {
             $_SESSION['flash_error'] = 'Lütfen e-posta ve şifrenizi giriniz.';
             redirect('/login');
-            return;
         }
 
         if (filter_var($identifier, FILTER_VALIDATE_EMAIL) === false) {
             $_SESSION['flash_error'] = 'Giriş için geçerli bir e-posta adresi giriniz.';
             redirect('/login');
-            return;
         }
 
         $user = $this->userModel->authenticate($identifier, $password);
         if (!$user) {
             $_SESSION['flash_error'] = 'Girdiğiniz e-posta veya şifre hatalı.';
             redirect('/login');
-            return;
         }
 
         Auth::login($user, $remember);

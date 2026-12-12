@@ -220,7 +220,7 @@ final class InMemoryOrderRepository implements OrderRepository
     private function student(string $studentId): array
     {
         $user = $this->db->users[$studentId] ?? null;
-        $name = $user !== null ? trim(($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')) : '';
+        $name = $user !== null ? trim($user['first_name'] . ' ' . $user['last_name']) : '';
         return [
             'name'  => $name !== '' ? $name : null,
             'phone' => $user['phone'] ?? null,
