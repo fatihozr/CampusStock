@@ -28,5 +28,26 @@
         "platform": {
             "php": "8.2.0"
         }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "lint": "php bin/lint.php",
+        "stan": "phpstan analyse --no-progress --memory-limit=1G",
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs-fix": "php-cs-fixer fix",
+        "check": [
+            "@lint",
+            "@cs",
+            "@stan",
+            "@test"
+        ]
+    },
+    "scripts-descriptions": {
+        "test": "PHPUnit testleri",
+        "lint": "Tüm PHP dosyalarında söz dizimi kontrolü (php -l)",
+        "stan": "PHPStan statik analiz (seviye 5)",
+        "cs": "PSR-12 biçim kontrolü (dosyaları değiştirmez)",
+        "cs-fix": "PSR-12 biçimini uygular",
+        "check": "CI ile aynı kontrollerin hepsi"
     }
 }
