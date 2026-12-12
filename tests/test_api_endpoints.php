@@ -1366,9 +1366,9 @@ $unknownStatusOrder = ['order_status' => 'Kayıp Durum', 'payment_method' => nul
 ]);
 $supabaseRepoSources = implode("\n", array_map(
     fn(string $f): string => (string)file_get_contents(__DIR__ . '/../app/Repositories/' . $f . '.php'),
-    ['SupabaseOrderRepository', 'SupabaseProductRepository', 'SupabaseStoreRepository', 'SupabaseUniversityRepository', 'SupabaseCategoryRepository']
+    ['SupabaseOrderRepository', 'SupabaseProductRepository', 'SupabaseStoreRepository', 'SupabaseUniversityRepository', 'SupabaseCategoryRepository', 'SupabaseStockMovementRepository', '../Models/Cart']
 ));
-$fabricatedLiterals = ['Misafir Kullanıcı', "?? 'Nakit'", "?? 'Bekliyor'", "?? 'Hazırlanıyor'", "?? date(", "?? 1)", 'Şube #', 'Genel Kırtasiye', "'08:30'", 'Bağımsız Şube', "'is_active'", "'status'        => 'active'"];
+$fabricatedLiterals = ['Misafir Kullanıcı', "?? 'Nakit'", "?? 'Bekliyor'", "?? 'Hazırlanıyor'", "?? date(", "?? 1)", 'Şube #', 'Genel Kırtasiye', "'08:30'", 'Bağımsız Şube', "'is_active'", "'status'        => 'active'", 'Ürün #'];
 $foundLiterals = array_values(array_filter($fabricatedLiterals, fn(string $l): bool => str_contains($supabaseRepoSources, $l)));
 assertTest(
     "Siparişte uydurma varsayılan yok; tanınmayan durum 'son durumda' değil ayrı belirtilir, bilinmeyen alan '—'",

@@ -112,7 +112,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                                             <?php foreach (array_slice($returns, 0, 15) as $return): ?>
                                                 <tr>
                                                     <td><?= e($return['order_no'] ?? '—') ?></td>
-                                                    <td><?= e($return['product_name'] ?? '') ?></td>
+                                                    <td><?= e($return['product_name'] ?? '—') ?></td>
                                                     <td><?= e($return['customer_name'] ?? '') ?></td>
                                                     <td><?= e($return['reason'] ?? '') ?></td>
                                                     <td><?= e($return['status'] ?? '') ?></td>
@@ -143,7 +143,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                                                 $movementIsIncome = $movementQuantity >= 0;
                                             ?>
                                             <tr>
-                                                <td><?= e($movement['product_name'] ?? 'Ürün') ?></td>
+                                                <td><?= e($movement['product_name'] ?? '—') ?></td>
                                                 <td>
                                                     <span class="badge <?= $movementIsIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $movementIsIncome ? 'Giriş' : 'Çıkış' ?></span>
                                                     <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? '') ?></div>

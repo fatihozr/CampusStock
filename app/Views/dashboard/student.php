@@ -53,7 +53,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                                             <i class="bi bi-shop fs-4"></i>
                                         </div>
                                         <div>
-                                            <h3 class="h6 fw-bold mb-1"><?= e($store['name'] ?? 'Kampüs Kırtasiyesi') ?></h3>
+                                            <h3 class="h6 fw-bold mb-1"><?= e($store['name'] ?? '—') ?></h3>
                                             <p class="text-muted small mb-0"><?= e($store['address'] ?? 'Adres bilgisi bulunmuyor.') ?></p>
                                         </div>
                                     </div>

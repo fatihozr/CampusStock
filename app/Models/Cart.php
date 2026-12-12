@@ -110,8 +110,8 @@ final class Cart
             $lineTotal = round($price * $quantity, 2);
             $items[$productId] = [
                 'id'            => $productId,
-                'name'          => $product['name'] ?? ('Ürün #' . $productId),
-                'category_name' => $product['category_name'] ?? '',
+                'name'          => $product['name'] ?? null,
+                'category_name' => $product['category_name'] ?? null,
                 'image_url'     => $product['image_url'] ?? '',
                 'sale_price'    => $price,
                 'current_stock' => (int)floor((float)($product['current_stock'] ?? 0)),

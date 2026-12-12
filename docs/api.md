@@ -426,6 +426,7 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - Sipariş listesi ve detayı (`GET /api/v1/orders`, `GET /api/v1/orders/{id}`) da aynı `delivery_type`, `shipping_fee` ve `pickup_code` alanlarını döner.
 - **Yanıt değişikliği (2026-12-11):** Kalemlerde ürün kimliğini tekrar eden `id` alanı kaldırıldı; ürün kimliği yalnızca `product_id`'dedir.
 - **Yanıt değişikliği (2026-12-11):** Bilinmeyen alan uydurulmaz, `null` döner: ödeme kaydı yoksa `payment_method`/`payment_status` (önceden "Nakit"/"Bekliyor"), öğrencisi bulunamayan siparişte `student_id`, `student_full_name` (önceden "Misafir Kullanıcı"), `student_phone`, `student_email`; kırtasiye adı bulunamazsa `store_name` (önceden "Şube #id").
+- **Yanıt değişikliği (2026-12-12):** Ürünü artık bulunamayan bir kalemde `product_name` `null` döner (önceden "Ürün #id").
 ### 10.2 Gel-Al Teslimat Kodunu Doğrula (Kasiyer Ekranı İçin)
 Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 - **Metot:** `POST`

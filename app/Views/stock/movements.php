@@ -48,8 +48,8 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                                 ?>
                                 <tr>
                                     <td><?= e($movement['created_at'] ?? '') ?></td>
-                                    <td><a href="<?= base_url('products/detail?id=' . (int)$movement['product_id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>" class="text-decoration-none"><?= e($movement['product_name'] ?? 'Ürün') ?></a></td>
-                                    <td><?= e($movement['store_name'] ?? '') ?></td>
+                                    <td><a href="<?= base_url('products/detail?id=' . (int)$movement['product_id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>" class="text-decoration-none"><?= e($movement['product_name'] ?? '—') ?></a></td>
+                                    <td><?= e($movement['store_name'] ?? '—') ?></td>
                                     <td>
                                         <span class="badge <?= $isIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $isIncome ? 'Giriş' : 'Çıkış' ?></span>
                                         <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? '') ?></div>

@@ -42,7 +42,7 @@ interface OrderRepository
     public function findAll(array $filters, int $limit, int $offset): array;
 
     /**
-     * Sipariş kalemleri: order_id, product_id, product_name, quantity, unit_price, line_total, image_url.
+     * Sipariş kalemleri: order_id, product_id, product_name, quantity, unit_price, line_total, image_url. Ürün bulunamazsa product_name null olur.
      *
      * @return list<array<string, mixed>>
      */

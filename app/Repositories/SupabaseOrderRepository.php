@@ -156,7 +156,7 @@ final class SupabaseOrderRepository implements OrderRepository
             return [
                 'order_id'     => (int)$d['siparis_id'],
                 'product_id'   => $pid,
-                'product_name' => $products[$pid]['urun_adi'] ?? ('Ürün #' . $pid),
+                'product_name' => $products[$pid]['urun_adi'] ?? null,
                 'quantity'     => $qty,
                 'unit_price'   => $price,
                 'line_total'   => round($qty * $price, 2),

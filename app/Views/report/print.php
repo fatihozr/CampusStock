@@ -91,7 +91,7 @@
                     <?php foreach ($returns as $return): ?>
                         <tr>
                             <td><?= e($return['order_no'] ?? '—') ?></td>
-                            <td><?= e($return['product_name'] ?? '') ?></td>
+                            <td><?= e($return['product_name'] ?? '—') ?></td>
                             <td><?= e($return['customer_name'] ?? '') ?></td>
                             <td><?= e($return['reason'] ?? '') ?></td>
                             <td><?= e($return['status'] ?? '') ?></td>
