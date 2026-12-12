@@ -47,7 +47,7 @@
 2. Genel Admin kategori, üniversite, kırtasiye ve katalog ürünü ekleyip düzenleyebilmeli, geçmişi olmayan ürünü silebilmeli; KAdmin katalogdaki ürünü kırtasiyesine ekleyip fiyatını belirleyebilmeli, katalogda olmayan ürünü ekleyebilmeli ve stok giriş/çıkışı yapabilmelidir.
 3. Arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir.
-5. Öğrenci sepetinde fiyat, miktar ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır.
+5. Öğrenci sepetinde fiyat, miktar ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır; ürün eklemek ve adet değiştirmek sayfayı yenilemeden yapılmalıdır.
 6. Sipariş verildiğinde ürün stoğu düşmeli ve stok hareketi kaydedilmelidir; sipariş durumu yalnızca izinli geçişlerle değişmelidir.
 7. Öğrenci teslim edilmiş siparişindeki bir ürün satırı için iade talebi açabilmeli; kırtasiye onayladığında ürün stoğu geri yüklenmelidir.
 8. Üniversite ve kampüs kırtasiye şubeleri yönetim panelinden eklenip listelenebilmelidir.
@@ -65,12 +65,13 @@
 
 ---
 
-## 7. Örnek Kullanıcı Senaryoları (6 Adet)
+## 7. Örnek Kullanıcı Senaryoları (7 Adet)
 1. **Sipariş teslimi:** KAdmin `/orders` ekranında siparişi açar ve durumunu Hazırlanıyor → Teslim edildi olarak günceller.
 2. **Kritik Stok Uyarısı & Girişi:** Yönetici üst bardaki bildirim zilinde kritik stok uyarısını görür, `/products?tab=critical` sayfasına gider ve "Stok Girişi" modalından stok ekler.
 3. **Öğrenci iadesi:** Öğrenci `/account/orders` sayfasında teslim edilmiş siparişin ürün satırından iade talebi açar; KAdmin `/returns` sayfasından talebi onaylar ve ürün stoğa geri döner.
 4. **Kampüs Şubesi Ekleme:** Genel Admin `/stores` sayfasından yeni üniversite ve kırtasiye şubesi tanımlar.
 5. **Yeni ürün:** KAdmin `/products/catalog` sayfasında ürünü arar; varsa fiyat ve açılış stoğuyla kırtasiyesine ekler, yoksa `/products/create` ile adını, kategorisini, görselini, fiyatını ve stoğunu girer. Ürün o kırtasiyede satışa açılır; hatalı girdide form alan alan uyarır.
+7. **Sepet:** Öğrenci `/shop` sayfasında kırtasiyesini seçer; ürün kartları hemen görünür. Karttaki **Sepete ekle** düğmesine basınca düğme **− 1 +** olur, sayfa yenilenmez ve yerinden kaymaz. Sağdaki sepet şeridinde (telefonda sağ alttaki düğmeyle açılan panelde) kalemler, adetler ve toplam anında güncellenir. Stoktan fazla eklemek istenirse "Yetersiz stok" uyarısı çıkar. **Siparişi tamamla** teslimat ve ödeme penceresini açar.
 6. **Harici Frontend API Girişi:** React/mobil istemci `POST /api/v1/auth/login` ile Bearer token alır ve `GET /api/v1/stores/1/products` ile ürünleri çeker.
 
 ---

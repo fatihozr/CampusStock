@@ -3,16 +3,19 @@
 declare(strict_types=1);
 
 /**
- * Sepete git düğmesi (sağ alt).
+ * Dar ekranda sağ altta sepet düğmesi: sepet panelini açar. Geniş ekranda sepet şeridi zaten
+ * görünür olduğu için gizlidir. Adet shop.js tarafından her sepet işleminden sonra güncellenir.
  *
- * @var int $cartQuantity
+ * @var array $cart
  */
+$cartQuantity = (int)($cart['quantity'] ?? 0);
 ?>
-<a class="shop-cart-fab btn btn-primary shadow"
-   href="#cart"
-   aria-label="Sepete git, <?= $cartQuantity ?> ürün">
+<button class="shop-cart-fab btn btn-primary shadow d-lg-none"
+        type="button"
+        data-bs-toggle="offcanvas"
+        data-bs-target="#cart"
+        aria-controls="cart"
+        aria-label="Sepeti aç, <?= $cartQuantity ?> ürün">
     <i class="bi bi-bag" aria-hidden="true"></i>
-    <?php if ($cartQuantity > 0): ?>
-        <span class="shop-cart-count" aria-hidden="true"><?= $cartQuantity ?></span>
-    <?php endif; ?>
-</a>
+    <span id="cart-fab-count" class="shop-cart-count" aria-hidden="true" <?= $cartQuantity > 0 ? '' : 'hidden' ?>><?= $cartQuantity ?></span>
+</button>

@@ -3,47 +3,54 @@
 declare(strict_types=1);
 
 /**
- * Sepet bölümü: öğrencinin seçili kırtasiyedeki sepeti ve sipariş özeti.
+ * Sepet şeridi: geniş ekranda ürünlerin sağında sabit durur, dar ekranda sağdan açılan paneldir
+ * (Bootstrap offcanvas-lg). İçerik shop.js tarafından her sepet işleminden sonra yeniden çizilir;
+ * kalem satırının tek kaynağı cart-item.php'dir (<template> da aynı dosyadan üretilir).
  *
  * @var array $cart
  * @var array $selectedStore
- * @var list<array> $deliveryOptions
- * @var bool $cartCanCheckout
+ * @var bool $canCheckout
  */
+$hasItems = !empty($cart['items']);
 ?>
-<section id="cart" class="shop-cart-section" aria-labelledby="cart-heading">
-    <div class="shop-section-heading">
+<aside id="cart" class="offcanvas-lg offcanvas-end shop-cart-panel" tabindex="-1" aria-labelledby="cart-heading">
+<div class="shop-cart-inner">
+    <div class="shop-cart-header">
         <div>
-            <h2 id="cart-heading">Sepetim</h2>
-            <p><?= e($selectedStore['name']) ?> · Siparişini gözden geçir</p>
+            <h2 id="cart-heading" class="h5 mb-0" tabindex="-1">Sepetim</h2>
+            <small class="text-muted"><?= e($selectedStore['name']) ?></small>
         </div>
-        <span class="badge rounded-pill text-bg-light border"><?= (int)($cart['quantity'] ?? 0) ?> ürün</span>
+        <span id="cart-count-badge" class="badge rounded-pill text-bg-light border ms-auto"><?= (int)($cart['quantity'] ?? 0) ?> ürün</span>
+        <button type="button" class="btn-close d-lg-none ms-2" data-bs-dismiss="offcanvas" data-bs-target="#cart" aria-label="Sepeti kapat"></button>
     </div>
 
-    <?php if (!empty($cart['items'])): ?>
-        <div class="card border-0 shadow-sm mb-3">
-            <div class="card-body">
-                <?php foreach ($cart['items'] as $cartItem): ?>
-                    <?php include __DIR__ . '/cart-item.php'; ?>
-                <?php endforeach; ?>
+    <div class="shop-cart-body">
+        <ul id="cart-items" class="shop-cart-items" aria-label="Sepetteki ürünler">
+            <?php foreach ($cart['items'] ?? [] as $cartItem): ?>
+                <?php include __DIR__ . '/cart-item.php'; ?>
+            <?php endforeach; ?>
+        </ul>
+        <p id="cart-empty" class="shop-cart-empty" <?= $hasItems ? 'hidden' : '' ?>>
+            <i class="bi bi-bag" aria-hidden="true"></i>
+            Sepetin boş. Ürün kartlarındaki <strong>Sepete ekle</strong> düğmesiyle başla.
+        </p>
+    </div>
 
-                <div id="cart-unsaved-warning" class="alert alert-info mt-3 mb-0 d-none" role="status">
-                    Miktar değişikliklerini sipariş vermeden önce Güncelle düğmesiyle kaydet.
-                </div>
-                <div class="d-flex justify-content-end pt-3">
-                    <div class="fw-bold">Sepet toplamı: <span id="cart-total"><?= number_format((float)($cart['total'] ?? 0), 2, ',', '.') ?> ₺</span></div>
-                </div>
-            </div>
+    <div class="shop-cart-footer">
+        <div id="cart-stock-warning" class="alert alert-warning small py-2 mb-2" role="status" <?= $hasItems && !$canCheckout ? '' : 'hidden' ?>>
+            Stokta olmayan veya stoğu yetmeyen ürünleri azaltın ya da çıkarın.
         </div>
+        <div class="d-flex justify-content-between align-items-baseline mb-2">
+            <span class="text-muted">Sepet toplamı</span>
+            <strong id="cart-total" class="fs-5"><?= number_format((float)($cart['total'] ?? 0), 2, ',', '.') ?> ₺</strong>
+        </div>
+        <button id="cart-checkout-open" class="btn btn-primary w-100" type="button" data-bs-toggle="modal" data-bs-target="#checkout-modal" <?= $canCheckout ? '' : 'disabled' ?>>
+            <i class="bi bi-bag-check me-1" aria-hidden="true"></i> Siparişi tamamla
+        </button>
+    </div>
 
-        <div id="cart-stock-warning" class="alert alert-warning <?= $cartCanCheckout ? 'd-none' : '' ?>" role="status">
-            Sipariş vermeden önce stokta olmayan veya miktarı fazla olan ürünleri sepetten çıkarın ya da miktarını güncelleyin.
-        </div>
-
-        <?php include __DIR__ . '/checkout-form.php'; ?>
-    <?php else: ?>
-        <div class="card border-0 shadow-sm">
-            <div class="card-body text-center py-4 text-muted">Bu kırtasiye için sepetin boş. Ürün kartlarından sepete ekleyebilirsin.</div>
-        </div>
-    <?php endif; ?>
-</section>
+    <template id="cart-item-template">
+        <?php $cartItem = null; include __DIR__ . '/cart-item.php'; ?>
+    </template>
+</div>
+</aside>

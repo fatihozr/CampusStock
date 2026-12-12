@@ -524,6 +524,42 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - **422:** Sipariş teslim edilmemiş, talep zaten var, neden geçersiz veya alan hataları (`errors`).
 - İade durumları (Supabase `iade_durumu_check`): `Talep edildi`, `Onaylandı`, `Reddedildi`, `Tamamlandı`. Onay/ret panelden (`POST /returns/status`) yapılır; onayda ürünler stoğa geri eklenir.
 
+### 10.6 Sepet (`/cart`)
+Öğrencinin kırtasiye başına ayrı, sunucuda tutulan sepeti. `/shop` sayfası sepeti bu uçlarla sayfa yenilenmeden değiştirir (kartlardaki **Sepete ekle** ve **− adet +** düğmeleri, sepet şeridi). JS çalışmazsa aynı formlar `POST /shop/cart/add|update|remove` web rotalarına gider.
+
+- **Yetki:** Yalnızca `uye`. Oturumsuz `401`; KAdmin ve Genel Admin `403`. Üniversitesi seçilmemiş öğrenci `422`. Geçerli Bearer token yoksa (oturumla çağrılıyorsa) `X-CSRF-Token` başlığı zorunludur.
+- Kırtasiye öğrencinin üniversitesinde değilse `403`. Fiyat ve stok her yanıtta `stok` tablosundan okunur.
+
+| Metot | Endpoint | Gövde / sorgu | Başarı |
+|---|---|---|---|
+| `GET` | `/api/v1/cart?store_id=1` | — | `200` |
+| `POST` | `/api/v1/cart/items` | `{"store_id": 1, "product_id": 5, "quantity": 1}` (ürün sepette varsa adet artar) | `201` |
+| `PUT` | `/api/v1/cart/items/{productId}` | `{"store_id": 1, "quantity": 3}` (`0` ürünü çıkarır) | `200` |
+| `DELETE` | `/api/v1/cart/items/{productId}?store_id=1` | — | `200` |
+
+Her başarılı yanıt sepetin son hâlini döner:
+```json
+{
+  "success": true,
+  "message": "Ürün sepete eklendi.",
+  "data": {
+    "items": [
+      {"product_id": 5, "name": "Kurşun Kalem", "image_url": "", "unit_price": 12.5, "quantity": 2, "line_total": 25.0, "stock": 40, "available": true}
+    ],
+    "quantity": 2,
+    "total": 25.0,
+    "can_checkout": true,
+    "delivery_options": [
+      {"type": "pickup", "label": "Gel-Al", "fee": 0, "total": 25.0},
+      {"type": "shipping", "label": "Kargo", "fee": 39.9, "total": 64.9}
+    ]
+  }
+}
+```
+- `can_checkout`: sepet boş değil ve her kalem satışta ve stokta yeterli. Sipariş anında sunucu yeniden denetler.
+- **400:** Yoldaki ürün kimliği geçersiz.
+- **422:** Alan hataları (`errors`: `store_id`, `product_id`, `quantity`), stoğu aşan adet ("Yetersiz stok: … en fazla N adet eklenebilir.") veya satışta olmayan ürün. Hata durumunda sepete hiçbir şey yazılmaz.
+
 ---
 
 ## 🖨️ 11. Fotokopi & Belge Baskı Hizmeti API'si (`/print-jobs`)
