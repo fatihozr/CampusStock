@@ -46,6 +46,8 @@ Hata durumunda:
   - `category_id`: Belirli bir kategorideki ürünler (Örn: `?category_id=2`)
   - `limit`: Sayfa başı kayıt (Varsayılan: `100`)
   - `offset`: Sayfalama başlangıcı (Varsayılan: `0`)
+  - `store_id`: Yalnızca bu kırtasiyenin ürünleri. Genel Admin her kırtasiyeyi seçebilir (verilmezse tümü); Kırtasiye Yöneticisi yalnızca atandığı kırtasiyeleri seçebilir (verilmezse ilk ataması, atanmadığı kırtasiye `403`).
+- **Davranış değişikliği (2026-12-12):** `q`/`search` metin değilse (ör. `q[]=`) yok sayılır.
 
 **Başarılı Yanıt Örneği (`200 OK`):**
 ```json
@@ -80,6 +82,7 @@ Hata durumunda:
 ### 2.2 Tekil Ürün Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/products/{id}`
+- **Query:** `store_id` 2.1'deki gibi seçilir; ürün o kırtasiyedeki stok ve fiyatıyla döner. **Davranış değişikliği (2026-12-12):** Genel Admin artık `?store_id=` verebilir (önceden yok sayılıyordu).
 
 ---
 
@@ -201,6 +204,7 @@ Veritabanında boş olan alanlar `null` döner.
 - **Günlük sipariş raporu:** `GET /api/v1/reports/daily-z-report?date=2026-11-18` → `{"date": "2026-11-18", "total_orders_count": 2, "total_revenue": 1050.0}`. İptal edilen siparişler sayılmaz. Gün Europe/Istanbul saatiyle 00:00'dan ertesi 00:00'a kadardır. Tarih `YYYY-AA-GG` değilse veya takvimde yoksa (ör. `2026-02-30`) `422`.
 - **En Çok Satan Ürünler:** `GET /api/v1/reports/top-selling?limit=10` (iptal edilen siparişler hariç; adı bulunamayan ürünün `product_name` değeri `null`)
 - **Tahmini Stok Satış Değeri:** `GET /api/v1/reports/inventory-valuation` (`estimated_retail_value`: her stok satırının miktarı × o kırtasiyedeki fiyatı)
+- **Kırtasiye seçimi:** Üç rapor da `?store_id=` alır (2.1'deki kural). **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi önceden yalnızca ilk atandığı kırtasiyenin raporunu alabiliyordu; artık atandığı her kırtasiyeyi seçebilir, atanmadığı kırtasiye `403`. Genel Admin `store_id` vermezse rapor önceki gibi tüm kırtasiyeleri kapsar.
 
 ---
 
@@ -328,7 +332,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/universities`
 - **Oturum yoksa:** Kayıt formu için herkese açık liste; yalnızca `id`, `name`, `city` döner, ada göre sıralıdır.
-- **Oturum varsa:** Yönetici tüm üniversiteleri, öğrenci ve kırtasiye yöneticisi yalnızca kendi üniversitesini görür.
+- **Oturum varsa:** Genel Admin tüm üniversiteleri, öğrenci kendi üniversitesini, Kırtasiye Yöneticisi atandığı kırtasiyelerin üniversitelerini görür. Görmediği üniversitenin detayı ve mağaza listesi (8.2, 8.3) `404` döner. **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi önceden yalnızca ilk atandığı kırtasiyenin üniversitesini görüyordu.
 
 ### 8.2 Üniversite Detayı
 - **Metot:** `GET`
@@ -349,6 +353,7 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores`
 - **Query Parametreleri:** `?university_id=1`
+- **Kim neyi görür:** Genel Admin tüm kırtasiyeleri, Kırtasiye Yöneticisi atandığı kırtasiyeleri, öğrenci kendi üniversitesindekileri; `university_id` bu listeyi ayrıca süzer. Görmediği kırtasiyenin detayı ve ürünleri (9.2, 9.3) `404` döner. **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi önceden yalnızca ilk atandığı kırtasiyeyi görüyordu ve `university_id` onun için yok sayılıyordu.
 
 ### 9.2 Mağaza Detayı
 - **Metot:** `GET`

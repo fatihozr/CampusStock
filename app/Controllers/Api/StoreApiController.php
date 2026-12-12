@@ -6,6 +6,7 @@ namespace App\Controllers\Api;
 
 use App\Models\Store;
 use App\Models\Product;
+use App\Services\StoreAccessService;
 
 class StoreApiController extends BaseApiController
 {
@@ -24,22 +25,9 @@ class StoreApiController extends BaseApiController
     public function index(): void
     {
         $user = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
-        $universityId = isset($_GET['university_id']) ? (int)$_GET['university_id'] : null;
-        $role = strtolower((string)($user['role_slug'] ?? ''));
-        if ($role === 'student' || $role === 'customer') $role = 'uye';
-
-        if ($role === 'kadmin') {
-            $storeId = (int)($user['store_id'] ?? 0);
-            $store = $storeId > 0 ? $this->storeModel->find($storeId) : null;
-            $stores = $store ? [$store] : [];
-        } elseif ($role === 'uye') {
-            $studentUniversityId = (int)($user['university_id'] ?? 0);
-            $stores = $studentUniversityId > 0
-                ? $this->storeModel->getAll($studentUniversityId)
-                : [];
-        } else {
-            $stores = $this->storeModel->getAll($universityId);
-        }
+        $rawUniversityId = $_GET['university_id'] ?? null;
+        $universityId = is_scalar($rawUniversityId) && (int)$rawUniversityId > 0 ? (int)$rawUniversityId : null;
+        $stores = (new StoreAccessService($this->storeModel))->visibleStores($this->actor($user), $universityId);
 
         $this->success($stores, 'Kampüs mağazaları başarıyla listelendi.');
     }
@@ -104,21 +92,8 @@ class StoreApiController extends BaseApiController
 
     private function ensureStoreAccess(array $user, array $store): void
     {
-        $role = strtolower((string)($user['role_slug'] ?? ''));
-        if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
-
-        if ($role === 'admin') {
-            return;
+        if (!(new StoreAccessService($this->storeModel))->canViewStore($this->actor($user), $store)) {
+            $this->error('Bu mağazayı görüntüleme yetkiniz bulunmamaktadır.', 404);
         }
-
-        if (
-            ($role === 'kadmin' && (int)($user['store_id'] ?? 0) === (int)$store['id']) ||
-            ($role === 'uye' && (int)($user['university_id'] ?? 0) > 0 &&
-                (int)($user['university_id'] ?? 0) === (int)($store['university_id'] ?? 0))
-        ) {
-            return;
-        }
-
-        $this->error('Bu mağazayı görüntüleme yetkiniz bulunmamaktadır.', 404);
     }
 }

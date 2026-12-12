@@ -2335,6 +2335,49 @@ assertTest(
     implode(', ', array_keys(array_filter($stockRules, fn(bool $ok): bool => !$ok))) . ' | dönüş: ' . json_encode($returnChecks)
 );
 
+// API'de kırtasiye/üniversite erişimi tek yerde (StoreAccessService): birden fazla kırtasiyeye
+// atanmış KAdmin hepsini görür (yalnızca birincisini değil); öğrenci kendi üniversitesini.
+resetTestData();
+$storeAccess = new \App\Services\StoreAccessService();
+$multiManager = \App\Helpers\Actor::fromUser(['id' => 'k9', 'role_slug' => 'kadmin', 'store_id' => 1, 'store_ids' => [1, 3]]);
+$accessStudent = \App\Helpers\Actor::fromUser(['id' => '3', 'role_slug' => 'uye', 'university_id' => 2]);
+$accessAdmin = \App\Helpers\Actor::fromUser(['id' => 'a1', 'role_slug' => 'admin']);
+$storeIdsOf = static fn(array $stores): array => array_map(fn(array $s): int => (int)$s['id'], $stores);
+$managedError = static function (callable $call): ?int {
+    try {
+        $call();
+        return null;
+    } catch (DomainException $e) {
+        return $e->getCode();
+    }
+};
+$apiControllerSources = implode('', array_map('file_get_contents', glob(__DIR__ . '/../app/Controllers/Api/*.php') ?: []));
+$accessChecks = [
+    'kadmin kırtasiyeleri'   => $storeIdsOf($storeAccess->visibleStores($multiManager)) === [1, 3],
+    'kadmin süzgeçli'        => $storeIdsOf($storeAccess->visibleStores($multiManager, 2)) === [3],
+    'kadmin ikinci kırtasiye' => $storeAccess->canViewStore($multiManager, ['id' => 3, 'university_id' => 2])
+        && !$storeAccess->canViewStore($multiManager, ['id' => 2, 'university_id' => 1]),
+    'kadmin üniversiteleri'  => $storeAccess->visibleUniversityIds($multiManager) === [1, 2],
+    'öğrenci kırtasiyeleri'  => $storeIdsOf($storeAccess->visibleStores($accessStudent)) === [3]
+        && $storeAccess->visibleStores($accessStudent, 1) === [],
+    'öğrenci üniversitesi'   => $storeAccess->canViewUniversity($accessStudent, 2) && !$storeAccess->canViewUniversity($accessStudent, 1),
+    'admin hepsi'            => count($storeAccess->visibleStores($accessAdmin)) === 3 && $storeAccess->visibleUniversityIds($accessAdmin) === null,
+    'yönetim kırtasiyesi'    => $storeAccess->managedStoreId($multiManager, null) === 1
+        && $storeAccess->managedStoreId($multiManager, 3) === 3
+        && $managedError(fn() => $storeAccess->managedStoreId($multiManager, 2)) === 403
+        && $managedError(fn() => $storeAccess->managedStoreId(\App\Helpers\Actor::fromUser(['id' => 'k0', 'role_slug' => 'kadmin']), null)) === 403
+        && $managedError(fn() => $storeAccess->managedStoreId($accessStudent, null)) === 403
+        && $storeAccess->managedStoreId($accessAdmin, null) === null,
+    'controller\'da rol dalı yok' => !str_contains($apiControllerSources, "(\$user['store_id'] ?? 0)")
+        && !str_contains($apiControllerSources, 'function assignedStoreId')
+        && !str_contains($apiControllerSources, 'function getAllowedUniversityId'),
+];
+assertTest(
+    "API kırtasiye/üniversite erişimi StoreAccessService'te; çok kırtasiyeli KAdmin hepsini görür",
+    !in_array(false, $accessChecks, true),
+    implode(', ', array_keys(array_filter($accessChecks, fn(bool $ok): bool => !$ok))) ?: null
+);
+
 // Pano: grafik verisi inline script yerine canvas özniteliklerinde, kaçışlı JSON olarak gelir;
 // sayaç ve grafikler public/assets/js/dashboard.js modülündedir.
 [$dashboardHtml, $dashboardWarnings] = renderPanelView('dashboard/index', [

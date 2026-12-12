@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Helpers\Actor;
+use App\Services\StoreAccessService;
+use DomainException;
+
 class BaseApiController
 {
     /**
@@ -129,6 +133,27 @@ class BaseApiController
             $this->error('Yetkisiz erişim. Lütfen geçerli bir Bearer token veya oturum ile giriş yapınız.', 401);
         }
         return $user;
+    }
+
+    /** Token sahibinden işlemi yapan kullanıcı (yetki kontrolleri Service'lerde bununla yapılır). */
+    protected function actor(array $user): Actor
+    {
+        return Actor::fromUser($user);
+    }
+
+    /**
+     * Yönetim verisi için kırtasiye: ?store_id= istenirse o, yoksa Genel Admin'de tümü (null),
+     * KAdmin'de ilk ataması. KAdmin atanmadığı bir kırtasiyeyi isterse 403.
+     */
+    protected function managedStoreId(array $user): ?int
+    {
+        $raw = $_GET['store_id'] ?? null;
+        $requested = is_scalar($raw) && (int)$raw > 0 ? (int)$raw : null;
+        try {
+            return (new StoreAccessService())->managedStoreId($this->actor($user), $requested);
+        } catch (DomainException $e) {
+            $this->error($e->getMessage(), $e->getCode());
+        }
     }
 
     protected function requireRoleUser(string|array $roles): array

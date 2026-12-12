@@ -6,6 +6,7 @@ namespace App\Controllers\Api;
 
 use App\Models\University;
 use App\Models\Store;
+use App\Services\StoreAccessService;
 
 class UniversityApiController extends BaseApiController
 {
@@ -29,16 +30,13 @@ class UniversityApiController extends BaseApiController
         }
 
         $user = $this->requireRoleUser(['admin', 'kadmin', 'uye']);
-        $role = strtolower((string)($user['role_slug'] ?? ''));
-        if (in_array($role, ['student', 'customer'], true)) $role = 'uye';
-
-        if ($role === 'admin') {
-            $universities = $this->universityModel->getAll();
-        } else {
-            $universityId = $this->getAllowedUniversityId($user);
-            $university = $universityId !== null ? $this->universityModel->find($universityId) : null;
-            $universities = $university ? [$university] : [];
-        }
+        $visibleIds = (new StoreAccessService($this->storeModel))->visibleUniversityIds($this->actor($user));
+        $universities = $visibleIds === null
+            ? $this->universityModel->getAll()
+            : array_values(array_filter(
+                $this->universityModel->getAll(),
+                fn(array $university): bool => in_array((int)$university['id'], $visibleIds, true)
+            ));
 
         $this->success($universities, 'Üniversite listesi başarıyla getirildi.');
     }
@@ -107,31 +105,10 @@ class UniversityApiController extends BaseApiController
         $this->success($list, 'Üniversite listesi başarıyla getirildi.');
     }
 
-    private function getAllowedUniversityId(array $user): ?int
-    {
-        $role = strtolower((string)($user['role_slug'] ?? ''));
-        if (in_array($role, ['student', 'customer'], true) || $role === 'uye') {
-            return !empty($user['university_id']) ? (int)$user['university_id'] : null;
-        }
-
-        if ($role === 'kadmin' && !empty($user['store_id'])) {
-            $store = $this->storeModel->find((int)$user['store_id']);
-            return !empty($store['university_id']) ? (int)$store['university_id'] : null;
-        }
-
-        return null;
-    }
-
     private function ensureUniversityAccess(array $user, int $universityId): void
     {
-        if (strtolower((string)($user['role_slug'] ?? '')) === 'admin') {
-            return;
+        if (!(new StoreAccessService($this->storeModel))->canViewUniversity($this->actor($user), $universityId)) {
+            $this->error('Bu üniversiteyi görüntüleme yetkiniz bulunmamaktadır.', 404);
         }
-
-        if ($this->getAllowedUniversityId($user) === $universityId) {
-            return;
-        }
-
-        $this->error('Bu üniversiteyi görüntüleme yetkiniz bulunmamaktadır.', 404);
     }
 }
