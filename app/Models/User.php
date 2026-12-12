@@ -12,8 +12,8 @@ use Throwable;
 
 /**
  * Kullanıcı profilleri (Genel Admin, KAdmin, Üye). Veri UserRepository'den gelir; kimlik
- * doğrulama Supabase Auth'tadır. Oturumda tutulan profilin anahtarları (kirtasiye_id,
- * universite_id, il...) uygulamanın geri kalanının kullandığı biçimdir.
+ * doğrulama Supabase Auth'tadır. Profil anahtarları İngilizcedir (store_ids, university_id,
+ * city...); Supabase kolon adlarıyla eşleme yalnızca repository'dedir.
  */
 class User
 {
@@ -74,7 +74,6 @@ class User
             'role_slug'  => 'uye',
             'role_name'  => 'Üye (Öğrenci / Müşteri)',
             'title'      => 'Üye',
-            'status'     => 'active',
         ];
     }
 
@@ -92,15 +91,13 @@ class User
                 'role_id'       => $roleId,
                 'role_slug'     => $roleSlug,
                 'role_name'     => $roleName,
-                'kirtasiye_id'  => $storeIds[0] ?? null,
-                'kirtasiye_ids' => $storeIds,
+                'store_ids'     => $storeIds,
                 'username'      => $email !== '' ? explode('@', $email)[0] : $m['id'],
                 'email'         => $email,
                 'first_name'    => $m['first_name'] ?? '',
                 'last_name'     => $m['last_name'] ?? '',
-                'phone'         => '',
+                'phone'         => null,
                 'title'         => $roleName,
-                'status'        => 'active',
             ];
         }
 
@@ -112,20 +109,19 @@ class User
                 'role_id'       => 3,
                 'role_slug'     => 'uye',
                 'role_name'     => 'Üye (Öğrenci / Müşteri)',
-                'kirtasiye_id'  => null,
-                'universite_id' => $k['university_id'],
+                'store_ids'     => [],
+                'university_id' => $k['university_id'],
                 'username'      => $email !== '' ? explode('@', $email)[0] : $k['id'],
                 'email'         => $email,
                 'first_name'    => $k['first_name'] ?? '',
                 'last_name'     => $k['last_name'] ?? '',
-                'phone'         => $k['phone'] ?? '',
-                'il'            => $k['city'] ?? '',
-                'ilce'          => $k['district'] ?? '',
-                'mahalle'       => $k['neighborhood'] ?? '',
-                'sokak'         => $k['street'] ?? '',
-                'zipcode'       => $k['zip_code'] ?? '',
+                'phone'         => self::nullIfEmpty($k['phone'] ?? null),
+                'city'          => self::nullIfEmpty($k['city'] ?? null),
+                'district'      => self::nullIfEmpty($k['district'] ?? null),
+                'neighborhood'  => self::nullIfEmpty($k['neighborhood'] ?? null),
+                'street'        => self::nullIfEmpty($k['street'] ?? null),
+                'zip_code'      => self::nullIfEmpty($k['zip_code'] ?? null),
                 'title'         => 'Üye (Öğrenci)',
-                'status'        => 'active',
             ];
         }
 
@@ -173,8 +169,8 @@ class User
         $email = trim((string)($data['email'] ?? ''));
         $password = trim((string)($data['password'] ?? ''));
         self::assertValidPassword($password);
-        $firstName = trim((string)($data['first_name'] ?? $data['ad'] ?? ''));
-        $lastName = trim((string)($data['last_name'] ?? $data['soyad'] ?? ''));
+        $firstName = trim((string)($data['first_name'] ?? ''));
+        $lastName = trim((string)($data['last_name'] ?? ''));
         $roleId = (int)($data['role_id'] ?? 3);
 
         $uuid = $this->repository->create([
@@ -184,13 +180,13 @@ class User
             'last_name'     => $lastName,
             'role_id'       => $roleId,
             'store_ids'     => $roleId === 2 ? $this->normalizeStoreIds($data) : [],
-            'phone'         => trim((string)($data['phone'] ?? $data['telefon'] ?? '')),
-            'city'          => trim((string)($data['il'] ?? '')),
-            'district'      => trim((string)($data['ilce'] ?? '')),
-            'neighborhood'  => trim((string)($data['mahalle'] ?? '')),
-            'street'        => trim((string)($data['sokak'] ?? '')),
-            'zip_code'      => trim((string)($data['zipcode'] ?? '')),
-            'university_id' => !empty($data['universite_id']) ? (int)$data['universite_id'] : null,
+            'phone'         => trim((string)($data['phone'] ?? '')),
+            'city'          => trim((string)($data['city'] ?? '')),
+            'district'      => trim((string)($data['district'] ?? '')),
+            'neighborhood'  => trim((string)($data['neighborhood'] ?? '')),
+            'street'        => trim((string)($data['street'] ?? '')),
+            'zip_code'      => trim((string)($data['zip_code'] ?? '')),
+            'university_id' => !empty($data['university_id']) ? (int)$data['university_id'] : null,
         ]);
 
         return $this->find($uuid) ?? [
@@ -249,6 +245,12 @@ class User
         return true;
     }
 
+    private static function nullIfEmpty(mixed $value): ?string
+    {
+        $text = trim((string)$value);
+        return $text !== '' ? $text : null;
+    }
+
     /** Şifre boşsa veya kurala uymuyorsa (en az 8, en fazla 72 karakter; harf ve rakam) hata verir. */
     private static function assertValidPassword(string $password): void
     {
@@ -265,7 +267,7 @@ class User
      */
     private function normalizeStoreIds(array $data): array
     {
-        $rawIds = $data['kirtasiye_ids'] ?? $data['kirtasiye_id'] ?? [];
+        $rawIds = $data['store_ids'] ?? [];
         if (!is_array($rawIds)) {
             $rawIds = [$rawIds];
         }

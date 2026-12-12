@@ -1,4 +1,8 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+
+declare(strict_types=1);
+
+include dirname(__DIR__) . '/partials/header.php'; ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -122,10 +126,10 @@
                                     <?php if ($recentActivities): ?>
                                         <?php foreach ($recentActivities as $activity): ?>
                                             <tr>
-                                                <td><?= e($activity['product_name']) ?></td>
+                                                <td><?= e($activity['product_name'] ?? '—') ?></td>
                                                 <td><?= $activity['type'] === 'in' ? 'Giriş' : 'Çıkış' ?></td>
                                                 <td><?= e($activity['quantity']) ?></td>
-                                                <td><?= e(date('d.m.Y H:i', strtotime($activity['created_at']))) ?></td>
+                                                <td><?= e(!empty($activity['created_at']) ? date('d.m.Y H:i', strtotime((string)$activity['created_at'])) : '—') ?></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php else: ?>

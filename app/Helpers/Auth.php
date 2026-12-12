@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Helpers;
 
 use App\Models\Role;
@@ -8,7 +10,7 @@ use App\Models\User;
 class Auth
 {
     private const REMEMBER_COOKIE_NAME = 'campusstock_remember_token';
-    private const SESSION_VERSION = 2;
+    private const SESSION_VERSION = 3;
     private static ?array $storeIdsCache = null;
 
     /**
@@ -70,9 +72,8 @@ class Auth
             'role_id'      => $role['id'],
             'role_slug'    => $role['slug'],
             'role_name'    => $role['name'],
-            'kirtasiye_id' => $user['kirtasiye_id'] ?? null,
-            'kirtasiye_ids'=> $user['kirtasiye_ids'] ?? (!empty($user['kirtasiye_id']) ? [(int)$user['kirtasiye_id']] : []),
-            'universite_id'=> $user['universite_id'] ?? null,
+            'store_ids'    => $user['store_ids'] ?? [],
+            'university_id' => $user['university_id'] ?? null,
             'auth_version' => self::SESSION_VERSION,
             'permissions'  => $role['permissions'],
             'title'        => $user['title'] ?? $role['name']

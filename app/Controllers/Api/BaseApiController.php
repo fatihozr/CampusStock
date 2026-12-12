@@ -1,13 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Api;
+
+use App\Helpers\Actor;
+use App\Models\User;
+use App\Services\StoreAccessService;
+use DomainException;
 
 class BaseApiController
 {
     /**
      * Send standard JSON response
      */
-    protected function json(mixed $data, int $statusCode = 200): void
+    protected function json(mixed $data, int $statusCode = 200): never
     {
         if (!headers_sent()) {
             http_response_code($statusCode);
@@ -24,7 +31,7 @@ class BaseApiController
     /**
      * Standard Success Response
      */
-    protected function success(mixed $data = null, string $message = 'İşlem başarılı', int $statusCode = 200): void
+    protected function success(mixed $data = null, string $message = 'İşlem başarılı', int $statusCode = 200): never
     {
         $response = [
             'success' => true,
@@ -39,7 +46,7 @@ class BaseApiController
     /**
      * Standard Error Response
      */
-    protected function error(string $message = 'Bir hata oluştu', int $statusCode = 400, mixed $errors = null): void
+    protected function error(string $message = 'Bir hata oluştu', int $statusCode = 400, mixed $errors = null): never
     {
         $response = [
             'success' => false,
@@ -64,7 +71,7 @@ class BaseApiController
             }
         }
 
-        return $_POST ?? [];
+        return $_POST;
     }
 
     /**
@@ -129,6 +136,39 @@ class BaseApiController
         return $user;
     }
 
+    /**
+     * İşlemi yapan kullanıcı (yetki kontrolleri Service'lerde bununla yapılır). KAdmin atamaları
+     * oturumdaki kopyadan değil depodan okunur: geri alınan atama bir sonraki istekte geçerli olur.
+     */
+    protected function actor(array $user): Actor
+    {
+        if (strtolower((string)($user['role_slug'] ?? '')) === 'kadmin') {
+            return Actor::fromUser($user, (new User())->managerStoreIds((string)$user['id']));
+        }
+        return Actor::fromUser($user);
+    }
+
+    /**
+     * Yönetim verisi için kırtasiye: ?store_id= istenirse o, yoksa Genel Admin'de tümü (null),
+     * KAdmin'de ilk ataması. KAdmin atanmadığı bir kırtasiyeyi isterse 403.
+     */
+    protected function managedStoreId(array $user): ?int
+    {
+        $raw = $_GET['store_id'] ?? null;
+        $requested = null;
+        if ($raw !== null && $raw !== '') {
+            $requested = is_string($raw) || is_int($raw) ? filter_var((string)$raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+            if ($requested === false) {
+                $this->error('Geçersiz kırtasiye kimliği.', 400);
+            }
+        }
+        try {
+            return (new StoreAccessService())->managedStoreId($this->actor($user), $requested);
+        } catch (DomainException $e) {
+            $this->error($e->getMessage(), $e->getCode());
+        }
+    }
+
     protected function requireRoleUser(string|array $roles): array
     {
         $user = $this->requireAuthUser();
@@ -145,7 +185,7 @@ class BaseApiController
         return $user;
     }
 
-    protected function denyManagementWrite(): void
+    protected function denyManagementWrite(): never
     {
         $this->requireAuthUser();
         $this->error('Yönetici hesapları yalnızca görüntüleme yetkisine sahiptir.', 403);

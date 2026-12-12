@@ -112,7 +112,7 @@ final class SupabaseOrderRepository implements OrderRepository
         return array_map(function (array $o) use ($totalMap, $userMap, $storeMap, $payMap, $shipmentMap): array {
             $id = (int)$o['siparis_id'];
             $uid = (string)($o['kullanici_id'] ?? '');
-            $sid = (int)($o['kirtasiye_id'] ?? 1);
+            $sid = isset($o['kirtasiye_id']) ? (int)$o['kirtasiye_id'] : null;
             $u = $userMap[$uid] ?? null;
             $p = $payMap[$id] ?? null;
             $delivery = isset($shipmentMap[$id]) ? DeliveryType::Shipping : DeliveryType::Pickup;
@@ -124,17 +124,17 @@ final class SupabaseOrderRepository implements OrderRepository
                 'id'                => $id,
                 'delivery_type'     => $delivery->value,
                 'shipping_fee'      => $shippingFee,
-                'student_id'        => $uid,
-                'student_full_name' => $u ? trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? '')) : 'Misafir Kullanıcı',
-                'student_phone'     => $u['telefon'] ?? '',
-                'student_email'     => $u['email'] ?? '',
+                'student_id'        => $uid !== '' ? $uid : null,
+                'student_full_name' => $u ? trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? '')) : null,
+                'student_phone'     => $u['telefon'] ?? null,
+                'student_email'     => $u['email'] ?? null,
                 'store_id'          => $sid,
-                'store_name'        => $storeMap[$sid] ?? ('Şube #' . $sid),
+                'store_name'        => $sid !== null ? ($storeMap[$sid] ?? null) : null,
                 'total_amount'      => $totalMap[$id] ?? 0.0,
-                'payment_status'    => $p['odeme_durumu'] ?? 'Bekliyor',
-                'payment_method'    => $p['odeme_yontemi'] ?? 'Nakit',
-                'order_status'      => $o['siparis_durum'] ?? 'Hazırlanıyor',
-                'created_at'        => $o['tarih'] ?? date('Y-m-d H:i:s'),
+                'payment_status'    => $p['odeme_durumu'] ?? null,
+                'payment_method'    => $p['odeme_yontemi'] ?? null,
+                'order_status'      => $o['siparis_durum'] ?? null,
+                'created_at'        => $o['tarih'] ?? null,
             ];
         }, $orders);
     }
@@ -151,13 +151,12 @@ final class SupabaseOrderRepository implements OrderRepository
 
         return array_map(static function (array $d) use ($products): array {
             $pid = (int)$d['urun_id'];
-            $qty = (int)($d['adet'] ?? 1);
+            $qty = (int)($d['adet'] ?? 0);
             $price = (float)($d['birim_fiyat'] ?? 0);
             return [
-                'id'           => $pid,
                 'order_id'     => (int)$d['siparis_id'],
                 'product_id'   => $pid,
-                'product_name' => $products[$pid]['urun_adi'] ?? ('Ürün #' . $pid),
+                'product_name' => $products[$pid]['urun_adi'] ?? null,
                 'quantity'     => $qty,
                 'unit_price'   => $price,
                 'line_total'   => round($qty * $price, 2),

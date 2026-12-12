@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Seçili kırtasiyenin ürünleri: kategori süzgeci, arama ve ürün kartları.
  * Stoklar shop.js tarafından 15 saniyede bir yenilenir.

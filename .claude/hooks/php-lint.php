@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * PostToolUse hook: Claude bir .php dosyasını düzenlediğinde `php -l` çalıştırır.
  * Söz dizimi hatası varsa çıkış kodu 2 ile Claude'a hatayı geri gönderir.

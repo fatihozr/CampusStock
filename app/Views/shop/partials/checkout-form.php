@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Sipariş özeti: teslimat türü, ödeme yöntemi, demo kart alanları ve ödenecek tutar.
  * Tutarlar ve kargo ücreti sunucudan (ShopService::deliveryOptions) gelir.

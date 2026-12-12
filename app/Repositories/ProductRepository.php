@@ -12,7 +12,8 @@ namespace App\Repositories;
  * sayfalama) ve görünüm alanları Product modelindedir.
  *
  * Ürün satırı: id, category_id, category_name, store_id, name, description,
- * sale_price, current_stock, image_url, status.
+ * sale_price, current_stock, image_url. Stok satırı olmayan üründe store_id, kategorisi bulunamayan
+ * üründe category_name null döner.
  */
 interface ProductRepository
 {

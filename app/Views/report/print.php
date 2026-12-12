@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -8,28 +9,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400..900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background: #f7f8f6;
-            color: #20302b;
-            font-family: "Nunito Sans", "Trebuchet MS", system-ui, sans-serif;
-        }
-        .report-header { border-bottom: 2px solid #367f75; padding-bottom: 1rem; }
-        .card { border-color: #e5e9e5; border-radius: 1rem; }
-        .table-light { --bs-table-bg: #f2f6f2; }
-        @media print {
-            .no-print { display: none !important; }
-            body { padding: 0 !important; background: #fff; }
-            .card { border: 0 !important; }
-        }
-    </style>
+    <link rel="stylesheet" href="<?= asset('css/print.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/print.css') ?>">
+    <script type="module" src="<?= asset('js/print.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/print.js') ?>"></script>
 </head>
-<body class="p-4" onload="window.print()">
+<body class="p-4">
     <div class="no-print d-flex justify-content-between align-items-center bg-light p-3 rounded mb-4 border">
         <strong>Yazdırılabilir rapor</strong>
         <div>
-            <button class="btn btn-primary btn-sm me-2" onclick="window.print()">Yazdır / PDF olarak kaydet</button>
-            <button class="btn btn-outline-secondary btn-sm" onclick="window.close()">Kapat</button>
+            <button type="button" class="btn btn-primary btn-sm me-2" data-print>Yazdır / PDF olarak kaydet</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-close-window>Kapat</button>
         </div>
     </div>
 
@@ -60,7 +48,7 @@
                         <tr>
                             <td><?= e($product['name']) ?></td>
                             <td><?= e($product['description'] ?? '') ?></td>
-                            <td><?= e($product['category_name']) ?></td>
+                            <td><?= e($product['category_name'] ?? '—') ?></td>
                             <td class="text-end"><?= number_format((float)$product['current_stock'], 0, ',', '.') ?></td>
                             <td class="text-end"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</td>
                             <td class="text-end"><?= number_format((float)$product['current_stock'] * (float)$product['sale_price'], 2, ',', '.') ?> ₺</td>
@@ -103,7 +91,7 @@
                     <?php foreach ($returns as $return): ?>
                         <tr>
                             <td><?= e($return['order_no'] ?? '—') ?></td>
-                            <td><?= e($return['product_name'] ?? '') ?></td>
+                            <td><?= e($return['product_name'] ?? '—') ?></td>
                             <td><?= e($return['customer_name'] ?? '') ?></td>
                             <td><?= e($return['reason'] ?? '') ?></td>
                             <td><?= e($return['status'] ?? '') ?></td>

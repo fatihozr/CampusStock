@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Sepetteki bir ürün satırı: miktar güncelleme ve çıkarma formları.
  *
@@ -23,7 +26,7 @@
     <?php endif; ?>
 
     <div class="flex-grow-1">
-        <div class="fw-semibold"><?= e($cartItem['name']) ?></div>
+        <div class="fw-semibold"><?= e($cartItem['name'] ?? '—') ?></div>
         <small class="text-muted">
             <?= number_format((float)$cartItem['sale_price'], 2, ',', '.') ?> ₺ ×
             <?= (int)$cartItem['quantity'] ?>
@@ -44,7 +47,7 @@
         <?= \App\Helpers\Csrf::field() ?>
         <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
         <input type="hidden" name="product_id" value="<?= (int)$cartItem['id'] ?>">
-        <label class="visually-hidden" for="cart-quantity-<?= (int)$cartItem['id'] ?>">Miktar: <?= e($cartItem['name']) ?></label>
+        <label class="visually-hidden" for="cart-quantity-<?= (int)$cartItem['id'] ?>">Miktar: <?= e($cartItem['name'] ?? '—') ?></label>
         <input id="cart-quantity-<?= (int)$cartItem['id'] ?>"
                class="form-control form-control-sm text-end js-cart-quantity shop-cart-quantity"
                type="number"
@@ -62,7 +65,7 @@
         <?= \App\Helpers\Csrf::field() ?>
         <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
         <input type="hidden" name="product_id" value="<?= (int)$cartItem['id'] ?>">
-        <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="<?= e($cartItem['name']) ?> ürününü sepetten çıkar">
+        <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="<?= e($cartItem['name'] ?? '—') ?> ürününü sepetten çıkar">
             <i class="bi bi-trash"></i>
         </button>
     </form>

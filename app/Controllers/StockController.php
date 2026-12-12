@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Helpers\Actor;
@@ -7,7 +9,10 @@ use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\StockMovement;
+use App\Services\StockService;
+use DomainException;
 use Exception;
+use Throwable;
 
 class StockController
 {
@@ -25,49 +30,23 @@ class StockController
 
     public function index(): void
     {
-        Auth::requireAuth();
-
-        $search    = trim($_GET['search'] ?? '');
-        $category  = trim($_GET['category'] ?? '');
-        $statusTab = trim($_GET['tab'] ?? 'all');
-
-        $storeId = $this->selectedStoreId();
-        $storeFilters = $storeId !== null ? ['store_id' => $storeId] : [];
-        $allProducts = $this->productModel->getAll($storeFilters);
-        $totalProductCount = count($allProducts);
-        $outOfStockCount = count(array_filter($allProducts, fn($p) => (float)$p['current_stock'] <= 0));
-        $totalQuantity = array_sum(array_map(fn($p) => (float)$p['current_stock'], $allProducts));
-        $inventoryValue = $this->productModel->getInventoryValue($storeId);
-
-        $filters = [];
-        if ($search !== '') $filters['search'] = $search;
-        if ($category !== '') $filters['category_id'] = (int)$category;
-        if ($statusTab === 'critical') $filters['low_stock'] = true;
-        if ($storeId !== null) $filters['store_id'] = $storeId;
-
-        $products = $this->productModel->getAll($filters);
-        if ($statusTab === 'out_of_stock') {
-            $products = array_values(array_filter($products, fn($p) => (float)$p['current_stock'] <= 0));
-        }
-        $categories = $this->categoryModel->getAll();
+        $search    = self::inputString($_GET, 'search');
+        $category  = self::inputString($_GET, 'category');
+        $statusTab = self::inputString($_GET, 'tab', StockService::TAB_ALL);
+        $storeId   = $this->selectedStoreId();
 
         view('stock.index', [
-            'pageTitle'         => 'Kırtasiye Ürünleri & Stok',
-            'currentUser'       => Auth::user(),
-            'products'          => $products,
-            'categories'        => $categories,
-            'search'            => $search,
-            'selectedCategory'  => $category,
-            'statusTab'         => $statusTab,
-            'selectedStoreId'   => $storeId,
-            'assignedStores'    => $this->assignedStores(),
-            'totalProductCount' => $totalProductCount,
-            'outOfStockCount'   => $outOfStockCount,
-            'totalQuantity'     => $totalQuantity,
-            'inventoryValue'    => $inventoryValue,
-            'flashSuccess'      => $_SESSION['flash_success'] ?? null,
-            'flashError'        => $_SESSION['flash_error'] ?? null
-        ]);
+            'pageTitle'        => 'Kırtasiye Ürünleri & Stok',
+            'currentUser'      => Auth::user(),
+            'categories'       => $this->categoryModel->getAll(),
+            'search'           => $search,
+            'selectedCategory' => $category,
+            'statusTab'        => $statusTab,
+            'selectedStoreId'  => $storeId,
+            'assignedStores'   => $this->assignedStores(),
+            'flashSuccess'     => $_SESSION['flash_success'] ?? null,
+            'flashError'       => $_SESSION['flash_error'] ?? null,
+        ] + (new StockService($this->productModel))->overview($storeId, $search, $category, $statusTab));
 
         unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     }
@@ -94,7 +73,7 @@ class StockController
         }
 
         try {
-            $name = trim($_POST['name'] ?? '');
+            $name = self::inputString($_POST, 'name');
             if ($name === '') {
                 throw new Exception("Ürün adı zorunludur.");
             }
@@ -104,8 +83,8 @@ class StockController
                 'category_id'    => (int)($_POST['category_id'] ?? 1),
                 'sale_price'     => (float)($_POST['sale_price'] ?? $_POST['unit_price'] ?? 0),
                 'current_stock'  => (float)($_POST['current_stock'] ?? $_POST['quantity'] ?? 0),
-                'description'    => trim($_POST['description'] ?? ''),
-                'image_url'      => trim($_POST['image_url'] ?? '')
+                'description'    => self::inputString($_POST, 'description'),
+                'image_url'      => self::inputString($_POST, 'image_url')
             ]);
 
             $_SESSION['flash_success'] = "Kırtasiye ürünü '{$name}' başarıyla eklendi.";
@@ -118,7 +97,6 @@ class StockController
 
     public function detail(): void
     {
-        Auth::requireAuth();
         $id = (int)($_GET['id'] ?? 0);
         $storeId = $this->selectedStoreId();
         $product = $this->productModel->find($id, $storeId);
@@ -153,11 +131,11 @@ class StockController
 
         if ($id > 0) {
             $this->productModel->update($id, [
-                'name'           => trim($_POST['name'] ?? ''),
+                'name'           => self::inputString($_POST, 'name'),
                 'category_id'    => (int)($_POST['category_id'] ?? 1),
                 'sale_price'     => (float)($_POST['sale_price'] ?? $_POST['unit_price'] ?? 0),
-                'description'    => trim($_POST['description'] ?? ''),
-                'image_url'      => trim($_POST['image_url'] ?? '')
+                'description'    => self::inputString($_POST, 'description'),
+                'image_url'      => self::inputString($_POST, 'image_url')
             ]);
             $_SESSION['flash_success'] = "Ürün bilgileri güncellendi.";
         }
@@ -178,51 +156,77 @@ class StockController
 
     public function stockIn(): void
     {
-        $this->recordManualMovement(1, 'purchase', 'Stok Girişi', 'Stok girişi başarıyla kaydedildi.');
+        $this->recordManualMovement(1, 'Stok Girişi', 'Stok girişi başarıyla kaydedildi.');
     }
 
     public function stockOut(): void
     {
-        $this->recordManualMovement(-1, 'sale', 'Stok Çıkışı', 'Stok çıkışı başarıyla kaydedildi.');
+        $this->recordManualMovement(-1, 'Stok Çıkışı', 'Stok çıkışı başarıyla kaydedildi.');
+    }
+
+    /** Panelden elle stok giriş/çıkışı (Admin Hareket); kural ve yetki StockService'te. */
+    private function recordManualMovement(int $sign, string $defaultNote, string $successMessage): void
+    {
+        try {
+            (new StockService($this->productModel))->recordManualMovement(
+                Actor::fromAuth(),
+                $this->selectedStoreId(),
+                (int)self::inputString($_POST, 'product_id', '0'),
+                self::inputString($_POST, 'quantity'),
+                $sign,
+                self::inputString($_POST, 'notes', self::inputString($_POST, 'description', $defaultNote))
+            );
+            $_SESSION['flash_success'] = $successMessage;
+        } catch (DomainException $e) {
+            if ($e->getCode() === 403) {
+                http_response_code(403);
+                echo '403 - ' . e($e->getMessage());
+                exit;
+            }
+            $_SESSION['flash_error'] = $e->getMessage();
+        } catch (Throwable $e) {
+            error_log('Elle stok hareketi kaydedilemedi: ' . $e->getMessage());
+            $_SESSION['flash_error'] = 'Stok hareketi kaydedilemedi. Lütfen daha sonra tekrar deneyin.';
+        }
+
+        redirect(self::localReturnPath($_SERVER['HTTP_REFERER'] ?? null, '/products'));
     }
 
     /**
-     * Panelden elle stok giriş/çıkışı (Admin Hareket). Yetki tek yerde: Actor::canAdjustStock
-     * (KAdmin + 'stocks' yetkisi + kırtasiye ataması). Hareketi yapan yöneticinin kimliği kaydedilir.
+     * Formun geldiği sayfaya dönüş adresi (redirect() için uygulama köküne göre yol).
+     * Referer isteğin geldiği sunucudan (HTTP_HOST) ve uygulamanın klasöründen değilse
+     * (açık yönlendirme) varsayılan sayfaya dönülür. APP_URL'deki adres farklı olsa da
+     * (ör. localhost ile 127.0.0.1) karşılaştırma isteğin kendi sunucusuyla yapılır.
      */
-    private function recordManualMovement(int $sign, string $type, string $defaultNote, string $successMessage): void
+    public static function localReturnPath(mixed $referer, string $fallback): string
     {
-        $storeId = $this->selectedStoreId();
-        if (!(Actor::fromAuth()?->canAdjustStock($storeId) ?? false)) {
-            http_response_code(403);
-            echo '403 - Stok giriş/çıkışını yalnızca kırtasiyeye atanmış yönetici (KAdmin) yapabilir.';
-            exit;
+        $parts = is_string($referer) ? parse_url($referer) : false;
+        if (!is_array($parts) || !isset($parts['host'])) {
+            return $fallback;
+        }
+        $refererHost = $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $requestHost = is_string($_SERVER['HTTP_HOST'] ?? null) ? $_SERVER['HTTP_HOST'] : '';
+        if ($requestHost === '' || strcasecmp($refererHost, $requestHost) !== 0) {
+            return $fallback;
         }
 
-        try {
-            $productId = (int)($_POST['product_id'] ?? 0);
-            $quantity  = (float)($_POST['quantity'] ?? 0);
-            $notes     = trim((string)($_POST['notes'] ?? $_POST['description'] ?? $defaultNote));
-
-            if ($quantity <= 0) {
-                throw new Exception("Miktar 0'dan büyük olmalıdır.");
+        $path = $parts['path'] ?? '/';
+        $basePath = rtrim('/' . trim((string)parse_url(base_url(), PHP_URL_PATH), '/'), '/');
+        if ($basePath !== '') {
+            if ($path !== $basePath && !str_starts_with($path, $basePath . '/')) {
+                return $fallback;
             }
-            if ($productId <= 0 || !$this->productModel->find($productId, $storeId)) {
-                throw new Exception('Bu ürün seçili kırtasiyede bulunamadı.');
-            }
-
-            $this->productModel->adjustStock($productId, $sign * $quantity, $type, 'manual', null, $notes, Auth::user()['id'] ?? null, $storeId);
-            $_SESSION['flash_success'] = $successMessage;
-        } catch (Exception $e) {
-            $_SESSION['flash_error'] = $e->getMessage();
+            $path = substr($path, strlen($basePath)) ?: '/';
+        }
+        if (!str_starts_with($path, '/') || str_starts_with($path, '//')) {
+            return $fallback;
         }
 
-        redirect($_SERVER['HTTP_REFERER'] ?? '/products');
+        return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
     public function movements(): void
     {
-        Auth::requireAuth();
         $storeId = $this->selectedStoreId();
         $selectedId = !empty($_GET['product_id']) ? (int)$_GET['product_id'] : null;
         $filters = $selectedId ? ['product_id' => $selectedId] : [];
@@ -237,6 +241,12 @@ class StockController
             'selectedId'  => $selectedId,
             'selectedStoreId' => $storeId,
         ]);
+    }
+
+    /** İstekten metin alanı: yoksa veya metin değilse (ör. dizi) varsayılan döner. */
+    private static function inputString(array $input, string $key, string $default = ''): string
+    {
+        return is_string($input[$key] ?? null) ? trim($input[$key]) : $default;
     }
 
     private function selectedStoreId(): ?int

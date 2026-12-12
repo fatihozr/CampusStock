@@ -8,7 +8,7 @@ namespace App\Repositories;
  * Stok hareketi (stok_hareket; alt tipleri siparis_hareket ve admin_hareket) veri erişimi.
  *
  * Hareket satırı: id, product_id, product_name, store_id, store_name, movement_type,
- * quantity (işaretli), notes, created_at.
+ * quantity (işaretli), notes, created_at. Ürün veya kırtasiye adı bulunamazsa product_name/store_name null olur.
  */
 interface StockMovementRepository
 {

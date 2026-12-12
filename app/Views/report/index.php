@@ -1,4 +1,8 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+
+declare(strict_types=1);
+
+include dirname(__DIR__) . '/partials/header.php'; ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -37,7 +41,7 @@
                     <div class="small text-muted">Ürün sayısı</div><div class="fs-3 fw-bold"><?= count($products) ?></div>
                 </div></div></div>
                 <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
-                    <div class="small text-muted">Toplam stok miktarı</div><div class="fs-3 fw-bold"><?= number_format(array_sum(array_map(fn($product) => (float)$product['current_stock'], $products)), 0, ',', '.') ?></div>
+                    <div class="small text-muted">Toplam stok miktarı</div><div class="fs-3 fw-bold"><?= number_format(array_sum(array_map(fn(array $product): float => (float)$product['current_stock'], $products)), 0, ',', '.') ?></div>
                 </div></div></div>
                 <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body">
                     <div class="small text-muted">Bugünkü sipariş sayısı</div><div class="fs-3 fw-bold"><?= e((string)(int)($dailySummary['total_orders_count'] ?? 0)) ?></div>
@@ -61,7 +65,7 @@
                                     <tr>
                                         <td class="fw-semibold"><?= e($product['name']) ?></td>
                                         <td><?= e($product['description'] ?? '') ?></td>
-                                        <td><?= e($product['category_name']) ?></td>
+                                        <td><?= e($product['category_name'] ?? '—') ?></td>
                                         <td class="text-end"><?= number_format((float)$product['current_stock'], 0, ',', '.') ?></td>
                                         <td class="text-end"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</td>
                                         <td class="text-end"><?= number_format((float)$product['current_stock'] * (float)$product['sale_price'], 2, ',', '.') ?> ₺</td>
@@ -108,7 +112,7 @@
                                             <?php foreach (array_slice($returns, 0, 15) as $return): ?>
                                                 <tr>
                                                     <td><?= e($return['order_no'] ?? '—') ?></td>
-                                                    <td><?= e($return['product_name'] ?? '') ?></td>
+                                                    <td><?= e($return['product_name'] ?? '—') ?></td>
                                                     <td><?= e($return['customer_name'] ?? '') ?></td>
                                                     <td><?= e($return['reason'] ?? '') ?></td>
                                                     <td><?= e($return['status'] ?? '') ?></td>
@@ -139,7 +143,7 @@
                                                 $movementIsIncome = $movementQuantity >= 0;
                                             ?>
                                             <tr>
-                                                <td><?= e($movement['product_name'] ?? 'Ürün') ?></td>
+                                                <td><?= e($movement['product_name'] ?? '—') ?></td>
                                                 <td>
                                                     <span class="badge <?= $movementIsIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $movementIsIncome ? 'Giriş' : 'Çıkış' ?></span>
                                                     <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? '') ?></div>

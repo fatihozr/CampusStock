@@ -7,7 +7,7 @@ namespace App\Repositories;
 /**
  * Üniversite (universite) veri erişimi.
  *
- * Üniversite satırı: id, name, city, address, phone, code, is_active.
+ * Üniversite satırı: id, name, city, address, phone. Boş adres ve telefon null döner.
  */
 interface UniversityRepository
 {
@@ -18,7 +18,7 @@ interface UniversityRepository
     public function find(int $id): ?array;
 
     /**
-     * @param array{name: string, city: string, address: string, phone: string} $university
+     * @param array{name: string, city: string, address: string|null, phone: string|null} $university
      * @return array<string, mixed> oluşturulan satır
      */
     public function create(array $university): array;

@@ -1,4 +1,8 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+
+declare(strict_types=1);
+
+include dirname(__DIR__) . '/partials/header.php'; ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -40,7 +44,7 @@
                                 <?php foreach ($orders as $order): ?>
                                     <tr>
                                         <td class="fw-semibold"><?= e($order['order_no'] ?? ('#' . ($order['id'] ?? ''))) ?></td>
-                                        <td><?= e($order['store_name'] ?? 'Kampüs Kırtasiyesi') ?></td>
+                                        <td><?= e($order['store_name'] ?? '—') ?></td>
                                         <td><span class="badge text-bg-secondary"><?= e($order['order_status'] ?? 'Durum bilinmiyor') ?></span></td>
                                         <td>
                                             <div><?= e($order['payment_method'] ?? '—') ?></div>

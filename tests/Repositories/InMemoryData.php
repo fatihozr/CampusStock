@@ -11,13 +11,13 @@ namespace Tests\Repositories;
  */
 final class InMemoryData
 {
-    /** @var array<int, array{id: int, name: string, city: string, address: string, phone: string}> */
+    /** @var array<int, array{id: int, name: string, city: string, address: string|null, phone: string|null}> */
     public array $universities = [];
 
-    /** @var array<int, array{id: int, university_id: int|null, name: string, address: string, phone: string, tax_number: string, opens_at: string, closes_at: string}> */
+    /** @var array<int, array{id: int, university_id: int|null, name: string, address: string|null, phone: string|null, tax_number: string|null, opens_at: string|null, closes_at: string|null}> */
     public array $stores = [];
 
-    /** @var array<int, array{id: int, name: string, description: string}> */
+    /** @var array<int, array{id: int, name: string}> */
     public array $categories = [];
 
     /** @var array<int, array{id: int, name: string, description: string, image_url: string, category_id: int}> */
@@ -84,8 +84,8 @@ final class InMemoryData
         }
 
         $this->categories = [];
-        foreach (self::categorySeed() as [$id, $name, $description]) {
-            $this->categories[$id] = ['id' => $id, 'name' => $name, 'description' => $description];
+        foreach (self::categorySeed() as [$id, $name]) {
+            $this->categories[$id] = ['id' => $id, 'name' => $name];
         }
 
         $this->products = [];
@@ -180,15 +180,15 @@ final class InMemoryData
         ];
     }
 
-    /** @return list<array{int, string, string}> id, ad, açıklama */
+    /** @return list<array{int, string}> id, ad */
     private static function categorySeed(): array
     {
         return [
-            [1, 'Kalem & Yazı Gereçleri', 'Versatil, tükenmez, dolma ve fosforlu kalemler'],
-            [2, 'Defter & Kağıt Ürünleri', 'Spiralli defterler, bloknotlar, A4 fotokopi kağıtları'],
-            [3, 'Boya & Teknik Çizim', 'Kuru boya, guaj, T-cetveli ve teknik çizim setleri'],
-            [4, 'Dosyalama & Arşivleme', 'Klasörler, sunum dosyaları ve ayraçlar'],
-            [5, 'Ofis & Okul Gereçleri', 'Hesap makineleri, yapıştırıcı, silgi ve zımba'],
+            [1, 'Kalem & Yazı Gereçleri'],
+            [2, 'Defter & Kağıt Ürünleri'],
+            [3, 'Boya & Teknik Çizim'],
+            [4, 'Dosyalama & Arşivleme'],
+            [5, 'Ofis & Okul Gereçleri'],
         ];
     }
 

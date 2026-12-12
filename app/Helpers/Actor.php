@@ -10,11 +10,15 @@ namespace App\Helpers;
  */
 final class Actor
 {
-    /** @param list<int> $storeIds KAdmin'e atanmış kırtasiyeler */
+    /**
+     * @param list<int> $storeIds KAdmin'e atanmış kırtasiyeler
+     * @param int|null $universityId öğrencinin seçtiği üniversite
+     */
     public function __construct(
         public readonly string $id,
         public readonly string $role,
-        public readonly array $storeIds = []
+        public readonly array $storeIds = [],
+        public readonly ?int $universityId = null
     ) {
     }
 
@@ -41,12 +45,14 @@ final class Actor
             $role = 'uye';
         }
         if ($storeIds === null) {
-            $raw = $user['kirtasiye_ids'] ?? (isset($user['kirtasiye_id']) ? [$user['kirtasiye_id']] : []);
+            $raw = $user['store_ids'] ?? [];
             $storeIds = is_array($raw) ? $raw : [$raw];
         }
         $storeIds = array_values(array_filter(array_map('intval', $storeIds), fn(int $id): bool => $id > 0));
 
-        return new self((string)$user['id'], $role, $storeIds);
+        $universityId = (int)($user['university_id'] ?? 0);
+
+        return new self((string)$user['id'], $role, $storeIds, $universityId > 0 ? $universityId : null);
     }
 
     public function isStudent(): bool

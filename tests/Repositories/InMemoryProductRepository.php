@@ -36,7 +36,7 @@ final class InMemoryProductRepository implements ProductRepository
             if ($stockRows === []) {
                 $price = 0.0;
                 $quantity = 0;
-                $rowStoreId = $storeId ?? 1;
+                $rowStoreId = $storeId;
             } elseif ($lowestStockRow) {
                 usort($stockRows, fn(array $a, array $b): int => $a['quantity'] <=> $b['quantity']);
                 $price = $stockRows[0]['price'];
@@ -51,14 +51,13 @@ final class InMemoryProductRepository implements ProductRepository
             $rows[] = [
                 'id'            => $id,
                 'category_id'   => $product['category_id'],
-                'category_name' => $this->db->categories[$product['category_id']]['name'] ?? 'Genel Kırtasiye',
+                'category_name' => $this->db->categories[$product['category_id']]['name'] ?? null,
                 'store_id'      => $rowStoreId,
                 'name'          => $product['name'],
                 'description'   => $product['description'],
                 'sale_price'    => $price,
                 'current_stock' => $quantity,
                 'image_url'     => $product['image_url'],
-                'status'        => 'active',
             ];
         }
 

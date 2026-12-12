@@ -27,9 +27,9 @@ final class InMemoryStockMovementRepository implements StockMovementRepository
             $rows[] = [
                 'id'            => $m['id'],
                 'product_id'    => $m['product_id'],
-                'product_name'  => $this->db->products[$m['product_id']]['name'] ?? ('Ürün #' . $m['product_id']),
+                'product_name'  => $this->db->products[$m['product_id']]['name'] ?? null,
                 'store_id'      => $m['store_id'],
-                'store_name'    => $this->db->stores[$m['store_id']]['name'] ?? ('Şube #' . $m['store_id']),
+                'store_name'    => $this->db->stores[$m['store_id']]['name'] ?? null,
                 'movement_type' => $m['movement_type'],
                 'quantity'      => (float)$m['quantity'],
                 'notes'         => $m['notes'],

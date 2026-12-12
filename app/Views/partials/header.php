@@ -1,3 +1,4 @@
+<?php declare(strict_types=1); ?>
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -27,9 +28,6 @@
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
-    <!-- Tom Select CSS for searchable dropdowns -->
-    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
-
     <!-- Custom Application CSS -->
     <link rel="stylesheet" href="<?= asset('css/style.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/style.css') ?>">
     <?php /* Sayfaya özel stiller: $pageStyles = ['css/shop.css'] (public/assets altına göre). */ ?>
@@ -37,16 +35,8 @@
         <link rel="stylesheet" href="<?= asset($pageStyle) ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/' . $pageStyle) ?>">
     <?php endforeach; ?>
 
-    <script>
-        window.BASE_URL = '<?= rtrim(base_url(), '/') ?>';
-        (function() {
-            const savedTheme = localStorage.getItem('campusstock_theme') || 'light';
-            if (savedTheme === 'dark') {
-                document.documentElement.setAttribute('data-bs-theme', 'dark');
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-    </script>
+    <?php /* Tema, sayfa çizilmeden uygulanmalı; bu yüzden ertelenmeden yüklenir. */ ?>
+    <script src="<?= asset('js/theme-init.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/theme-init.js') ?>"></script>
 </head>
 <body class="bg-light">
     <a href="#main-content" class="skip-link visually-hidden-focusable">Ana içeriğe atla</a>

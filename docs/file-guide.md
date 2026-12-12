@@ -35,13 +35,12 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 ### Diğer uygulama katmanları
 
 - `Core/`: Hata yakalayıcı (`ErrorHandler.php`).
-- `Middleware/`: İstek ara katmanları için ayrılmış klasör.
 - `Enums/`: Sipariş (`OrderStatus`) ve iade (`ReturnStatus`) durumları (değerler Supabase CHECK kurallarıyla aynı); teslimat türü ve kargo ücreti kuralı (`DeliveryType`: Gel-Al / kargo, 49,90 TL, 500 TL ve üstü ücretsiz); ödeme yöntemi (`PaymentMethod`: teslimde ödeme / demo kart).
 - `Helpers/`: Oturum doğrulama, CSRF (`Csrf` belirteç üretir; `CsrfGuard` router'da durum değiştiren her isteği doğrular), doğrulama, işlemi yapan kullanıcı ve sipariş/iade yönetim yetkisinin tek kontrol noktası (`Actor::canManageOrders`), yönlendirme ve görünüm gibi ortak yardımcılar.
 - `Models/`: Ürün, sipariş, sipariş özetleri (`OrderSummary`, dashboard ve raporlar için), iade, kullanıcı, rol, üye (`Customer`), mağaza, üniversite ve benzeri alan modelleri.
 - `Repositories/`: Veri erişim katmanı (7. aşamada varlık varlık taşınıyor). Her varlık için arayüz (ör. `ProductRepository`) ve Supabase uygulaması (`SupabaseProductRepository`); `Repositories` tek erişim noktasıdır. Testlerdeki bellek içi uygulamalar `tests/Repositories/` altındadır.
-- `Services/`: Öğrenci mağazası kuralları (`ShopService`: kırtasiye yetkisi, sepet, sipariş verme, teslimat seçenekleri), sipariş oluşturma (`OrderService`: fiyat ve stok yalnızca stok tablosundan, kargo ücreti, demo kart bilgisi), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı) ve Supabase istemcisi (`SupabaseClient::missingSettings`: açılış için eksik ayarlar).
-- `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir. `shop/index.php` bölümleri `shop/partials/` altındadır (üst çubuk, karşılama, kırtasiye seçimi, sepet, sepet satırı, sipariş özeti, ürün listesi, ürün kartı, sepet düğmesi). Sayfaya özel stil ve modüller `$pageStyles` / `$pageModules` ile `partials/header.php` ve `partials/footer.php` üzerinden yüklenir.
+- `Services/`: Öğrenci mağazası kuralları (`ShopService`: kırtasiye yetkisi, sepet, sipariş verme, teslimat seçenekleri), sipariş oluşturma (`OrderService`: fiyat ve stok yalnızca stok tablosundan, kargo ücreti, demo kart bilgisi), sipariş durum geçişleri (`OrderStatusService`), iade kuralları (`ReturnService`), pano özetleri ve genel arama (`DashboardService`), stok ekranı ve elle stok hareketi (`StockService`), hesap işlemleri (`AccountService`: üniversite seçimi, e-posta değişikliği), öğrenci kaydı (`RegistrationService`, ret için `RegistrationRejected`), API'de kırtasiye/üniversite erişimi (`StoreAccessService`), API girişi (`ApiAuthService`: Supabase Auth token'ı verir, yeniler, kapatır; `BearerAuth`: Bearer token'ın tek doğrulama noktası; `AuthServer` / `SupabaseAuthServer`: Supabase Auth bağlantısı; e-posta değişikliği de buradan) ve Supabase istemcisi (`SupabaseClient::missingSettings`: açılış için eksik ayarlar).
+- `Views/`: PHP arayüz şablonları; `auth/`, `account/`, `dashboard/`, `orders/`, `returns/`, `stock/`, `report/`, `shop/` gibi alan klasörleri ve ortak `partials/` içerir. `shop/index.php` bölümleri `shop/partials/` altındadır (üst çubuk, karşılama, kırtasiye seçimi, sepet, sepet satırı, sipariş özeti, ürün listesi, ürün kartı, sepet düğmesi). Panelde `dashboard/partials/` (KPI kartları, son hareketler, kritik stoklar, hızlı işlem penceresi) ve `user/partials/` (kullanıcı tablosu, rol matrisi, kullanıcı ve silme pencereleri) aynı düzendedir. Sayfaya özel stil ve modüller `$pageStyles` / `$pageModules` ile `partials/header.php` ve `partials/footer.php` üzerinden yüklenir.
 
 ## `database/`
 
@@ -54,7 +53,11 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
   - `js/api.js`: Sunucuya giden her isteğin geçtiği tek fonksiyon (CSRF başlığı, hata mesajları).
   - `js/shop.js`: Mağaza sayfası (ES modülü): arama/süzme, sepet uyarıları, 15 saniyede bir stok yenileme, teslimat/ödeme seçimi.
   - `js/sesli-oku.js` ve `app/Views/partials/sesli-oku.php`: Sesli Oku; tarayıcının Türkçe sesiyle `data-sesli` işaretli öğeleri okur (mağazada ürün adı, fiyatı, stoğu).
-  - `css/shop.css`: Mağaza sayfasının stilleri.
+  - `js/app.js`: Panelin ortak davranışları (ES modülü; `partials/footer.php` her panel sayfasında yükler): kenar çubuğu, genel arama, tema, `<form data-confirm>` onayı, `<select data-auto-submit>`.
+  - `js/theme-init.js`: Kayıtlı koyu temayı sayfa çizilmeden uygular; `<head>` içinde modül olmadan yüklenir.
+  - Sayfa modülleri: `js/dashboard.js` (pano sayacı ve grafikleri; veri canvas'ın `data-labels`/`data-values` özniteliklerinde), `js/users.js` (kullanıcı ekleme/düzenleme/silme pencereleri), `js/products.js` (hızlı stok ve ürün düzenleme pencereleri), `js/login.js`, `js/print.js`, `js/register.js`.
+  - `css/shop.css`: Mağaza sayfasının stilleri. `css/auth.css` kayıt sayfasının, `css/login.css` giriş sayfasının, `css/print.css` yazdırılabilir raporun stilidir.
+  - View'larda inline `<style>`, gövdeli `<script>` ve `on*` işleyicisi yoktur (test bunu denetler); tek istisna `partials/footer.php`'deki importmap'tir.
 - `routes/web.php`: Web rotaları ve `/api/v1` JSON API rotaları.
 - `tests/`: Otomatik test paketi (`test_api_endpoints.php`) ve gerçek Supabase Auth'a karşı elle çalıştırılan API token kontrolü (`supabase_auth_check.php`).
 - `storage/`: Uygulama günlükleri ve yüklemeler için dizin.

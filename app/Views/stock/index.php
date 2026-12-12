@@ -1,5 +1,10 @@
 <?php
+
+declare(strict_types=1);
+
 use App\Helpers\Auth;
+
+$pageModules = ['js/products.js'];
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
@@ -130,7 +135,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 </div>
                                             </div>
                                         </td>
-                                        <td><?= e($product['category_name']) ?></td>
+                                        <td><?= e($product['category_name'] ?? '—') ?></td>
                                         <td class="text-end"><?= number_format((float)$product['sale_price'], 2, ',', '.') ?> ₺</td>
                                         <td class="text-end <?= (float)$product['current_stock'] <= 0 ? 'text-danger fw-bold' : '' ?>"><?= number_format((float)$product['current_stock'], 0, ',', '.') ?></td>
                                         <td class="text-end text-nowrap">
@@ -140,8 +145,8 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#quickStockModal" data-direction="out" data-action="<?= e(base_url('products/stock-out')) ?>" data-product-id="<?= (int)$product['id'] ?>" data-store-id="<?= (int)$product['store_id'] ?>" data-product-name="<?= e($product['name']) ?>" data-current-stock="<?= e((string)$product['current_stock']) ?>" title="Stok çıkışı" aria-label="<?= e($product['name']) ?> için stok çıkışı"><i class="bi bi-dash-lg"></i></button>
                                             <?php endif; ?>
                                             <?php if (Auth::canWriteManagementData()): ?>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-product="<?= e(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" onclick="editProduct(this)" title="Düzenle"><i class="bi bi-pencil"></i></button>
-                                                <form action="<?= base_url('products/delete') ?>" method="POST" class="d-inline" onsubmit="return confirm('Bu ürünü ve ilişkili stok kaydını silmek istiyor musunuz?')">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-product="<?= e(json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" data-bs-toggle="modal" data-bs-target="#editProductModal" title="Düzenle"><i class="bi bi-pencil"></i></button>
+                                                <form action="<?= base_url('products/delete') ?>" method="POST" class="d-inline" data-confirm="Bu ürünü ve ilişkili stok kaydını silmek istiyor musunuz?">
                                                     <?= \App\Helpers\Csrf::field() ?>
                                                     <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil"><i class="bi bi-trash"></i></button>
@@ -181,27 +186,6 @@ include dirname(__DIR__) . '/partials/header.php';
         </form>
     </div></div>
 </div>
-<script>
-document.getElementById('quickStockModal').addEventListener('show.bs.modal', function (event) {
-    const trigger = event.relatedTarget;
-    const direction = trigger.dataset.direction;
-    const isIn = direction === 'in';
-    const form = document.getElementById('quickStockForm');
-
-    form.action = trigger.dataset.action;
-    form.querySelector('[name="product_id"]').value = trigger.dataset.productId;
-    form.querySelector('[name="store_id"]').value = trigger.dataset.storeId;
-    document.getElementById('quickStockTitle').textContent = isIn ? 'Stok girişi' : 'Stok çıkışı';
-    document.getElementById('quickStockProductName').textContent = trigger.dataset.productName;
-    document.getElementById('quickStockCurrentAmount').textContent = trigger.dataset.currentStock;
-    document.getElementById('quickStockNotes').value = '';
-    document.getElementById('quickStockQuantity').value = '';
-
-    const submit = document.getElementById('quickStockSubmit');
-    submit.textContent = isIn ? 'Girişi kaydet' : 'Çıkışı kaydet';
-    submit.className = isIn ? 'btn btn-success' : 'btn btn-danger';
-});
-</script>
 <?php endif; ?>
 
 <?php if (Auth::canWriteManagementData()): ?>
@@ -257,18 +241,6 @@ document.getElementById('quickStockModal').addEventListener('show.bs.modal', fun
     </div>
 </div>
 
-<script>
-function editProduct(button) {
-    const product = JSON.parse(button.dataset.product);
-    document.getElementById('editProductId').value = product.id;
-    document.getElementById('editProductName').value = product.name || '';
-    document.getElementById('editProductCategory').value = product.category_id || '';
-    document.getElementById('editProductPrice').value = product.sale_price || 0;
-    document.getElementById('editProductImage').value = product.image_url || '';
-    document.getElementById('editProductDescription').value = product.description || '';
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('editProductModal')).show();
-}
-</script>
 <?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

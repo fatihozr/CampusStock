@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Helpers\Auth;
@@ -20,8 +22,8 @@ class StoreController
 
     public function index(): void
     {
-        $universities = $this->universityModel->getAll(false);
-        $stores = $this->storeModel->getAll(null, false);
+        $universities = $this->universityModel->getAll();
+        $stores = $this->storeModel->getAll();
 
         view('stores.index', [
             'pageTitle'    => 'Üniversiteler & Kırtasiye Şubeleri',

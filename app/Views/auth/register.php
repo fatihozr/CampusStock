@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Öğrenci kayıt sayfası (FR-01). AuthController::register gösterir.
  *

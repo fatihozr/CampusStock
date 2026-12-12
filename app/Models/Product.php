@@ -212,8 +212,10 @@ class Product
         return $this->adjustStock($productId, $quantity, 'adjustment', $refType, $refId, null, null, $storeId);
     }
 
+    /** Süzgece uyan ürünlerin toplam sayısı; sayfalama (limit, offset) sayıyı etkilemez. */
     public function count(array $filters = []): int
     {
+        unset($filters['limit'], $filters['offset']);
         return count($this->getAll($filters));
     }
 
@@ -222,8 +224,10 @@ class Product
         if (!empty($storeId)) {
             return (int)$storeId;
         }
-        if (!empty($_SESSION['user']['kirtasiye_id'])) {
-            return (int)$_SESSION['user']['kirtasiye_id'];
+        // KAdmin oturumunda ilk atanmış kırtasiye
+        $sessionStoreIds = $_SESSION['user']['store_ids'] ?? [];
+        if (is_array($sessionStoreIds) && !empty($sessionStoreIds[0])) {
+            return (int)$sessionStoreIds[0];
         }
         return $this->repository->firstStoreId();
     }
@@ -234,10 +238,7 @@ class Product
         $min   = self::CRITICAL_STOCK_THRESHOLD;
 
         $row['current_stock']      = $stock;
-        $row['quantity']           = $stock;
         $row['sale_price']         = (float)($row['sale_price'] ?? 0);
-        $row['unit_price']         = $row['sale_price'];
-        $row['image_path']         = $row['image_url'] ?? '';
         $row['stock_status_label'] = $stock <= 0 ? 'Tükendi' : ($stock <= $min ? 'Kritik' : 'Yeterli');
         $row['badge_class']        = $stock <= 0 ? 'bg-danger-subtle text-danger' : ($stock <= $min ? 'bg-warning-subtle text-warning' : 'bg-success-subtle text-success');
 

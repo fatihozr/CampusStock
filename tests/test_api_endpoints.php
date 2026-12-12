@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * CampusStock Kırtasiye API ve Güvenlik Test Süiti (bellek içi repository'lerle)
  * (docs/er-diyagrami.drawio sınırlarıyla uyumlu)
@@ -9,7 +11,7 @@ $autoloadPath = dirname(__DIR__) . '/vendor/autoload.php';
 if (file_exists($autoloadPath)) {
     require_once $autoloadPath;
 } else {
-    spl_autoload_register(function ($class) {
+    spl_autoload_register(function (string $class): void {
         $prefixes = ['App\\' => dirname(__DIR__) . '/app/', 'Tests\\' => __DIR__ . '/'];
         foreach ($prefixes as $prefix => $baseDir) {
             $len = strlen($prefix);
@@ -26,6 +28,18 @@ if (file_exists($autoloadPath)) {
 
 use App\Helpers\Csrf;
 use App\Helpers\Auth;
+use App\Controllers\AccountController;
+use App\Controllers\AuthController;
+use App\Controllers\CategoryController;
+use App\Controllers\CustomerController;
+use App\Controllers\DashboardController;
+use App\Controllers\OrderController;
+use App\Controllers\ReportController;
+use App\Controllers\ReturnController;
+use App\Controllers\ShopController;
+use App\Controllers\StockController;
+use App\Controllers\StoreController;
+use App\Controllers\UserController;
 use App\Models\Cart;
 use App\Models\Product;
 use App\Models\Category;
@@ -35,6 +49,8 @@ use App\Models\Store;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\SupabaseClient;
+use App\Services\DashboardService;
+use App\Services\AccountService;
 use App\Repositories\Repositories;
 use Tests\Repositories\InMemoryCartRepository;
 use Tests\Repositories\InMemoryCategoryRepository;
@@ -194,16 +210,16 @@ $createdKadmin = $userModel->storeUser([
     'role_id'        => 2,
     'first_name'     => 'Test',
     'last_name'      => 'Manager',
-    'kirtasiye_ids'  => [1, 2],
+    'store_ids'  => [1, 2],
 ]);
 assertTest(
     "Kırtasiye yöneticisi birden fazla şubeye atanabilir",
-    ($createdKadmin['kirtasiye_ids'] ?? []) === [1, 2]
-        && (int)($createdKadmin['kirtasiye_id'] ?? 0) === 1
+    ($createdKadmin['store_ids'] ?? []) === [1, 2]
+        && !array_key_exists('store_id', $createdKadmin)
 );
 $invalidStoreRejected = false;
 try {
-    $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'kirtasiye_ids' => [1, 999]]);
+    $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'store_ids' => [1, 999]]);
 } catch (RuntimeException $e) {
     $invalidStoreRejected = str_contains($e->getMessage(), 'bulunamadı');
 }
@@ -225,8 +241,14 @@ foreach (['', '   ', 'kisa1', 'sadeceharf', '12345678', str_repeat('a1', 37)] as
     } catch (RuntimeException) {
     }
 }
-$registerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php');
-preg_match('/function register\(\): void\s*\{(.*?)Validator::make/s', $registerSrc, $registerHead);
+$paddedRegistration = (new \App\Services\RegistrationService())->register([
+    'first_name' => 'Ada', 'last_name' => 'Kırp', 'email' => 'Kirpma@Kampus.test',
+    'password' => " abc12345\t", 'password_confirmation' => 'abc12345 ', 'phone' => '05321234567',
+    'university_id' => (string)array_key_first($inMemoryData->universities), 'city' => 'Ankara', 'district' => 'Çankaya',
+    'neighborhood' => 'Merkez', 'street' => 'Bir sokak', 'zipcode' => '06100',
+]);
+$registrationTrimmed = ($inMemoryData->users[$paddedRegistration['id']]['password'] ?? null) === 'abc12345'
+    && $paddedRegistration['email'] === 'kirpma@kampus.test';
 $trimMismatch = [];
 foreach ([' abc1234', 'abc12345 ', "\tabc12345\n", ' 1234567a'] as $i => $padded) {
     $apiAccepts = !\App\Helpers\Validator::make(['password' => trim($padded)], ['password' => 'required|' . User::PASSWORD_RULE])->fails();
@@ -242,12 +264,12 @@ foreach ([' abc1234', 'abc12345 ', "\tabc12345\n", ' 1234567a'] as $i => $padded
 }
 assertTest(
     "Kayıt şifreyi kırpıp doğrular: başında/sonunda boşluk olan şifrede API ve model aynı kararı verir (500 değil 422), kırpılmış hali saklanır",
-    $trimMismatch === [] && isset($registerHead[1]) && str_contains($registerHead[1], 'trim($body[$passwordField])'),
+    $trimMismatch === [] && $registrationTrimmed,
     implode(', ', $trimMismatch) ?: null
 );
 $shortUpdateRejected = false;
 try {
-    $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'kirtasiye_ids' => [1, 2]]);
+    $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'store_ids' => [1, 2]]);
 } catch (RuntimeException $e) {
     $shortUpdateRejected = str_contains($e->getMessage(), 'Şifre');
 }
@@ -256,10 +278,10 @@ assertTest(
     $passwordErrors === [] && !$userModel->emailExists('zayif-sifre@kampus.test') && $shortUpdateRejected &&
     $inMemoryData->users[$createdKadmin['id']]['password'] === 'Yonetici.2026' &&
     !defined(User::class . '::DEFAULT_PASSWORD') &&
-    str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php'), "'required|' . User::PASSWORD_RULE"),
+    str_contains((string)file_get_contents(__DIR__ . '/../app/Services/RegistrationService.php'), "'required|' . User::PASSWORD_RULE"),
     implode(', ', $passwordErrors) ?: null
 );
-$kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'kirtasiye_ids' => [2]]);
+$kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'store_ids' => [2]]);
 $emailChangeRejected = false;
 try {
     $userModel->updateUser($createdKadmin['id'], ['email' => 'baska@example.test']);
@@ -270,7 +292,7 @@ $updatedKadmin = $userModel->find($createdKadmin['id']);
 assertTest(
     "KAdmin güncellemesi şube atamalarını değiştirir; e-posta panelden değişmez",
     $kadminUpdated && $emailChangeRejected && ($updatedKadmin['first_name'] ?? null) === 'Yeni' &&
-    ($updatedKadmin['kirtasiye_ids'] ?? null) === [2] && $userModel->managerStoreIds($createdKadmin['id']) === [2]
+    ($updatedKadmin['store_ids'] ?? null) === [2] && $userModel->managerStoreIds($createdKadmin['id']) === [2]
 );
 assertTest(
     "Kullanıcı silinince profili kalmaz, bilinmeyen kullanıcı silinmez",
@@ -319,7 +341,7 @@ assertTest("Bilinmeyen Rol Yetkisiz Kalır", $roleModel->findBySlug('unknown-rol
 $universityUpdated = $userModel->updateUniversity(3, 2);
 assertTest(
     "Öğrenci üniversite seçimi profilinde saklanır",
-    $universityUpdated && (int)($userModel->find(3)['universite_id'] ?? 0) === 2 &&
+    $universityUpdated && (int)($userModel->find(3)['university_id'] ?? 0) === 2 &&
     !$userModel->updateUniversity(1, 2)
 );
 $multiStoreManager = $userModel->storeUser([
@@ -328,7 +350,7 @@ $multiStoreManager = $userModel->storeUser([
     'role_id'       => 2,
     'first_name'    => 'Çok',
     'last_name'     => 'Şubeli',
-    'kirtasiye_ids' => [2, 1],
+    'store_ids'     => [2, 1],
 ]);
 Auth::login($multiStoreManager);
 assertTest(
@@ -343,10 +365,11 @@ $stockAdmin = new \App\Helpers\Actor('a1', 'admin');
 $stockMember = new \App\Helpers\Actor('3', 'uye', [1]);
 $stockControllerSrc = (string)file_get_contents(__DIR__ . '/../app/Controllers/StockController.php');
 assertTest(
-    "Stok giriş/çıkışı yetkisi tek yerde (Actor::canAdjustStock): yalnızca atanmış KAdmin; Genel Admin ve üye yapamaz",
+    "Stok giriş/çıkışı yetkisi tek yerde (StockService → Actor::canAdjustStock): yalnızca atanmış KAdmin; Genel Admin ve üye yapamaz",
     $stockKadmin->canAdjustStock(1) && !$stockKadmin->canAdjustStock(2) && !$stockKadmin->canAdjustStock(null) &&
     !$stockAdmin->canAdjustStock(1) && !$stockAdmin->canAdjustStock(null) && !$stockMember->canAdjustStock(1) &&
-    substr_count($stockControllerSrc, 'canAdjustStock(') === 1 &&
+    substr_count($stockControllerSrc, 'canAdjustStock(') === 0 &&
+    substr_count((string)file_get_contents(__DIR__ . '/../app/Services/StockService.php'), 'canAdjustStock(') === 1 &&
     !str_contains($stockControllerSrc, "requireRole('kadmin')") && !str_contains($stockControllerSrc, "requirePermission('stocks')")
 );
 Auth::login([
@@ -409,6 +432,85 @@ assertTest(
     $phase3Products !== [] && $leakedProductKeys === [],
     implode(', ', array_unique($leakedProductKeys))
 );
+assertTest(
+    "Ürün sayısı sayfalamadan bağımsız (API'deki total sayfa boyutu değil, toplamdır)",
+    (new Product())->count(['limit' => 2, 'offset' => 4]) === count($phase3Products) &&
+    count((new Product())->getAll(['limit' => 2, 'offset' => 4])) === 2
+);
+// Üründe uydurma değer yok: stok satırı yoksa kırtasiye, kategori bulunamazsa kategori adı null.
+$inMemoryData->products[500] = ['id' => 500, 'name' => 'Stoksuz Ürün', 'description' => '', 'image_url' => '', 'category_id' => 999];
+$orphanProduct = (new Product())->find(500);
+assertTest(
+    "Ürün satırında uydurma değer yok (status, store_id 1, 'Genel Kırtasiye')",
+    $orphanProduct !== null && !array_key_exists('status', $orphanProduct) &&
+    $orphanProduct['store_id'] === null && $orphanProduct['category_name'] === null &&
+    !array_key_exists('status', (new Product())->find(1) ?? ['status' => 1])
+);
+resetTestData();
+// Kırtasiye ve üniversitede uydurma değer yok: bilinmeyen alan null döner.
+$bareStore = (new Store())->store(['university_id' => 1, 'name' => 'Saatsiz Şube']);
+$bareUniversity = (new University())->store(['name' => 'Adressiz Üniversite', 'city' => 'Sivas']);
+assertTest(
+    "Kırtasiye ve üniversitede uydurma alan yok (is_active, code, varsayılan saat); bilinmeyen alan null",
+    !array_key_exists('is_active', $bareStore) && $bareStore['opens_at'] === null && $bareStore['closes_at'] === null &&
+    $bareStore['address'] === null && $bareStore['phone'] === null && $bareStore['tax_number'] === null &&
+    array_keys((new University())->find((int)$bareUniversity['id']) ?? []) === ['id', 'name', 'city', 'address', 'phone'] &&
+    $bareUniversity['address'] === null && $bareUniversity['phone'] === null &&
+    (new Store())->find(1)['opens_at'] !== null
+);
+resetTestData();
+// Kategori yalnızca veritabanındaki alanları taşır; panel kartları uyarısız çizilir.
+/**
+ * Bir panel görünümünü üst bilgi, menü ve alt bilgi olmadan çizer.
+ *
+ * @param array<string, mixed> $vars
+ * @return array{0: string, 1: list<string>} HTML ve PHP uyarıları
+ */
+function renderPanelView(string $view, array $vars): array
+{
+    $warnings = [];
+    set_error_handler(function (int $no, string $msg) use (&$warnings): bool {
+        $warnings[] = $msg;
+        return true;
+    });
+    $viewFile = __DIR__ . '/../app/Views/' . $view . '.php';
+    $code = preg_replace(
+        "#<\?php include dirname\(__DIR__\) \. '/partials/[a-z]+\.php'; \?>|include dirname\(__DIR__\) \. '/partials/[a-z]+\.php';#",
+        '',
+        (string)file_get_contents($viewFile)
+    );
+    // Geçici dosyaya kopyalandığı için view'ın kendi partial'ları (__DIR__ . '/partials/...') asıl klasörden okunur.
+    $code = str_replace('__DIR__', var_export(dirname((string)realpath($viewFile)), true), (string)$code);
+    $tmp = tempnam(sys_get_temp_dir(), 'panelview');
+    file_put_contents($tmp, $code);
+    $html = (static function (string $__file, array $__vars): string {
+        extract($__vars);
+        ob_start();
+        include $__file;
+        return (string)ob_get_clean();
+    })($tmp, $vars);
+    unlink($tmp);
+    restore_error_handler();
+    return [$html, $warnings];
+}
+
+$categoryRows = (new Category())->getAll();
+[, $categoryViewWarnings] = renderPanelView('category/index', ['categories' => $categoryRows]);
+assertTest(
+    "Kategori çıktısında uydurma alan yok (description, code, renk, simge); panel kartları uyarısız çizilir",
+    $categoryRows !== [] && array_keys($categoryRows[0]) === ['id', 'name', 'slug', 'product_count'] &&
+    $categoryViewWarnings === [],
+    implode(' | ', $categoryViewWarnings)
+);
+// Aynı veri iki anahtarla gelmez: miktar current_stock, fiyat sale_price, görsel image_url.
+$aliasProductKeys = ['quantity', 'unit_price', 'image_path'];
+$leakedAliasKeys = array_intersect($aliasProductKeys, array_keys($phase3Products[0] ?? []));
+assertTest(
+    "Ürün çıktısında tekrar anahtar yok (quantity, unit_price, image_path)",
+    $leakedAliasKeys === [] && array_key_exists('current_stock', $phase3Products[0]) &&
+    array_key_exists('sale_price', $phase3Products[0]) && array_key_exists('image_url', $phase3Products[0]),
+    implode(', ', $leakedAliasKeys)
+);
 
 $threshold = Product::CRITICAL_STOCK_THRESHOLD;
 $expectedCriticalIds = [];
@@ -417,7 +519,7 @@ foreach ($phase3Products as $p) {
         $expectedCriticalIds[] = (int)$p['id'];
     }
 }
-$criticalIds = array_map(fn($p) => (int)$p['id'], (new Product())->getCriticalStock(50));
+$criticalIds = array_map(fn(array $p): int => (int)$p['id'], (new Product())->getCriticalStock(50));
 sort($expectedCriticalIds);
 sort($criticalIds);
 assertTest(
@@ -440,14 +542,14 @@ assertTest(
 resetTestData();
 
 $inventoryProducts = (new Product())->getAll();
-$expectedInventoryValue = array_sum(array_map(fn($p) => (float)$p['current_stock'] * (float)$p['sale_price'], $inventoryProducts));
+$expectedInventoryValue = array_sum(array_map(fn(array $p): float => (float)$p['current_stock'] * (float)$p['sale_price'], $inventoryProducts));
 assertTest(
     "Envanter değeri her stok satırının kendi fiyatıyla hesaplanır",
     abs((new Product())->getInventoryValue() - $expectedInventoryValue) < 0.001 &&
     (new Product())->getInventoryValue(2) === 0.0
 );
 
-$idRule = fn($value) => !\App\Helpers\Validator::make(['id' => $value], ['id' => 'required|id'])->fails();
+$idRule = fn(mixed $value): bool => !\App\Helpers\Validator::make(['id' => $value], ['id' => 'required|id'])->fails();
 assertTest(
     "Validator id kuralı pozitif tam sayı ve UUID kabul eder; dizi, sıfır ve rastgele metni reddeder",
     $idRule('5') && $idRule('3f2b8c1e-9a4d-4e2b-8c6f-1a2b3c4d5e6f') &&
@@ -505,7 +607,7 @@ assertTest(
 
 require_once dirname(__DIR__) . '/routes/web.php';
 $registeredRoutes = array_map(
-    fn($r) => $r['method'] . ' ' . $r['path'],
+    fn(array $r): string => $r['method'] . ' ' . $r['path'],
     \App\Config\Router::getRoutes()
 );
 $removedRoutes = ['POST /customers/store', 'POST /customers/payment', 'POST /api/v1/customers', 'POST /api/v1/customers/{id}/payment'];
@@ -583,7 +685,7 @@ $adminActor = new \App\Helpers\Actor('1', 'admin');
 
 $newReturnId = $returnService->createRequest($studentActor, 10, 1, '  Kalem ucu kırık geldi  ');
 $createdReturn = (new \App\Models\ReturnRequest())->findById($newReturnId);
-$createdRow = array_values(array_filter((new \App\Models\ReturnRequest())->getAll(), fn($r) => $r['id'] === $newReturnId))[0] ?? [];
+$createdRow = array_values(array_filter((new \App\Models\ReturnRequest())->getAll(), fn(array $r): bool => $r['id'] === $newReturnId))[0] ?? [];
 assertTest(
     "Öğrenci kendi teslim edilmiş siparişindeki satır için iade talebi açar (satırın tamamı)",
     $createdReturn !== null && $createdReturn['status'] === 'Talep edildi' && $createdReturn['store_id'] === 1 &&
@@ -695,14 +797,14 @@ $sqlFile = file_get_contents(dirname(__DIR__) . '/database/supabase/007_order_st
 preg_match_all("/when '([^']+)'\s+then p_yeni_durum (?:in \(([^)]*)\)|= '([^']+)')/u", $sqlFile, $sqlRules, PREG_SET_ORDER);
 $sqlTransitions = [];
 foreach ($sqlRules as $rule) {
-    $targets = isset($rule[3]) && $rule[3] !== '' ? [$rule[3]] : array_map(fn($t) => trim($t, " '"), explode(',', $rule[2]));
+    $targets = isset($rule[3]) && $rule[3] !== '' ? [$rule[3]] : array_map(fn(string $t): string => trim($t, " '"), explode(',', $rule[2]));
     sort($targets);
     $sqlTransitions[$rule[1]] = $targets;
 }
 $phpTransitions = [];
 foreach (\App\Enums\OrderStatus::cases() as $case) {
     if (!$case->isFinal()) {
-        $targets = array_map(fn($c) => $c->value, $case->allowedNext());
+        $targets = array_map(fn(\App\Enums\OrderStatus $c): string => $c->value, $case->allowedNext());
         sort($targets);
         $phpTransitions[$case->value] = $targets;
     }
@@ -733,7 +835,7 @@ assertTest(
     "İade talebi açılmış satırda buton yerine iade durumu gösterilir",
     str_contains($statusHtml, 'İade: Talep edildi') && !str_contains($statusHtml, '<form') && !str_contains($statusHtml, 'İade talebi</summary>')
 );
-$phase4Routes = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+$phase4Routes = array_map(fn(array $r): string => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
 assertTest(
     "İade talebi rotaları kayıtlı (web formu ve API)",
     in_array('POST /account/orders/{id}/returns', $phase4Routes, true) &&
@@ -745,7 +847,7 @@ assertTest(
     "POS kaldırıldı: sınıflar ve rotalar yok, Siparişler ekranı rotaları kayıtlı",
     !class_exists(\App\Services\PosService::class) && !class_exists(\App\Controllers\PosController::class) &&
     !class_exists(\App\Controllers\SaleController::class) && !class_exists(\App\Controllers\Api\PosApiController::class) &&
-    array_filter($phase4Routes, fn($r) => str_contains($r, "/pos") || str_contains($r, " /sales")) === [] &&
+    array_filter($phase4Routes, fn(string $r): bool => str_contains($r, "/pos") || str_contains($r, " /sales")) === [] &&
     in_array("GET /orders", $phase4Routes, true) && in_array("GET /orders/detail", $phase4Routes, true) &&
     in_array("POST /orders/status", $phase4Routes, true)
 );
@@ -872,15 +974,15 @@ assertTest(
     $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kampus.test//kotu.example/p']) === base_url('/') &&
     $csrfGuard::sameOriginReferer(['HTTP_HOST' => 'kampus.test', 'HTTP_REFERER' => 'http://kotu.example/p']) === base_url('/')
 );
-$getRoutes = array_values(array_filter(\App\Config\Router::getRoutes(), fn($r) => $r['method'] === 'GET'));
-$getLogout = array_values(array_filter($getRoutes, fn($r) => $r['path'] === '/logout'))[0] ?? null;
+$getRoutes = array_values(array_filter(\App\Config\Router::getRoutes(), fn(array $r): bool => $r['method'] === 'GET'));
+$getLogout = array_values(array_filter($getRoutes, fn(array $r): bool => $r['path'] === '/logout'))[0] ?? null;
 $getLogoutSrc = '';
 if ($getLogout !== null && $getLogout['handler'] instanceof Closure) {
     $closureRef = new ReflectionFunction($getLogout['handler']);
     $routeLines = file($closureRef->getFileName());
     $getLogoutSrc = implode('', array_slice($routeLines, $closureRef->getStartLine() - 1, $closureRef->getEndLine() - $closureRef->getStartLine() + 1));
 }
-$stateChangingGet = array_filter($getRoutes, fn($r) => is_array($r['handler']) &&
+$stateChangingGet = array_filter($getRoutes, fn(array $r): bool => is_array($r['handler']) &&
     preg_match('/^(delete|destroy|remove|store|update|approve|reject|logout|install|setup|cancel)(?![a-z])/', $r['handler'][1]) === 1);
 $logoutLinks = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -888,7 +990,7 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . 
         $logoutLinks[] = $file->getFilename();
     }
 }
-$allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+$allRouteKeys = array_map(fn(array $r): string => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
 assertTest(
     "GET durum değiştirmez: çıkış POST /logout (CSRF), GET /logout yalnızca yönlendirir, /setup kaldırıldı, çıkış bağlantısı kalmadı",
     in_array('POST /logout', $allRouteKeys, true) &&
@@ -952,6 +1054,18 @@ final class FakeAuthServerForTests implements \App\Services\AuthServer
         unset($this->sessions[$accessToken]);
     }
 
+    /** @var list<array{token: string, email: string}> */
+    public array $emailUpdates = [];
+
+    public function updateEmail(string $accessToken, string $newEmail): bool
+    {
+        if (!isset($this->sessions[$accessToken]) || $newEmail === 'alinmis@example.com') {
+            return false;
+        }
+        $this->emailUpdates[] = ['token' => $accessToken, 'email' => $newEmail];
+        return true;
+    }
+
     private function newSession(array $user): array
     {
         $access = self::jwt(time() + 3600);
@@ -997,6 +1111,115 @@ assertTest(
     (string)$login['user']['id'] === '3' && $login['user']['email'] === 'ogrenci@kampus.test' &&
     !array_key_exists('password_hash', $login['user']) &&
     $wrongPassword === null && $notEmail === null && $fakeAuth->signInCalls === $callsBefore
+);
+// Kullanıcı profili, oturum ve API giriş yanıtı yalnızca İngilizce anahtar taşır.
+$turkishProfileKeys = ['kirtasiye_id', 'kirtasiye_ids', 'universite_id', 'il', 'ilce', 'mahalle', 'sokak', 'zipcode', 'ad', 'soyad', 'telefon'];
+$leakedProfileKeys = [];
+foreach ((new User())->getAllUsers() as $profileRow) {
+    $leakedProfileKeys = array_merge($leakedProfileKeys, array_intersect($turkishProfileKeys, array_keys($profileRow)));
+}
+$memberProfile = (new User())->find(3) ?? [];
+Auth::login($memberProfile);
+$sessionProfileKeys = array_keys($_SESSION['user'] ?? []);
+Auth::logout();
+assertTest(
+    "Profil, oturum ve API girişinde Türkçe anahtar yok (store_ids, university_id, city...)",
+    $leakedProfileKeys === [] && array_intersect($turkishProfileKeys, $sessionProfileKeys) === [] &&
+    array_intersect($turkishProfileKeys, array_keys($login['user'])) === [] &&
+    array_key_exists('store_ids', $login['user']) && array_key_exists('university_id', $memberProfile) &&
+    array_key_exists('city', $memberProfile) && in_array('university_id', $sessionProfileKeys, true),
+    implode(', ', array_unique($leakedProfileKeys))
+);
+$profileRows = (new User())->getAllUsers();
+$managerRows = array_values(array_filter($profileRows, fn(array $u): bool => $u['user_type'] === 'yonetici'));
+assertTest(
+    "Profilde uydurma değer yok: hesap durumu (status) kalktı, yöneticinin telefonu null",
+    $profileRows !== [] && $managerRows !== [] &&
+    array_filter($profileRows, fn(array $u): bool => array_key_exists('status', $u)) === [] &&
+    array_filter($managerRows, fn(array $u): bool => $u['phone'] !== null) === []
+);
+// Sayfa Genel Admin oturumuyla çizilir (kullanıcı formu yalnızca ona görünür).
+$adminForUserPage = array_values(array_filter($managerRows, fn(array $u): bool => $u['role_slug'] === 'admin'))[0];
+Auth::login($adminForUserPage);
+[$userPageHtml, $userPageWarnings] = renderPanelView('user/index', [
+    'currentUser' => ['id' => 'admin-test'], 'activeTab' => 'users', 'usersList' => $profileRows,
+    'stores' => (new Store())->getAll(), 'rolesList' => (new Role())->getAll(), 'allModules' => Role::getAvailableModules(),
+    'flashSuccess' => null, 'flashError' => null,
+]);
+Auth::logout();
+assertTest(
+    "Kullanıcı sayfasında rotası olmayan formlar yok (rol yetkisi kaydetme, SMTP); rol matrisi salt okunur",
+    str_contains($userPageHtml, 'id="userFormModal"') && $userPageWarnings === [] && str_contains($userPageHtml, 'id="roles-pane"') &&
+    !str_contains($userPageHtml, 'roles/permissions') && !str_contains($userPageHtml, 'settings/smtp') &&
+    !str_contains($userPageHtml, 'smtp') && !str_contains($userPageHtml, 'name="permissions[]"') &&
+    !str_contains($userPageHtml, 'name="status"'),
+    implode(' | ', $userPageWarnings)
+);
+// Düzenleme verisi düğmenin data-user özniteliğinde kaçışlı JSON; inline betik ve on* işleyicisi yok.
+$userEditPayloads = preg_match_all('#data-user="([^"]*)"#', $userPageHtml, $userEditMatches)
+    ? array_map(fn(string $raw): mixed => json_decode(html_entity_decode($raw, ENT_QUOTES, 'UTF-8'), true), $userEditMatches[1])
+    : [];
+assertTest(
+    "Kullanıcı sayfası: betik users.js'te, düzenleme verisi yalnızca formun alanlarını taşır",
+    count($userEditPayloads) === count($profileRows)
+        && array_filter($userEditPayloads, fn(mixed $p): bool => !is_array($p)
+            || array_keys($p) !== ['id', 'username', 'email', 'role_id', 'store_ids', 'first_name', 'last_name']) === []
+        && !str_contains($userPageHtml, '<script')
+        && preg_match('#\son[a-z]+=#', $userPageHtml) === 0
+        && str_contains($userPageHtml, 'data-slug="kadmin"')
+        && str_contains($userPageHtml, 'data-bs-target="#deleteUserModal"')
+);
+
+// API controller'ı exit etmeden çağırmak için yanıt bir istisnayla yakalanır.
+final class CapturedApiResponse extends RuntimeException
+{
+    public function __construct(public mixed $data, public int $status)
+    {
+        parent::__construct('API yanıtı');
+    }
+}
+final class CapturingStoreApi extends \App\Controllers\Api\StoreApiController
+{
+    protected function json(mixed $data, int $statusCode = 200): never
+    {
+        throw new CapturedApiResponse($data, $statusCode);
+    }
+}
+/** @return array{0: int, 1: mixed} durum kodu ve yanıt */
+function captureStoreProducts(array $query): array
+{
+    $savedGet = $_GET;
+    $_GET = $query;
+    $warnings = [];
+    set_error_handler(function (int $no, string $msg) use (&$warnings): bool {
+        $warnings[] = $msg;
+        return true;
+    });
+    try {
+        (new CapturingStoreApi())->products('1');
+        $result = [0, null];
+    } catch (CapturedApiResponse $r) {
+        $result = [$r->status, $r->data];
+    } finally {
+        restore_error_handler();
+        $_GET = $savedGet;
+    }
+    $result[] = $warnings;
+    return $result;
+}
+Auth::login($adminForUserPage);
+[$pageStatus, $page1, $storeApiWarnings] = captureStoreProducts(['per_page' => '3', 'page' => '1']);
+[, $page2] = captureStoreProducts(['per_page' => '3', 'page' => '2']);
+[, $allPage] = captureStoreProducts([]);
+Auth::logout();
+$page1Ids = array_column($page1['data']['products'] ?? [], 'id');
+$page2Ids = array_column($page2['data']['products'] ?? [], 'id');
+assertTest(
+    "Mağaza ürünleri API'si page/per_page ile sayfalar; yanıtta var olmayan slug yok ve uyarı çıkmaz",
+    $pageStatus === 200 && count($page1Ids) === 3 && count($page2Ids) === 3 && array_intersect($page1Ids, $page2Ids) === [] &&
+    count($allPage['data']['products'] ?? []) === min(20, count((new Product())->getAll(['store_id' => 1]))) &&
+    array_keys($page1['data']['store'] ?? []) === ['id', 'name'] && $storeApiWarnings === [],
+    implode(' | ', $storeApiWarnings)
 );
 
 $accessToken = $login['token'];
@@ -1065,7 +1288,7 @@ assertTest(
     str_contains($authApiSrc, "? trim(\$body['password']) : ''")
 );
 
-$allRouteKeys = array_map(fn($r) => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
+$allRouteKeys = array_map(fn(array $r): string => $r['method'] . ' ' . $r['path'], \App\Config\Router::getRoutes());
 assertTest(
     "API girişi yerel veritabanına bağlı değil: ApiToken yok, refresh rotası kayıtlı, giriş oturum açmaz",
     !class_exists('App\Models\ApiToken') && in_array('POST /api/v1/auth/refresh', $allRouteKeys, true) &&
@@ -1130,9 +1353,34 @@ assertTest(
     in_array($createdId, array_column($localOrders->getAll(['student_id' => 3]), 'id'), true) &&
     in_array($createdId, array_column((new \App\Models\OrderSummary())->getAll(), 'id'), true)
 );
+assertTest(
+    "Sipariş kaleminde ürün kimliği tek anahtarda (product_id; tekrar eden id yok)",
+    !array_key_exists('id', $created['items'][0]) && (int)$created['items'][0]['product_id'] === 1
+);
+$unknownStatusOrder = ['order_status' => 'Kayıp Durum', 'payment_method' => null, 'payment_status' => null, 'store_name' => null] + $created;
+[$unknownStatusHtml, $unknownStatusWarnings] = renderPanelView('orders/detail', [
+    'order' => $unknownStatusOrder, 'nextStatuses' => [], 'statusKnown' => false, 'canWrite' => true,
+]);
+[$finalStatusHtml] = renderPanelView('orders/detail', [
+    'order' => ['order_status' => 'Teslim edildi'] + $created, 'nextStatuses' => [], 'statusKnown' => true, 'canWrite' => true,
+]);
+$supabaseRepoSources = implode("\n", array_map(
+    fn(string $f): string => (string)file_get_contents(__DIR__ . '/../app/Repositories/' . $f . '.php'),
+    ['SupabaseOrderRepository', 'SupabaseProductRepository', 'SupabaseStoreRepository', 'SupabaseUniversityRepository', 'SupabaseCategoryRepository', 'SupabaseStockMovementRepository', '../Models/Cart']
+));
+$fabricatedLiterals = ['Misafir Kullanıcı', "?? 'Nakit'", "?? 'Bekliyor'", "?? 'Hazırlanıyor'", "?? date(", "?? 1)", 'Şube #', 'Genel Kırtasiye', "'08:30'", 'Bağımsız Şube', "'is_active'", "'status'        => 'active'", 'Ürün #'];
+$foundLiterals = array_values(array_filter($fabricatedLiterals, fn(string $l): bool => str_contains($supabaseRepoSources, $l)));
+assertTest(
+    "Siparişte uydurma varsayılan yok; tanınmayan durum 'son durumda' değil ayrı belirtilir, bilinmeyen alan '—'",
+    $foundLiterals === [] && $unknownStatusWarnings === [] &&
+    str_contains($unknownStatusHtml, 'Sipariş durumu tanınmıyor') && !str_contains($unknownStatusHtml, 'son durumunda') &&
+    str_contains($unknownStatusHtml, '— · —') &&
+    str_contains($finalStatusHtml, 'son durumunda') && !str_contains($finalStatusHtml, 'tanınmıyor'),
+    implode(', ', $foundLiterals) . implode(' | ', $unknownStatusWarnings)
+);
 
 (new \App\Services\OrderStatusService())->changeStatus($kadminActor, $createdId, 'İptal edildi');
-$cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn($o) => $o['id'] === $createdId))[0] ?? [];
+$cancelledSummary = array_values(array_filter((new \App\Models\OrderSummary())->getAll(), fn(array $o): bool => $o['id'] === $createdId))[0] ?? [];
 assertTest(
     "Sipariş durum değişikliği kalıcıdır ve iptalde stok geri eklenir (önceki SQLite 'received' sorunu yok)",
     $localOrders->findById($createdId)['order_status'] === 'İptal edildi' &&
@@ -1372,7 +1620,7 @@ assertTest(
     \App\Models\User::managerRole(true, [])[1] === 'admin' &&
     \App\Models\User::managerRole(false, [1])[1] === 'kadmin' &&
     \App\Models\User::managerRole(false, [])[1] === 'kadmin' &&
-    !\App\Helpers\Actor::fromUser(['id' => 'm1', 'role_slug' => \App\Models\User::managerRole(false, [])[1], 'kirtasiye_ids' => []])->canManageOrders(1)
+    !\App\Helpers\Actor::fromUser(['id' => 'm1', 'role_slug' => \App\Models\User::managerRole(false, [])[1], 'store_ids' => []])->canManageOrders(1)
 );
 preg_match('/public function store\(\).*?\n    \}\n/s', $orderApiSrc, $storeBody2);
 assertTest(
@@ -1455,7 +1703,7 @@ $renderShop = function (array $vars) use ($shopViewDir): array {
     return [$html, $warnings];
 };
 [$shopHtml, $shopWarnings] = $renderShop([
-    'currentUser' => ['id' => '3', 'universite_id' => 1],
+    'currentUser' => ['id' => '3', 'university_id' => 1],
     'stores' => [['id' => 1, 'name' => 'Merkez', 'address' => 'A']],
     'selectedStore' => ['id' => 1, 'name' => 'Merkez'],
     'products' => [['id' => 1, 'name' => 'Kalem', 'category_name' => 'Yazı', 'image_url' => '', 'sale_price' => 25.5, 'current_stock' => 7]],
@@ -1725,7 +1973,7 @@ resetTestData();
 
 // Erişilebilirlik: çizilen sayfada etiketler, alt metinleri, gruplar ve bağlantı hedefleri
 [$a11yHtml, $a11yWarnings] = $renderShop([
-    'currentUser' => ['id' => '3', 'universite_id' => 1],
+    'currentUser' => ['id' => '3', 'university_id' => 1],
     'stores' => [['id' => 1, 'name' => 'Merkez', 'address' => null], ['id' => 2, 'name' => 'Kuzey', 'address' => 'B']],
     'selectedStore' => ['id' => 1, 'name' => 'Merkez'],
     'products' => [['id' => 1, 'name' => 'Kalem', 'category_name' => 'Yazı', 'image_url' => 'k.jpg', 'sale_price' => 25.5, 'current_stock' => 7]],
@@ -1756,10 +2004,10 @@ assertTest(
     $brokenAnchors === [] && substr_count($a11yHtml, '<legend') === 2 && str_contains($a11yHtml, 'aria-current="true"') &&
     preg_match('/<button[^>]*data-shop-filter="\*"[^>]*aria-pressed="true"/', $a11yHtml) === 1 &&
     str_contains($a11yHtml, 'ürününü sepetten çıkar'),
-    implode('; ', array_merge(array_map(fn($f) => 'etiketsiz: ' . substr($f, 0, 60), $unlabelled), array_map(fn($a) => 'kırık #' . $a, $brokenAnchors)))  ?: null
+    implode('; ', array_merge(array_map(fn(string $f): string => 'etiketsiz: ' . substr($f, 0, 60), $unlabelled), array_map(fn(string $a): string => 'kırık #' . $a, $brokenAnchors)))  ?: null
 );
 [$noStoreHtml] = $renderShop([
-    'currentUser' => ['id' => '3', 'universite_id' => 1], 'stores' => [], 'selectedStore' => null, 'products' => [],
+    'currentUser' => ['id' => '3', 'university_id' => 1], 'stores' => [], 'selectedStore' => null, 'products' => [],
     'cart' => ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0], 'deliveryOptions' => [], 'shopFlash' => null,
 ]);
 assertTest(
@@ -1869,8 +2117,412 @@ assertTest(
     implode(', ', $localModeRefs) ?: null
 );
 
+// Duman testi: panel ve hesap sayfaları her rolde controller üzerinden, bellek içi veriyle
+// uyarısız ve TypeError'sız çizilir (view'lar strict_types ile çalışır).
+resetTestData();
+$smokeUsers = [];
+foreach ((new User())->getAllUsers() as $smokeProfile) {
+    $smokeUsers[$smokeProfile['role_slug']] ??= $smokeProfile;
+}
+$smokeUsers['uye'] = (new User())->find(3);
+$smokePages = [
+    null    => [['/login', AuthController::class, 'login', []], ['/register', AuthController::class, 'register', []]],
+    'uye'   => [
+        ['/dashboard', DashboardController::class, 'index', []], ['/shop', ShopController::class, 'index', ['store_id' => '1']],
+        ['/account/orders', AccountController::class, 'orders', []], ['/account/university', AccountController::class, 'university', []],
+        ['/account/email', AccountController::class, 'email', []],
+    ],
+    'kadmin' => [
+        ['/dashboard', DashboardController::class, 'index', []], ['/products', StockController::class, 'index', []],
+        ['/products?tab=critical', StockController::class, 'index', ['tab' => 'critical']],
+        ['/products/detail', StockController::class, 'detail', ['id' => '1']], ['/products/movements', StockController::class, 'movements', []],
+        ['/orders', OrderController::class, 'index', []], ['/orders/detail', OrderController::class, 'detail', ['id' => '1']],
+        ['/reports', ReportController::class, 'index', []], ['/reports/pdf', ReportController::class, 'pdf', []],
+        ['/returns', ReturnController::class, 'index', []],
+    ],
+    'admin' => [
+        ['/dashboard', DashboardController::class, 'index', []], ['/products', StockController::class, 'index', []],
+        ['/products/detail', StockController::class, 'detail', ['id' => '1']], ['/products/movements', StockController::class, 'movements', []],
+        ['/orders', OrderController::class, 'index', []], ['/orders/detail', OrderController::class, 'detail', ['id' => '2']],
+        ['/categories', CategoryController::class, 'index', []], ['/customers', CustomerController::class, 'index', []],
+        ['/reports', ReportController::class, 'index', []], ['/reports/pdf', ReportController::class, 'pdf', []],
+        ['/stores', StoreController::class, 'index', []], ['/returns', ReturnController::class, 'index', []],
+        ['/users', UserController::class, 'index', []],
+    ],
+];
+$smokeProblems = [];
+$smokeRendered = 0;
+$savedSmokeGet = $_GET;
+foreach ($smokePages as $smokeRole => $pages) {
+    foreach ($pages as [$smokePath, $smokeClass, $smokeMethod, $smokeQuery]) {
+        Auth::logout();
+        if ($smokeRole !== '') {
+            Auth::login($smokeUsers[$smokeRole]);
+        }
+        $_GET = $smokeQuery;
+        $label = ($smokeRole !== '' ? $smokeRole : 'misafir') . ' ' . $smokePath;
+        set_error_handler(function (int $no, string $msg, string $file, int $line) use (&$smokeProblems, $label): bool {
+            $smokeProblems[] = "{$label}: {$msg} @ " . basename($file) . ":{$line}";
+            return true;
+        });
+        ob_start();
+        try {
+            (new $smokeClass())->$smokeMethod();
+            $html = (string)ob_get_clean();
+            if (!str_contains($html, '</html>')) {
+                $smokeProblems[] = "{$label}: sayfa tamamlanmadı";
+            }
+            $smokeRendered++;
+        } catch (Throwable $e) {
+            ob_end_clean();
+            $smokeProblems[] = "{$label}: " . get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine();
+        }
+        restore_error_handler();
+    }
+}
+Auth::logout();
+$_GET = $savedSmokeGet;
+assertTest(
+    "Duman testi: {$smokeRendered} panel/hesap sayfası her rolde uyarısız ve TypeError'sız çizilir",
+    $smokeProblems === [] && $smokeRendered === array_sum(array_map('count', $smokePages)),
+    implode("\n   ", array_slice(array_unique($smokeProblems), 0, 25)) ?: null
+);
+
+// Pano mantığı DashboardService'te: ay etiketleri art arda son üç ay, kategori grafiği
+// ürünü olan kategoriler, arama en az iki karakter, kırtasiye özeti yalnızca o kırtasiye.
+resetTestData();
+$dashboardService = new DashboardService();
+$adminOverview = $dashboardService->adminOverview();
+$expectedMonths = [];
+for ($back = 2; $back >= 0; $back--) {
+    $expectedMonths[] = (new DateTimeImmutable('first day of this month'))->modify("-{$back} months")->format('Y-m');
+}
+$storeOverview = $dashboardService->storeOverview(1, null);
+$otherStoreOverview = $dashboardService->storeOverview(999, null);
+$searchResults = $dashboardService->searchProducts('  k ', null);
+$firstProductName = (string)((new Product())->getAll()[0]['name'] ?? '');
+$searchHits = $dashboardService->searchProducts(mb_substr($firstProductName, 0, 4), 1);
+assertTest(
+    "Pano verisi DashboardService'ten gelir; aylar art arda, arama en az 2 karakter, kırtasiye özeti kırtasiyeye özel",
+    $adminOverview['chartTrendLabels'] === $expectedMonths
+        && count($adminOverview['chartTrendData']) === 3
+        && count($adminOverview['chartCategoryLabels']) === count($adminOverview['chartCategoryData'])
+        && !in_array(0, $adminOverview['chartCategoryData'], true)
+        && array_keys($adminOverview['stats']) === ['total_stock_items', 'critical_stock', 'member_count', 'daily_order_count', 'daily_revenue']
+        && count($adminOverview['recentActivities']) <= DashboardService::RECENT_MOVEMENT_LIMIT
+        && $storeOverview['stats']['total_stock_items'] > 0
+        && $otherStoreOverview['stats']['total_stock_items'] === 0
+        && $otherStoreOverview['recentActivities'] === []
+        && $searchResults === []
+        && $firstProductName !== '' && $searchHits !== []
+        && array_keys($searchHits[0]) === ['type', 'title', 'subtitle', 'url']
+);
+
+// Hesap işlemleri AccountService'te: üniversite seçimi listede olmalı; e-posta değişikliği
+// şifreyle yeniden doğrular, başka kullanıcının bilgisini ve kullanılamayan adresi reddeder.
+resetTestData();
+$accountAuth = new FakeAuthServerForTests([
+    'ogrenci@kampus.test' => ['password' => 'Dogru.123', 'user' => ['id' => '3', 'email' => 'ogrenci@kampus.test']],
+    'diger@kampus.test'   => ['password' => 'Dogru.123', 'user' => ['id' => '4', 'email' => 'diger@kampus.test']],
+]);
+$accountService = new AccountService(authServer: $accountAuth);
+$accountMessage = static function (callable $call): ?string {
+    try {
+        $call();
+        return null;
+    } catch (DomainException $e) {
+        return $e->getMessage();
+    }
+};
+$universityIdForAccount = (int)((new University())->getAll()[0]['id'] ?? 0);
+$accountChecks = [
+    'geçersiz üniversite'   => $accountMessage(fn() => $accountService->changeUniversity('3', ['1'], [])) === 'Lütfen listeden geçerli bir üniversite seçin.',
+    'listede olmayan'       => $accountMessage(fn() => $accountService->changeUniversity('3', '99999', [])) === 'Seçilen üniversite listede bulunamadı. Lütfen tekrar seçin.',
+    'geçerli üniversite'    => $universityIdForAccount > 0 && $accountService->changeUniversity('3', (string)$universityIdForAccount, []) === $universityIdForAccount,
+    'aynı e-posta'          => $accountMessage(fn() => $accountService->requestEmailChange('3', 'ogrenci@kampus.test', 'Dogru.123', 'OGRENCI@kampus.test')) === 'Yeni e-posta mevcut e-postadan farklı olmalıdır.',
+    'yanlış şifre'          => $accountMessage(fn() => $accountService->requestEmailChange('3', 'ogrenci@kampus.test', 'yanlis', 'yeni@kampus.test')) === 'Mevcut e-posta veya şifre doğrulanamadı.',
+    'başka kullanıcı'       => $accountMessage(fn() => $accountService->requestEmailChange('3', 'diger@kampus.test', 'Dogru.123', 'yeni@kampus.test')) === 'Girilen bilgiler oturum açmış kullanıcıya ait değil.',
+    'kullanılamayan adres'  => $accountMessage(fn() => $accountService->requestEmailChange('3', 'ogrenci@kampus.test', 'Dogru.123', 'alinmis@example.com')) === 'Yeni e-posta adresi kullanılamıyor veya başka bir hesaba bağlı.',
+    'hiç güncelleme olmadı' => $accountAuth->emailUpdates === [],
+    'başarılı istek'        => $accountMessage(fn() => $accountService->requestEmailChange('3', ' ogrenci@kampus.test ', 'Dogru.123', 'yeni@kampus.test')) === null
+        && count($accountAuth->emailUpdates) === 1 && $accountAuth->emailUpdates[0]['email'] === 'yeni@kampus.test',
+];
+$accountControllerSource = (string)file_get_contents(__DIR__ . '/../app/Controllers/AccountController.php');
+assertTest(
+    "Hesap işlemleri AccountService'te; controller SupabaseClient'ı doğrudan kullanmaz",
+    !in_array(false, $accountChecks, true) && !str_contains($accountControllerSource, 'SupabaseClient'),
+    implode(', ', array_keys(array_filter($accountChecks, fn(bool $ok): bool => !$ok)))
+);
+
+// Kayıt RegistrationService'te: eksik alanlar 422 + alan hataları, listede olmayan üniversite 422,
+// kayıtlı e-posta (büyük/küçük harf farkıyla) 409; controller yalnızca yanıtı yazar.
+resetTestData();
+$registrationBase = [
+    'first_name' => 'Deniz', 'last_name' => 'Kaya', 'email' => 'deniz@kampus.test',
+    'password' => 'abc12345', 'password_confirmation' => 'abc12345', 'phone' => '05321234568',
+    'university_id' => '1', 'city' => 'Ankara', 'district' => 'Çankaya',
+    'neighborhood' => 'Merkez', 'street' => 'Bir sokak', 'zipcode' => '06100',
+];
+$registrationRejection = static function (array $input): ?\App\Services\RegistrationRejected {
+    try {
+        (new \App\Services\RegistrationService())->register($input);
+        return null;
+    } catch (\App\Services\RegistrationRejected $e) {
+        return $e;
+    }
+};
+$missingFields = $registrationRejection(['email' => 'x']);
+$unknownUniversity = $registrationRejection(['university_id' => '99999'] + $registrationBase);
+$firstRegistration = $registrationRejection($registrationBase);
+$repeatRegistration = $registrationRejection(['email' => 'DENIZ@kampus.test'] + $registrationBase);
+assertTest(
+    "Kayıt RegistrationService'te: 422 alan hataları, listede olmayan üniversite 422, kayıtlı e-posta 409",
+    $missingFields?->getCode() === 422 && isset($missingFields->fieldErrors['first_name'], $missingFields->fieldErrors['email'])
+        && $unknownUniversity?->getCode() === 422 && array_keys($unknownUniversity->fieldErrors) === ['university_id']
+        && $firstRegistration === null
+        && $repeatRegistration?->getCode() === 409 && array_keys($repeatRegistration->fieldErrors) === ['email']
+        && !str_contains((string)file_get_contents(__DIR__ . '/../app/Controllers/Api/AuthApiController.php'), 'Validator::make')
+);
+
+// Stok ekranı StockService'te: özet sayılar, sekme süzmesi ve elle stok hareketi kuralları.
+// Elle hareket yalnızca atanmış KAdmin'le, pozitif miktarla, kırtasiyedeki ürüne yapılır ve
+// stok_hareket kaydı oluşturur. Dönüş adresi yalnızca uygulamanın kendi sayfası olabilir.
+resetTestData();
+$stockService = new \App\Services\StockService();
+$stockOverview = $stockService->overview(1, '', '', \App\Services\StockService::TAB_ALL);
+$outOfStockOverview = $stockService->overview(1, '', '', \App\Services\StockService::TAB_OUT_OF_STOCK);
+$stockProductId = (int)($stockOverview['products'][0]['id'] ?? 0);
+$stockBefore = (float)((new Product())->find($stockProductId, 1)['current_stock'] ?? 0);
+$movementCountBefore = count((new StockMovement())->getAll(['product_id' => $stockProductId, 'store_id' => 1]));
+$stockRule = static function (callable $call): int|string {
+    try {
+        $call();
+        return 'ok';
+    } catch (DomainException $e) {
+        return $e->getCode() === 403 ? 403 : $e->getMessage();
+    }
+};
+$stockManager = new \App\Helpers\Actor('k1', 'kadmin', [1]);
+$stockRules = [
+    'oturum yok'          => $stockRule(fn() => $stockService->recordManualMovement(null, 1, $stockProductId, '2', 1, 'not')) === 403,
+    'genel admin'         => $stockRule(fn() => $stockService->recordManualMovement(new \App\Helpers\Actor('a1', 'admin'), 1, $stockProductId, '2', 1, 'not')) === 403,
+    'atanmamış kırtasiye' => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 2, $stockProductId, '2', 1, 'not')) === 403,
+    'sıfır miktar'        => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '0', 1, 'not')) === 'Miktar 1 veya daha büyük bir tam sayı olmalıdır.',
+    'sayı olmayan miktar' => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, 'iki', 1, 'not')) === 'Miktar 1 veya daha büyük bir tam sayı olmalıdır.',
+    'bilinmeyen ürün'     => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, 99999, '2', 1, 'not')) === 'Bu ürün seçili kırtasiyede bulunamadı.',
+    'giriş'               => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '3', 1, 'Elle giriş')) === 'ok',
+    'çıkış'               => $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '1', -1, 'Elle çıkış')) === 'ok',
+];
+$stockAfter = (float)((new Product())->find($stockProductId, 1)['current_stock'] ?? 0);
+$movementCountAfter = count((new StockMovement())->getAll(['product_id' => $stockProductId, 'store_id' => 1]));
+// Dönüş adresi isteğin sunucusuyla karşılaştırılır; APP_URL'deki adres farklı olabilir (localhost / 127.0.0.1).
+$savedHttpHost = $_SERVER['HTTP_HOST'] ?? null;
+$_SERVER['HTTP_HOST'] = '127.0.0.1:8000';
+$returnBasePath = rtrim('/' . trim((string)parse_url(base_url(), PHP_URL_PATH), '/'), '/');
+$returnOrigin = 'http://127.0.0.1:8000' . $returnBasePath;
+$returnChecks = [
+    'aynı sunucu'      => StockController::localReturnPath($returnOrigin . '/products/detail?id=3&store_id=2', '/products') === '/products/detail?id=3&store_id=2',
+    'başka site'       => StockController::localReturnPath('https://kotu.example/products', '/products') === '/products',
+    'başka port'       => StockController::localReturnPath('http://127.0.0.1:9999' . $returnBasePath . '/products/detail?id=3', '/products') === '/products',
+    'çift eğik çizgi'  => StockController::localReturnPath($returnOrigin . '//kotu.example', '/products') === '/products',
+    'dizi'             => StockController::localReturnPath(['dizi'], '/products') === '/products',
+    'yok'              => StockController::localReturnPath(null, '/products') === '/products',
+];
+$_SERVER['HTTP_HOST'] = '';
+$returnChecks['sunucu bilinmiyor'] = StockController::localReturnPath($returnOrigin . '/products/detail?id=3', '/products') === '/products';
+if ($savedHttpHost === null) {
+    unset($_SERVER['HTTP_HOST']);
+} else {
+    $_SERVER['HTTP_HOST'] = $savedHttpHost;
+}
+$stockRules['kesirli miktar'] = $stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, '2.5', 1, 'not')) === 'Miktar 1 veya daha büyük bir tam sayı olmalıdır.';
+$stockRules['yetersiz stok'] = str_starts_with((string)$stockRule(fn() => $stockService->recordManualMovement($stockManager, 1, $stockProductId, (string)((int)$stockAfter + 1), -1, 'not')), 'Yetersiz stok: ');
+assertTest(
+    "Stok ekranı StockService'te: özet ve sekme doğru; elle hareket kuralları, stok_hareket kaydı ve yerel dönüş adresi",
+    $stockProductId > 0
+        && $stockOverview['totalProductCount'] === count($stockOverview['products'])
+        && count($outOfStockOverview['products']) === $stockOverview['outOfStockCount']
+        && !in_array(false, $stockRules, true)
+        && abs($stockAfter - ($stockBefore + 2)) < 0.001
+        && $movementCountAfter === $movementCountBefore + 2
+        && !in_array(false, $returnChecks, true),
+    implode(', ', array_keys(array_filter($stockRules + $returnChecks, fn(bool $ok): bool => !$ok))) ?: null
+);
+
+// API'de kırtasiye/üniversite erişimi tek yerde (StoreAccessService): birden fazla kırtasiyeye
+// atanmış KAdmin hepsini görür (yalnızca birincisini değil); öğrenci kendi üniversitesini.
+resetTestData();
+$storeAccess = new \App\Services\StoreAccessService();
+$multiManager = \App\Helpers\Actor::fromUser(['id' => 'k9', 'role_slug' => 'kadmin', 'store_ids' => [1, 3]]);
+$accessStudent = \App\Helpers\Actor::fromUser(['id' => '3', 'role_slug' => 'uye', 'university_id' => 2]);
+$accessAdmin = \App\Helpers\Actor::fromUser(['id' => 'a1', 'role_slug' => 'admin']);
+$storeIdsOf = static fn(array $stores): array => array_map(fn(array $s): int => (int)$s['id'], $stores);
+$managedError = static function (callable $call): ?int {
+    try {
+        $call();
+        return null;
+    } catch (DomainException $e) {
+        return $e->getCode();
+    }
+};
+$apiControllerSources = implode('', array_map('file_get_contents', glob(__DIR__ . '/../app/Controllers/Api/*.php') ?: []));
+$accessChecks = [
+    'kadmin kırtasiyeleri'   => $storeIdsOf($storeAccess->visibleStores($multiManager)) === [1, 3],
+    'kadmin süzgeçli'        => $storeIdsOf($storeAccess->visibleStores($multiManager, 2)) === [3],
+    'kadmin ikinci kırtasiye' => $storeAccess->canViewStore($multiManager, ['id' => 3, 'university_id' => 2])
+        && !$storeAccess->canViewStore($multiManager, ['id' => 2, 'university_id' => 1]),
+    'kadmin üniversiteleri'  => $storeAccess->visibleUniversityIds($multiManager) === [1, 2],
+    'öğrenci kırtasiyeleri'  => $storeIdsOf($storeAccess->visibleStores($accessStudent)) === [3]
+        && $storeAccess->visibleStores($accessStudent, 1) === [],
+    'öğrenci üniversitesi'   => $storeAccess->canViewUniversity($accessStudent, 2) && !$storeAccess->canViewUniversity($accessStudent, 1),
+    'admin hepsi'            => count($storeAccess->visibleStores($accessAdmin)) === 3 && $storeAccess->visibleUniversityIds($accessAdmin) === null,
+    'yönetim kırtasiyesi'    => $storeAccess->managedStoreId($multiManager, null) === 1
+        && $storeAccess->managedStoreId($multiManager, 3) === 3
+        && $managedError(fn() => $storeAccess->managedStoreId($multiManager, 2)) === 403
+        && $managedError(fn() => $storeAccess->managedStoreId(\App\Helpers\Actor::fromUser(['id' => 'k0', 'role_slug' => 'kadmin']), null)) === 403
+        && $managedError(fn() => $storeAccess->managedStoreId($accessStudent, null)) === 403
+        && $storeAccess->managedStoreId($accessAdmin, null) === null,
+    'controller\'da rol dalı yok' => !str_contains($apiControllerSources, "(\$user['store_id'] ?? 0)")
+        && !str_contains($apiControllerSources, 'function assignedStoreId')
+        && !str_contains($apiControllerSources, 'function getAllowedUniversityId'),
+];
+assertTest(
+    "API kırtasiye/üniversite erişimi StoreAccessService'te; çok kırtasiyeli KAdmin hepsini görür",
+    !in_array(false, $accessChecks, true),
+    implode(', ', array_keys(array_filter($accessChecks, fn(bool $ok): bool => !$ok))) ?: null
+);
+
+// API (code-review düzeltmeleri): KAdmin atamaları oturumdaki kopyadan değil depodan okunur;
+// geçersiz ?store_id= 400 döner; /universities/{id}/stores KAdmin'e yalnızca atandığı kırtasiyeleri verir.
+resetTestData();
+$captureApi = static function (object $controller, string $method, array $args, array $query): array {
+    $savedGet = $_GET;
+    $_GET = $query;
+    try {
+        $controller->$method(...$args);
+        return [0, null];
+    } catch (CapturedApiResponse $r) {
+        return [$r->status, $r->data];
+    } finally {
+        $_GET = $savedGet;
+    }
+};
+$capturingProductApi = new class extends \App\Controllers\Api\ProductApiController {
+    protected function json(mixed $data, int $statusCode = 200): never
+    {
+        throw new CapturedApiResponse($data, $statusCode);
+    }
+};
+$capturingUniversityApi = new class extends \App\Controllers\Api\UniversityApiController {
+    protected function json(mixed $data, int $statusCode = 200): never
+    {
+        throw new CapturedApiResponse($data, $statusCode);
+    }
+};
+$apiManager = (new User())->storeUser([
+    'email' => 'api-kadmin@example.test', 'password' => 'Yonetici.2026', 'role_id' => 2,
+    'first_name' => 'Api', 'last_name' => 'Yonetici', 'store_ids' => [1, 3],
+]);
+Auth::login((new User())->find($apiManager['id']));
+[$beforeRevokeStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => '3']);
+(new User())->updateUser($apiManager['id'], ['first_name' => 'Api', 'last_name' => 'Yonetici', 'store_ids' => [1]]);
+[$afterRevokeStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => '3']);
+[$zeroStoreStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => '0']);
+[$textStoreStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => 'abc']);
+[$ownStoreStatus] = $captureApi($capturingProductApi, 'index', [], ['store_id' => '1']);
+[$universityStoresStatus, $universityStores] = $captureApi($capturingUniversityApi, 'stores', ['1'], []);
+Auth::logout();
+$universityStoreIds = array_map(fn(array $s): int => (int)$s['id'], $universityStores['data'] ?? []);
+assertTest(
+    "API: geri alınan KAdmin ataması hemen geçerli, geçersiz store_id 400, üniversitenin kırtasiyeleri KAdmin'e süzülür",
+    $beforeRevokeStatus === 200 && $afterRevokeStatus === 403
+        && $zeroStoreStatus === 400 && $textStoreStatus === 400 && $ownStoreStatus === 200
+        && $universityStoresStatus === 200 && $universityStoreIds === [1],
+    json_encode([$beforeRevokeStatus, $afterRevokeStatus, $zeroStoreStatus, $textStoreStatus, $ownStoreStatus, $universityStoresStatus, $universityStoreIds])
+);
+
+// Pano: grafik verisi inline script yerine canvas özniteliklerinde, kaçışlı JSON olarak gelir;
+// sayaç ve grafikler public/assets/js/dashboard.js modülündedir.
+[$dashboardHtml, $dashboardWarnings] = renderPanelView('dashboard/index', [
+    'stats'               => ['total_stock_items' => 3],
+    'recentActivities'    => [['type' => 'in', 'product_name' => null, 'description' => null, 'quantity' => 2, 'created_at' => null]],
+    'criticalStocks'      => [],
+    'criticalThreshold'   => 5,
+    'chartTrendLabels'    => ['2026-10', '2026-11'],
+    'chartTrendData'      => [1, 4],
+    'chartCategoryLabels' => ['Defter "A4"</script>'],
+    'chartCategoryData'   => [7],
+]);
+$dashboardCategoryAttr = preg_match('#<canvas id="categoryChart" data-labels="([^"]*)"#', $dashboardHtml, $dashboardMatch)
+    ? json_decode(html_entity_decode($dashboardMatch[1], ENT_QUOTES, 'UTF-8'), true)
+    : null;
+assertTest(
+    'Pano: grafik verisi data özniteliğinde kaçışlı JSON, inline script yok, bilinmeyen ürün adı "—"',
+    $dashboardWarnings === []
+        && $dashboardCategoryAttr === ['Defter "A4"</script>']
+        && str_contains($dashboardHtml, 'data-values="[1,4]"')
+        && !str_contains($dashboardHtml, '<script')
+        && !str_contains($dashboardHtml, '</script>"')
+        && str_contains($dashboardHtml, 'me-1" aria-hidden="true"></i>—')
+        && str_contains($dashboardHtml, 'data-count="3"'),
+    implode("\n   ", $dashboardWarnings) ?: null
+);
+
+// View'lar 300 satırı geçmez; inline <style>, gövdeli <script> ve on* işleyicisi yoktur.
+// Tek istisna footer'daki importmap'tir (betik değil, modül adreslerini veren JSON).
+$viewProblems = [];
+$viewIterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__ . '/../app/Views', FilesystemIterator::SKIP_DOTS));
+foreach ($viewIterator as $viewFileInfo) {
+    if ($viewFileInfo->getExtension() !== 'php') {
+        continue;
+    }
+    $viewName = str_replace('\\', '/', substr($viewFileInfo->getPathname(), strlen(__DIR__ . '/../app/Views/')));
+    $viewSource = (string)file_get_contents($viewFileInfo->getPathname());
+    if (substr_count($viewSource, "\n") > 300) {
+        $viewProblems[] = "{$viewName}: 300 satırı geçiyor";
+    }
+    if (preg_match('#<style\b#i', $viewSource)) {
+        $viewProblems[] = "{$viewName}: inline <style>";
+    }
+    if (preg_match_all('#<script\b([^>]*)>#i', $viewSource, $scriptTags)) {
+        foreach ($scriptTags[1] as $scriptAttributes) {
+            if (!str_contains($scriptAttributes, 'src=') && !str_contains($scriptAttributes, 'type="importmap"')) {
+                $viewProblems[] = "{$viewName}: gövdeli <script>";
+            }
+        }
+    }
+    if (preg_match('#<[a-z][^>]*\son[a-z]+\s*=#i', $viewSource)) {
+        $viewProblems[] = "{$viewName}: on* işleyicisi";
+    }
+}
+assertTest(
+    "View'lar 300 satırın altında; inline stil, betik ve on* işleyicisi yok",
+    $viewProblems === [],
+    implode("\n   ", $viewProblems) ?: null
+);
+
+// Yetki kontrolü tek yerde: constructor'da Auth::requireRole/requireAuth yapan controller,
+// metotlarında bunu tekrarlamaz (denyManagementWrite rol değil yazma izni kontrolüdür, sayılmaz).
+$doubleAuthProblems = [];
+foreach (glob(__DIR__ . '/../app/Controllers/*.php') ?: [] as $controllerFile) {
+    $controllerSource = (string)file_get_contents($controllerFile);
+    if (!preg_match('#function __construct\(\)[^{]*\{(.*?)\n    \}#s', $controllerSource, $constructorMatch)
+        || !preg_match('#Auth::require(Role|Auth)\(#', $constructorMatch[1])) {
+        continue;
+    }
+    $methodsSource = str_replace($constructorMatch[0], '', $controllerSource);
+    if (preg_match_all('#Auth::require(Role|Auth)\(#', $methodsSource) > 0) {
+        $doubleAuthProblems[] = basename($controllerFile);
+    }
+}
+assertTest(
+    "Controller'larda çift yetki kontrolü yok (constructor'da rol kontrolü varsa metotlarda tekrarlanmaz)",
+    $doubleAuthProblems === [],
+    implode(', ', $doubleAuthProblems) ?: null
+);
+
 echo "\n-----------------------------------------------\n";
-echo "SONUÇ: {$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
+echo "SONUÇ:{$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
 echo "===============================================\n";
 
 exit($testsFailed > 0 ? 1 : 0);

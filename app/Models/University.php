@@ -19,13 +19,9 @@ class University
         $this->repository = $repository ?? Repositories::universities();
     }
 
-    public function getAll(bool $onlyActive = true): array
+    public function getAll(): array
     {
-        $rows = $this->repository->findAll();
-        if ($onlyActive) {
-            $rows = array_values(array_filter($rows, fn(array $r): bool => (int)$r['is_active'] === 1));
-        }
-        return $rows;
+        return $this->repository->findAll();
     }
 
     public function find(int $id): ?array
@@ -38,8 +34,8 @@ class University
         return $this->repository->create([
             'name'    => trim((string)($data['name'] ?? '')),
             'city'    => trim((string)($data['city'] ?? '')),
-            'address' => trim((string)($data['address'] ?? '')),
-            'phone'   => trim((string)($data['phone'] ?? '')),
+            'address' => trim((string)($data['address'] ?? '')) ?: null,
+            'phone'   => trim((string)($data['phone'] ?? '')) ?: null,
         ]);
     }
 }

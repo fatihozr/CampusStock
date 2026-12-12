@@ -1,4 +1,8 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+
+declare(strict_types=1);
+
+include dirname(__DIR__) . '/partials/header.php'; ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
 <div class="app-wrapper">
@@ -18,7 +22,7 @@
                     <form method="GET" action="<?= base_url('products/movements') ?>" class="row g-2 align-items-center">
                         <?php if ($selectedStoreId !== null): ?><input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>"><?php endif; ?>
                         <div class="col-md-6">
-                            <select name="product_id" class="form-select" onchange="this.form.submit()">
+                            <select name="product_id" class="form-select" data-auto-submit>
                                 <option value="">Tüm ürünler</option>
                                 <?php foreach ($products as $product): ?>
                                     <option value="<?= (int)$product['id'] ?>" <?= $selectedId === (int)$product['id'] ? 'selected' : '' ?>><?= e($product['name']) ?></option>
@@ -44,8 +48,8 @@
                                 ?>
                                 <tr>
                                     <td><?= e($movement['created_at'] ?? '') ?></td>
-                                    <td><a href="<?= base_url('products/detail?id=' . (int)$movement['product_id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>" class="text-decoration-none"><?= e($movement['product_name'] ?? 'Ürün') ?></a></td>
-                                    <td><?= e($movement['store_name'] ?? '') ?></td>
+                                    <td><a href="<?= base_url('products/detail?id=' . (int)$movement['product_id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>" class="text-decoration-none"><?= e($movement['product_name'] ?? '—') ?></a></td>
+                                    <td><?= e($movement['store_name'] ?? '—') ?></td>
                                     <td>
                                         <span class="badge <?= $isIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $isIncome ? 'Giriş' : 'Çıkış' ?></span>
                                         <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? '') ?></div>

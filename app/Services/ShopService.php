@@ -45,8 +45,7 @@ final class ShopService
         $store = $this->stores->find($storeId);
         if (
             !$store ||
-            (int)($store['university_id'] ?? 0) !== $universityId ||
-            (int)($store['is_active'] ?? 1) !== 1
+            (int)($store['university_id'] ?? 0) !== $universityId
         ) {
             return null;
         }
@@ -78,9 +77,8 @@ final class ShopService
         if ($selectedStore !== null) {
             $storeId = (int)$selectedStore['id'];
             $products = array_values(array_filter(
-                $this->products->getAll(['store_id' => $storeId, 'status' => 'active']),
-                static fn(array $product): bool => ($product['status'] ?? 'active') === 'active'
-                    && (float)($product['current_stock'] ?? 0) > 0
+                $this->products->getAll(['store_id' => $storeId]),
+                static fn(array $product): bool => (float)($product['current_stock'] ?? 0) > 0
             ));
             $cart = $this->cart->getForStore($userId, $storeId);
         }

@@ -8,7 +8,7 @@ use App\Services\SupabaseClient;
 
 /**
  * Kırtasiye verisi Supabase'de: kirtasiye (ad, adres, telefon, vergi_no, calisma_saatleri
- * "08:30 - 19:00" biçiminde, universite_id); üniversite adı universite'den.
+ * "08:30 - 19:00" biçiminde, universite_id); üniversite adı universite'den. Boş alanlar null döner.
  */
 final class SupabaseStoreRepository implements StoreRepository
 {
@@ -71,7 +71,9 @@ final class SupabaseStoreRepository implements StoreRepository
             'adres'            => $store['address'],
             'telefon'          => $store['phone'],
             'vergi_no'         => $store['tax_number'],
-            'calisma_saatleri' => $store['opens_at'] . ' - ' . $store['closes_at'],
+            'calisma_saatleri' => $store['opens_at'] !== null || $store['closes_at'] !== null
+                ? ($store['opens_at'] ?? '') . ' - ' . ($store['closes_at'] ?? '')
+                : null,
             'universite_id'    => $store['university_id'],
         ]);
 
@@ -85,31 +87,36 @@ final class SupabaseStoreRepository implements StoreRepository
     private function formatRow(array $r, array $universityNames): array
     {
         $universityId = !empty($r['universite_id']) ? (int)$r['universite_id'] : null;
-        $hours = (string)($r['calisma_saatleri'] ?? '08:30 - 19:00');
-        $opens = '08:30';
-        $closes = '19:00';
-        if (str_contains($hours, '-')) {
-            $parts = array_map('trim', explode('-', $hours, 2));
-            if ($parts[0] !== '') {
-                $opens = $parts[0];
-            }
-            if (($parts[1] ?? '') !== '') {
-                $closes = $parts[1];
-            }
-        }
+        [$opens, $closes] = self::splitHours($r['calisma_saatleri'] ?? null);
 
         return [
             'id'              => (int)($r['kirtasiye_id'] ?? 0),
             'university_id'   => $universityId,
-            'university_name' => $universityId !== null ? ($universityNames[$universityId] ?? 'Üniversite #' . $universityId) : 'Bağımsız Şube',
+            'university_name' => $universityId !== null ? self::nullIfEmpty($universityNames[$universityId] ?? null) : null,
             'name'            => (string)($r['ad'] ?? ''),
-            'address'         => (string)($r['adres'] ?? ''),
-            'phone'           => (string)($r['telefon'] ?? ''),
-            'tax_number'      => (string)($r['vergi_no'] ?? ''),
+            'address'         => self::nullIfEmpty($r['adres'] ?? null),
+            'phone'           => self::nullIfEmpty($r['telefon'] ?? null),
+            'tax_number'      => self::nullIfEmpty($r['vergi_no'] ?? null),
             'opens_at'        => $opens,
             'closes_at'       => $closes,
-            'is_active'       => 1,
         ];
+    }
+
+    /**
+     * "08:30 - 19:00" metnini açılış ve kapanış saatine ayırır; bilinmeyen kısım null döner.
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    private static function splitHours(mixed $hours): array
+    {
+        $parts = explode('-', (string)$hours, 2);
+        return [self::nullIfEmpty($parts[0]), self::nullIfEmpty($parts[1] ?? null)];
+    }
+
+    private static function nullIfEmpty(mixed $value): ?string
+    {
+        $text = trim((string)$value);
+        return $text !== '' ? $text : null;
     }
 
     private function client(): SupabaseClient

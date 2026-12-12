@@ -13,7 +13,8 @@ use DateTimeImmutable;
  *
  * Sipariş satırı (findAll): id, delivery_type, shipping_fee, student_id, student_full_name,
  * student_phone, student_email, store_id, store_name, total_amount, payment_status,
- * payment_method, order_status, created_at.
+ * payment_method, order_status, created_at. Bilinmeyen alan (ödeme kaydı, öğrenci, kırtasiye adı)
+ * null döner.
  */
 interface OrderRepository
 {
@@ -41,7 +42,7 @@ interface OrderRepository
     public function findAll(array $filters, int $limit, int $offset): array;
 
     /**
-     * Sipariş kalemleri: id, order_id, product_id, product_name, quantity, unit_price, line_total, image_url.
+     * Sipariş kalemleri: order_id, product_id, product_name, quantity, unit_price, line_total, image_url. Ürün bulunamazsa product_name null olur.
      *
      * @return list<array<string, mixed>>
      */

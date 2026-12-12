@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Öğrenci mağazası (/shop). Veri ShopController/ShopService'ten gelir; bölümler shop/partials altında.
  * Stil public/assets/css/shop.css, davranış public/assets/js/shop.js (ES modülü).
@@ -28,7 +31,7 @@ include dirname(__DIR__) . '/partials/header.php';
         </div>
     <?php endif; ?>
 
-    <?php if (empty($currentUser['universite_id'])): ?>
+    <?php if (empty($currentUser['university_id'])): ?>
         <div class="alert alert-info" role="status">
             Sipariş verebilmek için hesabınıza üniversite bilgisi tanımlanmalıdır.
         </div>

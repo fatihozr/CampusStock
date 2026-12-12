@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * @var list<array<string, mixed>>       $orders
  * @var list<\App\Enums\OrderStatus>     $statuses

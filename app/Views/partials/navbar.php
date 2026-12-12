@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 use App\Helpers\Auth;
 use App\Models\Product;
 
@@ -9,8 +12,8 @@ $currentUser = Auth::user() ?? [
     'email'      => 'oturum@kapali'
 ];
 
-$firstName = $currentUser['first_name'] ?? 'Misafir';
-$lastName  = $currentUser['last_name'] ?? '';
+$firstName = (string)($currentUser['first_name'] ?? 'Misafir');
+$lastName  = (string)($currentUser['last_name'] ?? '');
 $initials  = mb_substr($firstName, 0, 1, 'UTF-8') . (mb_strlen($lastName, 'UTF-8') > 0 ? mb_substr($lastName, 0, 1, 'UTF-8') : '');
 $fullName  = trim($firstName . ' ' . $lastName);
 $roleName  = $currentUser['role_name'] ?? 'Kullanıcı';

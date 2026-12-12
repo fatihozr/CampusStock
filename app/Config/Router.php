@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Config;
 
 class Router
@@ -63,7 +65,7 @@ class Router
     {
         $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         $rawPath       = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-        $requestUri    = rawurldecode($rawPath);
+        $requestUri    = rawurldecode(is_string($rawPath) ? $rawPath : '/');
 
         $scriptName = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
         if ($scriptName !== '/' && $scriptName !== '.' && str_starts_with($requestUri, $scriptName)) {

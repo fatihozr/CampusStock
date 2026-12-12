@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers\Api;
 
 use App\Models\Product;
@@ -22,15 +24,14 @@ class ProductApiController extends BaseApiController
     {
         $authUser = $this->requireRoleUser(['admin', 'kadmin']);
         $filters = [
-            'search'      => $_GET['q'] ?? ($_GET['search'] ?? null),
+            'search'      => is_string($_GET['q'] ?? null) ? $_GET['q'] : (is_string($_GET['search'] ?? null) ? $_GET['search'] : null),
             'category_id' => !empty($_GET['category_id']) ? (int)$_GET['category_id'] : null,
             'limit'       => !empty($_GET['limit']) ? (int)$_GET['limit'] : 100,
             'offset'      => !empty($_GET['offset']) ? (int)$_GET['offset'] : 0,
         ];
-        if (($authUser['role_slug'] ?? '') === 'kadmin') {
-            $filters['store_id'] = $this->assignedStoreId($authUser);
-        } elseif (!empty($_GET['store_id'])) {
-            $filters['store_id'] = (int)$_GET['store_id'];
+        $storeId = $this->managedStoreId($authUser);
+        if ($storeId !== null) {
+            $filters['store_id'] = $storeId;
         }
 
         $products = array_map(
@@ -58,10 +59,7 @@ class ProductApiController extends BaseApiController
             $this->error('Geçersiz ürün kimliği (ID)', 400);
         }
 
-        $storeId = ($authUser['role_slug'] ?? '') === 'kadmin'
-            ? $this->assignedStoreId($authUser)
-            : null;
-        $product = $this->productModel->find($productId, $storeId);
+        $product = $this->productModel->find($productId, $this->managedStoreId($authUser));
         if (!$product) {
             $this->error('Ürün bulunamadı', 404);
         }
@@ -111,38 +109,14 @@ class ProductApiController extends BaseApiController
             'name'          => (string)$product['name'],
             'description'   => (string)($product['description'] ?? ''),
             'category_id'   => (int)$product['category_id'],
-            'category_name' => (string)$product['category_name'],
+            'category_name' => $product['category_name'],
             'image_url'     => (string)($product['image_url'] ?? ''),
-            'store_id'      => (int)$product['store_id'],
+            'store_id'      => $product['store_id'] !== null ? (int)$product['store_id'] : null,
             'sale_price'    => (float)$product['sale_price'],
             'current_stock' => (float)$product['current_stock'],
         ];
     }
 
-    private function assignedStoreId(array $user): int
-    {
-        $storeIds = $user['kirtasiye_ids'] ?? [];
-        if (!is_array($storeIds)) {
-            $storeIds = [$storeIds];
-        }
-        if ($storeIds === [] && !empty($user['kirtasiye_id'])) {
-            $storeIds[] = $user['kirtasiye_id'];
-        }
-        $storeIds = array_values(array_unique(array_filter(
-            array_map('intval', $storeIds),
-            fn(int $id): bool => $id > 0
-        )));
 
-        if ($storeIds === []) {
-            $this->error('Bu Kırtasiye Yöneticisine kırtasiye atanmamış.', 403);
-        }
-
-        $requestedId = array_key_exists('store_id', $_GET) ? (int)$_GET['store_id'] : null;
-        if ($requestedId !== null && !in_array($requestedId, $storeIds, true)) {
-            $this->error('Bu kırtasiyeye erişim yetkiniz bulunmamaktadır.', 403);
-        }
-
-        return $requestedId ?? $storeIds[0];
-    }
 }
 

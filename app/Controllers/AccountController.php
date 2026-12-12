@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Enums\OrderStatus;
@@ -8,11 +10,9 @@ use App\Helpers\Auth;
 use App\Helpers\Validator;
 use App\Models\Order;
 use App\Models\University;
-use App\Models\User;
+use App\Services\AccountService;
 use App\Services\ReturnService;
-use App\Services\SupabaseClient;
 use DomainException;
-use RuntimeException;
 use Throwable;
 
 class AccountController
@@ -38,43 +38,19 @@ class AccountController
     {
         Auth::requireRole('uye');
 
-        $rawUniversityId = $_POST['universite_id'] ?? null;
-        $universityId = is_scalar($rawUniversityId)
-            ? filter_var((string)$rawUniversityId, FILTER_VALIDATE_INT)
-            : false;
-        if ($universityId === false || $universityId <= 0) {
-            $_SESSION['flash_error'] = 'Lütfen listeden geçerli bir üniversite seçin.';
-            redirect('/account/university');
-        }
-
-        $universities = (new University())->getAll();
-        $isAvailable = false;
-        foreach ($universities as $university) {
-            if ((int)$university['id'] === $universityId) {
-                $isAvailable = true;
-                break;
-            }
-        }
-        if (!$isAvailable) {
-            $_SESSION['flash_error'] = 'Seçilen üniversite listede bulunamadı. Lütfen tekrar seçin.';
-            redirect('/account/university');
-        }
-
         $user = Auth::user() ?? [];
         try {
-            $updated = (new User())->updateUniversity($user['id'] ?? '', $universityId, $user);
+            $universityId = (new AccountService())->changeUniversity((string)($user['id'] ?? ''), $_POST['university_id'] ?? null, $user);
+        } catch (DomainException $e) {
+            $_SESSION['flash_error'] = $e->getMessage();
+            redirect('/account/university');
         } catch (Throwable $e) {
             error_log('Öğrenci üniversite bilgisi güncellenemedi: ' . $e->getMessage());
             $_SESSION['flash_error'] = 'Üniversite seçimi kaydedilemedi. Lütfen daha sonra tekrar deneyin.';
             redirect('/account/university');
         }
 
-        if (!$updated) {
-            $_SESSION['flash_error'] = 'Üniversite seçimi kaydedilemedi. Lütfen tekrar deneyin.';
-            redirect('/account/university');
-        }
-
-        $_SESSION['user']['universite_id'] = $universityId;
+        $_SESSION['user']['university_id'] = $universityId;
         $_SESSION['flash_success'] = 'Üniversite seçiminiz kaydedildi. Mağaza ve stok listeleri buna göre güncellendi.';
         redirect('/dashboard');
     }
@@ -161,59 +137,20 @@ class AccountController
     {
         Auth::requireAuth();
 
-        $currentEmail = trim((string)($_POST['current_email'] ?? ''));
-        $currentPassword = (string)($_POST['current_password'] ?? '');
-        $newEmail = trim((string)($_POST['new_email'] ?? ''));
-        $userId = (string)(Auth::user()['id'] ?? '');
-
-        if (
-            $userId === '' ||
-            filter_var($currentEmail, FILTER_VALIDATE_EMAIL) === false ||
-            $currentPassword === '' ||
-            filter_var($newEmail, FILTER_VALIDATE_EMAIL) === false
-        ) {
-            $_SESSION['flash_error'] = 'Mevcut e-posta, şifre ve geçerli yeni e-posta gereklidir.';
-            redirect('/account/email');
-        }
-
-        if (strcasecmp($currentEmail, $newEmail) === 0) {
-            $_SESSION['flash_error'] = 'Yeni e-posta mevcut e-postadan farklı olmalıdır.';
-            redirect('/account/email');
-        }
-
-        $supabase = SupabaseClient::getInstance();
-
+        $input = static fn(string $key): string => is_string($_POST[$key] ?? null) ? $_POST[$key] : '';
         try {
-            $reauth = $supabase->authSignInWithPassword($currentEmail, $currentPassword);
-        } catch (RuntimeException $e) {
-            if (in_array($e->getCode(), [400, 401], true)) {
-                $_SESSION['flash_error'] = 'Mevcut e-posta veya şifre doğrulanamadı.';
-            } else {
-                error_log('E-posta değişikliği için yeniden doğrulama başarısız: ' . $e->getMessage());
-                $_SESSION['flash_error'] = 'Hesap doğrulaması yapılamadı. Lütfen daha sonra tekrar deneyin.';
-            }
+            (new AccountService())->requestEmailChange(
+                (string)(Auth::user()['id'] ?? ''),
+                $input('current_email'),
+                $input('current_password'),
+                $input('new_email')
+            );
+        } catch (DomainException $e) {
+            $_SESSION['flash_error'] = $e->getMessage();
             redirect('/account/email');
-        }
-
-        if ((string)($reauth['user']['id'] ?? '') !== $userId) {
-            $_SESSION['flash_error'] = 'Girilen bilgiler oturum açmış kullanıcıya ait değil.';
-            redirect('/account/email');
-        }
-
-        $accessToken = (string)($reauth['access_token'] ?? '');
-        if ($accessToken === '') {
-            throw new RuntimeException('Supabase doğrulaması erişim belirteci döndürmedi.');
-        }
-
-        try {
-            $supabase->authUpdateCurrentUserWithAccessToken($accessToken, ['email' => $newEmail]);
-        } catch (RuntimeException $e) {
-            if (in_array($e->getCode(), [400, 422], true)) {
-                $_SESSION['flash_error'] = 'Yeni e-posta adresi kullanılamıyor veya başka bir hesaba bağlı.';
-            } else {
-                error_log('E-posta değişikliği isteği başarısız: ' . $e->getMessage());
-                $_SESSION['flash_error'] = 'E-posta değişikliği başlatılamadı. Lütfen daha sonra tekrar deneyin.';
-            }
+        } catch (Throwable $e) {
+            error_log('E-posta değişikliği başlatılamadı: ' . $e->getMessage());
+            $_SESSION['flash_error'] = 'E-posta değişikliği başlatılamadı. Lütfen daha sonra tekrar deneyin.';
             redirect('/account/email');
         }
 

@@ -733,11 +733,6 @@ a:hover { color: var(--c-primary-hover); }
     }
 }
 
-/* Fix for TomSelect Dropdown overlapping */
-.ts-dropdown {
-    z-index: 9999 !important;
-}
-
 /* 9. WCAG 2.2 AA ACCESSIBILITY & RESPONSIVE POLISH */
 .skip-link:focus {
     position: fixed !important;

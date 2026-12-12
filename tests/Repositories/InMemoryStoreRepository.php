@@ -43,16 +43,13 @@ final class InMemoryStoreRepository implements StoreRepository
         return [
             'id'              => $s['id'],
             'university_id'   => $univId,
-            'university_name' => $univId !== null
-                ? ($this->db->universities[$univId]['name'] ?? 'Üniversite #' . $univId)
-                : 'Bağımsız Şube',
+            'university_name' => $univId !== null ? ($this->db->universities[$univId]['name'] ?? null) : null,
             'name'            => $s['name'],
             'address'         => $s['address'],
             'phone'           => $s['phone'],
             'tax_number'      => $s['tax_number'],
             'opens_at'        => $s['opens_at'],
             'closes_at'       => $s['closes_at'],
-            'is_active'       => 1,
         ];
     }
 }

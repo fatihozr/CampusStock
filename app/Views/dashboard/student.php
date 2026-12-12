@@ -1,4 +1,8 @@
-<?php include dirname(__DIR__) . '/partials/header.php'; ?>
+<?php
+
+declare(strict_types=1);
+
+include dirname(__DIR__) . '/partials/header.php'; ?>
 
 <main id="main-content" class="container py-4">
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
@@ -24,7 +28,7 @@
         </div>
     </header>
 
-    <?php if (empty($currentUser['universite_id'])): ?>
+    <?php if (empty($currentUser['university_id'])): ?>
         <div class="alert alert-info" role="status">
             Üniversite hesabına henüz bağlanmamış. Kampüs kırtasiyelerini görebilmek için profilindeki üniversite bilgisinin tanımlanması gerekiyor.
         </div>
@@ -49,7 +53,7 @@
                                             <i class="bi bi-shop fs-4"></i>
                                         </div>
                                         <div>
-                                            <h3 class="h6 fw-bold mb-1"><?= e($store['name'] ?? 'Kampüs Kırtasiyesi') ?></h3>
+                                            <h3 class="h6 fw-bold mb-1"><?= e($store['name'] ?? '—') ?></h3>
                                             <p class="text-muted small mb-0"><?= e($store['address'] ?? 'Adres bilgisi bulunmuyor.') ?></p>
                                         </div>
                                     </div>
@@ -96,7 +100,7 @@
                             <?php foreach ($orders as $order): ?>
                                 <tr>
                                     <td class="fw-semibold"><?= e($order['order_no'] ?? ('#' . ($order['id'] ?? ''))) ?></td>
-                                    <td><?= e($order['store_name'] ?? 'Kampüs Kırtasiyesi') ?></td>
+                                    <td><?= e($order['store_name'] ?? '—') ?></td>
                                     <td><span class="badge text-bg-secondary"><?= e($order['order_status'] ?? 'Durum bilinmiyor') ?></span></td>
                                     <td><?= !empty($order['created_at']) ? e(date('d.m.Y H:i', strtotime($order['created_at']))) : '—' ?></td>
                                     <td class="text-end"><?= number_format((float)($order['final_amount'] ?? $order['total_amount'] ?? 0), 2, ',', '.') ?> ₺</td>

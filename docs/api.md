@@ -46,6 +46,8 @@ Hata durumunda:
   - `category_id`: Belirli bir kategorideki ürünler (Örn: `?category_id=2`)
   - `limit`: Sayfa başı kayıt (Varsayılan: `100`)
   - `offset`: Sayfalama başlangıcı (Varsayılan: `0`)
+  - `store_id`: Yalnızca bu kırtasiyenin ürünleri. Genel Admin her kırtasiyeyi seçebilir (verilmezse tümü); Kırtasiye Yöneticisi yalnızca atandığı kırtasiyeleri seçebilir (verilmezse ilk ataması, atanmadığı kırtasiye `403`). Pozitif tam sayı değilse (`0`, `abc`) `400`. Atamalar her istekte veritabanından okunur; geri alınan atama oturum kapanmadan geçerli olur.
+- **Davranış değişikliği (2026-12-12):** `q`/`search` metin değilse (ör. `q[]=`) yok sayılır.
 
 **Başarılı Yanıt Örneği (`200 OK`):**
 ```json
@@ -72,12 +74,15 @@ Hata durumunda:
   }
 }
 ```
+- Hiçbir kırtasiyede stok satırı olmayan üründe `store_id`, kategorisi bulunamayan üründe `category_name` `null` döner (önceden `1` ve "Genel Kırtasiye" uyduruluyordu; 2026-12-11).
+- `total` süzgece (arama, kategori, kırtasiye) uyan ürünlerin toplam sayısıdır; `limit` ve `offset` onu etkilemez. **Yanıt değişikliği (2026-12-11):** önceden yalnızca dönen sayfadaki ürün sayısını veriyordu.
 
 ---
 
 ### 2.2 Tekil Ürün Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/products/{id}`
+- **Query:** `store_id` 2.1'deki gibi seçilir; ürün o kırtasiyedeki stok ve fiyatıyla döner. **Davranış değişikliği (2026-12-12):** Genel Admin artık `?store_id=` verebilir (önceden yok sayılıyordu).
 
 ---
 
@@ -140,11 +145,11 @@ Hata durumunda:
   "success": true,
   "message": "Kategoriler listelendi",
   "data": [
-    { "id": 1, "name": "Kalem & Yazı Gereçleri", "slug": "kalem-yaz-gere-leri", "description": "", "product_count": 4 }
+    { "id": 1, "name": "Kalem & Yazı Gereçleri", "slug": "kalem-yaz-gere-leri", "product_count": 4 }
   ]
 }
 ```
-`description` Supabase'de tutulmuyor, boş döner. Yanıtta artık `kategori_id` / `kategori_adi` tekrarı yoktur.
+**Yanıt değişikliği (2026-12-11):** Supabase'de karşılığı olmayan `description` alanı kaldırıldı. Yanıtta artık `kategori_id` / `kategori_adi` tekrarı yoktur.
 
 ---
 
@@ -199,6 +204,7 @@ Veritabanında boş olan alanlar `null` döner.
 - **Günlük sipariş raporu:** `GET /api/v1/reports/daily-z-report?date=2026-11-18` → `{"date": "2026-11-18", "total_orders_count": 2, "total_revenue": 1050.0}`. İptal edilen siparişler sayılmaz. Gün Europe/Istanbul saatiyle 00:00'dan ertesi 00:00'a kadardır. Tarih `YYYY-AA-GG` değilse veya takvimde yoksa (ör. `2026-02-30`) `422`.
 - **En Çok Satan Ürünler:** `GET /api/v1/reports/top-selling?limit=10` (iptal edilen siparişler hariç; adı bulunamayan ürünün `product_name` değeri `null`)
 - **Tahmini Stok Satış Değeri:** `GET /api/v1/reports/inventory-valuation` (`estimated_retail_value`: her stok satırının miktarı × o kırtasiyedeki fiyatı)
+- **Kırtasiye seçimi:** Üç rapor da `?store_id=` alır (2.1'deki kural). **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi önceden yalnızca ilk atandığı kırtasiyenin raporunu alabiliyordu; artık atandığı her kırtasiyeyi seçebilir, atanmadığı kırtasiye `403`. Genel Admin `store_id` vermezse rapor önceki gibi tüm kırtasiyeleri kapsar.
 
 ---
 
@@ -246,13 +252,14 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
       "role_id": 3,
       "role_slug": "uye",
       "role_name": "Üye (Öğrenci / Müşteri)",
-      "kirtasiye_id": null,
-      "kirtasiye_ids": []
+      "store_ids": []
     }
   }
 }
 ```
 - **Yanıt değişikliği (5. aşama):** `token` artık Supabase oturum token'ıdır (önceden 30 gün geçerli `cs_...`). `expires_at` ISO 8601 biçimindedir (önceden `2026-12-23 19:58:25`). Yeni alanlar: `expires_in` (saniye) ve `refresh_token`.
+- **Yanıt değişikliği (2026-12-11):** `user.kirtasiye_id` ve `user.kirtasiye_ids` alanlarının adı `store_id` ve `store_ids` oldu.
+- **Yanıt değişikliği (2026-12-12):** `user.store_id` kaldırıldı; `store_ids[0]`'ı tekrar ediyordu. Kırtasiye atamaları yalnızca `store_ids` dizisindedir (üyede boş dizi).
 - **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı.
 
 ### 7.1a Token Yenile (Refresh)
@@ -304,6 +311,8 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Endpoint:** `/api/v1/auth/me`
 - **Header:** `Authorization: Bearer <token>`
 - **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı.
+- **Yanıt değişikliği (2026-12-11):** Profil anahtarları İngilizcedir: `kirtasiye_id` → `store_id`, `kirtasiye_ids` → `store_ids`, `universite_id` → `university_id`, `il`/`ilce`/`mahalle`/`sokak`/`zipcode` → `city`/`district`/`neighborhood`/`street`/`zip_code`. Veritabanında karşılığı olmayan `status` (her zaman `active`) kaldırıldı; boş telefon ve adres alanları `null` döner.
+- **Yanıt değişikliği (2026-12-12):** `store_id` kaldırıldı (yalnızca `store_ids`); üye profilinde `store_ids` boş dizidir.
 
 ### 7.4 Çıkış Yap (Logout)
 - **Metot:** `POST`
@@ -324,16 +333,17 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/universities`
 - **Oturum yoksa:** Kayıt formu için herkese açık liste; yalnızca `id`, `name`, `city` döner, ada göre sıralıdır.
-- **Oturum varsa:** Yönetici tüm üniversiteleri, öğrenci ve kırtasiye yöneticisi yalnızca kendi üniversitesini görür.
+- **Oturum varsa:** Genel Admin tüm üniversiteleri, öğrenci kendi üniversitesini, Kırtasiye Yöneticisi atandığı kırtasiyelerin üniversitelerini görür. Görmediği üniversitenin detayı ve mağaza listesi (8.2, 8.3) `404` döner. **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi önceden yalnızca ilk atandığı kırtasiyenin üniversitesini görüyordu.
 
 ### 8.2 Üniversite Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/universities/{id}`
-- **Alanlar:** `id`, `name`, `city`, `address`, `phone`, `code` (addan türetilir), `is_active` (Supabase'de kolonu yok, her zaman `1`). Türkçe tekrarlar (`universite_id`, `ad`, `il`, `adres`, `telefon`) 7. aşamada kaldırıldı.
+- **Alanlar:** `id`, `name`, `city`, `address`, `phone` (adres ve telefon bilinmiyorsa `null`). **Yanıt değişikliği (2026-12-11):** Supabase'de karşılığı olmayan `code` (addan türetiliyordu) ve `is_active` (her zaman `1`) kaldırıldı; `?all` parametresinin etkisi yoktu, kalktı. Türkçe tekrarlar (`universite_id`, `ad`, `il`, `adres`, `telefon`) 7. aşamada kaldırıldı.
 
 ### 8.3 Üniversiteye Ait Mağazaları Listele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/universities/{id}/stores`
+- **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi bu listede yalnızca atandığı kırtasiyeleri görür (`/api/v1/stores` ile aynı kural); önceden üniversitedeki bütün kırtasiyeler dönüyordu.
 
 ---
 
@@ -345,16 +355,18 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores`
 - **Query Parametreleri:** `?university_id=1`
+- **Kim neyi görür:** Genel Admin tüm kırtasiyeleri, Kırtasiye Yöneticisi atandığı kırtasiyeleri, öğrenci kendi üniversitesindekileri; `university_id` bu listeyi ayrıca süzer. Görmediği kırtasiyenin detayı ve ürünleri (9.2, 9.3) `404` döner. **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi önceden yalnızca ilk atandığı kırtasiyeyi görüyordu ve `university_id` onun için yok sayılıyordu.
 
 ### 9.2 Mağaza Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores/{id}`
-- **Alanlar:** `id`, `university_id`, `university_name`, `name`, `address`, `phone`, `tax_number`, `opens_at`, `closes_at` (Supabase'deki `calisma_saatleri` "08:30 - 19:00" metninden ayrılır), `is_active` (her zaman `1`). Türkçe tekrarlar (`kirtasiye_id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`) ve `calisma_saatleri` 7. aşamada kaldırıldı.
+- **Alanlar:** `id`, `university_id`, `university_name`, `name`, `address`, `phone`, `tax_number`, `opens_at`, `closes_at` (Supabase'deki `calisma_saatleri` "08:30 - 19:00" metninden ayrılır). Bilinmeyen alan `null` döner. **Yanıt değişikliği (2026-12-11):** `is_active` (her zaman `1`) kaldırıldı; çalışma saati boşken uydurulan `08:30`/`19:00`, üniversite adı bulunamazken `Üniversite #id` ve `Bağımsız Şube` yerine `null` döner. Türkçe tekrarlar (`kirtasiye_id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`) ve `calisma_saatleri` 7. aşamada kaldırıldı.
 
 ### 9.3 Mağazadaki Ürünleri Listele (Vitrin / Arama)
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores/{id}/products`
-- **Query Parametreleri:** `?search=defter`, `?category_id=1`, `?page=1`
+- **Query Parametreleri:** `?search=defter`, `?category_id=1`, `?page=1`, `?per_page=20` (en fazla 100)
+- **Yanıt değişikliği (2026-12-11):** `page` ve `per_page` önceden yok sayılıyordu ve tüm ürünler dönüyordu; artık sayfa başına varsayılan 20 ürün döner. `store.slug` alanı kırtasiyede hiç yoktu (her zaman `null`), kaldırıldı.
 
 ---
 
@@ -414,6 +426,9 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 ```
 - `total_amount` kalemlerin toplamıdır, `final_amount` = `total_amount` + `shipping_fee`. Gel-Al'da `shipping_fee` `0`. Kargo ücreti bilinmeyen (eski) bir kargo kaydında `null`.
 - Sipariş listesi ve detayı (`GET /api/v1/orders`, `GET /api/v1/orders/{id}`) da aynı `delivery_type`, `shipping_fee` ve `pickup_code` alanlarını döner.
+- **Yanıt değişikliği (2026-12-11):** Kalemlerde ürün kimliğini tekrar eden `id` alanı kaldırıldı; ürün kimliği yalnızca `product_id`'dedir.
+- **Yanıt değişikliği (2026-12-11):** Bilinmeyen alan uydurulmaz, `null` döner: ödeme kaydı yoksa `payment_method`/`payment_status` (önceden "Nakit"/"Bekliyor"), öğrencisi bulunamayan siparişte `student_id`, `student_full_name` (önceden "Misafir Kullanıcı"), `student_phone`, `student_email`; kırtasiye adı bulunamazsa `store_name` (önceden "Şube #id").
+- **Yanıt değişikliği (2026-12-12):** Ürünü artık bulunamayan bir kalemde `product_name` `null` döner (önceden "Ürün #id").
 ### 10.2 Gel-Al Teslimat Kodunu Doğrula (Kasiyer Ekranı İçin)
 Kasiyer öğrencinin söylediği kodu girdiğinde sipariş açılır:
 - **Metot:** `POST`
@@ -634,7 +649,7 @@ Temizlik planının 3. aşamasında müşteri cari hesabı (bakiye, veresiye, ta
 | `POST /api/v1/customers` | Müşteri ekleme (zaten her zaman 403 dönüyordu) |
 | `POST /api/v1/customers/{id}/payment` | Cari tahsilat (zaten her zaman 403 dönüyordu) |
 
-`GET /api/v1/customers` artık `balance`, `credit_limit`, `discount_rate`, `customer_type`, `company_name`, `kullanici_id` ve `status` alanlarını döndürmez; üniversite adı `university_name` alanındadır. `?has_balance` ve `?type` filtreleri kaldırıldı. Ürün yanıtlarından (`/api/v1/products`) `code`, `barcode`, `unit`, `purchase_price`, `wholesale_price`, `tax_rate`, `min_stock` ve `shelf_location` alanları kaldırıldı; bunların veritabanında karşılığı yoktu.
+`GET /api/v1/customers` artık `balance`, `credit_limit`, `discount_rate`, `customer_type`, `company_name`, `kullanici_id` ve `status` alanlarını döndürmez; üniversite adı `university_name` alanındadır. `?has_balance` ve `?type` filtreleri kaldırıldı. Ürün yanıtlarından (`/api/v1/products`) `code`, `barcode`, `unit`, `purchase_price`, `wholesale_price`, `tax_rate`, `min_stock` ve `shelf_location` alanları kaldırıldı; bunların veritabanında karşılığı yoktu. Ürün yanıtlarındaki tekrar anahtarlar da kaldırıldı (2026-12-11): miktar yalnızca `current_stock`, fiyat yalnızca `sale_price`, görsel yalnızca `image_url` anahtarındadır (`quantity`, `unit_price`, `image_path` gelmez).
 
 Temizlik planının 4. aşamasında POS (kasa satışı) kaldırıldı. Aşağıdaki adresler artık **404** döner:
 

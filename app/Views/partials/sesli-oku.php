@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 /**
  * Sesli Oku denetimi (UI 11.2). sesli-oku.js Türkçe ses bulursa görünür hale getirir.
  * Okunacak öğeler sayfada data-sesli ile işaretlenir.

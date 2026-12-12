@@ -61,9 +61,9 @@ final class SupabaseStockMovementRepository implements StockMovementRepository
             return [
                 'id'            => (int)($r['hareket_id'] ?? 0),
                 'product_id'    => $pid,
-                'product_name'  => $productNames[$pid] ?? ('Ürün #' . $pid),
+                'product_name'  => $productNames[$pid] ?? null,
                 'store_id'      => $sid,
-                'store_name'    => $storeMap[$sid] ?? ('Şube #' . $sid),
+                'store_name'    => $storeMap[$sid] ?? null,
                 'movement_type' => (string)($r['hareket_tipi'] ?? ''),
                 'quantity'      => (float)($r['miktar'] ?? 0),
                 'notes'         => (string)($r['aciklama'] ?? ''),
