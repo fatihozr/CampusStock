@@ -8,6 +8,7 @@ use App\Controllers\AccountController;
 use App\Controllers\DashboardController;
 use App\Controllers\OrderController;
 use App\Controllers\StockController;
+use App\Controllers\ProductController;
 use App\Controllers\CategoryController;
 use App\Controllers\CustomerController;
 use App\Controllers\ReportController;
@@ -80,6 +81,15 @@ Router::get('/products/detail', [StockController::class, 'detail']);
 Router::post('/products/stock-in', [StockController::class, 'stockIn']);
 Router::post('/products/stock-out', [StockController::class, 'stockOut']);
 Router::get('/products/movements', [StockController::class, 'movements']);
+// Ürün kataloğu (yetki ve kurallar ProductCatalogService'te)
+Router::get('/products/create', [ProductController::class, 'create']);
+Router::post('/products/store', [ProductController::class, 'store']);
+Router::get('/products/edit', [ProductController::class, 'edit']);
+Router::post('/products/update', [ProductController::class, 'update']);
+Router::post('/products/delete', [ProductController::class, 'delete']);
+Router::get('/products/catalog', [ProductController::class, 'catalog']);
+Router::post('/products/add-to-store', [ProductController::class, 'addToStore']);
+Router::post('/products/price', [ProductController::class, 'updatePrice']);
 
 // ==========================================================
 // 5. KATEGORİ VE MÜŞTERİ (CARİ) ROTALARI
