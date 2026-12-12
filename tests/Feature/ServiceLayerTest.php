@@ -281,22 +281,22 @@ final class ServiceLayerTest extends TestCase
         };
         $apiManager = (new User())->storeUser([
             'email' => 'api-kadmin@example.test', 'password' => 'Yonetici.2026', 'role_id' => 2,
-            'first_name' => 'Api', 'last_name' => 'Yonetici', 'store_ids' => [1, 3],
+            'first_name' => 'Api', 'last_name' => 'Yonetici', 'store_ids' => [3],
         ]);
         Auth::login((array)(new User())->find($apiManager['id']));
         [$beforeRevokeStatus] = $captureApi($productApi, 'index', [], ['store_id' => '3']);
-        (new User())->updateUser($apiManager['id'], ['first_name' => 'Api', 'last_name' => 'Yonetici', 'store_ids' => [1]]);
+        (new User())->updateUser($apiManager['id'], ['first_name' => 'Api', 'last_name' => 'Yonetici', 'store_ids' => [2]]);
         [$afterRevokeStatus] = $captureApi($productApi, 'index', [], ['store_id' => '3']);
         [$zeroStoreStatus] = $captureApi($productApi, 'index', [], ['store_id' => '0']);
         [$textStoreStatus] = $captureApi($productApi, 'index', [], ['store_id' => 'abc']);
-        [$ownStoreStatus] = $captureApi($productApi, 'index', [], ['store_id' => '1']);
+        [$ownStoreStatus] = $captureApi($productApi, 'index', [], ['store_id' => '2']);
         [$universityStoresStatus, $universityStores] = $captureApi($universityApi, 'stores', ['1'], []);
         Auth::logout();
         $universityStoreIds = array_map(fn (array $s): int => (int)$s['id'], $universityStores['data'] ?? []);
         $this->assertTrue(
             $beforeRevokeStatus === 200 && $afterRevokeStatus === 403
                 && $zeroStoreStatus === 400 && $textStoreStatus === 400 && $ownStoreStatus === 200
-                && $universityStoresStatus === 200 && $universityStoreIds === [1],
+                && $universityStoresStatus === 200 && $universityStoreIds === [2],
             (string)json_encode([$beforeRevokeStatus, $afterRevokeStatus, $zeroStoreStatus, $textStoreStatus, $ownStoreStatus, $universityStoresStatus, $universityStoreIds])
         );
     }

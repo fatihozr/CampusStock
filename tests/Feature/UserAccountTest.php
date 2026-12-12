@@ -24,7 +24,7 @@ final class UserAccountTest extends TestCase
             'role_id'    => 2,
             'first_name' => 'Test',
             'last_name'  => 'Manager',
-            'store_ids'  => [1, 2],
+            'store_ids'  => [2],
         ]);
     }
 
@@ -46,13 +46,29 @@ final class UserAccountTest extends TestCase
         );
     }
 
-    #[TestDox('Kırtasiye yöneticisi birden fazla şubeye atanabilir')]
-    public function testManagerCanBeAssignedToSeveralStores(): void
+    #[TestDox('Kırtasiye yöneticisi tek kırtasiyeye atanır; birden fazla kırtasiye ve yöneticisi olan kırtasiye reddedilir')]
+    public function testManagerIsAssignedToExactlyOneFreeStore(): void
     {
-        $createdKadmin = $this->createKadmin(new User());
+        $userModel = new User();
+        $createdKadmin = $this->createKadmin($userModel);
+        $rejections = [];
+        // 1 numaralı kırtasiyenin tohum veride yöneticisi var (kullanıcı 2); 3 boş.
+        foreach (['[1,3]' => [1, 3], '[1]' => [1]] as $label => $storeIds) {
+            try {
+                $userModel->storeUser(['email' => "coklu$label@kampus.test", 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'store_ids' => $storeIds]);
+            } catch (RuntimeException $e) {
+                $rejections[$label] = $e->getMessage();
+            }
+        }
+        $ownStoreKept = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Aynı', 'store_ids' => [2]]);
         $this->assertTrue(
-            ($createdKadmin['store_ids'] ?? []) === [1, 2]
+            ($createdKadmin['store_ids'] ?? []) === [2]
                 && !array_key_exists('store_id', $createdKadmin)
+                && ($rejections['[1,3]'] ?? '') === 'Bir kırtasiye yöneticisi yalnızca bir kırtasiyeyi yönetebilir.'
+                && ($rejections['[1]'] ?? '') === 'Bu kırtasiyenin zaten bir yöneticisi var.'
+                && $ownStoreKept
+                && !str_contains(self::source('app/Views/user/partials/user-form-modal.php'), 'multiple'),
+            (string)json_encode($rejections)
         );
     }
 
@@ -62,7 +78,7 @@ final class UserAccountTest extends TestCase
         $userModel = new User();
         $invalidStoreRejected = false;
         try {
-            $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'store_ids' => [1, 999]]);
+            $userModel->storeUser(['email' => 'gecersiz-sube@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B', 'store_ids' => [999]]);
         } catch (RuntimeException $e) {
             $invalidStoreRejected = str_contains($e->getMessage(), 'bulunamadı');
         }
@@ -70,7 +86,7 @@ final class UserAccountTest extends TestCase
         try {
             $userModel->storeUser(['email' => 'subesiz@kampus.test', 'password' => 'Yonetici.2026', 'role_id' => 2, 'first_name' => 'A', 'last_name' => 'B']);
         } catch (RuntimeException $e) {
-            $noStoreRejected = str_contains($e->getMessage(), 'en az bir');
+            $noStoreRejected = str_contains($e->getMessage(), 'bir kırtasiye seçilmelidir');
         }
         $this->assertTrue(
             $invalidStoreRejected && $noStoreRejected && !$userModel->emailExists('gecersiz-sube@kampus.test') && !$userModel->emailExists('subesiz@kampus.test')
@@ -120,7 +136,7 @@ final class UserAccountTest extends TestCase
         }
         $shortUpdateRejected = false;
         try {
-            $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'store_ids' => [1, 2]]);
+            $userModel->updateUser($createdKadmin['id'], ['password' => 'kisa1', 'store_ids' => [2]]);
         } catch (RuntimeException $e) {
             $shortUpdateRejected = str_contains($e->getMessage(), 'Şifre');
         }
@@ -138,7 +154,7 @@ final class UserAccountTest extends TestCase
     {
         $userModel = new User();
         $createdKadmin = $this->createKadmin($userModel);
-        $kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'store_ids' => [2]]);
+        $kadminUpdated = $userModel->updateUser($createdKadmin['id'], ['first_name' => 'Yeni', 'email' => 'TEST-KADMIN@example.test', 'store_ids' => [3]]);
         $emailChangeRejected = false;
         try {
             $userModel->updateUser($createdKadmin['id'], ['email' => 'baska@example.test']);
@@ -148,7 +164,7 @@ final class UserAccountTest extends TestCase
         $updatedKadmin = $userModel->find($createdKadmin['id']);
         $this->assertTrue(
             $kadminUpdated && $emailChangeRejected && ($updatedKadmin['first_name'] ?? null) === 'Yeni' &&
-            ($updatedKadmin['store_ids'] ?? null) === [2] && $userModel->managerStoreIds($createdKadmin['id']) === [2]
+            ($updatedKadmin['store_ids'] ?? null) === [3] && $userModel->managerStoreIds($createdKadmin['id']) === [3]
         );
     }
 

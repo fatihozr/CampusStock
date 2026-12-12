@@ -37,11 +37,10 @@ function toggleStoreAssignment() {
     byId('u_store_ids').required = isStoreManager;
 }
 
+// Bir yönetici tek kırtasiyeyi yönetir; listedeki ilk kırtasiye seçilir, yoksa boş seçenek.
 function selectStores(storeIds) {
     const selected = (Array.isArray(storeIds) ? storeIds : []).map(String);
-    Array.from(byId('u_store_ids').options).forEach((option) => {
-        option.selected = selected.includes(option.value);
-    });
+    byId('u_store_ids').value = selected[0] ?? '';
 }
 
 function fillForm(user) {

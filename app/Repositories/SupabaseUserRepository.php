@@ -199,17 +199,19 @@ final class SupabaseUserRepository implements UserRepository
             return true;
         }
 
+        // Önce eski atama silinir: kadmin'de yonetici_id birincil anahtar olduğu için
+        // yeni kırtasiye eskisi durdukça eklenemez.
         $existingStoreIds = $this->managerStoreIds($id);
-        foreach (array_diff($storeIds, $existingStoreIds) as $storeId) {
-            $sb->insert('kadmin', [
-                'yonetici_id'  => $id,
-                'kirtasiye_id' => $storeId,
-            ]);
-        }
         foreach (array_diff($existingStoreIds, $storeIds) as $storeId) {
             $sb->delete('kadmin', [
                 'yonetici_id'  => 'eq.' . $id,
                 'kirtasiye_id' => 'eq.' . $storeId,
+            ]);
+        }
+        foreach (array_diff($storeIds, $existingStoreIds) as $storeId) {
+            $sb->insert('kadmin', [
+                'yonetici_id'  => $id,
+                'kirtasiye_id' => $storeId,
             ]);
         }
         return true;
