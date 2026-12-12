@@ -79,7 +79,7 @@ class AuthController
         Auth::login($user, $remember);
 
         $_SESSION['flash_success'] = 'Giriş başarılı. Hoş geldiniz, ' . htmlspecialchars($user['first_name'], ENT_QUOTES, 'UTF-8');
-        redirect('/dashboard');
+        redirect(Auth::homePath());
     }
 
     /**

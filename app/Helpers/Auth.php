@@ -127,12 +127,22 @@ class Auth
     }
 
     /**
-     * Middleware: Require guest, redirect to dashboard if already logged in
+     * Oturum açmış kullanıcının başlangıç sayfası: öğrenci mağazaya (/shop), yöneticiler panoya
+     * (/dashboard) gider. Öğrencinin ayrı bir panosu yoktur. Giriş, üniversite seçimi ve yetkisiz
+     * sayfa yönlendirmeleri bu adresi kullanır.
+     */
+    public static function homePath(): string
+    {
+        return self::hasRole('uye') ? '/shop' : '/dashboard';
+    }
+
+    /**
+     * Oturum açıksa giriş ve kayıt sayfaları yerine kullanıcının başlangıç sayfasına gider.
      */
     public static function requireGuest(): void
     {
         if (self::check()) {
-            redirect('/dashboard');
+            redirect(self::homePath());
         }
     }
 
@@ -273,7 +283,7 @@ class Auth
     }
 
     /**
-     * Middleware: Require specific module permission or redirect to dashboard with 403 error
+     * Middleware: Require specific module permission or redirect to the user's home page with an error
      */
     public static function requirePermission(string $module): void
     {
@@ -281,7 +291,7 @@ class Auth
 
         if (!self::hasPermission($module)) {
             $_SESSION['flash_error'] = 'YETKİSİZ ERİŞİM! Bu sayfayı (' . htmlspecialchars($module) . ') görüntüleme yetkiniz bulunmamaktadır!';
-            redirect('/dashboard');
+            redirect(self::homePath());
         }
     }
 

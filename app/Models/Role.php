@@ -26,7 +26,7 @@ class Role
             'slug'        => 'uye',
             'name'        => 'Üye (Öğrenci / Müşteri)',
             'description' => 'Kırtasiye ürünlerini görüntüler, sepete ekler, sipariş verir ve iade talebi oluşturur.',
-            'permissions' => ['dashboard', 'shop', 'orders', 'profile']
+            'permissions' => ['shop', 'orders', 'profile']
         ]
     ];
 

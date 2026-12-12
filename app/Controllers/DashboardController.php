@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Helpers\Auth;
-use App\Models\Order;
 use App\Models\Product;
 use App\Models\Store;
-use App\Models\University;
 use App\Services\DashboardService;
 
 class DashboardController
@@ -17,11 +15,12 @@ class DashboardController
     {
         Auth::requireRole(['admin', 'kadmin', 'uye']);
 
-        $currentUser = Auth::user();
+        // Öğrencinin panosu yok: başlangıç sayfası mağazadır. Eski yer imleri de oraya gider.
         if (Auth::hasRole('uye')) {
-            $this->studentDashboard($currentUser);
-            return;
+            redirect('/shop');
         }
+
+        $currentUser = Auth::user();
 
         if (Auth::hasRole('kadmin')) {
             $this->storeDashboard($currentUser);
@@ -33,23 +32,6 @@ class DashboardController
             'currentUser'       => $currentUser,
             'criticalThreshold' => Product::CRITICAL_STOCK_THRESHOLD,
         ] + (new DashboardService())->adminOverview());
-    }
-
-    private function studentDashboard(array $currentUser): void
-    {
-        $universityId = (int)($currentUser['university_id'] ?? 0);
-        $university = $universityId > 0 ? (new University())->find($universityId) : null;
-        if (!$university) {
-            redirect('/account/university');
-        }
-
-        view('dashboard.student', [
-            'pageTitle'   => 'Öğrenci Paneli | CampusStock',
-            'currentUser' => $currentUser,
-            'university'  => $university,
-            'stores'      => (new Store())->getAll($universityId),
-            'orders'      => (new Order())->getAll(['student_id' => $currentUser['id'], 'per_page' => 5]),
-        ]);
     }
 
     private function storeDashboard(array $currentUser): void
