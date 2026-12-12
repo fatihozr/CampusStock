@@ -7,9 +7,10 @@ declare(strict_types=1);
  *
  * @var string      $logoutButtonClass düğmenin CSS sınıfları
  * @var string|null $logoutLabel       görünen metin; null ise yalnızca ikon (aria-label ile)
- * @var string      $logoutFormClass   formun CSS sınıfları (her çağrıda verilir; aynı sayfada önceki değer sızmasın)
+ * @var string|null $logoutFormClass   formun CSS sınıfları; verilmezse d-inline. Çağıranlar her seferinde verir ki aynı sayfada önceki değer sızmasın.
  */
 $logoutLabel ??= null;
+$logoutFormClass ??= 'd-inline';
 ?>
 <form method="POST" action="<?= e(base_url('logout')) ?>" class="<?= e($logoutFormClass) ?>">
     <?= \App\Helpers\Csrf::field() ?>

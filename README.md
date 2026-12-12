@@ -99,7 +99,7 @@ composer test     # PHPUnit
 composer check    # söz dizimi (lint), PHP-CS-Fixer, PHPStan ve PHPUnit
 ```
 
-Testler `tests/Feature/` altındadır ve Supabase'e bağlanmaz; veri `tests/Repositories/` altındaki bellek içi repository'lerden gelir. Biçim hatalarını düzeltmek için `composer cs-fix` kullanılır. GitHub Actions (`.github/workflows/ci.yml`) her push ve pull request'te PHP 8.2 ve 8.6 üzerinde aynı kontrolleri çalıştırır; PHP-CS-Fixer ve PHPStan yalnızca 8.2'de çalışır (PHP-CS-Fixer 8.6'yı henüz resmi olarak desteklemiyor).
+Testler `tests/Feature/` altındadır ve Supabase'e bağlanmaz; veri `tests/Repositories/` altındaki bellek içi repository'lerden gelir. Biçim hatalarını düzeltmek için `composer cs-fix` kullanılır. Sunucuya kurulumda geliştirme araçları yüklenmez: `composer install --no-dev` (aksi halde `index.php` test sınıflarını ve PHPUnit dosyalarını da otomatik yükleyebilir). GitHub Actions (`.github/workflows/ci.yml`) her push ve pull request'te PHP 8.2 ve 8.6 üzerinde aynı kontrolleri çalıştırır; PHP-CS-Fixer ve PHPStan yalnızca 8.2'de çalışır (PHP-CS-Fixer 8.6'yı henüz resmi olarak desteklemiyor).
 
 Gerçek Supabase Auth'a karşı API token yaşam döngüsü (giriş, yenileme, çıkış sonrası token'ın reddedilmesi) elle kontrol edilir. Bir test hesabıyla:
 

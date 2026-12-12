@@ -7,7 +7,21 @@ declare(strict_types=1);
  * Testler yalnızca bellek içi repository'lerle çalışır; Supabase'e bağlanılmaz.
  */
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+$autoload = dirname(__DIR__) . '/vendor/autoload.php';
+if (!is_file($autoload)) {
+    fwrite(STDERR, "vendor/autoload.php bulunamadı. Önce `composer install` çalıştırın.\n");
+    exit(1);
+}
+require $autoload;
+
+// Bir test exit ile süreci keserse (ör. redirect()) PHPUnit özet yazmadan 0 ile çıkardı;
+// testin adı yazılır ve çıkış kodu 1 olur.
+register_shutdown_function(static function (): void {
+    if (\Tests\TestCase::$runningTest !== null) {
+        fwrite(STDERR, "\nTest süreci erken sonlandı (exit): " . \Tests\TestCase::$runningTest . "\n");
+        exit(1);
+    }
+});
 
 // Uygulama gibi Europe/Istanbul saatinde çalışılır (App::init da aynısını yapar).
 date_default_timezone_set(\App\Config\App::TIMEZONE);

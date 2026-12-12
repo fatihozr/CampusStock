@@ -32,9 +32,16 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 {
     protected InMemoryData $data;
 
+    /**
+     * Çalışan testin adı; test bitince null olur. Bir test exit ile süreci keserse
+     * (ör. redirect()) bootstrap.php bu adı yazar ve çıkış kodunu 1 yapar.
+     */
+    public static ?string $runningTest = null;
+
     protected function setUp(): void
     {
         parent::setUp();
+        self::$runningTest = static::class . "::" . $this->name();
         $this->data = new InMemoryData();
         Repositories::useProducts(new InMemoryProductRepository($this->data));
         Repositories::useCategories(new InMemoryCategoryRepository($this->data));
@@ -51,6 +58,12 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         $_SESSION = [];
         $_GET = [];
         $_POST = [];
+    }
+
+    protected function tearDown(): void
+    {
+        self::$runningTest = null;
+        parent::tearDown();
     }
 
     protected static function root(): string

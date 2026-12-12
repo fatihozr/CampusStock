@@ -42,13 +42,13 @@ class StockMovement
     /**
      * Hareket türünü ve miktarın işaretini belirleyip kaydeder.
      *
-     * @param array{product_id: int, store_id: int, movement_type?: string, quantity: int|float, notes?: string, reference_type?: string, reference_id?: string|null, user_id?: string|null} $data
+     * @param array{product_id?: int, store_id?: int, movement_type?: string, quantity?: int|float, notes?: string, reference_type?: string, reference_id?: string|null, user_id?: string|null} $data
      */
     public function record(array $data): int
     {
         $movementType = strtolower(trim((string)($data['movement_type'] ?? 'giris')));
         $referenceType = strtolower(trim((string)($data['reference_type'] ?? '')));
-        $quantity = (int)round((float)$data['quantity']);
+        $quantity = (int)round((float)($data['quantity'] ?? 0));
         if ($quantity === 0) {
             throw new RuntimeException('Stok hareketi miktarı sıfır olamaz.');
         }
@@ -77,7 +77,7 @@ class StockMovement
             $notes = 'Stok düzeltmesi';
         }
 
-        $storeId = (int)$data['store_id'];
+        $storeId = (int)($data['store_id'] ?? 0);
         if ($storeId <= 0) {
             throw new RuntimeException('Stok hareketi için geçerli bir kırtasiye şubesi bulunamadı.');
         }
@@ -86,7 +86,7 @@ class StockMovement
         $referenceId = $data['reference_id'] ?? null;
 
         return $this->repository->record(
-            (int)$data['product_id'],
+            (int)($data['product_id'] ?? 0),
             $storeId,
             $quantity,
             $movementType,
