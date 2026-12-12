@@ -18,6 +18,7 @@ use App\Controllers\ReturnController;
 use App\Controllers\ShopController;
 // API Controllers
 use App\Controllers\Api\ProductApiController;
+use App\Controllers\Api\CartApiController;
 use App\Controllers\Api\CategoryApiController;
 use App\Controllers\Api\CustomerApiController;
 use App\Controllers\Api\ReportApiController;
@@ -177,6 +178,12 @@ Router::put('/api/v1/products/{id}', [ProductApiController::class, 'update']);
 Router::delete('/api/v1/products/{id}', [ProductApiController::class, 'destroy']);
 Router::post('/api/v1/stores/{id}/products', [ProductApiController::class, 'addToStore']);
 Router::put('/api/v1/stores/{id}/products/{productId}', [ProductApiController::class, 'updatePrice']);
+
+// Sepet API (öğrenci; mağaza sayfası sepeti bunlarla sayfa yenilenmeden değiştirir)
+Router::get('/api/v1/cart', [CartApiController::class, 'index']);
+Router::post('/api/v1/cart/items', [CartApiController::class, 'store']);
+Router::put('/api/v1/cart/items/{productId}', [CartApiController::class, 'update']);
+Router::delete('/api/v1/cart/items/{productId}', [CartApiController::class, 'destroy']);
 
 // Kategori API
 Router::get('/api/v1/categories', [CategoryApiController::class, 'index']);
