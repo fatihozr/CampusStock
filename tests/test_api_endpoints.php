@@ -2786,6 +2786,49 @@ assertTest(
     implode(', ', array_keys(array_filter($panelCatalogChecks, fn(bool $ok): bool => !$ok))) ?: null
 );
 
+// Code review düzeltmeleri: eski biçimli saatler SS:DD'ye çevrilir (düzenlemede kaybolmaz),
+// kategori tekilliği Türkçe I/ı ve İ/i'yi tanır, kategori yanıtı liste biçimindedir,
+// düzenleme uçlarında oturum kontrolü yol kimliğinden önce gelir.
+resetTestData();
+$splitHours = new ReflectionMethod(\App\Repositories\SupabaseStoreRepository::class, 'splitHours');
+$hourCases = [
+    '9-18'          => ['09:00', '18:00'],
+    '08:30 - 19:30' => ['08:30', '19:30'],
+    '9.30 - 18'     => ['09:30', '18:00'],
+    'Hafta içi'     => ['Hafta içi', null],
+    '25-18'         => ['25', '18:00'],
+    ''              => [null, null],
+];
+$hourProblems = [];
+foreach ($hourCases as $input => $expected) {
+    $actual = $splitHours->invoke(null, $input);
+    if ($actual !== $expected) {
+        $hourProblems[] = $input . ' → ' . json_encode($actual, JSON_UNESCAPED_UNICODE);
+    }
+}
+$reviewCatalog = new \App\Services\CatalogService();
+$turkishCategory = $reviewCatalog->createCategory($catalogAdmin, ['name' => 'Işık Kalem']);
+$reviewChecks = [
+    'saatler SS:DD' => $hourProblems === [],
+    'SS:DD saat düzenlemede geçerli' => ($reviewCatalog->updateStore($catalogAdmin, 1, [
+        'university_id' => '1', 'name' => 'İTÜ Ayazağa Merkez Kırtasiye', 'tax_number' => '1234567890', 'opens_at' => '09:00', 'closes_at' => '18:00',
+    ])['opens_at'] ?? null) === '09:00',
+    'ışık kalem 409' => $catalogRejection(fn() => $reviewCatalog->createCategory($catalogAdmin, ['name' => 'ışık kalem']))[0] === 409,
+    'ince uç / İnce Uç 409' => $reviewCatalog->createCategory($catalogAdmin, ['name' => 'İnce Uç']) !== []
+        && $catalogRejection(fn() => $reviewCatalog->createCategory($catalogAdmin, ['name' => 'ince uç']))[0] === 409,
+    'ekleme yanıtında product_count' => array_key_exists('product_count', $turkishCategory) && $turkishCategory['product_count'] === 0,
+    'düzenleme yanıtında product_count' => ($reviewCatalog->updateCategory($catalogAdmin, 1, ['name' => 'Kalem & Yazı Gereçleri'])['product_count'] ?? null) === 4,
+];
+Auth::logout();
+$reviewChecks['oturumsuz geçersiz kimlik 401'] = $catalogApi('store', 'update', ['abc'], ['name' => 'X'])[0] === 401
+    && $catalogApi('category', 'update', ['abc'], ['name' => 'X'])[0] === 401
+    && $catalogApi('university', 'update', ['abc'], ['name' => 'X'])[0] === 401;
+assertTest(
+    "Katalog: eski saatler (9-18) SS:DD olur; Türkçe I/ı ve İ/i aynı kategori sayılır; kategori yanıtı liste biçiminde; oturumsuz PUT 401",
+    !in_array(false, $reviewChecks, true),
+    implode(', ', array_merge(array_keys(array_filter($reviewChecks, fn(bool $ok): bool => !$ok)), $hourProblems)) ?: null
+);
+
 echo "\n-----------------------------------------------\n";
 echo "SONUÇ:{$testsPassed} BAŞARILI, {$testsFailed} HATALI\n";
 echo "===============================================\n";

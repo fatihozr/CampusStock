@@ -122,13 +122,26 @@ final class SupabaseStoreRepository implements StoreRepository
 
     /**
      * "08:30 - 19:00" metnini açılış ve kapanış saatine ayırır; bilinmeyen kısım null döner.
+     * Elle girilmiş kısa biçimler ("9-18", "9.30 - 18") SS:DD'ye çevrilir: panelin saat alanı
+     * ve CatalogService yalnızca SS:DD kabul eder, aksi halde düzenlemede saat kaybolurdu.
      *
      * @return array{0: string|null, 1: string|null}
      */
     private static function splitHours(mixed $hours): array
     {
         $parts = explode('-', (string)$hours, 2);
-        return [self::nullIfEmpty($parts[0]), self::nullIfEmpty($parts[1] ?? null)];
+        return [self::normalizeTime($parts[0]), self::normalizeTime($parts[1] ?? null)];
+    }
+
+    /** "9", "9:30", "09.30" → "09:00", "09:30"; tanınmayan metin olduğu gibi (kırpılmış) döner. */
+    private static function normalizeTime(mixed $value): ?string
+    {
+        $text = self::nullIfEmpty($value);
+        if ($text !== null && preg_match('/^(\d{1,2})(?:[:.](\d{2}))?$/', $text, $m) === 1
+            && (int)$m[1] <= 23 && (int)($m[2] ?? 0) <= 59) {
+            return sprintf('%02d:%02d', (int)$m[1], (int)($m[2] ?? 0));
+        }
+        return $text;
     }
 
     private static function nullIfEmpty(mixed $value): ?string

@@ -39,7 +39,7 @@ final class CatalogService
         $name = $this->validCategoryName($input, null);
         $id = $this->write(fn(): int => $this->categories->create($name));
 
-        return $this->categories->find($id) ?? ['id' => $id, 'name' => $name];
+        return $this->listedCategory($id) ?? ['id' => $id, 'name' => $name];
     }
 
     /** @return array<string, mixed> güncellenen kategori */
@@ -49,7 +49,20 @@ final class CatalogService
         $this->requireExisting($this->categories->find($id), 'Kategori bulunamadı.');
         $name = $this->validCategoryName($input, $id);
 
-        return $this->requireExisting($this->write(fn(): ?array => $this->categories->update($id, $name)), 'Kategori bulunamadı.');
+        $updated = $this->requireExisting($this->write(fn(): ?array => $this->categories->update($id, $name)), 'Kategori bulunamadı.');
+
+        return $this->listedCategory($id) ?? $updated;
+    }
+
+    /** Kategori, liste ucundaki biçimiyle (product_count dahil); yoksa null. */
+    private function listedCategory(int $id): ?array
+    {
+        foreach ($this->categories->getAll() as $category) {
+            if ((int)$category['id'] === $id) {
+                return $category;
+            }
+        }
+        return null;
     }
 
     /** @return array<string, mixed> oluşturulan üniversite */
@@ -103,9 +116,9 @@ final class CatalogService
         $this->validate($input, ['name' => 'required|max:100'], ['name' => 'Kategori adı']);
         $name = trim((string)$input['name']);
 
-        $key = mb_strtolower($name, 'UTF-8');
+        $key = self::foldCase($name);
         foreach ($this->categories->getAll() as $category) {
-            if ((int)$category['id'] !== $exceptId && mb_strtolower((string)$category['name'], 'UTF-8') === $key) {
+            if ((int)$category['id'] !== $exceptId && self::foldCase((string)$category['name']) === $key) {
                 throw new CatalogRejected(self::CATEGORY_TAKEN, 409, ['name' => self::CATEGORY_TAKEN]);
             }
         }
@@ -214,6 +227,12 @@ final class CatalogService
             throw new CatalogRejected($message, 404);
         }
         return $row;
+    }
+
+    /** Türkçe kurallarla küçük harfe çevirir (I → ı, İ → i); mb_strtolower tek başına I'yı i yapar. */
+    private static function foldCase(string $text): string
+    {
+        return mb_strtolower(str_replace(['I', 'İ'], ['ı', 'i'], $text), 'UTF-8');
     }
 
     /**

@@ -110,6 +110,7 @@ class StoreApiController extends BaseApiController
      */
     public function update(mixed $id = null): void
     {
+        $this->requireAuthUser(); // oturumsuz istek, kimlik geçersiz olsa da 401 alır
         $storeId = $this->requirePathId($id, 'Geçersiz mağaza kimliği.');
         $body = $this->getJsonBody();
         $this->catalogWrite(

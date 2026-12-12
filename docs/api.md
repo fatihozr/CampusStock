@@ -121,7 +121,7 @@ Hata durumunda:
 ```
 **Yanıt değişikliği (2026-12-11):** Supabase'de karşılığı olmayan `description` alanı kaldırıldı. Yanıtta artık `kategori_id` / `kategori_adi` tekrarı yoktur.
 
-> **Kategori, üniversite ve kırtasiye yazma kuralları (3.2–3.3, 8.4–8.5, 9.4–9.5; 2026-12-12, K10):** Yalnızca Genel Admin (`admin`, rolün `catalog` yetkisi) ekler ve düzenler. Kırtasiye Yöneticisi ve öğrenci `403`, oturum yoksa `401`. Gövde JSON'dur (oturumla çağrılıyorsa `X-CSRF-Token` başlığı zorunlu). Ekleme `201`, düzenleme `200` döner; `data` kaydın okuma uçlarındaki biçimidir. Düzenleme bütün alanları birlikte gönderir: gönderilmeyen isteğe bağlı alan boşaltılır (`null`). Hata kodları: `400` yoldaki kimlik pozitif tam sayı değil, `404` kayıt yok, `409` tekillik çakışması (`errors` alanında hangi alan), `422` alan hataları (`errors`: alan adı → mesaj).
+> **Kategori, üniversite ve kırtasiye yazma kuralları (3.2–3.3, 8.4–8.5, 9.4–9.5; 2026-12-12, K10):** Yalnızca Genel Admin (`admin`, rolün `catalog` yetkisi) ekler ve düzenler. Kırtasiye Yöneticisi ve öğrenci `403`, oturum yoksa `401` (yoldaki kimlik geçersiz olsa da). Gövde JSON'dur (oturumla çağrılıyorsa `X-CSRF-Token` başlığı zorunlu). Ekleme `201`, düzenleme `200` döner; `data` kaydın okuma uçlarındaki biçimidir (kategoride `product_count` dahil, 3.1'deki gibi). Düzenleme bütün alanları birlikte gönderir: gönderilmeyen isteğe bağlı alan boşaltılır (`null`). Hata kodları: `400` yoldaki kimlik pozitif tam sayı değil, `404` kayıt yok, `409` tekillik çakışması (`errors` alanında hangi alan), `422` alan hataları (`errors`: alan adı → mesaj).
 >
 > **Davranış değişikliği (2026-12-12):** `POST /api/v1/categories` ve `POST /api/v1/universities` önceden her kullanıcıya `403` dönüyordu; artık Genel Admin için çalışır. Düzenleme uçları ve kırtasiye yazma uçları yenidir. Panelde aynı işlemler `/categories` ve `/stores` sayfalarındadır (13. bölüm).
 
@@ -130,7 +130,7 @@ Hata durumunda:
 - **Endpoint:** `/api/v1/categories`
 - **Yetki:** Yalnızca `admin`.
 - **Request Body (JSON):** `{ "name": "Sanat Malzemeleri" }`
-- **Kurallar:** `name` zorunlu, en fazla 100 karakter, baştaki/sondaki boşluk kırpılır. Aynı ad (büyük/küçük harf farkı gözetilmez) başka kategoride varsa `409` (`errors.name`). Ad boşsa artık `Yeni Kategori` gibi bir ad uydurulmaz, `422` döner.
+- **Kurallar:** `name` zorunlu, en fazla 100 karakter, baştaki/sondaki boşluk kırpılır. Aynı ad (Türkçe kurallarla büyük/küçük harf farkı gözetilmez: `Işık` = `ışık`, `İnce` = `ince`) başka kategoride varsa `409` (`errors.name`). Ad boşsa artık `Yeni Kategori` gibi bir ad uydurulmaz, `422` döner.
 
 ### 3.3 Kategori Güncelle
 - **Metot:** `PUT`
@@ -362,7 +362,7 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 ### 9.2 Mağaza Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores/{id}`
-- **Alanlar:** `id`, `university_id`, `university_name`, `name`, `address`, `phone`, `tax_number`, `opens_at`, `closes_at` (Supabase'deki `calisma_saatleri` "08:30 - 19:00" metninden ayrılır). Bilinmeyen alan `null` döner. **Yanıt değişikliği (2026-12-11):** `is_active` (her zaman `1`) kaldırıldı; çalışma saati boşken uydurulan `08:30`/`19:00`, üniversite adı bulunamazken `Üniversite #id` ve `Bağımsız Şube` yerine `null` döner. Türkçe tekrarlar (`kirtasiye_id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`) ve `calisma_saatleri` 7. aşamada kaldırıldı.
+- **Alanlar:** `id`, `university_id`, `university_name`, `name`, `address`, `phone`, `tax_number`, `opens_at`, `closes_at` (Supabase'deki `calisma_saatleri` "08:30 - 19:00" metninden ayrılır). Bilinmeyen alan `null` döner. **Yanıt değişikliği (2026-12-11):** `is_active` (her zaman `1`) kaldırıldı; çalışma saati boşken uydurulan `08:30`/`19:00`, üniversite adı bulunamazken `Üniversite #id` ve `Bağımsız Şube` yerine `null` döner. Türkçe tekrarlar (`kirtasiye_id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`) ve `calisma_saatleri` 7. aşamada kaldırıldı. **Yanıt değişikliği (2026-12-12):** `opens_at` ve `closes_at` her zaman `SS:DD` biçimindedir; Supabase'de kısa yazılmış saatler çevrilir ("9-18" → `09:00`, `18:00`; önceden `9`, `18` dönüyordu). Tanınmayan metin olduğu gibi döner.
 
 ### 9.3 Mağazadaki Ürünleri Listele (Vitrin / Arama)
 - **Metot:** `GET`

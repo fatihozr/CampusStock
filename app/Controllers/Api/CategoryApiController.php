@@ -44,6 +44,7 @@ class CategoryApiController extends BaseApiController
      */
     public function update(mixed $id = null): void
     {
+        $this->requireAuthUser(); // oturumsuz istek, kimlik geçersiz olsa da 401 alır
         $categoryId = $this->requirePathId($id, 'Geçersiz kategori kimliği.');
         $body = $this->getJsonBody();
         $this->catalogWrite(
