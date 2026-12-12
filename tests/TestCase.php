@@ -139,4 +139,13 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         }
         return [$html, $warnings];
     }
+
+    /** Kart numarası ve güvenlik kodu alanları: öznitelik sırasından bağımsız olarak hiçbir input etiketinde name yok. */
+    protected static function cardInputsHaveNoName(): bool
+    {
+        preg_match_all('/<input\b[^>]*>/i', self::source('app/Views/shop/partials/checkout-form.php'), $checkoutInputs);
+        $cardInputs = array_values(array_filter($checkoutInputs[0], fn (string $tag): bool => (bool)preg_match('/\bid="demo-card-(number|cvc)"/', $tag)));
+        return count($cardInputs) === 2
+            && array_filter($cardInputs, fn (string $tag): bool => (bool)preg_match('/\sname\s*=/i', $tag)) === [];
+    }
 }
