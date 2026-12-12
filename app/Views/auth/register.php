@@ -135,6 +135,7 @@ $alan('zipcode', 'Posta kodu', ['autocomplete' => 'postal-code', 'inputmode' => 
             </form>
 
             <p class="auth-alt">Zaten hesabınız var mı? <a href="<?= e(base_url('login')) ?>">Giriş yapın</a></p>
+            <p class="auth-alt"><a href="<?= e(base_url('/')) ?>">Ana sayfaya dön</a></p>
         </div>
     </main>
 

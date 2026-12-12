@@ -75,6 +75,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <p class="text-center mb-2 fs-7 text-muted">
                     Hesabınız yok mu? <a href="<?= e(base_url('register')) ?>" class="fw-semibold">Kayıt olun</a>
                 </p>
+                <p class="text-center mb-2 fs-7"><a href="<?= e(base_url('/')) ?>"><i class="bi bi-arrow-left" aria-hidden="true"></i> Ana sayfaya dön</a></p>
             </div>
             
             <div class="text-center pb-4 pt-1">
