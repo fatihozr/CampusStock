@@ -6,11 +6,13 @@ namespace App\Models;
 
 use App\Repositories\CartRepository;
 use App\Repositories\Repositories;
+use DomainException;
 use RuntimeException;
 
 /**
  * Öğrenci sepeti: kırtasiye başına ayrı, sunucuda tutulur. Fiyat ve stok her okumada
  * kırtasiyenin güncel stok satırından gelir. Veri erişimi CartRepository'dedir.
+ * Ürün satışta değilse veya stok yetmiyorsa DomainException (422) fırlatılır; mesajı kullanıcıya gösterilebilir.
  */
 final class Cart
 {
@@ -135,7 +137,7 @@ final class Cart
     {
         $product = $this->productModel->find($productId, $storeId);
         if (!$product) {
-            throw new RuntimeException('Ürün bu kırtasiyede bulunamadı veya satışta değil.');
+            throw new DomainException('Ürün bu kırtasiyede bulunamadı veya satışta değil.', 422);
         }
         return $product;
     }
@@ -144,7 +146,7 @@ final class Cart
     {
         $stock = (int)floor((float)($product['current_stock'] ?? 0));
         if ($quantity > $stock) {
-            throw new RuntimeException("Yetersiz stok: {$product['name']} için en fazla {$stock} adet eklenebilir.");
+            throw new DomainException("Yetersiz stok: {$product['name']} için en fazla {$stock} adet eklenebilir.", 422);
         }
     }
 

@@ -56,7 +56,7 @@ final class ShopService
      * Mağaza sayfasının verisi: üniversitedeki kırtasiyeler, seçili kırtasiyenin stoktaki ürünleri
      * ve öğrencinin o kırtasiyedeki sepeti.
      *
-     * @return array{stores: list<array>, selectedStore: ?array, products: list<array>, cart: array, deliveryOptions: list<array>}
+     * @return array{stores: list<array>, selectedStore: ?array, products: list<array>, cart: array, deliveryOptions: list<array>, canCheckout: bool}
      */
     public function storefront(string $userId, int $universityId, int $requestedStoreId): array
     {
@@ -89,7 +89,40 @@ final class ShopService
             'products'        => $products,
             'cart'            => $cart,
             'deliveryOptions' => $this->deliveryOptions((float)$cart['total']),
+            'canCheckout'     => self::canCheckout($cart),
         ];
+    }
+
+    /**
+     * Öğrencinin bu kırtasiyedeki sepeti, teslimat seçenekleri ve sipariş verilebilir olup olmadığı.
+     * Sepet her değiştiğinde tarayıcıya bu döner; sayfa yenilenmeden sepet ve tutarlar güncellenir.
+     *
+     * @return array{cart: array, deliveryOptions: list<array>, canCheckout: bool}
+     */
+    public function cartState(string $userId, int $universityId, int $storeId): array
+    {
+        $this->requireStore($universityId, $storeId);
+        $cart = $this->cart->getForStore($userId, $storeId);
+
+        return [
+            'cart'            => $cart,
+            'deliveryOptions' => $this->deliveryOptions((float)$cart['total']),
+            'canCheckout'     => self::canCheckout($cart),
+        ];
+    }
+
+    /** Sepet boş değilse ve her kalem satışta ve stokta yeterliyse sipariş verilebilir. */
+    public static function canCheckout(array $cart): bool
+    {
+        if (empty($cart['items'])) {
+            return false;
+        }
+        foreach ($cart['items'] as $item) {
+            if (empty($item['available']) || (int)$item['quantity'] > (int)$item['current_stock']) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -167,11 +200,11 @@ final class ShopService
             throw new DomainException('Sepetiniz boş. Önce ürün ekleyin.', 422);
         }
 
+        if (!self::canCheckout($cartSummary)) {
+            throw new DomainException('Sepetinizde stokta olmayan veya miktarı yetersiz bir ürün var. Sepeti güncelleyip tekrar deneyin.', 422);
+        }
         $items = [];
         foreach ($cartSummary['items'] as $item) {
-            if (empty($item['available']) || (int)$item['quantity'] > (int)$item['current_stock']) {
-                throw new DomainException('Sepetinizde stokta olmayan veya miktarı yetersiz bir ürün var. Sepeti güncelleyip tekrar deneyin.', 422);
-            }
             $items[] = ['product_id' => (int)$item['id'], 'quantity' => (int)$item['quantity']];
         }
 

@@ -46,6 +46,7 @@ final class ShopController
             'products'      => $data['products'],
             'cart'          => $data['cart'],
             'deliveryOptions' => $data['deliveryOptions'],
+            'canCheckout'   => $data['canCheckout'],
             'shopFlash'     => $shopFlash,
         ]);
     }
