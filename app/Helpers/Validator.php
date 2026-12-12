@@ -135,6 +135,10 @@ final class Validator
                 ? null : sprintf('%s 0 veya pozitif bir tutar olmalıdır (ör. 12,50).', $label),
             'count' => preg_match('/^\d{1,6}$/', $value) === 1
                 ? null : sprintf('%s 0 veya pozitif bir tam sayı olmalıdır.', $label),
+            'taxno' => preg_match('/^\d{10,11}$/', $value) === 1
+                ? null : sprintf('%s 10 veya 11 haneli olmalıdır.', $label),
+            'time' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value) === 1
+                ? null : sprintf('%s SS:DD biçiminde olmalıdır (ör. 08:30).', $label),
             'same' => isset($this->data[(string)$param]) && is_scalar($this->data[(string)$param])
                 && hash_equals((string)$this->data[(string)$param], $value)
                 ? null : 'Parolalar eşleşmiyor.',

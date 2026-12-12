@@ -901,3 +901,12 @@ a:hover { color: var(--c-primary-hover); }
 .product-form-container {
     max-width: 760px;
 }
+
+/* Kırtasiye başvurusu (öğrenci formu ve Genel Admin listesi) */
+.store-application-container {
+    max-width: 860px;
+}
+
+.store-application-reject {
+    flex: 1 1 260px;
+}

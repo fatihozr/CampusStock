@@ -179,7 +179,7 @@ class User
             'first_name'    => $firstName,
             'last_name'     => $lastName,
             'role_id'       => $roleId,
-            'store_ids'     => $roleId === 2 ? $this->normalizeStoreIds($data) : [],
+            'store_ids'     => $roleId === 2 ? $this->normalizeStoreIds($data, null) : [],
             'phone'         => trim((string)($data['phone'] ?? '')),
             'city'          => trim((string)($data['city'] ?? '')),
             'district'      => trim((string)($data['district'] ?? '')),
@@ -229,7 +229,7 @@ class User
         }
 
         if (($existing['user_type'] ?? '') === 'yonetici') {
-            $storeIds = ($existing['role_slug'] ?? '') === 'kadmin' ? $this->normalizeStoreIds($data) : null;
+            $storeIds = ($existing['role_slug'] ?? '') === 'kadmin' ? $this->normalizeStoreIds($data, $uuid) : null;
             $updated = $this->repository->updateManager($uuid, $firstName, $lastName, $storeIds);
         } else {
             $phone = trim((string)($data['phone'] ?? $existing['phone'] ?? ''));
@@ -261,11 +261,14 @@ class User
     }
 
     /**
-     * Formdan gelen kırtasiye listesi: en az bir tane, hepsi var olan kırtasiyeler, artan sırada.
+     * Formdan gelen kırtasiye: tam olarak bir tane, var olan ve başka yöneticisi olmayan.
+     * Veritabanında bir KAdmin tek kırtasiyeyi, bir kırtasiye de tek KAdmin'i olabilir
+     * (kadmin tablosunda yonetici_id birincil anahtar, kirtasiye_id tekil).
      *
-     * @return list<int>
+     * @param string|null $managerId düzenlenen yönetici; kendi kırtasiyesi "dolu" sayılmaz
+     * @return list<int> tek elemanlı liste (store_ids biçimi korunur)
      */
-    private function normalizeStoreIds(array $data): array
+    private function normalizeStoreIds(array $data, ?string $managerId): array
     {
         $rawIds = $data['store_ids'] ?? [];
         if (!is_array($rawIds)) {
@@ -277,17 +280,22 @@ class User
             static fn (int $id): bool => $id > 0
         )));
         if ($storeIds === []) {
-            throw new RuntimeException('Kırtasiye yöneticisi için en az bir kırtasiye seçilmelidir.');
+            throw new RuntimeException('Kırtasiye yöneticisi için bir kırtasiye seçilmelidir.');
         }
-        sort($storeIds, SORT_NUMERIC);
+        if (count($storeIds) > 1) {
+            throw new RuntimeException('Bir kırtasiye yöneticisi yalnızca bir kırtasiyeyi yönetebilir.');
+        }
 
-        $stores = Repositories::stores();
-        foreach ($storeIds as $storeId) {
-            if ($stores->find($storeId) === null) {
-                throw new RuntimeException('Seçilen kırtasiyelerden biri bulunamadı.');
+        $storeId = $storeIds[0];
+        if (Repositories::stores()->find($storeId) === null) {
+            throw new RuntimeException('Seçilen kırtasiye bulunamadı.');
+        }
+        foreach ($this->repository->findManagers() as $manager) {
+            if ($manager['id'] !== $managerId && in_array($storeId, $manager['store_ids'], true)) {
+                throw new RuntimeException('Bu kırtasiyenin zaten bir yöneticisi var.');
             }
         }
-        return $storeIds;
+        return [$storeId];
     }
 
     public function updateUniversity(int|string $id, int $universityId, array $profile = []): bool

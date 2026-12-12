@@ -22,6 +22,8 @@ const KURALLAR = {
     int: (d, _p, etiket) => (/^[1-9]\d{0,9}$/.test(d) ? null : `Geçerli bir ${etiket.toLocaleLowerCase("tr-TR")} seçin.`),
     price: (d, _p, etiket) => (/^\d{1,6}([.,]\d{1,2})?$/.test(d) ? null : `${etiket} 0 veya pozitif bir tutar olmalıdır (ör. 12,50).`),
     count: (d, _p, etiket) => (/^\d{1,6}$/.test(d) ? null : `${etiket} 0 veya pozitif bir tam sayı olmalıdır.`),
+    taxno: (d, _p, etiket) => (/^\d{10,11}$/.test(d) ? null : `${etiket} 10 veya 11 haneli olmalıdır.`),
+    time: (d, _p, etiket) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(d) ? null : `${etiket} SS:DD biçiminde olmalıdır (ör. 08:30).`),
     same: (d, p, _etiket, form) => (form.elements[p]?.value === d ? null : "Parolalar eşleşmiyor."),
     // Ödeme formu (FR-44): mesajlar suçlamaz, ne yapılacağını söyler (UI 9.2)
     kartno: (d) => kartNoHatasi(d),

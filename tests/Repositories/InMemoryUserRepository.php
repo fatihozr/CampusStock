@@ -167,6 +167,29 @@ final class InMemoryUserRepository implements UserRepository
         unset($this->db->users[$id]);
     }
 
+    /** Supabase'deki campusstock_approve_store_application (016) ile aynı kurallar. */
+    public function promoteToStoreManager(string $memberId, array $store): int
+    {
+        $member = $this->db->users[$memberId] ?? null;
+        if ($member === null) {
+            throw new \DomainException('Başvuran öğrencinin hesabı bulunamadı.', 404);
+        }
+        if ($member['is_manager']) {
+            throw new \DomainException('Bu hesap zaten bir yönetici hesabı.', 409);
+        }
+        foreach ($this->db->stores as $existing) {
+            if (($existing['tax_number'] ?? null) === $store['tax_number']) {
+                throw new \DomainException('Bu vergi numarası başka bir kırtasiyede kayıtlı.', 409);
+            }
+        }
+
+        $storeId = InMemoryData::nextId($this->db->stores);
+        $this->db->stores[$storeId] = ['id' => $storeId, 'university_id' => $member['university_id']] + $store;
+        $this->db->users[$memberId]['is_manager'] = true;
+        $this->db->users[$memberId]['store_ids'] = [$storeId];
+        return $storeId;
+    }
+
     /** @return array<string, mixed>|null */
     private function byEmail(string $email): ?array
     {

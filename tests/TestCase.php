@@ -21,6 +21,7 @@ use Tests\Repositories\InMemoryProductImageRepository;
 use Tests\Repositories\InMemoryProductRepository;
 use Tests\Repositories\InMemoryReturnRepository;
 use Tests\Repositories\InMemoryStockMovementRepository;
+use Tests\Repositories\InMemoryStoreApplicationRepository;
 use Tests\Repositories\InMemoryStoreRepository;
 use Tests\Repositories\InMemoryUniversityRepository;
 use Tests\Repositories\InMemoryUserRepository;
@@ -54,6 +55,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         Repositories::useOrders(new InMemoryOrderRepository($this->data));
         Repositories::useReturns(new InMemoryReturnRepository($this->data));
         Repositories::useUsers(new InMemoryUserRepository($this->data));
+        Repositories::useStoreApplications(new InMemoryStoreApplicationRepository());
 
         Auth::logout();
         BearerAuth::reset();

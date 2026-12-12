@@ -60,6 +60,11 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
                         <i class="bi bi-mortarboard"></i><span>Üniversitem</span>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="<?= base_url('store-application') ?>" class="nav-link <?= str_starts_with($currentPath, '/store-application') ? 'active' : '' ?>">
+                        <i class="bi bi-shop-window"></i><span>Kırtasiye Başvurusu</span>
+                    </a>
+                </li>
             <?php elseif ($isManager): ?>
             <li class="nav-header"><?= $isGeneralAdmin ? 'Genel Yönetim' : 'Kırtasiye Yönetimi' ?></li>
             <li class="nav-item">
@@ -111,6 +116,11 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
                 <li class="nav-item">
                     <a href="<?= base_url('stores') ?>" class="nav-link <?= str_starts_with($currentPath, '/stores') ? 'active' : '' ?>">
                         <i class="bi bi-shop"></i><span>Üniversite & Kırtasiyeler</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="<?= base_url('store-applications') ?>" class="nav-link <?= str_starts_with($currentPath, '/store-applications') ? 'active' : '' ?>">
+                        <i class="bi bi-envelope-paper"></i><span>Kırtasiye Başvuruları</span>
                     </a>
                 </li>
                 <li class="nav-item">

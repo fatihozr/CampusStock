@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 184 dosya temiz |
+| Söz dizimi (`composer lint`) | 194 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 187 test, 266 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 193 test, 321 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -43,8 +43,26 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Ekran | Sepetteki ürünün kartında − adet +, olmayanda "Sepete ekle"; stok sınırında + kapalı | Formlar JS olmadan da `/shop/cart/*`'e gider |
 | Ekran | `shop.js` sepeti yalnızca `api.js` ile değiştirir | `fetch` ve sayfa yenileme yok |
 
+## Kırtasiye başvurusu senaryoları (`tests/Feature/StoreApplicationTest.php`, `tests/Feature/UserAccountTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Öğrenci başvurur, Genel Admin onaylar | Kırtasiye öğrencinin üniversitesinde açılır; aynı e-posta ve şifreyle giriş KAdmin olur; üye listesinde görünmez |
+| Başarılı | Genel Admin gerekçeyle reddeder | Öğrenci gerekçeyi görür, hesap öğrenci kalır |
+| Başarılı | Geçici dosya deposu | Kaydeder, okur, günceller, siler; dosya yoksa boş liste |
+| Hatalı girdi | Boş ad, adres, telefon; harfli vergi no; 25:00 saati; kapanış açılıştan önce | `422`, alan alan mesaj, kayıt yok |
+| Hatalı girdi | Kullanılan vergi no, ikinci bekleyen başvuru, aynı vergi noyla bekleyen başvuru | `409` |
+| Hatalı girdi | Gerekçesiz ret, geçersiz durum, profili veya üniversitesi olmayan öğrenci | `422` |
+| Yetkisiz | KAdmin veya Genel Admin başvurusu, öğrencinin onayı, KAdmin'in reddi, oturumsuz liste | `403` (API'de oturumsuz `401`) |
+| Yetkisiz | Başkasının başvurusunu görme veya geri çekme | `404` |
+| Kural | Sonuçlanmış başvuruyu yeniden onaylama veya geri çekme | `409` |
+| API | `GET`, `POST`, `PUT`, `DELETE` ve geçersiz yol kimliği | `200`, `201`, `200`, `200`, `400` |
+| Ekran | Başvuru formu ve Genel Admin listesi; menü bağlantıları | Her alanın etiketi ve hata yeri var, çıktı kaçışlı, PHP uyarısı yok |
+| Kural | Yönetici formu (`UserAccountTest`) | Tek kırtasiye seçilir; birden fazla kırtasiye ve yöneticisi olan kırtasiye reddedilir |
+
 ## Testlerin kapsamadıkları
 
 - `015` betiğindeki veritabanı fonksiyonları ve Supabase Storage yüklemesi gerçek Supabase'de elle denenmelidir.
+- `016` betiğindeki onay fonksiyonu gerçek Supabase'de elle denenmelidir; testler onu bellek içi depoyla taklit eder.
 - Tarayıcı doğrulaması (`product-form.js`) için otomatik test yoktur.
 - Mağazadaki tarayıcı davranışı (sayfanın kaymaması, sepet şeridinin telefonda panel olarak açılması, odak) elle denenmelidir; `shop.js` için yalnızca söz dizimi denetimi (`node --check`) yapıldı.

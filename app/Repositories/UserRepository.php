@@ -62,4 +62,15 @@ interface UserRepository
     public function managerStoreIds(string $id): array;
 
     public function delete(string $id, bool $isManager): void;
+
+    /**
+     * Öğrenciyi yeni bir kırtasiyenin yöneticisi yapar (onaylanan başvuru). Kırtasiye öğrencinin
+     * üniversitesinde açılır; kırtasiye, yönetici ve atama tek işlemde yazılır. Öğrenci profili
+     * silinmez (eski siparişleri için); yönetici olan hesap üye listelerinde görünmez.
+     *
+     * @param array{name: string, address: string, phone: string, tax_number: string, opens_at: string|null, closes_at: string|null} $store
+     * @return int açılan kırtasiyenin kimliği
+     * @throws \DomainException 404 öğrenci yok, 409 hesap zaten yönetici veya vergi no kullanımda
+     */
+    public function promoteToStoreManager(string $memberId, array $store): int;
 }

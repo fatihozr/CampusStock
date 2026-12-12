@@ -20,6 +20,7 @@ final class Repositories
     private static ?OrderRepository $orders = null;
     private static ?ReturnRepository $returns = null;
     private static ?UserRepository $users = null;
+    private static ?StoreApplicationRepository $storeApplications = null;
 
     public static function products(): ProductRepository
     {
@@ -119,5 +120,16 @@ final class Repositories
     public static function useUsers(?UserRepository $repository): void
     {
         self::$users = $repository;
+    }
+
+    /** Geçici: başvuru tablosu açılana kadar dosyada (FileStoreApplicationRepository). */
+    public static function storeApplications(): StoreApplicationRepository
+    {
+        return self::$storeApplications ??= new FileStoreApplicationRepository();
+    }
+
+    public static function useStoreApplications(?StoreApplicationRepository $repository): void
+    {
+        self::$storeApplications = $repository;
     }
 }

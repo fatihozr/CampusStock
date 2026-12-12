@@ -34,20 +34,20 @@ final class RoleAccessTest extends TestCase
     #[TestDox('Kırtasiye yöneticisi yalnızca atanmış şubeleri seçebilir')]
     public function testManagerSelectsOnlyAssignedStores(): void
     {
-        $multiStoreManager = (new User())->storeUser([
-            'email'      => 'cok-subeli@kampus.test',
+        $storeManager = (new User())->storeUser([
+            'email'      => 'tek-subeli@kampus.test',
             'password'   => 'Yonetici.2026',
             'role_id'    => 2,
-            'first_name' => 'Çok',
+            'first_name' => 'Tek',
             'last_name'  => 'Şubeli',
-            'store_ids'  => [2, 1],
+            'store_ids'  => [2],
         ]);
-        Auth::login($multiStoreManager);
+        Auth::login($storeManager);
         $this->assertTrue(
-            Auth::storeIds() === [1, 2]
+            Auth::storeIds() === [2]
                 && Auth::resolveStoreId(2) === 2
-                && Auth::resolveStoreId(3) === null
-                && Auth::canAdjustStoreStock() && Auth::canAdjustStoreStock(2) && !Auth::canAdjustStoreStock(3)
+                && Auth::resolveStoreId(1) === null && Auth::resolveStoreId(3) === null
+                && Auth::canAdjustStoreStock() && Auth::canAdjustStoreStock(2) && !Auth::canAdjustStoreStock(1)
         );
     }
 
