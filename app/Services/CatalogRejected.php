@@ -7,7 +7,7 @@ namespace App\Services;
 use DomainException;
 
 /**
- * Kategori, üniversite veya kırtasiye yazılamadı. Kod HTTP durumudur (403 yetki yok, 404 kayıt
+ * Kategori, üniversite, kırtasiye veya kırtasiye başvurusu yazılamadı. Kod HTTP durumudur (403 yetki yok, 404 kayıt
  * yok, 409 tekillik çakışması, 422 alan hataları); mesaj ve alan hataları kullanıcıya gösterilebilir.
  */
 final class CatalogRejected extends DomainException

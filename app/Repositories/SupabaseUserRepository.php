@@ -62,9 +62,18 @@ final class SupabaseUserRepository implements UserRepository
             'select' => 'kullanici_id,ad,soyad,email,telefon,il,ilce,mahalle,sokak,zipcode,universite_id',
             'order'  => 'kullanici_id.asc',
         ], 0, true);
+        // Başvurusu onaylanıp KAdmin olan öğrencinin kullanici satırı eski siparişleri için kalır;
+        // yonetici satırı olan hesap yalnızca yönetici olarak gösterilir.
+        $managerIds = array_flip(array_map(
+            static fn (array $m): string => (string)$m['yonetici_id'],
+            $this->client()->selectAllPages('yonetici', ['select' => 'yonetici_id', 'order' => 'yonetici_id.asc'], 0, true)
+        ));
 
         $members = [];
         foreach ($rows as $r) {
+            if (isset($managerIds[(string)$r['kullanici_id']])) {
+                continue;
+            }
             $members[] = [
                 'id'            => (string)$r['kullanici_id'],
                 'first_name'    => $r['ad'] ?? null,
@@ -280,6 +289,43 @@ final class SupabaseUserRepository implements UserRepository
             // Profil silindi; Auth hesabı kalırsa yalnızca loglanır (önceden sessizce yutuluyordu).
             error_log('Auth hesabı silinemedi (' . $id . '): ' . $e->getMessage());
         }
+    }
+
+    public function promoteToStoreManager(string $memberId, array $store): int
+    {
+        $sb = $this->client();
+        try {
+            $storeId = (int)$sb->rpc('campusstock_approve_store_application', [
+                'p_kullanici_id'      => $memberId,
+                'p_ad'                => $store['name'],
+                'p_adres'             => $store['address'],
+                'p_telefon'           => $store['phone'],
+                'p_vergi_no'          => $store['tax_number'],
+                'p_calisma_saatleri'  => $store['opens_at'] !== null || $store['closes_at'] !== null
+                    ? ($store['opens_at'] ?? '') . ' - ' . ($store['closes_at'] ?? '')
+                    : null,
+            ]);
+        } catch (Throwable $e) {
+            $message = $e->getMessage();
+            if (str_contains($message, 'ogrenci_bulunamadi')) {
+                throw new \DomainException('Başvuran öğrencinin hesabı bulunamadı.', 404, $e);
+            }
+            if (str_contains($message, 'zaten_yonetici')) {
+                throw new \DomainException('Bu hesap zaten bir yönetici hesabı.', 409, $e);
+            }
+            if (str_contains($message, 'vergi_no_kullanimda') || str_contains($message, 'kirtasiye_vergi_no_key')) {
+                throw new \DomainException('Bu vergi numarası başka bir kırtasiyede kayıtlı.', 409, $e);
+            }
+            throw $e;
+        } finally {
+            foreach (['kirtasiye', 'yonetici', 'kadmin', 'kullanici'] as $table) {
+                $sb->clearCache($table);
+            }
+        }
+        if ($storeId <= 0) {
+            throw new \RuntimeException('Kırtasiye açılamadı.');
+        }
+        return $storeId;
     }
 
     private function client(): SupabaseClient
