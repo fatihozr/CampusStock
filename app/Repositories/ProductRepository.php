@@ -35,6 +35,15 @@ interface ProductRepository
      */
     public function stockSnapshot(int $storeId): array;
 
+    /**
+     * Verilen kırtasiyelerin stok satırları (stoğu 0 olanlar dahil), ürün ve kırtasiye kimliğine göre artan.
+     * Mağazadaki en düşük fiyat ve satıcı listesi bu satırlardan hesaplanır.
+     *
+     * @param list<int> $storeIds boşsa boş liste döner
+     * @return list<array{product_id: int, store_id: int, price: float, quantity: int}>
+     */
+    public function stockRows(array $storeIds): array;
+
     /** Her stok satırı kendi fiyatıyla çarpılıp toplanır. */
     public function inventoryValue(?int $storeId = null): float;
 

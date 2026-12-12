@@ -119,6 +119,24 @@ final class SupabaseProductRepository implements ProductRepository
         return array_map(fn (int $stock): int => max(0, $stock), $snapshot);
     }
 
+    public function stockRows(array $storeIds): array
+    {
+        $storeIds = array_values(array_unique(array_filter(array_map('intval', $storeIds), fn (int $id): bool => $id > 0)));
+        if ($storeIds === []) {
+            return [];
+        }
+
+        $query = $this->stockQuery('urun_id,kirtasiye_id,fiyat,mevcut_miktar', null);
+        $query['kirtasiye_id'] = 'in.(' . implode(',', $storeIds) . ')';
+
+        return array_map(fn (array $row): array => [
+            'product_id' => (int)$row['urun_id'],
+            'store_id'   => (int)$row['kirtasiye_id'],
+            'price'      => (float)$row['fiyat'],
+            'quantity'   => max(0, (int)$row['mevcut_miktar']),
+        ], $this->client()->selectAllPages('stok', $query));
+    }
+
     public function inventoryValue(?int $storeId = null): float
     {
         $total = 0.0;

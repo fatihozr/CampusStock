@@ -153,6 +153,18 @@ final class InMemoryProductRepository implements ProductRepository
         return true;
     }
 
+    public function stockRows(array $storeIds): array
+    {
+        $rows = [];
+        foreach ($this->db->stocks as $s) {
+            if (in_array($s['store_id'], $storeIds, true)) {
+                $rows[] = ['product_id' => $s['product_id'], 'store_id' => $s['store_id'], 'price' => (float)$s['price'], 'quantity' => max(0, $s['quantity'])];
+            }
+        }
+        usort($rows, fn (array $a, array $b): int => [$a['product_id'], $a['store_id']] <=> [$b['product_id'], $b['store_id']]);
+        return $rows;
+    }
+
     public function sellerStoreIds(int $productId): array
     {
         $storeIds = [];
