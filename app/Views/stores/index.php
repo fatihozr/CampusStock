@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use App\Helpers\Auth;
+
+$canManageCatalog = Auth::canManageCatalog();
+$pageModules = $canManageCatalog ? ['js/catalog.js'] : [];
+$recordJson = static fn(array $record): string => json_encode($record, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}';
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
@@ -17,24 +21,29 @@ include dirname(__DIR__) . '/partials/header.php';
                     <h4 class="fw-bold mb-1 text-dark">Üniversiteler & Kırtasiye Şubeleri</h4>
                     <p class="text-muted mb-0 fs-7">CampusStock sistemine bağlı üniversiteler ve kampüs kırtasiyeleri</p>
                 </div>
-                <?php if (Auth::canWriteManagementData()): ?>
+                <?php if ($canManageCatalog): ?>
                 <div class="mt-3 mt-md-0 d-flex gap-2">
-                    <button class="ds-btn ds-btn-outline" data-bs-toggle="modal" data-bs-target="#addUniversityModal">
+                    <button type="button" class="ds-btn ds-btn-outline" data-bs-toggle="modal" data-bs-target="#universityFormModal">
                         <i class="bi bi-building-add"></i> Üniversite Ekle
                     </button>
-                    <button class="ds-btn ds-btn-primary" data-bs-toggle="modal" data-bs-target="#addStoreModal">
+                    <button type="button" class="ds-btn ds-btn-primary" data-bs-toggle="modal" data-bs-target="#storeFormModal">
                         <i class="bi bi-shop"></i> Kırtasiye Şubesi Ekle
                     </button>
                 </div>
                 <?php endif; ?>
             </div>
 
-            <?php if (!empty($_SESSION['flash_message'])): ?>
-                <div class="alert alert-<?= $_SESSION['flash_type'] ?? 'success' ?> alert-dismissible fade show">
-                    <?= e($_SESSION['flash_message']) ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <?php if (!empty($flashSuccess)): ?>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <?= e($flashSuccess) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
-                <?php unset($_SESSION['flash_message'], $_SESSION['flash_type']); ?>
+            <?php endif; ?>
+            <?php if (!empty($flashError)): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <?= e($flashError) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
             <?php endif; ?>
 
             <div class="row g-4">
@@ -54,6 +63,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <th>Üniversite</th>
                                             <th>Çalışma Saatleri</th>
                                             <th>Telefon / Vergi No</th>
+                                            <?php if ($canManageCatalog): ?><th class="text-end"><span class="visually-hidden">İşlem</span></th><?php endif; ?>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -69,6 +79,9 @@ include dirname(__DIR__) . '/partials/header.php';
                                                     <div class="fs-7"><?= e($st['phone'] ?? '—') ?></div>
                                                     <small class="text-muted">VKN: <?= e($st['tax_number'] ?? '—') ?></small>
                                                 </td>
+                                                <?php if ($canManageCatalog): ?>
+                                                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#storeFormModal" data-record="<?= e($recordJson(['id' => (int)$st['id'], 'university_id' => $st['university_id'], 'name' => $st['name'], 'address' => $st['address'], 'phone' => $st['phone'], 'tax_number' => $st['tax_number'], 'opens_at' => $st['opens_at'], 'closes_at' => $st['closes_at']])) ?>" title="Düzenle" aria-label="<?= e($st['name']) ?> kırtasiyesini düzenle"><i class="bi bi-pencil"></i></button></td>
+                                                <?php endif; ?>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>
@@ -93,6 +106,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <th>Üniversite</th>
                                             <th>İl</th>
                                             <th>İletişim</th>
+                                            <?php if ($canManageCatalog): ?><th class="text-end"><span class="visually-hidden">İşlem</span></th><?php endif; ?>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -102,8 +116,11 @@ include dirname(__DIR__) . '/partials/header.php';
                                                     <div class="fw-bold text-dark"><?= e($u['name']) ?></div>
                                                     <small class="text-muted"><?= e($u['address'] ?? '—') ?></small>
                                                 </td>
-                                                <td><span class="badge bg-light text-dark border"><?= e($u['city'] ?? '') ?></span></td>
+                                                <td><span class="badge bg-light text-dark border"><?= e($u['city'] !== '' ? $u['city'] : '—') ?></span></td>
                                                 <td class="fs-7"><?= e($u['phone'] ?? '—') ?></td>
+                                                <?php if ($canManageCatalog): ?>
+                                                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#universityFormModal" data-record="<?= e($recordJson(['id' => (int)$u['id'], 'name' => $u['name'], 'city' => $u['city'], 'address' => $u['address'], 'phone' => $u['phone']])) ?>" title="Düzenle" aria-label="<?= e($u['name']) ?> üniversitesini düzenle"><i class="bi bi-pencil"></i></button></td>
+                                                <?php endif; ?>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>
@@ -117,98 +134,9 @@ include dirname(__DIR__) . '/partials/header.php';
     </main>
 </div>
 
-<?php if (Auth::canWriteManagementData()): ?>
-<!-- Üniversite Ekle Modal -->
-<div class="modal fade" id="addUniversityModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <form action="<?= base_url('universities/store') ?>" method="POST" class="modal-content ds-card border-0">
-            <?= \App\Helpers\Csrf::field() ?>
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Yeni Üniversite Ekle</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <label class="ds-label">Üniversite Adı *</label>
-                    <input type="text" name="name" class="ds-input" required placeholder="Örn: Yıldız Teknik Üniversitesi">
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-6">
-                        <label class="ds-label">İl *</label>
-                        <input type="text" name="city" class="ds-input" required placeholder="İstanbul">
-                    </div>
-                    <div class="col-6">
-                        <label class="ds-label">Telefon</label>
-                        <input type="text" name="phone" class="ds-input" placeholder="0212 383 00 00">
-                    </div>
-                </div>
-                <div class="mb-0">
-                    <label class="ds-label">Adres</label>
-                    <input type="text" name="address" class="ds-input" placeholder="Davutpaşa Kampüsü, Esenler">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="ds-btn ds-btn-outline" data-bs-dismiss="modal">İptal</button>
-                <button type="submit" class="ds-btn ds-btn-primary">Kaydet</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- Kırtasiye Şubesi Ekle Modal -->
-<div class="modal fade" id="addStoreModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <form action="<?= base_url('stores/store') ?>" method="POST" class="modal-content ds-card border-0">
-            <?= \App\Helpers\Csrf::field() ?>
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Yeni Kırtasiye Şubesi Ekle</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3">
-                    <label class="ds-label">Bağlı Üniversite *</label>
-                    <select name="university_id" class="ds-select" required>
-                        <?php foreach ($universities as $u): ?>
-                            <option value="<?= $u['id'] ?>"><?= e($u['name']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="mb-3">
-                    <label class="ds-label">Kırtasiye Adı *</label>
-                    <input type="text" name="name" class="ds-input" required placeholder="Örn: YTÜ Davutpaşa Kırtasiye">
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-6">
-                        <label class="ds-label">Telefon</label>
-                        <input type="text" name="phone" class="ds-input" placeholder="0212 383 10 10">
-                    </div>
-                    <div class="col-6">
-                        <label class="ds-label">Vergi No</label>
-                        <input type="text" name="tax_number" class="ds-input" placeholder="1112223334">
-                    </div>
-                </div>
-                <div class="row g-3 mb-3">
-                    <div class="col-6">
-                        <label class="ds-label">Açılış Saati</label>
-                        <input type="text" name="opens_at" class="ds-input" value="08:30">
-                    </div>
-                    <div class="col-6">
-                        <label class="ds-label">Kapanış Saati</label>
-                        <input type="text" name="closes_at" class="ds-input" value="19:00">
-                    </div>
-                </div>
-                <div class="mb-0">
-                    <label class="ds-label">Adres</label>
-                    <input type="text" name="address" class="ds-input" placeholder="Öğrenci Merkezi Zemin Kat">
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="ds-btn ds-btn-outline" data-bs-dismiss="modal">İptal</button>
-                <button type="submit" class="ds-btn ds-btn-primary">Kaydet</button>
-            </div>
-        </form>
-    </div>
-</div>
+<?php if ($canManageCatalog): ?>
+<?php include __DIR__ . '/partials/university-form-modal.php'; ?>
+<?php include __DIR__ . '/partials/store-form-modal.php'; ?>
 <?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

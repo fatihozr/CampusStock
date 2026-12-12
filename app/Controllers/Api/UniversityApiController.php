@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Helpers\Actor;
 use App\Models\University;
 use App\Models\Store;
+use App\Services\CatalogService;
 use App\Services\StoreAccessService;
 
 class UniversityApiController extends BaseApiController
@@ -79,11 +81,30 @@ class UniversityApiController extends BaseApiController
     }
 
     /**
-     * POST /api/v1/universities
+     * POST /api/v1/universities (yalnızca Genel Admin)
      */
     public function store(): void
     {
-        $this->denyManagementWrite();
+        $body = $this->getJsonBody();
+        $this->catalogWrite(
+            fn(CatalogService $catalog, Actor $actor): array => $catalog->createUniversity($actor, $body),
+            'Üniversite eklendi.',
+            201
+        );
+    }
+
+    /**
+     * PUT /api/v1/universities/{id} (yalnızca Genel Admin)
+     */
+    public function update(mixed $id = null): void
+    {
+        $this->requireAuthUser(); // oturumsuz istek, kimlik geçersiz olsa da 401 alır
+        $universityId = $this->requirePathId($id, 'Geçersiz üniversite kimliği.');
+        $body = $this->getJsonBody();
+        $this->catalogWrite(
+            fn(CatalogService $catalog, Actor $actor): array => $catalog->updateUniversity($actor, $universityId, $body),
+            'Üniversite güncellendi.'
+        );
     }
 
     /**

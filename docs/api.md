@@ -36,7 +36,7 @@ Hata durumunda:
 
 ## 📦 2. Ürün ve Stok API'leri (`/products`)
 
-> **Not:** 2.3–2.6'daki yazma uçları şu an `403` döner; yönetici hesapları ürünleri API'den yalnızca okur. Stok giriş/çıkışı panelden (`POST /products/stock-in`, `/products/stock-out`) yalnızca kırtasiyeye atanmış KAdmin tarafından yapılır; Genel Admin stok hareketi yapmaz.
+> **Not:** Ürünler API'den yalnızca okunur. Ürün ekleme, güncelleme ve silme uçları (`POST /api/v1/products`, `PUT /api/v1/products/{id}`, `POST /api/v1/products/update`, `DELETE /api/v1/products/{id}`) 2026-12-12'de kaldırıldı ve **404** döner (K10; 13. bölüm). 2.3'teki stok ucu `403` döner. Stok giriş/çıkışı panelden (`POST /products/stock-in`, `/products/stock-out`) yalnızca kırtasiyeye atanmış KAdmin tarafından yapılır; Genel Admin stok hareketi yapmaz.
 
 ### 2.1 Tüm Ürünleri Listele & Filtrele
 - **Metot:** `GET`
@@ -86,39 +86,10 @@ Hata durumunda:
 
 ---
 
-### 2.3 Yeni Ürün Ekle
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/products`
-- **Request Body (JSON):**
-```json
-{
-  "name": "Rotring Tikky 0.7mm Mekanik Kalem Siyah",
-  "description": "Siyah mekanik kalem",
-  "image_url": "https://example.com/rotring.jpg",
-  "category_id": 12,
-  "sale_price": 185.00,
-  "current_stock": 50,
-  "store_id": 1
-}
-```
-
----
-
-### 2.4 Ürün Güncelle
-- **Metot:** `PUT` (veya `POST /api/v1/products/update`)
-- **Endpoint:** `/api/v1/products/{id}`
-
----
-
-### 2.5 Ürünü Sil
-- **Metot:** `DELETE`
-- **Endpoint:** `/api/v1/products/{id}`
-
----
-
-### 2.6 Hızlı Stok Artırma / Azaltma (Manuel Sayım & Giriş/Çıkış)
+### 2.3 Hızlı Stok Artırma / Azaltma (kapalı)
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/products/adjust-stock`
+- **Durum:** Her kullanıcıya `403` döner (oturum yoksa `401`). Stok yalnızca panelden, KAdmin'in stok giriş/çıkışıyla değişir. Aşağıdaki gövde eski tasarımdır, işlenmez.
 - **Request Body (JSON):**
 ```json
 {
@@ -128,7 +99,6 @@ Hata durumunda:
   "notes": "Toptancıdan yeni koli girişi"
 }
 ```
-*(Çıkış yapmak için quantity değerini negatif gönderin: `quantity: -2`)*
 
 ---
 
@@ -150,6 +120,23 @@ Hata durumunda:
 }
 ```
 **Yanıt değişikliği (2026-12-11):** Supabase'de karşılığı olmayan `description` alanı kaldırıldı. Yanıtta artık `kategori_id` / `kategori_adi` tekrarı yoktur.
+
+> **Kategori, üniversite ve kırtasiye yazma kuralları (3.2–3.3, 8.4–8.5, 9.4–9.5; 2026-12-12, K10):** Yalnızca Genel Admin (`admin`, rolün `catalog` yetkisi) ekler ve düzenler. Kırtasiye Yöneticisi ve öğrenci `403`, oturum yoksa `401` (yoldaki kimlik geçersiz olsa da). Gövde JSON'dur (oturumla çağrılıyorsa `X-CSRF-Token` başlığı zorunlu). Ekleme `201`, düzenleme `200` döner; `data` kaydın okuma uçlarındaki biçimidir (kategoride `product_count` dahil, 3.1'deki gibi). Düzenleme bütün alanları birlikte gönderir: gönderilmeyen isteğe bağlı alan boşaltılır (`null`). Hata kodları: `400` yoldaki kimlik pozitif tam sayı değil, `404` kayıt yok, `409` tekillik çakışması (`errors` alanında hangi alan), `422` alan hataları (`errors`: alan adı → mesaj).
+>
+> **Davranış değişikliği (2026-12-12):** `POST /api/v1/categories` ve `POST /api/v1/universities` önceden her kullanıcıya `403` dönüyordu; artık Genel Admin için çalışır. Düzenleme uçları ve kırtasiye yazma uçları yenidir. Panelde aynı işlemler `/categories` ve `/stores` sayfalarındadır (13. bölüm).
+
+### 3.2 Kategori Ekle
+- **Metot:** `POST`
+- **Endpoint:** `/api/v1/categories`
+- **Yetki:** Yalnızca `admin`.
+- **Request Body (JSON):** `{ "name": "Sanat Malzemeleri" }`
+- **Kurallar:** `name` zorunlu, en fazla 100 karakter, baştaki/sondaki boşluk kırpılır. Aynı ad (Türkçe kurallarla büyük/küçük harf farkı gözetilmez: `Işık` = `ışık`, `İnce` = `ince`) başka kategoride varsa `409` (`errors.name`). Ad boşsa artık `Yeni Kategori` gibi bir ad uydurulmaz, `422` döner.
+
+### 3.3 Kategori Güncelle
+- **Metot:** `PUT`
+- **Endpoint:** `/api/v1/categories/{id}`
+- **Yetki:** Yalnızca `admin`.
+- **Request Body (JSON):** `{ "name": "Sanat & Hobi" }` (3.2'deki kurallar; kategorinin kendi adı çakışma sayılmaz)
 
 ---
 
@@ -345,6 +332,21 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Endpoint:** `/api/v1/universities/{id}/stores`
 - **Davranış değişikliği (2026-12-12):** Kırtasiye Yöneticisi bu listede yalnızca atandığı kırtasiyeleri görür (`/api/v1/stores` ile aynı kural); önceden üniversitedeki bütün kırtasiyeler dönüyordu.
 
+### 8.4 Üniversite Ekle
+- **Metot:** `POST`
+- **Endpoint:** `/api/v1/universities`
+- **Yetki:** Yalnızca `admin` (yazma kuralları 3. bölümdeki nottadır).
+- **Request Body (JSON):**
+```json
+{ "name": "Ege Üniversitesi", "city": "İzmir", "address": "Bornova", "phone": "0232 311 10 10" }
+```
+- **Kurallar:** `name` (en fazla 150) ve `city` (en fazla 60) zorunlu; `address` (255) ve `phone` (30) isteğe bağlı, boşsa `null`.
+
+### 8.5 Üniversite Güncelle
+- **Metot:** `PUT`
+- **Endpoint:** `/api/v1/universities/{id}`
+- **Yetki:** Yalnızca `admin`. Gövde ve kurallar 8.4 ile aynı.
+
 ---
 
 ## 🏪 9. Kampüs Mağazaları API'si (`/stores`)
@@ -360,13 +362,36 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 ### 9.2 Mağaza Detayı
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores/{id}`
-- **Alanlar:** `id`, `university_id`, `university_name`, `name`, `address`, `phone`, `tax_number`, `opens_at`, `closes_at` (Supabase'deki `calisma_saatleri` "08:30 - 19:00" metninden ayrılır). Bilinmeyen alan `null` döner. **Yanıt değişikliği (2026-12-11):** `is_active` (her zaman `1`) kaldırıldı; çalışma saati boşken uydurulan `08:30`/`19:00`, üniversite adı bulunamazken `Üniversite #id` ve `Bağımsız Şube` yerine `null` döner. Türkçe tekrarlar (`kirtasiye_id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`) ve `calisma_saatleri` 7. aşamada kaldırıldı.
+- **Alanlar:** `id`, `university_id`, `university_name`, `name`, `address`, `phone`, `tax_number`, `opens_at`, `closes_at` (Supabase'deki `calisma_saatleri` "08:30 - 19:00" metninden ayrılır). Bilinmeyen alan `null` döner. **Yanıt değişikliği (2026-12-11):** `is_active` (her zaman `1`) kaldırıldı; çalışma saati boşken uydurulan `08:30`/`19:00`, üniversite adı bulunamazken `Üniversite #id` ve `Bağımsız Şube` yerine `null` döner. Türkçe tekrarlar (`kirtasiye_id`, `universite_id`, `ad`, `adres`, `telefon`, `vergi_no`) ve `calisma_saatleri` 7. aşamada kaldırıldı. **Yanıt değişikliği (2026-12-12):** `opens_at` ve `closes_at` her zaman `SS:DD` biçimindedir; Supabase'de kısa yazılmış saatler çevrilir ("9-18" → `09:00`, `18:00`; önceden `9`, `18` dönüyordu). Tanınmayan metin olduğu gibi döner.
 
 ### 9.3 Mağazadaki Ürünleri Listele (Vitrin / Arama)
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stores/{id}/products`
 - **Query Parametreleri:** `?search=defter`, `?category_id=1`, `?page=1`, `?per_page=20` (en fazla 100)
 - **Yanıt değişikliği (2026-12-11):** `page` ve `per_page` önceden yok sayılıyordu ve tüm ürünler dönüyordu; artık sayfa başına varsayılan 20 ürün döner. `store.slug` alanı kırtasiyede hiç yoktu (her zaman `null`), kaldırıldı.
+
+### 9.4 Kırtasiye Ekle
+- **Metot:** `POST`
+- **Endpoint:** `/api/v1/stores`
+- **Yetki:** Yalnızca `admin` (yazma kuralları 3. bölümdeki nottadır). KAdmin atandığı kırtasiyeyi de düzenleyemez.
+- **Request Body (JSON):**
+```json
+{
+  "university_id": 3,
+  "name": "Boğaziçi Kuzey Kırtasiye",
+  "address": "Kuzey Kampüs",
+  "phone": "0212 359 00 00",
+  "tax_number": "5554443332",
+  "opens_at": "09:00",
+  "closes_at": "17:30"
+}
+```
+- **Kurallar:** `university_id` (var olan bir üniversite, yoksa `422` `errors.university_id`) ve `name` (en fazla 150) zorunlu. `opens_at` / `closes_at` `SS:DD` biçiminde (`08:30`); Supabase'de `calisma_saatleri` kolonuna "09:00 - 17:30" olarak yazılır. `tax_number` (en fazla 20) başka bir kırtasiyede kayıtlıysa `409` (`errors.tax_number`). Boş isteğe bağlı alanlar `null`.
+
+### 9.5 Kırtasiye Güncelle
+- **Metot:** `PUT`
+- **Endpoint:** `/api/v1/stores/{id}`
+- **Yetki:** Yalnızca `admin`. Gövde ve kurallar 9.4 ile aynı; kırtasiyenin kendi vergi numarası çakışma sayılmaz.
 
 ---
 
@@ -684,5 +709,18 @@ Temizlik planının 7. aşamasında yerel mod kaldırıldı (K7). Davranış de�
 - `GET /api/health` yanıtındaki `database` alanı her zaman `supabase`.
 - Web girişi (`POST /login`) yalnızca `email` alanını okur; kullanıcı adıyla giriş (`username_or_email`) kalktı.
 - Günlük ve aylık sipariş özetleri (`daily-z-report`, dashboard, raporlar) gün sınırını Europe/Istanbul saatiyle hesaplar. Önceden sınır UTC gece yarısıydı ve 00:00–03:00 arasındaki siparişler önceki güne sayılıyordu. Takvimde olmayan tarih (`2026-02-30`) artık `422` döner (önceden 2 Mart sayılıyordu).
+
+Panelden katalog yazma kararıyla (K10, 2026-12-12) ürün ekleme, düzenleme ve silme kaldırıldı. Bu adresler hiçbir kullanıcıya açık değildi (panel `403`, API `403` dönüyordu); artık **404** döner:
+
+| Kaldırılan adres | Ne yapıyordu |
+|---|---|
+| `GET /products/create`, `POST /products/store` | Panelden ürün ekleme |
+| `POST /products/update` | Panelden ürün düzenleme |
+| `POST /products/delete` | Panelden ürün silme |
+| `POST /api/v1/products` | API'den ürün ekleme |
+| `PUT /api/v1/products/{id}`, `POST /api/v1/products/update` | API'den ürün güncelleme |
+| `DELETE /api/v1/products/{id}` | API'den ürün silme |
+
+Aynı kararla Genel Admin'e açılan ve eklenen adresler: `POST /categories/store` ve yeni `POST /categories/update`; `POST /universities/store` ve yeni `POST /universities/update`; `POST /stores/store` ve yeni `POST /stores/update` (panel formları, CSRF zorunlu, kayıt kimliği `id` alanında). Bunlar önceden `403` dönüyordu. KAdmin ve öğrenci `403` alır. Hatalı form aynı sayfaya hata mesajıyla döner. API karşılıkları 3.2–3.3, 8.4–8.5 ve 9.4–9.5'tedir. `POST /api/v1/products/adjust-stock` ve `POST /api/v1/orders/verify-pickup` değişmedi (`403`).
 
 `GET /api/v1/reports/daily-z-report` yanıtı değişti: `total_sales_count` → `total_orders_count`; `cash_total` ve `card_total` kaldırıldı (ödeme yöntemine göre uydurma bir nakit/kart ayrımıydı); iptal edilen siparişler artık sayılmıyor.

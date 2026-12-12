@@ -30,6 +30,15 @@ final class InMemoryUniversityRepository implements UniversityRepository
         return $this->formatRow($this->db->universities[$id]);
     }
 
+    public function update(int $id, array $university): ?array
+    {
+        if (!isset($this->db->universities[$id])) {
+            return null;
+        }
+        $this->db->universities[$id] = ['id' => $id] + $university;
+        return $this->formatRow($this->db->universities[$id]);
+    }
+
     /** @return array<string, mixed> */
     private function formatRow(array $u): array
     {

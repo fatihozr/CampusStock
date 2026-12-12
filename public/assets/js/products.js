@@ -1,18 +1,9 @@
 /**
- * Ürünler ve stok sayfası: hızlı stok girişi/çıkışı ve ürün düzenleme pencerelerini doldurur.
+ * Ürünler ve stok sayfası: hızlı stok girişi/çıkışı penceresini doldurur.
  * Pencereler data-bs-toggle ile açılır; açan düğme event.relatedTarget'tır.
  */
 
 const byId = (id) => document.getElementById(id);
-
-function readProduct(button) {
-    try {
-        const product = JSON.parse(button?.getAttribute('data-product') || 'null');
-        return product && typeof product === 'object' ? product : null;
-    } catch {
-        return null;
-    }
-}
 
 byId('quickStockModal')?.addEventListener('show.bs.modal', (event) => {
     const trigger = event.relatedTarget;
@@ -32,15 +23,4 @@ byId('quickStockModal')?.addEventListener('show.bs.modal', (event) => {
     const submit = byId('quickStockSubmit');
     submit.textContent = isIn ? 'Girişi kaydet' : 'Çıkışı kaydet';
     submit.className = isIn ? 'btn btn-success' : 'btn btn-danger';
-});
-
-byId('editProductModal')?.addEventListener('show.bs.modal', (event) => {
-    const product = readProduct(event.relatedTarget);
-    if (!product) return;
-    byId('editProductId').value = product.id ?? '';
-    byId('editProductName').value = product.name ?? '';
-    byId('editProductCategory').value = product.category_id ?? '';
-    byId('editProductPrice').value = product.sale_price ?? 0;
-    byId('editProductImage').value = product.image_url ?? '';
-    byId('editProductDescription').value = product.description ?? '';
 });

@@ -75,11 +75,7 @@ Router::post('/orders/status', [OrderController::class, 'updateStatus']);
 // 4. KIRTASİYE ÜRÜN VE STOK YÖNETİMİ ROTALARI
 // ==========================================================
 Router::get('/products', [StockController::class, 'index']);
-Router::get('/products/create', [StockController::class, 'create']);
-Router::post('/products/store', [StockController::class, 'store']);
 Router::get('/products/detail', [StockController::class, 'detail']);
-Router::post('/products/update', [StockController::class, 'update']);
-Router::post('/products/delete', [StockController::class, 'delete']);
 Router::post('/products/stock-in', [StockController::class, 'stockIn']);
 Router::post('/products/stock-out', [StockController::class, 'stockOut']);
 Router::get('/products/movements', [StockController::class, 'movements']);
@@ -89,6 +85,7 @@ Router::get('/products/movements', [StockController::class, 'movements']);
 // ==========================================================
 Router::get('/categories', [CategoryController::class, 'index']);
 Router::post('/categories/store', [CategoryController::class, 'store']);
+Router::post('/categories/update', [CategoryController::class, 'update']);
 
 Router::get('/customers', [CustomerController::class, 'index']);
 
@@ -100,7 +97,9 @@ Router::get('/reports/pdf', [ReportController::class, 'pdf']);
 // Üniversiteler & Kırtasiye Şubeleri
 Router::get('/stores', [StoreController::class, 'index']);
 Router::post('/stores/store', [StoreController::class, 'storeBranch']);
+Router::post('/stores/update', [StoreController::class, 'updateBranch']);
 Router::post('/universities/store', [StoreController::class, 'storeUniversity']);
+Router::post('/universities/update', [StoreController::class, 'updateUniversity']);
 
 // İade Talepleri
 Router::get('/returns', [ReturnController::class, 'index']);
@@ -139,11 +138,14 @@ Router::post('/api/v1/auth/logout', [AuthApiController::class, 'logout']);
 Router::get('/api/v1/universities', [UniversityApiController::class, 'index']);
 Router::post('/api/v1/universities', [UniversityApiController::class, 'store']);
 Router::get('/api/v1/universities/{id}', [UniversityApiController::class, 'show']);
+Router::put('/api/v1/universities/{id}', [UniversityApiController::class, 'update']);
 Router::get('/api/v1/universities/{id}/stores', [UniversityApiController::class, 'stores']);
 
 // Kampüs Mağazaları API
 Router::get('/api/v1/stores', [StoreApiController::class, 'index']);
+Router::post('/api/v1/stores', [StoreApiController::class, 'store']);
 Router::get('/api/v1/stores/{id}', [StoreApiController::class, 'show']);
+Router::put('/api/v1/stores/{id}', [StoreApiController::class, 'update']);
 Router::get('/api/v1/stores/{id}/products', [StoreApiController::class, 'products']);
 
 // Öğrenci Gel-Al Siparişleri API
@@ -157,16 +159,13 @@ Router::post('/api/v1/orders/{id}/status', [OrderApiController::class, 'updateSt
 
 // Ürün API
 Router::get('/api/v1/products', [ProductApiController::class, 'index']);
-Router::post('/api/v1/products', [ProductApiController::class, 'store']);
 Router::get('/api/v1/products/{id}', [ProductApiController::class, 'show']);
-Router::put('/api/v1/products/{id}', [ProductApiController::class, 'update']);
-Router::post('/api/v1/products/update', [ProductApiController::class, 'update']);
-Router::delete('/api/v1/products/{id}', [ProductApiController::class, 'destroy']);
 Router::post('/api/v1/products/adjust-stock', [ProductApiController::class, 'adjustStock']);
 
 // Kategori API
 Router::get('/api/v1/categories', [CategoryApiController::class, 'index']);
 Router::post('/api/v1/categories', [CategoryApiController::class, 'store']);
+Router::put('/api/v1/categories/{id}', [CategoryApiController::class, 'update']);
 
 // Üyeler API
 Router::get('/api/v1/customers', [CustomerApiController::class, 'index']);

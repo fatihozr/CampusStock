@@ -66,7 +66,27 @@ final class SupabaseStoreRepository implements StoreRepository
 
     public function create(array $store): array
     {
-        $inserted = $this->client()->insert('kirtasiye', [
+        $inserted = $this->client()->insert('kirtasiye', self::toColumns($store));
+
+        return $this->formatRow($inserted[0] ?? $inserted, []);
+    }
+
+    public function update(int $id, array $store): ?array
+    {
+        $updated = $this->client()->update('kirtasiye', ['kirtasiye_id' => 'eq.' . $id], self::toColumns($store));
+        // Üniversite adıyla birlikte dönmesi için satır yeniden okunur (update önbelleği temizler).
+        return is_array($updated[0] ?? null) ? $this->find($id) : null;
+    }
+
+    /**
+     * Çalışma saatleri tek kolonda "08:30 - 19:00" biçiminde tutulur.
+     *
+     * @param array{university_id: int|null, name: string, address: string|null, phone: string|null, tax_number: string|null, opens_at: string|null, closes_at: string|null} $store
+     * @return array<string, mixed>
+     */
+    private static function toColumns(array $store): array
+    {
+        return [
             'ad'               => $store['name'],
             'adres'            => $store['address'],
             'telefon'          => $store['phone'],
@@ -75,9 +95,7 @@ final class SupabaseStoreRepository implements StoreRepository
                 ? ($store['opens_at'] ?? '') . ' - ' . ($store['closes_at'] ?? '')
                 : null,
             'universite_id'    => $store['university_id'],
-        ]);
-
-        return $this->formatRow($inserted[0] ?? $inserted, []);
+        ];
     }
 
     /**
@@ -104,13 +122,26 @@ final class SupabaseStoreRepository implements StoreRepository
 
     /**
      * "08:30 - 19:00" metnini açılış ve kapanış saatine ayırır; bilinmeyen kısım null döner.
+     * Elle girilmiş kısa biçimler ("9-18", "9.30 - 18") SS:DD'ye çevrilir: panelin saat alanı
+     * ve CatalogService yalnızca SS:DD kabul eder, aksi halde düzenlemede saat kaybolurdu.
      *
      * @return array{0: string|null, 1: string|null}
      */
     private static function splitHours(mixed $hours): array
     {
         $parts = explode('-', (string)$hours, 2);
-        return [self::nullIfEmpty($parts[0]), self::nullIfEmpty($parts[1] ?? null)];
+        return [self::normalizeTime($parts[0]), self::normalizeTime($parts[1] ?? null)];
+    }
+
+    /** "9", "9:30", "09.30" → "09:00", "09:30"; tanınmayan metin olduğu gibi (kırpılmış) döner. */
+    private static function normalizeTime(mixed $value): ?string
+    {
+        $text = self::nullIfEmpty($value);
+        if ($text !== null && preg_match('/^(\d{1,2})(?:[:.](\d{2}))?$/', $text, $m) === 1
+            && (int)$m[1] <= 23 && (int)($m[2] ?? 0) <= 59) {
+            return sprintf('%02d:%02d', (int)$m[1], (int)($m[2] ?? 0));
+        }
+        return $text;
     }
 
     private static function nullIfEmpty(mixed $value): ?string

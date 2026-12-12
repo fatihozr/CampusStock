@@ -6,8 +6,11 @@ namespace App\Controllers\Api;
 
 use App\Helpers\Actor;
 use App\Models\User;
+use App\Services\CatalogRejected;
+use App\Services\CatalogService;
 use App\Services\StoreAccessService;
 use DomainException;
+use Throwable;
 
 class BaseApiController
 {
@@ -185,6 +188,38 @@ class BaseApiController
         return $user;
     }
 
+    /**
+     * Kategori, üniversite ve kırtasiye yazma uçları için ortak akış: oturum (401), işlem ve
+     * yetki CatalogService'te (403 KAdmin ve öğrenci), alan hataları 422, çakışma 409.
+     *
+     * @param callable(CatalogService, Actor): array<string, mixed> $write
+     */
+    protected function catalogWrite(callable $write, string $message, int $status = 200): never
+    {
+        $actor = $this->actor($this->requireAuthUser());
+        try {
+            $result = $write(new CatalogService(), $actor);
+        } catch (CatalogRejected $e) {
+            $this->error($e->getMessage(), $e->getCode(), $e->fieldErrors !== [] ? $e->fieldErrors : null);
+        } catch (Throwable $e) {
+            error_log('Katalog kaydı yazılamadı: ' . $e->getMessage());
+            $this->error('Kayıt şu anda kaydedilemedi. Lütfen daha sonra tekrar deneyin.', 500);
+        }
+
+        $this->success($result, $message, $status);
+    }
+
+    /** Yol parametresindeki kayıt kimliği; geçersizse 400. */
+    protected function requirePathId(mixed $id, string $message): int
+    {
+        $value = is_string($id) || is_int($id) ? filter_var((string)$id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        if ($value === false) {
+            $this->error($message, 400);
+        }
+        return $value;
+    }
+
+    /** Ürün kataloğu dışındaki, hiçbir rolün yapamadığı yazma işlemleri (teslim kodu, API'den stok). */
     protected function denyManagementWrite(): never
     {
         $this->requireAuthUser();

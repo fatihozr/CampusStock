@@ -63,6 +63,13 @@ final class SupabaseCategoryRepository implements CategoryRepository
         return (int)($row['kategori_id'] ?? 0);
     }
 
+    public function update(int $id, string $name): ?array
+    {
+        $updated = $this->client()->update('kategori', ['kategori_id' => 'eq.' . $id], ['kategori_adi' => $name]);
+        $row = $updated[0] ?? null;
+        return is_array($row) ? $this->formatRow($row) : null;
+    }
+
     /** @return array{id: int, name: string, slug: string} */
     private function formatRow(array $c): array
     {

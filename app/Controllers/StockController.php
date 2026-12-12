@@ -11,7 +11,6 @@ use App\Models\Category;
 use App\Models\StockMovement;
 use App\Services\StockService;
 use DomainException;
-use Exception;
 use Throwable;
 
 class StockController
@@ -51,50 +50,6 @@ class StockController
         unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     }
 
-    public function create(): void
-    {
-        Auth::denyManagementWrite();
-
-        view('stock.create', [
-            'pageTitle'   => 'Yeni Kırtasiye Ürünü Ekle',
-            'currentUser' => Auth::user(),
-            'categories'  => $this->categoryModel->getAll(),
-            'flashError'  => $_SESSION['flash_error'] ?? null
-        ]);
-        unset($_SESSION['flash_error']);
-    }
-
-    public function store(): void
-    {
-        Auth::denyManagementWrite();
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            redirect('/products');
-            return;
-        }
-
-        try {
-            $name = self::inputString($_POST, 'name');
-            if ($name === '') {
-                throw new Exception("Ürün adı zorunludur.");
-            }
-
-            $this->productModel->create([
-                'name'           => $name,
-                'category_id'    => (int)($_POST['category_id'] ?? 1),
-                'sale_price'     => (float)($_POST['sale_price'] ?? $_POST['unit_price'] ?? 0),
-                'current_stock'  => (float)($_POST['current_stock'] ?? $_POST['quantity'] ?? 0),
-                'description'    => self::inputString($_POST, 'description'),
-                'image_url'      => self::inputString($_POST, 'image_url')
-            ]);
-
-            $_SESSION['flash_success'] = "Kırtasiye ürünü '{$name}' başarıyla eklendi.";
-        } catch (Exception $e) {
-            $_SESSION['flash_error'] = $e->getMessage();
-        }
-
-        redirect('/products');
-    }
-
     public function detail(): void
     {
         $id = (int)($_GET['id'] ?? 0);
@@ -115,43 +70,12 @@ class StockController
             'currentUser'  => Auth::user(),
             'product'      => $product,
             'selectedStoreId' => $storeId,
-            'categories'   => $this->categoryModel->getAll(),
             'movements'    => $movements,
             'flashSuccess' => $_SESSION['flash_success'] ?? null,
             'flashError'   => $_SESSION['flash_error'] ?? null
         ]);
 
         unset($_SESSION['flash_success'], $_SESSION['flash_error']);
-    }
-
-    public function update(): void
-    {
-        Auth::denyManagementWrite();
-        $id = (int)($_POST['id'] ?? 0);
-
-        if ($id > 0) {
-            $this->productModel->update($id, [
-                'name'           => self::inputString($_POST, 'name'),
-                'category_id'    => (int)($_POST['category_id'] ?? 1),
-                'sale_price'     => (float)($_POST['sale_price'] ?? $_POST['unit_price'] ?? 0),
-                'description'    => self::inputString($_POST, 'description'),
-                'image_url'      => self::inputString($_POST, 'image_url')
-            ]);
-            $_SESSION['flash_success'] = "Ürün bilgileri güncellendi.";
-        }
-
-        redirect('/products/detail?id=' . $id);
-    }
-
-    public function delete(): void
-    {
-        Auth::denyManagementWrite();
-        $id = (int)($_POST['id'] ?? $_GET['id'] ?? 0);
-        if ($id > 0) {
-            $this->productModel->delete($id);
-            $_SESSION['flash_success'] = "Ürün sistemden silindi.";
-        }
-        redirect('/products');
     }
 
     public function stockIn(): void

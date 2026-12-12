@@ -29,14 +29,15 @@ class Category
         return $this->repository->find($id);
     }
 
-    public function store(array $data): int
+    /** Doğrulama ve yetki CatalogService'tedir; ad burada yalnızca kırpılır. */
+    public function create(string $name): int
     {
-        return $this->create($data);
+        return $this->repository->create(trim($name));
     }
 
-    public function create(array $data): int
+    /** @return array<string, mixed>|null kategori yoksa null */
+    public function update(int $id, string $name): ?array
     {
-        $name = trim((string)($data['name'] ?? ''));
-        return $this->repository->create($name !== '' ? $name : 'Yeni Kategori');
+        return $this->repository->update($id, trim($name));
     }
 }

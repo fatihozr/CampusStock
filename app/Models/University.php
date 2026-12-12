@@ -29,13 +29,26 @@ class University
         return $this->repository->find($id);
     }
 
-    public function store(array $data): array
+    /** Doğrulama ve yetki CatalogService'tedir. */
+    public function create(array $data): array
     {
-        return $this->repository->create([
+        return $this->repository->create(self::normalize($data));
+    }
+
+    /** @return array<string, mixed>|null üniversite yoksa null */
+    public function update(int $id, array $data): ?array
+    {
+        return $this->repository->update($id, self::normalize($data));
+    }
+
+    /** @return array{name: string, city: string, address: string|null, phone: string|null} */
+    private static function normalize(array $data): array
+    {
+        return [
             'name'    => trim((string)($data['name'] ?? '')),
             'city'    => trim((string)($data['city'] ?? '')),
             'address' => trim((string)($data['address'] ?? '')) ?: null,
             'phone'   => trim((string)($data['phone'] ?? '')) ?: null,
-        ]);
+        ];
     }
 }

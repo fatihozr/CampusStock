@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controllers\Api;
 
 use App\Models\Product;
-use Exception;
 
 class ProductApiController extends BaseApiController
 {
@@ -65,32 +64,6 @@ class ProductApiController extends BaseApiController
         }
 
         $this->success($this->toApiProduct($product), 'Ürün detayları getirildi');
-    }
-
-    /**
-     * POST /api/v1/products
-     * Add new stationery item
-     */
-    public function store(): void
-    {
-        $this->denyManagementWrite();
-
-    }
-
-    /**
-     * PUT /api/v1/products/{id} or POST /api/v1/products/update
-     */
-    public function update(?string $id = null): void
-    {
-        $this->denyManagementWrite();
-    }
-
-    /**
-     * DELETE /api/v1/products/{id}
-     */
-    public function destroy(?string $id = null): void
-    {
-        $this->denyManagementWrite();
     }
 
     /**

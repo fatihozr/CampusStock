@@ -17,15 +17,10 @@ include dirname(__DIR__) . '/partials/header.php';
                     <h4 class="fw-bold mb-1"><?= e($product['name']) ?></h4>
                     <div class="text-muted"><?= e($product['category_name'] ?? '—') ?></div>
                 </div>
-                <?php if (Auth::canAdjustStoreStock() || Auth::canWriteManagementData()): ?>
+                <?php if (Auth::canAdjustStoreStock()): ?>
                     <div class="d-flex flex-wrap gap-2">
-                        <?php if (Auth::canAdjustStoreStock()): ?>
-                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#stockInModal"><i class="bi bi-plus-lg me-1"></i>Stok girişi</button>
-                            <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#stockOutModal"><i class="bi bi-dash-lg me-1"></i>Stok çıkışı</button>
-                        <?php endif; ?>
-                        <?php if (Auth::canWriteManagementData()): ?>
-                            <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editProductModal"><i class="bi bi-pencil me-1"></i>Düzenle</button>
-                        <?php endif; ?>
+                        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#stockInModal"><i class="bi bi-plus-lg me-1"></i>Stok girişi</button>
+                        <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#stockOutModal"><i class="bi bi-dash-lg me-1"></i>Stok çıkışı</button>
                     </div>
                 <?php endif; ?>
             </div>
@@ -126,32 +121,6 @@ include dirname(__DIR__) . '/partials/header.php';
     </div></div>
 </div>
 <?php endforeach; ?>
-<?php endif; ?>
-
-<?php if (Auth::canWriteManagementData()): ?>
-<div class="modal fade" id="editProductModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
-        <form action="<?= base_url('products/update') ?>" method="POST">
-            <?= \App\Helpers\Csrf::field() ?>
-            <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
-            <div class="modal-header"><h5 class="modal-title">Ürün bilgilerini düzenle</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-md-6"><label class="form-label">Ürün adı</label><input name="name" class="form-control" value="<?= e($product['name']) ?>" required maxlength="200"></div>
-                    <div class="col-md-6"><label class="form-label">Kategori</label>
-                        <select name="category_id" class="form-select" required>
-                            <?php foreach ($categories as $category): ?><option value="<?= (int)$category['id'] ?>" <?= (int)$product['category_id'] === (int)$category['id'] ? 'selected' : '' ?>><?= e($category['name']) ?></option><?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="col-md-6"><label class="form-label">Fiyat (₺)</label><input name="sale_price" type="number" class="form-control" min="0" step="0.01" value="<?= e((string)$product['sale_price']) ?>" required></div>
-                    <div class="col-md-6"><label class="form-label">Görsel URL</label><input name="image_url" type="url" class="form-control" maxlength="2048" value="<?= e($product['image_url'] ?? '') ?>"></div>
-                    <div class="col-12"><label class="form-label">Açıklama</label><textarea name="description" class="form-control" rows="3"><?= e($product['description'] ?? '') ?></textarea></div>
-                </div>
-            </div>
-            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">İptal</button><button type="submit" class="btn btn-primary">Kaydet</button></div>
-        </form>
-    </div></div>
-</div>
 <?php endif; ?>
 
 <?php include dirname(__DIR__) . '/partials/footer.php'; ?>

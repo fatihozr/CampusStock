@@ -179,9 +179,13 @@ class Auth
         return in_array($slug, ['admin', 'kadmin'], true);
     }
 
-    public static function canWriteManagementData(): bool
+    /**
+     * Oturumdaki kullanıcı kategori, üniversite ve kırtasiye ekleyip düzenleyebilir mi.
+     * Karar Actor::canManageCatalog'dadır (CatalogService uygular); burası yalnızca görünümler içindir.
+     */
+    public static function canManageCatalog(): bool
     {
-        return self::hasPermission('manage_catalog');
+        return \App\Helpers\Actor::fromAuth()?->canManageCatalog() ?? false;
     }
 
     /**
@@ -280,16 +284,5 @@ class Auth
             echo '403 - Bu sayfaya erişim yetkiniz bulunmamaktadır.';
             exit;
         }
-    }
-
-    /**
-     * Managers are read-only according to the requirements document.
-     */
-    public static function denyManagementWrite(): void
-    {
-        self::requireRole(['admin', 'kadmin']);
-        http_response_code(403);
-        echo '403 - Bu işlem için yetkiniz bulunmamaktadır.';
-        exit;
     }
 }
