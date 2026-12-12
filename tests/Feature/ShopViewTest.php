@@ -101,11 +101,12 @@ final class ShopViewTest extends TestCase
     public function testLayoutAcceptsPageAssets(): void
     {
         $headerSrc = self::source('app/Views/partials/header.php');
-        $footerSrc = self::source('app/Views/partials/footer.php');
+        $scriptsSrc = self::source('app/Views/partials/scripts.php');
         $this->assertTrue(
+            str_contains(self::source('app/Views/partials/footer.php'), "include __DIR__ . '/scripts.php'") &&
             str_contains($headerSrc, '<meta name="app-base"') && str_contains($headerSrc, '$pageStyles ?? []') &&
-            str_contains($footerSrc, '$pageModules ?? []') && str_contains($footerSrc, 'type="module"') &&
-            str_contains($footerSrc, 'type="importmap"')
+            str_contains($scriptsSrc, '$pageModules ?? []') && str_contains($scriptsSrc, 'type="module"') &&
+            str_contains($scriptsSrc, 'type="importmap"')
         );
     }
 

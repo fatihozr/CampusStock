@@ -1,29 +1,20 @@
-<?php declare(strict_types=1); ?>
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($pageTitle ?? 'Giriş Yap | CampusStock') ?></title>
-    
-    <!-- Google Fonts: Nunito Sans -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400..900&display=swap" rel="stylesheet">
-    
-    <!-- Bootstrap 5.3 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    
-    <!-- Custom Application CSS -->
-    <link rel="stylesheet" href="<?= asset('css/style.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/style.css') ?>">
-    <link rel="stylesheet" href="<?= asset('css/login.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/login.css') ?>">
-</head>
-<body>
+<?php
 
-    <div class="login-wrapper">
+declare(strict_types=1);
+
+/**
+ * Giriş sayfası (AuthController::login). Ortak iskeleti (partials/header.php, partials/scripts.php) kullanır;
+ * panelin ortak betiği (app.js) burada yüklenmez. Görünüm auth.css + login.css, davranış login.js.
+ */
+$pageTitle = $pageTitle ?? 'Giriş Yap | CampusStock';
+$pageStyles = ['css/auth.css', 'css/login.css'];
+$pageModules = ['js/login.js'];
+$loadAppScript = false;
+$bodyClass = 'auth-govde auth-giris';
+include dirname(__DIR__) . '/partials/header.php';
+?>
+
+    <main id="main-content" class="login-wrapper" tabindex="-1">
         <div class="glass-card">
             <!-- Header -->
             <div class="login-header">
@@ -101,9 +92,6 @@
                 <small class="text-muted fs-8 fw-medium">CampusStock Kırtasiye Platformu &copy; <?= date('Y') ?></small>
             </div>
         </div>
-    </div>
+    </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="<?= asset('js/login.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/login.js') ?>"></script>
-</body>
-</html>
+<?php include dirname(__DIR__) . '/partials/scripts.php'; ?>

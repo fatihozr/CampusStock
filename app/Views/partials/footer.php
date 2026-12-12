@@ -24,7 +24,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                 </div>
                 <div class="modal-body small text-muted">
-                    <p class="mb-2"><strong>CampusStock</strong>, kullanıcı parolalarını düz metin olarak saklamaz; tüm parolalar endüstri standardı <code>bcrypt</code> algoritması ile hash'lenir.</p>
+                    <p class="mb-2"><strong>CampusStock</strong> parolaları saklamaz ve loglamaz; parolalar Supabase Auth'ta hash'lenmiş olarak tutulur.</p>
                     <p class="mb-2">Oturum çerezleri <code>HttpOnly</code> ve <code>SameSite=Lax</code> bayraklarıyla korunur. API erişimleri süreli <code>Bearer Token</code> ile yetkilendirilir.</p>
                     <p class="mb-0">Form işlemleri CSRF doğrulaması, çıktı alanları ise XSS korumasıyla güvence altına alınmıştır.</p>
                 </div>
@@ -51,29 +51,4 @@
         </div>
     </div>
 
-    <!-- Bootstrap 5.3 JS Bundle with Popper -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous" defer></script>
-
-    <!-- SweetAlert2 -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
-
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
-
-    <?php
-    // Modüllerin içe aktardığı dosyalar da sürümlü yüklenir; yoksa tarayıcı eski api.js'i önbellekten kullanabilir.
-    $moduleImports = [];
-    foreach (glob(dirname(__DIR__, 3) . '/public/assets/js/*.js') ?: [] as $moduleFile) {
-        $moduleImports[asset('js/' . basename($moduleFile))] = asset('js/' . basename($moduleFile)) . '?v=' . filemtime($moduleFile);
-    }
-    ?>
-    <script type="importmap"><?= json_encode(['imports' => $moduleImports], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-
-    <!-- Panelin ortak davranışları -->
-    <script type="module" src="<?= asset('js/app.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/app.js') ?>"></script>
-    <?php /* Sayfaya özel ES modülleri: $pageModules = ['js/shop.js'] (public/assets altına göre). */ ?>
-    <?php foreach ($pageModules ?? [] as $pageModule): ?>
-        <script type="module" src="<?= asset($pageModule) ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/' . $pageModule) ?>"></script>
-    <?php endforeach; ?>
-</body>
-</html>
+    <?php include __DIR__ . '/scripts.php'; ?>
