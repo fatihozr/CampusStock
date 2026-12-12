@@ -20,13 +20,13 @@ declare(strict_types=1);
  * @var string|null $flashSuccess
  * @var string|null $flashError
  */
-$pageStyles = ['css/shop.css'];
+$pageStyles = ['css/student.css', 'css/shop.css'];
+$shellClass = 'shop-shell';
 $pageModules = ['js/shop.js'];
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 
-<main id="main-content" class="container-fluid py-4 shop-shell">
-    <?php include __DIR__ . '/partials/topbar.php'; ?>
+<?php include dirname(__DIR__) . '/partials/page-start.php'; ?>
     <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
     <?php if (!$stores): ?>
@@ -49,6 +49,4 @@ include dirname(__DIR__) . '/partials/header.php';
         <?php include __DIR__ . '/partials/cart-fab.php'; ?>
         <div id="shop-notice" class="shop-notice" role="status" aria-live="polite" hidden></div>
     <?php endif; ?>
-</main>
-
-<?php include dirname(__DIR__) . '/partials/footer.php'; ?>
+<?php include dirname(__DIR__) . '/partials/page-end.php'; ?>

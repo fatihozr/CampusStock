@@ -6,6 +6,10 @@ use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\ReturnRequest;
 
+/*
+ * Yönetim paneli kenar menüsü (Genel Admin ve KAdmin). Öğrencinin kenar menüsü yoktur; öğrenci
+ * sayfaları partials/student-topbar.php üst çubuğunu kullanır (partials/page-start.php).
+ */
 $currentUri = rawurldecode((string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH));
 $scriptName = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? ''));
 if ($scriptName !== '/' && str_starts_with($currentUri, $scriptName)) {
@@ -13,7 +17,6 @@ if ($scriptName !== '/' && str_starts_with($currentUri, $scriptName)) {
 }
 $currentPath = '/' . trim($currentUri, '/');
 $queryString = $_SERVER['QUERY_STRING'] ?? '';
-$isStudent = Auth::hasRole('uye');
 $isManager = Auth::hasRole(['admin', 'kadmin']);
 $isGeneralAdmin = Auth::hasRole('admin');
 $isStoreAdmin = Auth::hasRole('kadmin');
@@ -32,40 +35,13 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
         <div class="sidebar-brand-icon"><i class="bi bi-book-half"></i></div>
         <div class="sidebar-brand-text">
             <div class="sidebar-brand-title">CAMPUSSTOCK</div>
-            <div class="sidebar-brand-subtitle"><?= $isStudent ? 'Öğrenci Alanı' : 'Yönetim Paneli' ?></div>
+            <div class="sidebar-brand-subtitle">Yönetim Paneli</div>
         </div>
     </div>
 
     <div class="sidebar-content py-2" style="overflow-y: auto; height: calc(100vh - 75px);">
         <ul class="sidebar-nav">
-            <?php if ($isStudent): ?>
-                <li class="nav-header">Öğrenci</li>
-                <li class="nav-item">
-                    <a href="<?= base_url('dashboard') ?>" class="nav-link <?= ($currentPath === '/' || $currentPath === '/dashboard') ? 'active' : '' ?>">
-                        <i class="bi bi-speedometer2"></i><span>Kontrol Paneli</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="<?= base_url('shop') ?>" class="nav-link <?= str_starts_with($currentPath, '/shop') ? 'active' : '' ?>">
-                        <i class="bi bi-shop"></i><span>Kırtasiye Mağazası</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="<?= base_url('account/orders') ?>" class="nav-link <?= str_starts_with($currentPath, '/account/orders') ? 'active' : '' ?>">
-                        <i class="bi bi-receipt"></i><span>Siparişlerim</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="<?= base_url('account/university') ?>" class="nav-link <?= str_starts_with($currentPath, '/account/university') ? 'active' : '' ?>">
-                        <i class="bi bi-mortarboard"></i><span>Üniversitem</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="<?= base_url('store-application') ?>" class="nav-link <?= str_starts_with($currentPath, '/store-application') ? 'active' : '' ?>">
-                        <i class="bi bi-shop-window"></i><span>Kırtasiye Başvurusu</span>
-                    </a>
-                </li>
-            <?php elseif ($isManager): ?>
+            <?php if ($isManager): ?>
             <li class="nav-header"><?= $isGeneralAdmin ? 'Genel Yönetim' : 'Kırtasiye Yönetimi' ?></li>
             <li class="nav-item">
                 <a href="<?= base_url('dashboard') ?>" class="nav-link <?= ($currentPath === '/' || $currentPath === '/dashboard') ? 'active' : '' ?>">

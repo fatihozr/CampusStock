@@ -1,0 +1,104 @@
+/* Öğrenci sayfalarının ortak düzeni: üst çubuk (partials/student-topbar.php), kenar menü yok.
+   Mağaza, ürün detayı, siparişler, üniversite, e-posta ve kırtasiye başvurusu sayfaları yükler. */
+
+.student-shell {
+    --student-ink: #20302b;
+    --student-teal: #367f75;
+    --student-mint: #e2f1e9;
+    min-height: 100vh;
+    color: var(--student-ink);
+    font-family: "Nunito Sans", "Trebuchet MS", sans-serif;
+}
+
+.student-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: .5rem 0 1.15rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid #e8ece8;
+}
+
+.student-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+    color: var(--student-ink);
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -.025em;
+    text-decoration: none;
+}
+
+.student-brand-mark {
+    display: grid;
+    width: 2.45rem;
+    height: 2.45rem;
+    place-items: center;
+    border-radius: 12px;
+    background: var(--student-teal);
+    color: #fff;
+    font-size: 1.15rem;
+}
+
+.student-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .55rem;
+}
+
+.student-nav .btn {
+    --bs-btn-border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .88rem;
+    font-weight: 650;
+}
+
+/* Bulunulan sayfa: renk tek başına değil, aria-current da işaretler. */
+.student-nav .btn[aria-current="page"],
+.student-nav .btn.is-active {
+    border-color: var(--student-teal) !important;
+    background: var(--student-mint);
+    color: var(--student-teal);
+}
+
+.student-nav .dropdown-item.active,
+.student-nav .dropdown-item:active {
+    background: var(--student-mint);
+    color: var(--student-teal);
+}
+
+/* Telefonda yalnızca ikon görünür; metin ekran okuyucu için kalır. */
+@media (max-width: 575.98px) {
+    .student-topbar {
+        gap: .5rem;
+    }
+
+    .student-brand {
+        font-size: 1rem;
+    }
+
+    .student-nav {
+        gap: .35rem;
+    }
+
+    .student-nav .btn {
+        padding: .45rem .7rem;
+    }
+
+    .student-nav-label {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+}

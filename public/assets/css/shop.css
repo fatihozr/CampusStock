@@ -16,52 +16,6 @@
     font-family: "Nunito Sans", "Trebuchet MS", sans-serif;
 }
 
-.shop-topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    padding: .5rem 0 1.15rem;
-    margin-bottom: 1.5rem;
-    border-bottom: 1px solid #e8ece8;
-}
-
-.shop-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: .7rem;
-    color: var(--shop-ink);
-    font-size: 1.1rem;
-    font-weight: 800;
-    letter-spacing: -.025em;
-    text-decoration: none;
-}
-
-.shop-brand-mark {
-    display: grid;
-    width: 2.45rem;
-    height: 2.45rem;
-    place-items: center;
-    border-radius: 12px;
-    background: var(--shop-teal);
-    color: white;
-    font-size: 1.15rem;
-}
-
-.shop-nav-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: .55rem;
-}
-
-.shop-nav-actions .btn {
-    --bs-btn-border-radius: 999px;
-    font-size: .88rem;
-    font-weight: 650;
-}
-
 .shop-section-heading {
     display: flex;
     flex-wrap: wrap;
@@ -294,15 +248,6 @@
 }
 
 @media (max-width: 767.98px) {
-    .shop-topbar {
-        align-items: flex-start;
-    }
-
-    .shop-nav-actions .btn {
-        padding: .45rem .65rem;
-        font-size: .78rem;
-    }
-
     .shop-search {
         width: 100%;
     }

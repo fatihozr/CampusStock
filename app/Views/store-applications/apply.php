@@ -8,18 +8,14 @@ declare(strict_types=1);
  */
 use App\Enums\StoreApplicationStatus;
 
+$pageStyles = ['css/student.css'];
 $pageModules = ['js/store-application.js'];
 include dirname(__DIR__) . '/partials/header.php';
 
 $value = fn (string $field): string => (string)($old[$field] ?? '');
 $invalid = fn (string $field): string => isset($fieldErrors[$field]) ? ' is-invalid' : '';
 ?>
-<?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
-
-<div class="app-wrapper">
-    <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
-
-    <main class="main-content">
+<?php include dirname(__DIR__) . '/partials/page-start.php'; ?>
         <div class="container-fluid p-0 store-application-container">
             <?php
             $heading = 'Kırtasiye başvurusu';
@@ -115,7 +111,4 @@ $invalid = fn (string $field): string => isset($fieldErrors[$field]) ? ' is-inva
                 </ul>
             <?php endif; ?>
         </div>
-    </main>
-</div>
-
-<?php include dirname(__DIR__) . '/partials/footer.php'; ?>
+<?php include dirname(__DIR__) . '/partials/page-end.php'; ?>

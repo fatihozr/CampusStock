@@ -11,7 +11,7 @@ use Tests\TestCase;
 /** /shop ve /shop/products/{id} görünümleri: partial'lar, dış JS/CSS, gruplu sepet şeridi, Sesli Oku ve erişilebilirlik. */
 final class ShopViewTest extends TestCase
 {
-    private const PARTIALS = ['topbar', 'store-list', 'cart', 'cart-group', 'cart-item', 'cart-controls', 'checkout-form', 'product-list', 'product-card', 'cart-fab'];
+    private const PARTIALS = ['store-list', 'cart', 'cart-group', 'cart-item', 'cart-controls', 'checkout-form', 'product-list', 'product-card', 'cart-fab'];
 
     private static function shopViewDir(): string
     {
@@ -32,7 +32,13 @@ final class ShopViewTest extends TestCase
             $warnings[] = $msg . ' @ ' . basename($file) . ':' . $line;
             return true;
         });
-        $code = preg_replace("#include dirname\(__DIR__\) \. '/partials/(header|footer)\.php';#", '', (string)file_get_contents($shopViewDir . '/' . $view . '.php'));
+        // Sayfa iskeleti çıkarılır; öğrenci düzeninin üst çubuğu (page-start'ın öğrenciye çizdiği) yerinde kalır.
+        $code = preg_replace("#include dirname\(__DIR__\) \. '/partials/(header|footer|page-end)\.php';#", '', (string)file_get_contents($shopViewDir . '/' . $view . '.php'));
+        $code = str_replace(
+            "<?php include dirname(__DIR__) . '/partials/page-start.php'; ?>",
+            "<?php include dirname(__DIR__) . '/partials/student-topbar.php'; ?>\n<main id=\"main-content\" class=\"student-main\">",
+            (string)$code
+        );
         $code = str_replace("__DIR__ . '/partials/", "'" . $shopViewDir . "/partials/", (string)$code);
         $code = str_replace('dirname(__DIR__)', var_export(dirname($shopViewDir), true), $code);
         $tmp = (string)tempnam(sys_get_temp_dir(), 'shopview');
