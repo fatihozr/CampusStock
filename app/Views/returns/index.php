@@ -70,12 +70,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                 <?php else: ?>
                                     <?php foreach ($returns as $ret): ?>
                                         <?php
-                                        $status = $ret['status'] ?? null;
-                                        $badgeClass = match ($status) {
-                                            $approvedStatus => 'bg-success-subtle text-success',
-                                            $rejectedStatus => 'bg-danger-subtle text-danger',
-                                            default => 'bg-warning-subtle text-warning',
-                                        };
+                                        $returnStatus = $ret['status'] ?? null;
                                         ?>
                                         <tr>
                                             <td class="fw-bold"><?= e($ret['order_no'] ?? '—') ?></td>
@@ -84,9 +79,9 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <td><small class="text-muted"><?= e($ret['reason'] ?? '—') ?></small></td>
                                             <td class="fw-bold text-danger"><?= e(number_format((float)($ret['return_amount'] ?? 0), 2, ',', '.')) ?> ₺</td>
                                             <td class="fs-7"><?= e(!empty($ret['created_at']) ? date('d.m.Y H:i', strtotime((string)$ret['created_at'])) : '—') ?></td>
-                                            <td><span class="badge <?= e($badgeClass) ?>"><?= e($status ?? '—') ?></span></td>
+                                            <td><?php $status = $returnStatus; include dirname(__DIR__) . '/partials/status-badge.php'; ?></td>
                                             <td class="text-end">
-                                                <?php if ($status === $pendingStatus && Auth::canManageOrders(isset($ret['store_id']) ? (int)$ret['store_id'] : null)): ?>
+                                                <?php if ($returnStatus === $pendingStatus && Auth::canManageOrders(isset($ret['store_id']) ? (int)$ret['store_id'] : null)): ?>
                                                     <form action="<?= e(base_url('returns/status')) ?>" method="POST" class="d-inline-flex gap-1">
                                                         <?= Csrf::field() ?>
                                                         <input type="hidden" name="id" value="<?= e((string)$ret['id']) ?>">

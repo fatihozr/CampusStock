@@ -1,0 +1,345 @@
+/* ==========================================================================
+   Herkese açık ana sayfa (home/index.php)
+   Kimlik: style.css'teki renkler (teal #367f75, mercan #ed6a52) ve Nunito Sans.
+   Mobil önce yazılır; boşluklar 8 px katları.
+   ========================================================================== */
+
+.home-govde {
+    margin: 0;
+    background: var(--bg-body);
+    color: var(--text-main);
+    font-family: "Nunito Sans", "Trebuchet MS", system-ui, sans-serif;
+}
+
+.home-govde :focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
+
+.home-govde main:focus {
+    outline: none;
+}
+
+/* Üst menü */
+.home-ust {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgb(255 255 255 / 92%);
+    border-bottom: 1px solid var(--border-color);
+    backdrop-filter: blur(8px);
+}
+
+.home-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 4rem;
+}
+
+.home-marka {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 800;
+    font-size: 1.125rem;
+    color: var(--text-main);
+    text-decoration: none;
+}
+
+.home-marka-ikon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.75rem;
+    background: var(--c-primary);
+    color: #fff;
+}
+
+.home-nav-baglantilar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-nav-baglantilar .btn {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.home-nav-baglantilar a:not(.btn) {
+    padding: 0.5rem 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-decoration: none;
+}
+
+.home-nav-baglantilar a:not(.btn):hover {
+    color: var(--c-primary);
+}
+
+/* Giriş bölümü */
+.home-giris {
+    padding: 3rem 0 2.5rem;
+    background: linear-gradient(135deg, #fff3d8 0%, var(--bg-body) 52%, var(--c-primary-subtle) 100%);
+}
+
+.home-ust-baslik {
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-accent);
+}
+
+.home-baslik {
+    max-width: 20ch;
+    margin-bottom: 1rem;
+    font-size: clamp(1.75rem, 6vw, 3rem);
+    font-weight: 900;
+    line-height: 1.15;
+}
+
+.home-aciklama {
+    max-width: 56ch;
+    margin-bottom: 1.5rem;
+    font-size: 1.0625rem;
+    color: var(--text-muted);
+}
+
+.home-eylemler {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.home-sayac {
+    margin: 1.5rem 0 0;
+    color: var(--text-muted);
+}
+
+.home-sayac strong {
+    color: var(--c-primary);
+    font-size: 1.25rem;
+}
+
+/* Bölümler */
+.home-bolum {
+    padding: 3rem 0;
+}
+
+.home-bolum-acik {
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.home-bolum-baslik {
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.home-adimlar,
+.home-roller,
+.home-kampusler {
+    display: grid;
+    gap: 1rem;
+}
+
+.home-adimlar {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-adim,
+.home-rol,
+.home-kampus {
+    padding: 1.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+}
+
+.home-adim h3,
+.home-rol h3,
+.home-kampus h3 {
+    margin-bottom: 0.5rem;
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
+.home-adim p,
+.home-rol p {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.home-adim-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0.75rem;
+    border-radius: 50%;
+    background: var(--c-primary-subtle);
+    color: var(--c-primary-hover);
+    font-weight: 800;
+}
+
+.home-rol > .bi {
+    display: block;
+    margin-bottom: 0.75rem;
+    font-size: 1.75rem;
+    color: var(--c-primary);
+}
+
+/* Kırtasiye başvurusu çağrısı */
+.home-basvuru {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 1.5rem;
+    border-radius: var(--radius-md);
+    background: #fff3ef;
+    border: 1px solid #f7c9bf;
+}
+
+.home-basvuru h3 {
+    margin-bottom: 0.25rem;
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
+.home-basvuru p {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.btn-accent {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #c4503b;
+    --bs-btn-border-color: #c4503b;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #a8412e;
+    --bs-btn-hover-border-color: #a8412e;
+    --bs-btn-active-bg: #a8412e;
+    --bs-btn-active-border-color: #a8412e;
+    --bs-btn-focus-shadow-rgb: 237, 106, 82;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Kampüs listesi */
+.home-kampus h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.home-kampus h3 .bi {
+    color: var(--c-primary);
+}
+
+.home-kirtasiyeler {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-kirtasiyeler li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--border-color);
+}
+
+.home-kirtasiyeler li:first-child {
+    border-top: 0;
+}
+
+.home-kirtasiye-ad {
+    font-weight: 700;
+}
+
+.home-kirtasiye-bilgi {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+/* Alt bilgi */
+.home-alt {
+    padding: 1.5rem 0;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.home-alt .container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.home-alt a {
+    color: var(--c-primary);
+}
+
+@media (max-width: 399.98px) {
+    .home-marka {
+        font-size: 1rem;
+    }
+
+    .home-nav-baglantilar .btn-sm {
+        padding: 0.25rem 0.5rem;
+    }
+}
+
+@media (min-width: 768px) {
+    .home-giris {
+        padding: 5rem 0 4rem;
+    }
+
+    .home-bolum {
+        padding: 4rem 0;
+    }
+
+    .home-adimlar,
+    .home-roller {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .home-kampusler {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .home-basvuru {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+@media (min-width: 1200px) {
+    .home-kampusler {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

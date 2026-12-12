@@ -32,8 +32,7 @@ $selectedCategory = $value('category_id', $product['category_id'] ?? '');
                 <p class="text-muted">Ürün kataloğa eklenir. Fiyat ve stoğu her kırtasiye kendisi belirler.</p>
             <?php endif; ?>
 
-            <?php if (!empty($flashSuccess)): ?><div class="alert alert-success"><?= e($flashSuccess) ?></div><?php endif; ?>
-            <?php if (!empty($flashError)): ?><div class="alert alert-danger" role="alert"><?= e($flashError) ?></div><?php endif; ?>
+            <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
             <div class="border border-danger rounded-3 text-danger p-3 mb-3" id="product-form-summary" role="alert" tabindex="-1" hidden></div>
 
             <div class="card border-0 shadow-sm">

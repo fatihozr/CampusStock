@@ -10,18 +10,12 @@ declare(strict_types=1);
  * @var string|null          $returnStatus Bu satır için açılmış iadenin durumu; yoksa null
  */
 
-use App\Enums\ReturnStatus;
 use App\Helpers\Csrf;
 use App\Services\ReturnService;
 
 $orderId = (int)($order['id'] ?? 0);
 $productId = (int)($item['product_id'] ?? 0);
 $fieldId = 'return-reason-' . $orderId . '-' . $productId;
-$badgeClass = match ($returnStatus) {
-    ReturnStatus::Approved->value, ReturnStatus::Completed->value => 'text-bg-success',
-    ReturnStatus::Rejected->value => 'text-bg-danger',
-    default => 'text-bg-warning',
-};
 ?>
 <li class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2">
     <div>
@@ -32,7 +26,7 @@ $badgeClass = match ($returnStatus) {
         </small>
     </div>
     <?php if ($returnStatus !== null): ?>
-        <span class="badge <?= e($badgeClass) ?>">İade: <?= e($returnStatus) ?></span>
+        <?php $status = $returnStatus; $statusPrefix = 'İade: '; include dirname(__DIR__, 2) . '/partials/status-badge.php'; ?>
     <?php else: ?>
         <details class="return-request">
             <summary class="btn btn-sm btn-outline-danger">İade talebi</summary>

@@ -1,29 +1,20 @@
-<?php declare(strict_types=1); ?>
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($pageTitle ?? 'Giriş Yap | CampusStock') ?></title>
-    
-    <!-- Google Fonts: Nunito Sans -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400..900&display=swap" rel="stylesheet">
-    
-    <!-- Bootstrap 5.3 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    
-    <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    
-    <!-- Custom Application CSS -->
-    <link rel="stylesheet" href="<?= asset('css/style.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/style.css') ?>">
-    <link rel="stylesheet" href="<?= asset('css/login.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/login.css') ?>">
-</head>
-<body>
+<?php
 
-    <div class="login-wrapper">
+declare(strict_types=1);
+
+/**
+ * Giriş sayfası (AuthController::login). Ortak iskeleti (partials/header.php, partials/scripts.php) kullanır;
+ * panelin ortak betiği (app.js) burada yüklenmez. Görünüm auth.css + login.css, davranış login.js.
+ */
+$pageTitle = $pageTitle ?? 'Giriş Yap | CampusStock';
+$pageStyles = ['css/auth.css', 'css/login.css'];
+$pageModules = ['js/login.js'];
+$loadAppScript = false;
+$bodyClass = 'auth-govde auth-giris';
+include dirname(__DIR__) . '/partials/header.php';
+?>
+
+    <main id="main-content" class="login-wrapper" tabindex="-1">
         <div class="glass-card">
             <!-- Header -->
             <div class="login-header">
@@ -37,18 +28,7 @@
             <!-- Body -->
             <div class="card-body px-4 py-3">
 
-                <!-- Flash Messages -->
-                <?php if (!empty($flashError)): ?>
-                    <div class="alert alert-danger d-flex align-items-center gap-2 p-3 mb-4 fs-7 border-0 rounded-3 shadow-sm bg-danger text-white" role="alert" style="background: rgba(194, 87, 77, 0.94) !important;">
-                        <i class="bi bi-exclamation-octagon-fill fs-5 flex-shrink-0"></i>
-                        <div><?= e($flashError) ?></div>
-                    </div>
-                <?php elseif (!empty($flashSuccess)): ?>
-                    <div class="alert alert-success d-flex align-items-center gap-2 p-3 mb-4 fs-7 border-0 rounded-3 shadow-sm bg-success text-white" role="alert" style="background: rgba(56, 131, 106, 0.94) !important;">
-                        <i class="bi bi-check-circle-fill fs-5 flex-shrink-0"></i>
-                        <div><?= e($flashSuccess) ?></div>
-                    </div>
-                <?php endif; ?>
+                <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
                 <form action="<?= base_url('login') ?>" method="POST" id="loginForm" class="needs-validation" novalidate>
                     <?= \App\Helpers\Csrf::field() ?>
@@ -95,15 +75,13 @@
                 <p class="text-center mb-2 fs-7 text-muted">
                     Hesabınız yok mu? <a href="<?= e(base_url('register')) ?>" class="fw-semibold">Kayıt olun</a>
                 </p>
+                <p class="text-center mb-2 fs-7"><a href="<?= e(base_url('/')) ?>"><i class="bi bi-arrow-left" aria-hidden="true"></i> Ana sayfaya dön</a></p>
             </div>
             
             <div class="text-center pb-4 pt-1">
                 <small class="text-muted fs-8 fw-medium">CampusStock Kırtasiye Platformu &copy; <?= date('Y') ?></small>
             </div>
         </div>
-    </div>
+    </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script type="module" src="<?= asset('js/login.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/login.js') ?>"></script>
-</body>
-</html>
+<?php include dirname(__DIR__) . '/partials/scripts.php'; ?>

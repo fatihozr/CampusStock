@@ -13,11 +13,6 @@ include dirname(__DIR__) . '/partials/header.php';
 
 $value = fn (string $field): string => (string)($old[$field] ?? '');
 $invalid = fn (string $field): string => isset($fieldErrors[$field]) ? ' is-invalid' : '';
-$badgeClass = static fn (string $status): string => match ($status) {
-    StoreApplicationStatus::Approved->value => 'ds-badge-success',
-    StoreApplicationStatus::Rejected->value => 'ds-badge-danger',
-    default                                 => 'ds-badge-warning',
-};
 ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
@@ -26,18 +21,14 @@ $badgeClass = static fn (string $status): string => match ($status) {
 
     <main class="main-content">
         <div class="container-fluid p-0 store-application-container">
-            <h1 class="h4 fw-bold mb-1">Kırtasiye başvurusu</h1>
-            <p class="text-muted">
-                Üniversitende bir kırtasiye işletiyorsan başvur. Genel Admin onaylarsa kırtasiyen sisteme eklenir ve
-                aynı e-posta ve şifreyle kırtasiye paneline girersin. Onaydan sonra hesabın öğrenci hesabı olarak görünmez.
-            </p>
+            <?php
+            $heading = 'Kırtasiye başvurusu';
+            $lead = 'Üniversitende bir kırtasiye işletiyorsan başvur. Genel Admin onaylarsa kırtasiyen sisteme eklenir ve '
+                . 'aynı e-posta ve şifreyle kırtasiye paneline girersin. Onaydan sonra hesabın öğrenci hesabı olarak görünmez.';
+            include dirname(__DIR__) . '/partials/page-header.php';
+            ?>
 
-            <?php if (!empty($flashSuccess)): ?>
-                <div class="alert alert-success" role="status"><?= e($flashSuccess) ?></div>
-            <?php endif; ?>
-            <?php if (!empty($flashError)): ?>
-                <div class="alert alert-danger" role="alert"><?= e($flashError) ?></div>
-            <?php endif; ?>
+            <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
             <?php if ($hasPending): ?>
                 <div class="alert alert-info" role="status">
@@ -104,7 +95,7 @@ $badgeClass = static fn (string $status): string => match ($status) {
                                         <div class="small text-muted"><?= e($application['university_name'] ?? '—') ?> · <?= e($application['address']) ?></div>
                                         <div class="small text-muted">Başvuru: <?= e($application['created_at']) ?></div>
                                     </div>
-                                    <span class="ds-badge <?= $badgeClass($application['status']) ?>"><?= e($application['status']) ?></span>
+                                    <?php $status = $application['status']; include dirname(__DIR__) . '/partials/status-badge.php'; ?>
                                 </div>
 
                                 <?php if ($application['status'] === StoreApplicationStatus::Rejected->value): ?>

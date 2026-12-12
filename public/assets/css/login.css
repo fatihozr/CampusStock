@@ -1,6 +1,6 @@
 /* Giriş sayfası (auth/login.php). Genel seçiciler içerdiği için yalnızca bu sayfada yüklenir. */
 
-body {
+.auth-giris {
     font-family: 'Nunito Sans', 'Trebuchet MS', sans-serif;
     background: linear-gradient(135deg, #fff3d8 0%, #f7f8f6 52%, #e2f1e9 100%);
     min-height: 100vh;

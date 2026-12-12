@@ -687,6 +687,37 @@ a:hover { color: var(--c-primary-hover); }
 }
 .empty-state h5 { font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem; }
 .empty-state p { color: var(--text-muted); font-size: 0.9rem; max-width: 400px; margin-bottom: 1.5rem; }
+.empty-state .empty-state-title { font-weight: 700; font-size: 1.05rem; color: var(--text-main); margin-bottom: 0.5rem; }
+.empty-state .empty-state-text { margin-bottom: 1.25rem; }
+@media (prefers-reduced-motion: reduce) {
+    .empty-state-icon { animation: none; }
+}
+
+/* Flash mesajı (.ds-flash) - partials/flash.php */
+.ds-flash {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    border-radius: var(--radius-sm);
+}
+.ds-flash-icon { flex-shrink: 0; font-size: 1.1rem; line-height: 1.4; }
+.ds-flash > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* Sayfa başlığı (.ds-page-header) - partials/page-header.php */
+.ds-page-header { margin-bottom: 1.5rem; }
+.ds-page-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--c-primary);
+    text-decoration: none;
+}
+.ds-page-back:hover, .ds-page-back:focus-visible { text-decoration: underline; }
+.ds-page-title { font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin: 0; }
+.ds-page-lead { color: var(--text-muted); margin: 0.375rem 0 0; max-width: 60ch; }
 
 /* Skeleton Loading (.skeleton) */
 .skeleton {

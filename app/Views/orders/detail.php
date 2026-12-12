@@ -88,7 +88,7 @@ include dirname(__DIR__) . '/partials/header.php';
                             <dt class="col-5 text-muted fw-normal">Ödeme</dt>
                             <dd class="col-7"><?= e($order['payment_method'] ?? '—') ?> · <?= e($order['payment_status'] ?? '—') ?></dd>
                             <dt class="col-5 text-muted fw-normal">Durum</dt>
-                            <dd class="col-7"><span class="badge text-bg-secondary"><?= e($order['order_status'] ?? '—') ?></span></dd>
+                            <dd class="col-7"><?php $status = $order['order_status'] ?? null; include dirname(__DIR__) . '/partials/status-badge.php'; ?></dd>
                             <dt class="col-5 text-muted fw-normal">Toplam</dt>
                             <dd class="col-7 fw-bold text-primary"><?= e(number_format((float)($order['final_amount'] ?? 0), 2, ',', '.')) ?> ₺</dd>
                         </dl>

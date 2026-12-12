@@ -1,18 +1,18 @@
-<?php declare(strict_types=1); ?>
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= e($pageTitle ?? 'Stok ve Sipariş Raporu') ?></title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400..900&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="<?= asset('css/print.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/print.css') ?>">
-    <script type="module" src="<?= asset('js/print.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/print.js') ?>"></script>
-</head>
-<body class="p-4">
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Yazdırılabilir rapor (ReportController). Ortak iskeleti kullanır; panel menüsü ve app.js yoktur.
+ */
+$pageTitle = $pageTitle ?? 'Stok ve Sipariş Raporu';
+$pageStyles = ['css/print.css'];
+$pageModules = ['js/print.js'];
+$loadAppScript = false;
+$bodyClass = 'p-4';
+$robots = 'noindex, nofollow';
+include dirname(__DIR__) . '/partials/header.php';
+?>
     <div class="no-print d-flex justify-content-between align-items-center bg-light p-3 rounded mb-4 border">
         <strong>Yazdırılabilir rapor</strong>
         <div>
@@ -21,6 +21,7 @@
         </div>
     </div>
 
+    <main id="main-content">
     <header class="report-header d-flex justify-content-between align-items-end mb-4">
         <div>
             <h1 class="h3 fw-bold mb-1">CampusStock</h1>
@@ -103,5 +104,6 @@
             </table>
         </div>
     </section>
-</body>
-</html>
+    </main>
+
+<?php include dirname(__DIR__) . '/partials/scripts.php'; ?>

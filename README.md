@@ -79,7 +79,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur
    php -S 127.0.0.1:8000 router.php
    ```
 
-5. Tarayıcıda `http://127.0.0.1:8000/login` adresini açın.
+5. Tarayıcıda `http://127.0.0.1:8000/` adresini açın: herkese açık ana sayfa gelir; giriş `/login`, kayıt `/register` adresindedir.
 
 ### Supabase bağlantısı
 

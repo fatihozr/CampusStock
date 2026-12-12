@@ -57,31 +57,14 @@ $parolaAlani = static function (string $ad, string $etiket, ?string $ipucu = nul
             </div>
 <?php
 };
+
+$pageStyles = ['css/auth.css'];
+$pageModules = ['js/register.js'];
+$loadAppScript = false;
+$bodyClass = 'auth-govde';
+include dirname(__DIR__) . '/partials/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($pageTitle) ?></title>
-    <meta name="description" content="<?= e($pageDescription) ?>">
-    <link rel="canonical" href="<?= e(base_url('register')) ?>">
-    <meta name="csrf-token" content="<?= e(\App\Helpers\Csrf::token()) ?>">
-    <meta name="app-base" content="<?= e(rtrim(base_url(), '/') . '/') ?>">
-    <meta name="theme-color" content="#367f75">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400..900&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="<?= asset('css/auth.css') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/auth.css') ?>">
-    <script type="module" src="<?= asset('js/register.js') ?>?v=<?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/register.js') ?>"></script>
-</head>
-<body class="auth-govde">
-    <a class="icerige-atla" href="#icerik">İçeriğe atla</a>
-
-    <main id="icerik" class="kayit-kap" tabindex="-1">
+    <main id="main-content" class="kayit-kap" tabindex="-1">
         <div class="auth-kart">
             <header class="auth-baslik">
                 <div class="auth-marka" aria-hidden="true"><i class="bi bi-book-half"></i></div>
@@ -152,7 +135,8 @@ $alan('zipcode', 'Posta kodu', ['autocomplete' => 'postal-code', 'inputmode' => 
             </form>
 
             <p class="auth-alt">Zaten hesabınız var mı? <a href="<?= e(base_url('login')) ?>">Giriş yapın</a></p>
+            <p class="auth-alt"><a href="<?= e(base_url('/')) ?>">Ana sayfaya dön</a></p>
         </div>
     </main>
-</body>
-</html>
+
+<?php include dirname(__DIR__) . '/partials/scripts.php'; ?>

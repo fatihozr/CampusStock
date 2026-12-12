@@ -121,7 +121,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * Bir panel görünümünü üst bilgi, menü ve alt bilgi olmadan çizer.
+     * Bir panel görünümünü üst bilgi, menü ve alt bilgi olmadan çizer. Ortak bileşenler (flash, durum rozeti...) çizilir.
      *
      * @param array<string, mixed> $vars
      * @return array{0: string, 1: list<string>} HTML ve PHP uyarıları
@@ -135,7 +135,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         });
         $viewFile = self::root() . '/app/Views/' . $view . '.php';
         $code = preg_replace(
-            "#<\?php include dirname\(__DIR__\) \. '/partials/[a-z]+\.php'; \?>|include dirname\(__DIR__\) \. '/partials/[a-z]+\.php';#",
+            "#<\?php include dirname\(__DIR__\) \. '/partials/(?!flash\.)[a-z]+\.php'; \?>|include dirname\(__DIR__\) \. '/partials/(?!flash\.)[a-z]+\.php';#",
             '',
             (string)file_get_contents($viewFile)
         );

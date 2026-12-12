@@ -6,6 +6,7 @@ use App\Config\Router;
 use App\Controllers\AuthController;
 use App\Controllers\AccountController;
 use App\Controllers\DashboardController;
+use App\Controllers\HomeController;
 use App\Controllers\OrderController;
 use App\Controllers\StockController;
 use App\Controllers\ProductController;
@@ -48,13 +49,8 @@ Router::post('/account/university', [AccountController::class, 'updateUniversity
 Router::get('/account/orders', [AccountController::class, 'orders']);
 Router::post('/account/orders/{id}/returns', [AccountController::class, 'requestReturn']);
 
-Router::get('/', function (): void {
-    if (\App\Helpers\Auth::check()) {
-        redirect('/dashboard');
-    } else {
-        redirect('/login');
-    }
-});
+// Herkese açık ana sayfa: oturum gerekmez; oturum açmış kullanıcıya "Panele git" bağlantısı gösterilir.
+Router::get('/', [HomeController::class, 'index']);
 
 // ==========================================================
 // 2. YÖNETİM PANELİ VE RAPORLAMA ROTALARI

@@ -18,22 +18,7 @@ include dirname(__DIR__) . '/partials/header.php';
     <main class="main-content">
         <div class="container-fluid p-3 p-md-4">
 
-            <!-- Flash Messages -->
-            <?php if (!empty($flashSuccess)): ?>
-                <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 p-3 mb-4 border-0 rounded-3 shadow-sm" role="alert">
-                    <i class="bi bi-check-circle-fill fs-4 text-success flex-shrink-0"></i>
-                    <div><?= e($flashSuccess) ?></div>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                </div>
-            <?php endif; ?>
-
-            <?php if (!empty($flashError)): ?>
-                <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 p-3 mb-4 border-0 rounded-3 shadow-sm" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill fs-4 text-danger flex-shrink-0"></i>
-                    <div><?= e($flashError) ?></div>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                </div>
-            <?php endif; ?>
+            <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
             <!-- Page Header -->
             <div class="d-md-flex align-items-center justify-content-between mb-4">

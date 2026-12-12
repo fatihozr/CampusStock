@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 $pageModules = ['js/dashboard.js'];
+$pageNeedsCharts = true;
 include dirname(__DIR__) . '/partials/header.php';
 ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
