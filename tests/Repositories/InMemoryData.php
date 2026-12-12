@@ -29,7 +29,7 @@ final class InMemoryData
     /** @var array<int, array{id: int, product_id: int, store_id: int, movement_type: string, quantity: int, notes: string, reference_type: string, reference_id: string|null, user_id: string|null, created_at: string}> */
     public array $movements = [];
 
-    /** @var array<int, array{id: int, user_id: string, store_id: int, lines: array<int, int>}> */
+    /** @var array<int, array{id: int, user_id: string, lines: array<int, array<int, int>>}> öğrenci başına tek sepet; lines: kırtasiye => (ürün => adet) */
     public array $carts = [];
 
     /**

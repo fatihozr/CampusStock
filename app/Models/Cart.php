@@ -10,8 +10,9 @@ use DomainException;
 use RuntimeException;
 
 /**
- * Öğrenci sepeti: kırtasiye başına ayrı, sunucuda tutulur. Fiyat ve stok her okumada
- * kırtasiyenin güncel stok satırından gelir. Veri erişimi CartRepository'dedir.
+ * Öğrenci sepeti: öğrenci başına tek sepet, sunucuda tutulur. Satırlar kırtasiye × ürün adedidir;
+ * sepet kırtasiyeye göre gruplanarak okunur. Fiyat ve stok her okumada kırtasiyenin güncel stok
+ * satırından gelir. Veri erişimi CartRepository'dedir.
  * Ürün satışta değilse veya stok yetmiyorsa DomainException (422) fırlatılır; mesajı kullanıcıya gösterilebilir.
  */
 final class Cart
@@ -25,15 +26,33 @@ final class Cart
         $this->productModel = $productModel ?? new Product();
     }
 
+    /**
+     * Sepetin tamamı, kırtasiyeye göre gruplu (kırtasiye kimliğine göre artan).
+     *
+     * @return array{cart_id: int|null, groups: array<int, array{store_id: int, items: array<int, array>, total: float, quantity: int}>}
+     */
+    public function getAll(int|string $userId): array
+    {
+        $cart = $this->repository->findAll($this->normalizeUserId($userId));
+        $groups = [];
+        foreach ($cart['quantities'] as $storeId => $quantities) {
+            $groups[(int)$storeId] = ['store_id' => (int)$storeId] + $this->formatCartItems($quantities, (int)$storeId);
+        }
+        return ['cart_id' => $cart['cart_id'], 'groups' => $groups];
+    }
+
+    /**
+     * Sepetin tek kırtasiyeye ait kısmı.
+     *
+     * @return array{items: array<int, array>, total: float, quantity: int}
+     */
     public function getForStore(int|string $userId, int $storeId): array
     {
-        $userId = $this->normalizeUserId($userId);
         if ($storeId <= 0) {
             throw new RuntimeException('Geçerli bir kırtasiye seçilmelidir.');
         }
-
-        $cart = $this->repository->find($userId, $storeId);
-        return $this->formatCartItems($cart['quantities'], $storeId, $cart['cart_id']);
+        $quantities = $this->repository->findAll($this->normalizeUserId($userId))['quantities'][$storeId] ?? [];
+        return $this->formatCartItems($quantities, $storeId);
     }
 
     public function addItem(int|string $userId, int $storeId, int $productId, int $quantity): void
@@ -44,7 +63,7 @@ final class Cart
         }
 
         $product = $this->requireAvailableProduct($productId, $storeId);
-        $current = $this->repository->find($userId, $storeId)['quantities'][$productId] ?? 0;
+        $current = $this->repository->findAll($userId)['quantities'][$storeId][$productId] ?? 0;
         $newQuantity = $current + $quantity;
         $this->assertStockAvailable($product, $newQuantity);
 
@@ -79,18 +98,11 @@ final class Cart
         $this->repository->removeItem($userId, $storeId, $productId);
     }
 
-    public function clearStore(int|string $userId, int $storeId): void
-    {
-        $userId = $this->normalizeUserId($userId);
-        if ($storeId <= 0) {
-            throw new RuntimeException('Geçerli bir kırtasiye seçilmelidir.');
-        }
-
-        $this->repository->clear($userId, $storeId);
-    }
-
-    /** @param array<int, int> $quantities */
-    private function formatCartItems(array $quantities, int $storeId, ?int $cartId): array
+    /**
+     * @param array<int, int> $quantities ürün kimliği => adet
+     * @return array{items: array<int, array>, total: float, quantity: int}
+     */
+    private function formatCartItems(array $quantities, int $storeId): array
     {
         $products = [];
         foreach ($this->productModel->getAll(['store_id' => $storeId]) as $product) {
@@ -112,6 +124,7 @@ final class Cart
             $lineTotal = round($price * $quantity, 2);
             $items[$productId] = [
                 'id'            => $productId,
+                'store_id'      => $storeId,
                 'name'          => $product['name'] ?? null,
                 'category_name' => $product['category_name'] ?? null,
                 'image_url'     => $product['image_url'] ?? '',
@@ -126,7 +139,6 @@ final class Cart
         }
 
         return [
-            'cart_id'  => $cartId,
             'items'    => $items,
             'total'    => round($total, 2),
             'quantity' => $totalQuantity,

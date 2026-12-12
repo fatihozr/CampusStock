@@ -6,53 +6,51 @@ namespace Tests\Repositories;
 
 use App\Repositories\CartRepository;
 
-/** Testler için bellek içi sepet: öğrenci × kırtasiye başına bir sepet. */
+/** Testler için bellek içi sepet: Supabase'deki gibi öğrenci başına tek sepet, satırlar kırtasiye × ürün. */
 final class InMemoryCartRepository implements CartRepository
 {
     public function __construct(private InMemoryData $db)
     {
     }
 
-    public function find(string $userId, int $storeId): array
+    public function findAll(string $userId): array
     {
-        $cart = $this->findCart($userId, $storeId);
-        return [
-            'cart_id'    => $cart['id'] ?? null,
-            'quantities' => array_filter($cart['lines'] ?? [], fn (int $q): bool => $q > 0),
-        ];
+        $cart = $this->findCart($userId);
+        $quantities = [];
+        foreach ($cart['lines'] ?? [] as $storeId => $lines) {
+            $positive = array_filter($lines, fn (int $q): bool => $q > 0);
+            if ($positive !== []) {
+                ksort($positive);
+                $quantities[$storeId] = $positive;
+            }
+        }
+        ksort($quantities);
+        return ['cart_id' => $cart['id'] ?? null, 'quantities' => $quantities];
     }
 
     public function setQuantity(string $userId, int $storeId, int $productId, int $quantity): void
     {
-        $cart = $this->findCart($userId, $storeId);
+        $cart = $this->findCart($userId);
         if ($cart === null) {
             $id = InMemoryData::nextId($this->db->carts);
-            $this->db->carts[$id] = ['id' => $id, 'user_id' => $userId, 'store_id' => $storeId, 'lines' => []];
+            $this->db->carts[$id] = ['id' => $id, 'user_id' => $userId, 'lines' => []];
             $cart = $this->db->carts[$id];
         }
-        $this->db->carts[$cart['id']]['lines'][$productId] = $quantity;
+        $this->db->carts[$cart['id']]['lines'][$storeId][$productId] = $quantity;
     }
 
     public function removeItem(string $userId, int $storeId, int $productId): void
     {
-        $cart = $this->findCart($userId, $storeId);
+        $cart = $this->findCart($userId);
         if ($cart !== null) {
-            unset($this->db->carts[$cart['id']]['lines'][$productId]);
+            unset($this->db->carts[$cart['id']]['lines'][$storeId][$productId]);
         }
     }
 
-    public function clear(string $userId, int $storeId): void
-    {
-        $cart = $this->findCart($userId, $storeId);
-        if ($cart !== null) {
-            $this->db->carts[$cart['id']]['lines'] = [];
-        }
-    }
-
-    private function findCart(string $userId, int $storeId): ?array
+    private function findCart(string $userId): ?array
     {
         foreach ($this->db->carts as $cart) {
-            if ($cart['user_id'] === $userId && $cart['store_id'] === $storeId) {
+            if ($cart['user_id'] === $userId) {
                 return $cart;
             }
         }
