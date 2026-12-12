@@ -560,6 +560,38 @@ Her başarılı yanıt sepetin son hâlini döner:
 - **400:** Yoldaki ürün kimliği geçersiz.
 - **422:** Alan hataları (`errors`: `store_id`, `product_id`, `quantity`), stoğu aşan adet ("Yetersiz stok: … en fazla N adet eklenebilir.") veya satışta olmayan ürün. Hata durumunda sepete hiçbir şey yazılmaz.
 
+### 10.7 Kırtasiye başvuruları (`/store-applications`)
+Öğrenci kendi üniversitesinde kırtasiye açmak için başvurur; Genel Admin onaylar veya gerekçesiyle reddeder. Onayda kırtasiye öğrencinin üniversitesinde açılır ve öğrencinin hesabı (aynı e-posta ve şifre) o kırtasiyenin KAdmin'i olur. Kırtasiye, yönetici ve atama tek veritabanı fonksiyonunda yazılır (`campusstock_approve_store_application`, 016). Başvurular şimdilik sunucuda geçici bir dosyada tutulur; Supabase'de tablo planlanıyor.
+
+| Metot | Endpoint | Kim | Gövde | Başarı |
+|---|---|---|---|---|
+| `GET` | `/api/v1/store-applications` | Genel Admin (hepsi, bekleyenler önce), öğrenci (kendininkiler) | — | `200` |
+| `GET` | `/api/v1/store-applications/{id}` | Genel Admin, başvuru sahibi | — | `200` |
+| `POST` | `/api/v1/store-applications` | Öğrenci | `{"store_name": "Maslak Kırtasiye", "address": "...", "phone": "0212 111 22 33", "tax_number": "5555555555", "opens_at": "08:30", "closes_at": "19:00"}` | `201` |
+| `PUT` | `/api/v1/store-applications/{id}` | Genel Admin | `{"status": "Onaylandı"}` veya `{"status": "Reddedildi", "reason": "Vergi levhası eksik."}` | `200` |
+| `DELETE` | `/api/v1/store-applications/{id}` | Başvuru sahibi, yalnızca bekleyen başvuru | — | `200` |
+
+Başvuru satırı:
+```json
+{
+  "id": 1, "user_id": "uuid", "university_id": 1, "university_name": "İTÜ",
+  "store_name": "Maslak Kırtasiye", "address": "...", "phone": "0212 111 22 33", "tax_number": "5555555555",
+  "opens_at": "08:30", "closes_at": "19:00",
+  "status": "Beklemede", "rejection_reason": null, "store_id": null,
+  "created_at": "2026-12-12 10:00:00", "decided_at": null, "decided_by": null,
+  "applicant_name": "Ali Kaya", "applicant_email": "ali.kaya@itu.edu.tr"
+}
+```
+- `status`: `Beklemede`, `Onaylandı` veya `Reddedildi`. Onaydan sonra `store_id` açılan kırtasiyedir.
+- **400:** Yoldaki başvuru kimliği geçersiz.
+- **401:** Oturum veya Bearer token yok.
+- **403:** Öğrenci olmayan başvuru yapamaz; Genel Admin olmayan onaylayamaz veya reddedemez.
+- **404:** Başvuru yok ya da başkasına ait (öğrenci başkasının başvurusunu göremez).
+- **409:** Bekleyen başvurusu olan ikinci kez başvuramaz; vergi no başka kırtasiyede ya da bekleyen başvuruda kayıtlı; sonuçlanmış başvuru onaylanamaz, reddedilemez, geri çekilemez; hesap zaten yönetici.
+- **422:** Alan hataları (`errors`: `store_name`, `address`, `phone`, `tax_number` 10–11 hane, `opens_at`/`closes_at` SS:DD, kapanış açılıştan sonra), gerekçesiz ret, geçersiz `status`, üniversitesi seçilmemiş öğrenci.
+
+Web karşılıkları: öğrenci `GET/POST /store-application`, `POST /store-application/withdraw`; Genel Admin `GET /store-applications`, `POST /store-applications/approve`, `POST /store-applications/reject` (gövdede `id`, retde `reason`).
+
 ---
 
 ## 🖨️ 11. Fotokopi & Belge Baskı Hizmeti API'si (`/print-jobs`)
