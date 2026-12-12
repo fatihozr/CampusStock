@@ -13,7 +13,12 @@ use Throwable;
 
 /**
  * Öğrenci mağazası (/shop). İsteği okur, ShopService'i çağırır, yönlendirir.
- * İş kuralları (kırtasiye yetkisi, sepet, stok, fiyat, kargo ücreti) ShopService ve OrderService'tedir.
+ * İş kuralları (kırtasiye yetkisi, en düşük fiyat, sepet, stok, fiyat, kargo ücreti) ShopService ve OrderService'tedir.
+ *
+ * GET  /shop                    kampüsteki ürünler en düşük fiyatla (?store_id= ile tek kırtasiye)
+ * GET  /shop/products/{id}      ürünü stokta tutan kırtasiyeler, fiyata göre artan
+ * GET  /shop/stock-snapshot     kartlar için güncel en düşük fiyat ve stok (JSON; ?store_id= süzgeci)
+ * POST /shop/cart/add|update|remove, /shop/checkout   JS yokken formların gittiği adresler
  */
 final class ShopController
 {
@@ -27,27 +32,33 @@ final class ShopController
     public function index(): void
     {
         [$userId, $universityId] = $this->student();
-        $requestedStoreId = $this->queryInt('store_id');
 
         try {
-            $data = $this->shop->storefront($userId, $universityId, $requestedStoreId);
+            $data = $this->shop->catalog($userId, $universityId, $this->queryInt('store_id'));
         } catch (DomainException $e) {
             $this->redirectWithMessage($e->getMessage());
         }
 
-        $shopFlash = $_SESSION['shop_flash'] ?? null;
-        unset($_SESSION['shop_flash']);
+        view('shop.index', $data + $this->takeFlash() + [
+            'pageTitle'   => 'Kampüs Mağazası | CampusStock',
+            'currentUser' => Auth::user() ?? [],
+        ]);
+    }
 
-        view('shop.index', [
-            'pageTitle'     => 'Kampüs Mağazası | CampusStock',
-            'currentUser'   => Auth::user() ?? [],
-            'stores'        => $data['stores'],
-            'selectedStore' => $data['selectedStore'],
-            'products'      => $data['products'],
-            'cart'          => $data['cart'],
-            'deliveryOptions' => $data['deliveryOptions'],
-            'canCheckout'   => $data['canCheckout'],
-            'shopFlash'     => $shopFlash,
+    public function product(string $id = ''): void
+    {
+        [$userId, $universityId] = $this->student();
+        $productId = ctype_digit($id) ? (int)$id : 0;
+
+        try {
+            $data = $this->shop->productDetail($userId, $universityId, $productId);
+        } catch (DomainException $e) {
+            $this->redirectWithMessage($e->getMessage());
+        }
+
+        view('shop.product', $data + $this->takeFlash() + [
+            'pageTitle'   => $data['product']['name'] . ' | CampusStock',
+            'currentUser' => Auth::user() ?? [],
         ]);
     }
 
@@ -76,137 +87,103 @@ final class ShopController
     public function addToCart(): void
     {
         [$userId, $universityId] = $this->student();
-        $storeId = $this->postedInt('store_id');
 
         $this->attempt(
-            fn () => $this->shop->addToCart($userId, $universityId, $storeId, $this->postedInt('product_id'), $this->postedInt('quantity')),
-            $storeId,
+            fn () => $this->shop->addToCart($userId, $universityId, $this->postedInt('store_id'), $this->postedInt('product_id'), $this->postedInt('quantity')),
             'Öğrenci sepetine ürün eklenemedi',
             'Ürün sepete eklenemedi. Stok ve ürün bilgilerini kontrol edip tekrar deneyin.'
         );
-        redirect('/shop?store_id=' . $storeId . '#products');
+        $this->redirectWithMessage('Ürün sepete eklendi.', 'success');
     }
 
     public function updateCart(): void
     {
         [$userId, $universityId] = $this->student();
-        $storeId = $this->postedInt('store_id');
         $quantity = $this->postedInt('quantity');
 
         $this->attempt(
-            fn () => $this->shop->updateCart($userId, $universityId, $storeId, $this->postedInt('product_id'), $quantity),
-            $storeId,
+            fn () => $this->shop->updateCart($userId, $universityId, $this->postedInt('store_id'), $this->postedInt('product_id'), $quantity),
             'Öğrenci sepeti güncellenemedi',
             'Sepet güncellenemedi. Stok ve ürün bilgilerini kontrol edip tekrar deneyin.'
         );
-        $this->redirectWithMessage($quantity === 0 ? 'Ürün sepetten çıkarıldı.' : 'Sepetiniz güncellendi.', $storeId, 'success');
+        $this->redirectWithMessage($quantity === 0 ? 'Ürün sepetten çıkarıldı.' : 'Sepetiniz güncellendi.', 'success');
     }
 
     public function removeFromCart(): void
     {
         [$userId, $universityId] = $this->student();
-        $storeId = $this->postedInt('store_id');
 
         $this->attempt(
-            fn () => $this->shop->removeFromCart($userId, $universityId, $storeId, $this->postedInt('product_id')),
-            $storeId,
+            fn () => $this->shop->removeFromCart($userId, $universityId, $this->postedInt('store_id'), $this->postedInt('product_id')),
             'Öğrenci sepetinden ürün çıkarılamadı',
             'Ürün sepetten çıkarılamadı. Lütfen tekrar deneyin.'
         );
-        $this->redirectWithMessage('Ürün sepetten çıkarıldı.', $storeId, 'success');
+        $this->redirectWithMessage('Ürün sepetten çıkarıldı.', 'success');
     }
 
     public function checkout(): void
     {
         [$userId, $universityId] = $this->student();
-        $storeId = $this->postedInt('store_id');
 
         $delivery = DeliveryType::tryFrom($this->postedString('delivery_type'));
         if ($delivery === null) {
-            $this->redirectWithMessage('Lütfen geçerli bir teslimat türü seçin.', $storeId);
+            $this->redirectWithMessage('Lütfen geçerli bir teslimat türü seçin.');
         }
         $payment = PaymentMethod::tryFrom($this->postedString('payment_method'));
         if ($payment === null) {
-            $this->redirectWithMessage('Lütfen geçerli bir ödeme yöntemi seçin.', $storeId);
+            $this->redirectWithMessage('Lütfen geçerli bir ödeme yöntemi seçin.');
         }
         if ($payment === PaymentMethod::CardDemo && $this->postedString('demo_payment_confirmed') !== '1') {
-            $this->redirectWithMessage('Demo kart alanlarını doldurup tekrar deneyin.', $storeId);
+            $this->redirectWithMessage('Demo kart alanlarını doldurup tekrar deneyin.');
         }
 
-        $order = $this->attempt(
+        $orders = $this->attempt(
             // Demo kartta yalnızca kart sahibi ve son 4 hane gelir; tam numara ve CVV formdan gönderilmez.
             fn () => $this->shop->checkout(
                 $userId,
                 $universityId,
-                $storeId,
                 $delivery,
                 $payment,
                 $this->postedString('card_holder'),
                 $this->postedString('card_last4')
             ),
-            $storeId,
             'Öğrenci siparişi oluşturulamadı',
             'Sipariş oluşturulamadı. Lütfen tekrar deneyin.'
         );
-        $this->finishOrder($order, $delivery, $payment);
+        $this->finishOrders($orders, $delivery, $payment);
     }
 
-    /** Eski sipariş formu: items[ürün_id] = adet. Gel-Al ve teslimde ödemeyle sipariş verir. */
-    public function placeOrder(): void
-    {
-        [$userId, $universityId] = $this->student();
-        $storeId = $this->postedInt('store_id');
-
-        $submittedItems = $_POST['items'] ?? null;
-        if (!is_array($submittedItems)) {
-            $this->redirectWithMessage('Sepetiniz boş. Sipariş için ürün miktarı seçin.', $storeId);
-        }
-        $quantities = [];
-        foreach ($submittedItems as $rawProductId => $rawQuantity) {
-            $productId = filter_var($rawProductId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            $quantity = is_scalar($rawQuantity) ? filter_var($rawQuantity, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) : false;
-            if ($productId === false || $quantity === false) {
-                $this->redirectWithMessage('Sepette geçersiz ürün veya miktar bilgisi var.', $storeId);
-            }
-            $quantities[$productId] = $quantity;
-        }
-
-        $order = $this->attempt(
-            fn () => $this->shop->replaceCartAndCheckout($userId, $universityId, $storeId, $quantities),
-            $storeId,
-            'Eski sipariş formundan sipariş oluşturulamadı',
-            'Sipariş oluşturulamadı. Stok bilgilerini kontrol edip tekrar deneyin.'
-        );
-        $this->finishOrder($order, DeliveryType::Pickup, PaymentMethod::PayOnDelivery);
-    }
-
-    private function finishOrder(array $order, DeliveryType $delivery, PaymentMethod $payment): never
+    /** @param list<array<string, mixed>> $orders */
+    private function finishOrders(array $orders, DeliveryType $delivery, PaymentMethod $payment): never
     {
         $message = match (true) {
             $payment === PaymentMethod::CardDemo => 'Demo kart adımı tamamlandı; gerçek tahsilat yapılmadı.',
             $delivery === DeliveryType::Shipping => 'Ödeme, kargo teslim edilirken kapıda yapılacak.',
             default                              => 'Ödeme, siparişinizi kırtasiyeden teslim alırken yapılacak.',
         };
-        if (!empty($order['order_no'])) {
-            $message .= ' Sipariş numaranız: ' . $order['order_no'] . '.';
+        $orderNumbers = array_filter(array_map(fn (array $order): string => (string)($order['order_no'] ?? ''), $orders));
+        if (count($orderNumbers) > 1) {
+            $message .= ' Her kırtasiye için ayrı sipariş oluşturuldu: ' . implode(', ', $orderNumbers) . '.';
+        } elseif ($orderNumbers !== []) {
+            $message .= ' Sipariş numaranız: ' . implode('', $orderNumbers) . '.';
         }
         $_SESSION['orders_flash'] = ['type' => 'success', 'message' => 'Siparişiniz alındı. ' . $message];
         redirect('/account/orders');
     }
 
     /**
-     * Servis çağrısını çalıştırır. DomainException mesajı kullanıcıya gösterilir (403'te kırtasiye
-     * seçimine dönülür); diğer hatalar loglanır ve genel mesaj gösterilir.
+     * Servis çağrısını çalıştırır. DomainException mesajı kullanıcıya gösterilir; diğer hatalar
+     * loglanır ve genel mesaj gösterilir.
      */
-    private function attempt(callable $action, int $storeId, string $logContext, string $failureMessage): mixed
+    private function attempt(callable $action, string $logContext, string $failureMessage): mixed
     {
         try {
             return $action();
         } catch (DomainException $e) {
-            $this->redirectWithMessage($e->getMessage(), $e->getCode() === 403 ? null : $storeId);
+            $this->redirectWithMessage($e->getMessage());
         } catch (Throwable $e) {
             error_log($logContext . ': ' . $e->getMessage());
-            $this->redirectWithMessage($failureMessage, $storeId);
+            $this->redirectWithMessage($failureMessage);
         }
     }
 
@@ -222,10 +199,28 @@ final class ShopController
         return [(string)$user['id'], $universityId];
     }
 
-    private function redirectWithMessage(string $message, ?int $storeId = null, string $type = 'danger'): never
+    /**
+     * Mesajı gösterip formun geldiği sayfaya döner: ürün detayından gelen form (return_product_id)
+     * o ürüne, diğerleri mağazaya.
+     */
+    private function redirectWithMessage(string $message, string $type = 'danger'): never
     {
         $_SESSION['shop_flash'] = ['message' => $message, 'type' => $type];
-        redirect($storeId !== null && $storeId > 0 ? '/shop?store_id=' . $storeId : '/shop');
+        $returnProductId = $this->postedInt('return_product_id');
+        redirect($returnProductId > 0 ? '/shop/products/' . $returnProductId : '/shop');
+    }
+
+    /** @return array{flashSuccess: ?string, flashError: ?string} ortak flash bileşeninin değişkenleri */
+    private function takeFlash(): array
+    {
+        $flash = $_SESSION['shop_flash'] ?? null;
+        unset($_SESSION['shop_flash']);
+        $isSuccess = is_array($flash) && ($flash['type'] ?? '') === 'success';
+        $message = is_array($flash) ? (string)($flash['message'] ?? '') : '';
+        return [
+            'flashSuccess' => $isSuccess && $message !== '' ? $message : null,
+            'flashError'   => !$isSuccess && $message !== '' ? $message : null,
+        ];
     }
 
     private function sendJson(array $payload, int $statusCode = 200): never

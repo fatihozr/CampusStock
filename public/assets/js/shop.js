@@ -1,13 +1,15 @@
 /**
- * Öğrenci mağazası (/shop).
+ * Öğrenci mağazası (/shop) ve ürün detayı (/shop/products/{id}).
  *
- * - Sepet: kartlardaki "Sepete ekle" ve − adet + düğmeleri ile sepet şeridindeki düğmeler formdur;
- *   bu dosya gönderimi yakalar ve /api/v1/cart uçlarına gönderir. Sayfa yenilenmez, kaydırma yeri
- *   değişmez. Yanıttaki sepetle şerit, kartlar ve sipariş penceresindeki tutarlar yeniden çizilir.
- *   JS çalışmazsa formlar /shop/cart/* rotalarına normal şekilde gider.
+ * - Sepet: kartlardaki ve satıcı satırlarındaki "Sepete ekle" ve − adet + düğmeleri ile sepet
+ *   şeridindeki düğmeler formdur; bu dosya gönderimi yakalar ve /api/v1/cart uçlarına gönderir.
+ *   Sayfa yenilenmez, kaydırma yeri değişmez. Yanıttaki sepetle şerit (kırtasiyeye göre gruplar),
+ *   kartlar ve sipariş penceresindeki tutarlar yeniden çizilir. JS çalışmazsa formlar
+ *   /shop/cart/* rotalarına normal şekilde gider.
+ * - Sepet düğmelerinin anahtarı "ürün:kırtasiye"dir; aynı ürün iki kırtasiyeden sepette olabilir.
  * - Ürün arama ve kategori süzme (yalnızca görünüm).
- * - Stok anlık görüntüsü 15 saniyede bir sunucudan yenilenir.
- * - Fiyat, stok, tutar ve kargo ücreti sunucudan gelir; burada hesaplanmaz.
+ * - Mağaza sayfasında kartların fiyatı, kırtasiyesi ve stoğu 15 saniyede bir sunucudan yenilenir.
+ * - En düşük fiyat, stok, tutar ve kargo ücreti sunucudan gelir; burada hesaplanmaz.
  * - Sesli Oku (K6): data-sesli işaretli ürün bilgilerini okur.
  *
  * Kart numarası ve güvenlik kodu sunucuya gönderilmez: bu alanların name özelliği yoktur. Demo kartta
@@ -22,14 +24,13 @@ const BILDIRIM_MS = 3000;
 const DEMO_KART = "online_card_demo";
 const para = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const tl = (tutar) => para.format(Number(tutar) || 0) + " ₺";
+const anahtar = (urunId, magazaId) => Number(urunId) + ":" + Number(magazaId);
 
 const metinNormalle = (deger) => String(deger || "").toLocaleLowerCase("tr-TR").trim();
 
-/** Sayfanın sepet durumu: son sunucu yanıtı ve bilinen stoklar. */
+/** Sayfanın sepet durumu: son sunucu yanıtı. */
 const durum = {
-    magaza: null,
     sepet: null,
-    stoklar: new Map(),
 };
 
 /* ---------- Bildirim ---------- */
@@ -54,6 +55,7 @@ function urunSuzmeKur() {
     const dugmeler = [...document.querySelectorAll("[data-shop-filter]")];
     const bosMesaj = document.getElementById("shop-filter-empty");
     const sayac = document.getElementById("shop-product-count");
+    if (sutunlar.length === 0) return;
     let seciliKategori = "*";
 
     function suz() {
@@ -144,9 +146,8 @@ async function sepetFormuGonder(form, dugme) {
 }
 
 async function sepetiYenile() {
-    if (!durum.magaza) return;
     try {
-        const yanit = await api("api/v1/cart?store_id=" + encodeURIComponent(durum.magaza), { oturumYonlendir: false });
+        const yanit = await api("api/v1/cart", { oturumYonlendir: false });
         sepetiUygula(yanit.data);
     } catch (hata) {
         console.error("Sepet yenilenemedi:", hata);
@@ -175,29 +176,28 @@ function odakAnahtariAl(dugme) {
     };
 }
 
-function odagiGeriVer(anahtar) {
-    if (!anahtar) return;
-    if (anahtar.kart !== null) {
-        const kart = document.querySelector('[data-card-cart="' + anahtar.kart + '"]');
+function odagiGeriVer(anahtarlar) {
+    if (!anahtarlar) return;
+    if (anahtarlar.kart !== null) {
+        const kart = document.querySelector('[data-card-cart="' + anahtarlar.kart + '"]');
         const stepper = kart?.querySelector('[data-cart-action="update"]');
         const hedef = stepper && !stepper.hidden
-            ? stepper.querySelector('[data-field="' + anahtar.alan + '"]:not(:disabled)') ?? stepper.querySelector("button:not(:disabled)")
+            ? stepper.querySelector('[data-field="' + anahtarlar.alan + '"]:not(:disabled)') ?? stepper.querySelector("button:not(:disabled)")
             : kart?.querySelector(".js-stock-add");
         hedef?.focus();
         return;
     }
-    const satir = document.querySelector('[data-cart-item="' + anahtar.satir + '"]');
-    const hedef = satir?.querySelector('[data-field="' + anahtar.alan + '"]:not(:disabled)') ?? satir?.querySelector("button:not(:disabled)");
+    const satir = document.querySelector('[data-cart-item="' + anahtarlar.satir + '"]');
+    const hedef = satir?.querySelector('[data-field="' + anahtarlar.alan + '"]:not(:disabled)') ?? satir?.querySelector("button:not(:disabled)");
     (hedef ?? document.getElementById("cart-heading"))?.focus();
 }
 
 /* ---------- Sepeti çizme ---------- */
 
-/** Sunucudan gelen sepeti uygular; stoklar sepetteki son değerlerle güncellenir. */
+/** Sunucudan gelen sepeti uygular. */
 function sepetiUygula(sepet) {
-    if (!sepet || !Array.isArray(sepet.items)) return;
+    if (!sepet || !Array.isArray(sepet.groups)) return;
     durum.sepet = sepet;
-    sepet.items.forEach((kalem) => durum.stoklar.set(Number(kalem.product_id), Number(kalem.stock)));
     sepetSeridiniCiz(sepet);
     kartlariCiz();
     siparisTutarlariniCiz(sepet);
@@ -229,8 +229,9 @@ function kalemUyarisi(kalem) {
 function sepetSatiriOlustur(sablon, kalem) {
     const satir = sablon.content.firstElementChild.cloneNode(true);
     const alan = (ad) => satir.querySelector('[data-field="' + ad + '"]');
-    satir.dataset.cartItem = String(kalem.product_id);
+    satir.dataset.cartItem = anahtar(kalem.product_id, kalem.store_id);
     satir.querySelectorAll('[data-field="product-id"]').forEach((girdi) => { girdi.value = String(kalem.product_id); });
+    satir.querySelectorAll('[data-field="store-id"]').forEach((girdi) => { girdi.value = String(kalem.store_id); });
     alan("name").textContent = kalem.name ?? "—";
     alan("unit-price").textContent = tl(kalem.unit_price);
     alan("line-total").textContent = tl(kalem.line_total);
@@ -246,13 +247,33 @@ function sepetSatiriOlustur(sablon, kalem) {
     return satir;
 }
 
-function sepetSeridiniCiz(sepet) {
-    const liste = document.getElementById("cart-items");
-    const sablon = document.getElementById("cart-item-template");
-    if (!liste || !sablon) return;
-    liste.replaceChildren(...sepet.items.map((kalem) => sepetSatiriOlustur(sablon, kalem)));
+function sepetGrubuOlustur(grupSablonu, kalemSablonu, grup) {
+    const bolum = grupSablonu.content.firstElementChild.cloneNode(true);
+    const baslikId = "cart-group-" + grup.store_id;
+    bolum.dataset.cartGroup = String(grup.store_id);
+    bolum.setAttribute("aria-labelledby", baslikId);
+    bolum.querySelector('[data-field="store-name"]').id = baslikId;
+    bolum.querySelector('[data-field="store-name-text"]').textContent = grup.store_name;
+    bolum.querySelector('[data-field="group-total"]').textContent = tl(grup.total);
+    const liste = bolum.querySelector('[data-field="items"]');
+    liste.setAttribute("aria-label", grup.store_name + " kırtasiyesinden ürünler");
+    liste.replaceChildren(...grup.items.map((kalem) => sepetSatiriOlustur(kalemSablonu, kalem)));
+    return bolum;
+}
 
-    const bos = sepet.items.length === 0;
+function sepetSeridiniCiz(sepet) {
+    const kapsayici = document.getElementById("cart-groups");
+    const grupSablonu = document.getElementById("cart-group-template");
+    const kalemSablonu = document.getElementById("cart-item-template");
+    if (!kapsayici || !grupSablonu || !kalemSablonu) return;
+    kapsayici.replaceChildren(...sepet.groups.map((grup) => sepetGrubuOlustur(grupSablonu, kalemSablonu, grup)));
+
+    const bos = sepet.groups.length === 0;
+    const magazaSayisi = document.getElementById("cart-store-count");
+    if (magazaSayisi) {
+        magazaSayisi.hidden = sepet.groups.length < 2;
+        magazaSayisi.textContent = sepet.groups.length + " kırtasiye, her biri ayrı sipariş";
+    }
     document.getElementById("cart-empty").hidden = !bos;
     document.getElementById("cart-total").textContent = tl(sepet.total);
     document.getElementById("cart-count-badge").textContent = sepet.quantity + " ürün";
@@ -268,13 +289,15 @@ function sepetSeridiniCiz(sepet) {
     fab?.setAttribute("aria-label", "Sepeti aç, " + sepet.quantity + " ürün");
 }
 
-/** Kartlarda ürün sepette değilse "Sepete ekle", sepetteyse − adet + gösterilir. */
+/** Kart ve satıcı satırlarında ürün sepette değilse "Sepete ekle", sepetteyse − adet + gösterilir. */
 function kartlariCiz() {
-    const adetler = new Map((durum.sepet?.items ?? []).map((k) => [Number(k.product_id), Number(k.quantity)]));
+    const adetler = new Map();
+    (durum.sepet?.groups ?? []).forEach((grup) => {
+        grup.items.forEach((k) => adetler.set(anahtar(k.product_id, k.store_id), Number(k.quantity)));
+    });
     document.querySelectorAll("[data-card-cart]").forEach((kutu) => {
-        const id = Number(kutu.dataset.cardCart);
-        const adet = adetler.get(id) ?? 0;
-        const stok = durum.stoklar.get(id) ?? 0;
+        const adet = adetler.get(kutu.dataset.cardCart) ?? 0;
+        const stok = Number(kutu.dataset.stock) || 0;
         const ekleFormu = kutu.querySelector('[data-cart-action="add"]');
         const adetFormu = kutu.querySelector('[data-cart-action="update"]');
         ekleFormu.hidden = adet > 0;
@@ -300,41 +323,51 @@ function siparisTutarlariniCiz(sepet) {
     document.getElementById("checkout-submit").disabled = !sepet.can_checkout;
 }
 
-/* ---------- Stok yenileme ---------- */
+/* ---------- Fiyat ve stok yenileme (mağaza sayfası) ---------- */
 
-/** Sunucu yanıtındaki geçerli stokları ürün kimliği => stok olarak döndürür. */
-function stokHaritasi(anlik) {
+/** Sunucu yanıtındaki geçerli teklifleri ürün kimliği => teklif olarak döndürür. */
+function teklifHaritasi(anlik) {
     if (!Array.isArray(anlik?.products)) {
         throw new Error("Stok servisi beklenen veriyi döndürmedi.");
     }
-    const stoklar = new Map();
+    const teklifler = new Map();
     anlik.products.forEach((urun) => {
         const id = Number(urun.id);
-        const stok = Number(urun.stock);
-        if (Number.isInteger(id) && id > 0 && Number.isFinite(stok)) {
-            stoklar.set(id, Math.max(0, Math.floor(stok)));
-        }
+        if (Number.isInteger(id) && id > 0) teklifler.set(id, urun);
     });
-    return stoklar;
+    return teklifler;
 }
 
-function stokEtiketleriniCiz(kartlar) {
-    kartlar.forEach((kart, id) => {
-        const stok = durum.stoklar.get(id) ?? 0;
-        const etiket = kart.querySelector(".js-product-stock");
-        if (etiket) {
-            etiket.textContent = "Stok: " + stok;
-            etiket.dataset.sesliMetin = "Stok " + stok + " adet";
-        }
-    });
-}
+/** Kartı sunucunun gösterdiği teklifle günceller; teklif yoksa ürün tükenmiştir. */
+function kartiGuncelle(kart, teklif) {
+    const stok = teklif ? Math.max(0, Math.floor(Number(teklif.stock) || 0)) : 0;
+    const etiket = kart.querySelector(".js-product-stock");
+    if (etiket) {
+        etiket.textContent = stok > 0 ? "Stok: " + stok : "Tükendi";
+        etiket.dataset.sesliMetin = stok > 0 ? "Stok " + stok + " adet" : "Tükendi";
+    }
+    const kutu = kart.querySelector("[data-card-cart]");
+    if (kutu) kutu.dataset.stock = String(stok);
+    if (!teklif) return;
 
-/** Sepetteki kalemlerin stoğu yeni değerlerle değişir; sipariş verilebilirlik yalnızca görünüm içindir, kararı sunucu verir. */
-function sepetStoklariniGuncelle() {
-    if (!durum.sepet) return;
-    const items = durum.sepet.items.map((k) => ({ ...k, stock: durum.stoklar.get(Number(k.product_id)) ?? 0 }));
-    const uygun = items.length > 0 && items.every((k) => k.available && k.quantity <= k.stock);
-    sepetiUygula({ ...durum.sepet, items, can_checkout: uygun });
+    const fiyat = kart.querySelector(".js-product-price");
+    if (fiyat) {
+        fiyat.textContent = tl(teklif.price);
+        fiyat.dataset.sesliMetin = para.format(Number(teklif.price) || 0) + " Türk lirası";
+    }
+    const magaza = kart.querySelector(".js-product-store");
+    if (magaza) magaza.textContent = teklif.store_name;
+    const saticilar = kart.querySelector(".js-product-sellers");
+    if (saticilar) {
+        saticilar.textContent = teklif.seller_count > 1
+            ? teklif.seller_count + " kırtasiyede · fiyatları karşılaştır"
+            : "Yalnızca bu kırtasiyede satılıyor";
+    }
+    // En ucuz kırtasiye değiştiyse "Sepete ekle" artık o kırtasiyeden ekler.
+    if (kutu) {
+        kutu.dataset.cardCart = anahtar(kart.dataset.stockProduct, teklif.store_id);
+        kutu.querySelectorAll('[data-field="store-id"]').forEach((girdi) => { girdi.value = String(teklif.store_id); });
+    }
 }
 
 function stokDurumuYaz(alan, metin, hata = false) {
@@ -350,32 +383,30 @@ function stokYenilemeKur() {
     const durumAlani = document.getElementById("stock-sync-status");
     const lastCheck = document.getElementById("stock-sync-time");
     const kartlar = new Map([...bolum.querySelectorAll("[data-stock-product]")].map((k) => [Number(k.dataset.stockProduct), k]));
+    const suzgec = bolum.dataset.storeFilter ? "?store_id=" + encodeURIComponent(bolum.dataset.storeFilter) : "";
     let calisiyor = false;
 
     async function yenile() {
         if (document.hidden || calisiyor) return;
         calisiyor = true;
         try {
-            const anlik = await api("shop/stock-snapshot?store_id=" + encodeURIComponent(bolum.dataset.storeId), { oturumYonlendir: false });
-            const stoklar = stokHaritasi(anlik);
-            const yeniUrun = [...stoklar.entries()].some(([id, stok]) => stok > 0 && !kartlar.has(id));
-            kartlar.forEach((_kart, id) => durum.stoklar.set(id, stoklar.get(id) ?? 0));
-            stoklar.forEach((stok, id) => durum.stoklar.set(id, stok));
-            stokEtiketleriniCiz(kartlar);
-            sepetStoklariniGuncelle();
-            kartlariCiz();
+            const anlik = await api("shop/stock-snapshot" + suzgec, { oturumYonlendir: false });
+            const teklifler = teklifHaritasi(anlik);
+            const yeniUrun = [...teklifler.keys()].some((id) => !kartlar.has(id));
+            kartlar.forEach((kart, id) => kartiGuncelle(kart, teklifler.get(id)));
+            // Sepetteki kalemlerin stoğu ve sipariş verilebilirlik sunucudan yeniden alınır.
+            await sepetiYenile();
             // Rutin yenilemede metin değişmez; ekran okuyucu her 15 saniyede bir okumaz. Saat canlı bölgenin dışında.
-            stokDurumuYaz(durumAlani, yeniUrun ? "Yeni ürünler geldi; görmek için sayfayı yenileyin." : "Stoklar güncel.");
+            stokDurumuYaz(durumAlani, yeniUrun ? "Yeni ürünler geldi; görmek için sayfayı yenileyin." : "Fiyat ve stoklar güncel.");
             if (lastCheck) lastCheck.textContent = "Son kontrol: " + new Date(anlik.updated_at).toLocaleTimeString("tr-TR");
         } catch (hata) {
-            console.error("Mağaza stok bilgileri yenilenemedi:", hata);
-            stokDurumuYaz(durumAlani, "Stok yenilenemedi; gösterilen değerler son alınan bilgilerdir.", true);
+            console.error("Mağaza fiyat ve stok bilgileri yenilenemedi:", hata);
+            stokDurumuYaz(durumAlani, "Fiyat ve stok yenilenemedi; gösterilen değerler son alınan bilgilerdir.", true);
         } finally {
             calisiyor = false;
         }
     }
 
-    yenile();
     window.setInterval(yenile, STOK_YENILEME_MS);
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden) yenile();
@@ -420,20 +451,12 @@ function siparisFormuKur() {
 
 /* ---------- Başlangıç ---------- */
 
-function durumuHazirla() {
-    durum.magaza = document.getElementById("products")?.dataset.storeId ?? null;
-    document.querySelectorAll("[data-stock-product]").forEach((kart) => {
-        durum.stoklar.set(Number(kart.dataset.stockProduct), Number(kart.dataset.stock) || 0);
-    });
-}
-
 function baslat() {
-    durumuHazirla();
     urunSuzmeKur();
     gorselYedegiKur();
     sepetFormlariniKur();
     siparisFormuKur();
-    if (durum.magaza) sepetiYenile();
+    if (document.getElementById("cart")) sepetiYenile();
     stokYenilemeKur();
     sesliOkuKur(document.getElementById("main-content"), document.querySelector("[data-sesli-oku]"));
 }

@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 /**
- * Seçili kırtasiyenin ürünleri: kategori süzgeci, arama ve ürün kartları.
- * Stoklar shop.js tarafından 15 saniyede bir yenilenir.
+ * Kampüsteki ürünler: kategori süzgeci, arama ve ürün kartları. Her kartta stokta olan en düşük
+ * fiyat (veya süzgeçte seçili kırtasiyenin fiyatı) görünür. Fiyat ve stok shop.js tarafından
+ * 15 saniyede bir yenilenir.
  *
  * @var list<array> $products
- * @var array $selectedStore
+ * @var array|null $selectedStore
+ * @var array $cart
  */
-?>
-<?php
 $productCategories = [];
 foreach ($products as $product) {
     $categoryName = trim((string)($product['category_name'] ?? ''));
@@ -18,21 +18,29 @@ foreach ($products as $product) {
         $productCategories[$categoryName] = true;
     }
 }
+// Kartın − adet + düğmeleri için: "ürün:kırtasiye" => sepetteki adet
+$cartQuantities = [];
+foreach ($cart['groups'] ?? [] as $cartGroup) {
+    foreach ($cartGroup['items'] as $cartLine) {
+        $cartQuantities[(int)$cartLine['id'] . ':' . (int)$cartGroup['store_id']] = (int)$cartLine['quantity'];
+    }
+}
+$filtered = $selectedStore !== null;
 ?>
 <section id="products"
          class="shop-products"
          aria-labelledby="products-heading"
-         data-store-id="<?= (int)$selectedStore['id'] ?>">
+         data-store-filter="<?= $filtered ? (int)$selectedStore['id'] : '' ?>">
     <div class="shop-section-heading">
         <div>
-            <h2 id="products-heading" data-sesli><?= e($selectedStore['name']) ?> ürünleri</h2>
-            <p>İhtiyacını seç, stoğu gör, kampüsten teslim al.</p>
+            <h2 id="products-heading" data-sesli><?= $filtered ? e($selectedStore['name']) . ' ürünleri' : 'Kampüsündeki ürünler' ?></h2>
+            <p><?= $filtered ? 'Bu kırtasiyenin stoktaki ürünleri ve fiyatları.' : 'Her üründe kampüste stokta olan en düşük fiyatı görürsün.' ?></p>
             <?php /* Sesli Oku (K6): görünen ürünlerin adını, fiyatını ve stoğunu okur. */ include dirname(__DIR__, 2) . '/partials/sesli-oku.php'; ?>
         </div>
         <div class="text-end">
             <span id="shop-product-count" class="badge rounded-pill text-bg-light border"><?= count($products) ?> ürün</span>
             <div id="stock-sync-status" class="small text-muted mt-1" role="status" aria-live="polite">
-                Stoklar 15 saniyede bir yenilenir.
+                Fiyat ve stoklar 15 saniyede bir yenilenir.
             </div>
             <small id="stock-sync-time" class="d-block text-muted"></small>
         </div>
@@ -62,8 +70,11 @@ foreach ($products as $product) {
             Aramanla eşleşen ürün bulunamadı. Başka bir kelime veya kategori deneyebilirsin.
         </div>
     <?php else: ?>
-        <div class="card border-0 shadow-sm">
-            <div class="card-body text-center py-5 text-muted">Bu kırtasiyede şu anda stokta olan ürün bulunmuyor.</div>
-        </div>
+        <?php
+        $emptyTitle = $filtered ? 'Bu kırtasiyede stokta ürün yok' : 'Kampüsünde şu anda stokta ürün yok';
+        $emptyText = $filtered ? 'Bütün kırtasiyeleri seçerek diğer kırtasiyelerin ürünlerine bakabilirsin.' : 'Kırtasiyeler stok girdiğinde ürünler burada görünür.';
+        $emptyIcon = 'bi-box-seam';
+        include dirname(__DIR__, 2) . '/partials/empty-state.php';
+        ?>
     <?php endif; ?>
 </section>
