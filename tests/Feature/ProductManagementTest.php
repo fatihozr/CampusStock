@@ -258,7 +258,7 @@ final class ProductManagementTest extends TestCase
         [$adminForm, $adminWarnings] = self::renderPanelView('products/form', $vars + ['product' => (new Product())->find(1), 'selectedStoreId' => null, 'withListing' => false, 'canDelete' => true]);
         [$catalog, $catalogWarnings] = self::renderPanelView('products/catalog', [
             'products' => [['id' => 5, 'name' => '<b>Ürün', 'description' => '', 'category_name' => null, 'image_url' => '']],
-            'search' => '', 'selectedStoreId' => 1, 'old' => [], 'errors' => [], 'flashSuccess' => null, 'flashError' => null,
+            'search' => '', 'selectedStoreId' => 1, 'old' => [], 'flashSuccess' => null, 'flashError' => null,
         ]);
 
         $this->assertSame([], array_merge($managerWarnings, $adminWarnings, $catalogWarnings));

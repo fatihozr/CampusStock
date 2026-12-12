@@ -45,7 +45,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                                     <tr>
                                         <td class="fw-semibold"><?= e($order['order_no'] ?? ('#' . ($order['id'] ?? ''))) ?></td>
                                         <td><?= e($order['store_name'] ?? '—') ?></td>
-                                        <td><span class="badge text-bg-secondary"><?= e($order['order_status'] ?? 'Durum bilinmiyor') ?></span></td>
+                                        <td><?php $status = $order['order_status'] ?? null; include dirname(__DIR__) . '/partials/status-badge.php'; ?></td>
                                         <td>
                                             <div><?= e($order['payment_method'] ?? '—') ?></div>
                                             <small class="text-muted"><?= e($order['payment_status'] ?? '—') ?></small>

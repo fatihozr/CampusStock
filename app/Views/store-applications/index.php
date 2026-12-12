@@ -11,11 +11,6 @@ use App\Enums\StoreApplicationStatus;
 
 include dirname(__DIR__) . '/partials/header.php';
 
-$badgeClass = static fn (string $status): string => match ($status) {
-    StoreApplicationStatus::Approved->value => 'ds-badge-success',
-    StoreApplicationStatus::Rejected->value => 'ds-badge-danger',
-    default                                 => 'ds-badge-warning',
-};
 ?>
 <?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
 
@@ -24,21 +19,21 @@ $badgeClass = static fn (string $status): string => match ($status) {
 
     <main class="main-content">
         <div class="container-fluid p-0 store-application-container">
-            <h1 class="h4 fw-bold mb-1">Kırtasiye başvuruları</h1>
-            <p class="text-muted">
-                Onaylanan başvuruda kırtasiye öğrencinin üniversitesinde açılır ve öğrenci o kırtasiyenin yöneticisi olur.
-                Reddederken gerekçe yazın; öğrenci gerekçeyi kendi sayfasında görür.
-            </p>
+            <?php
+            $heading = 'Kırtasiye başvuruları';
+            $lead = 'Onaylanan başvuruda kırtasiye öğrencinin üniversitesinde açılır ve öğrenci o kırtasiyenin yöneticisi olur. '
+                . 'Reddederken gerekçe yazın; öğrenci gerekçeyi kendi sayfasında görür.';
+            include dirname(__DIR__) . '/partials/page-header.php';
+            ?>
 
-            <?php if (!empty($flashSuccess)): ?>
-                <div class="alert alert-success" role="status"><?= e($flashSuccess) ?></div>
-            <?php endif; ?>
-            <?php if (!empty($flashError)): ?>
-                <div class="alert alert-danger" role="alert"><?= e($flashError) ?></div>
-            <?php endif; ?>
+            <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
             <?php if ($applications === []): ?>
-                <p class="text-muted">Henüz başvuru yok.</p>
+                <?php
+                $emptyTitle = 'Henüz başvuru yok';
+                $emptyText = 'Öğrenciler kırtasiye başvurusu yaptığında başvurular burada listelenir.';
+                include dirname(__DIR__) . '/partials/empty-state.php';
+                ?>
             <?php else: ?>
                 <ul class="list-unstyled store-application-list">
                     <?php foreach ($applications as $application): ?>
@@ -53,7 +48,7 @@ $badgeClass = static fn (string $status): string => match ($status) {
                                         </div>
                                         <div class="small text-muted">Başvuru: <?= e($application['created_at']) ?></div>
                                     </div>
-                                    <span class="ds-badge <?= $badgeClass($application['status']) ?>"><?= e($application['status']) ?></span>
+                                    <?php $status = $application['status']; include dirname(__DIR__) . '/partials/status-badge.php'; ?>
                                 </div>
 
                                 <dl class="row small mt-3 mb-0">

@@ -28,8 +28,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <?php endif; ?>
             </div>
 
-            <?php if (!empty($flashSuccess)): ?><div class="alert alert-success"><?= e($flashSuccess) ?></div><?php endif; ?>
-            <?php if (!empty($flashError)): ?><div class="alert alert-danger"><?= e($flashError) ?></div><?php endif; ?>
+            <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
             <div class="row g-3 mb-4">
                 <div class="col-lg-5">

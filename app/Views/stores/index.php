@@ -33,18 +33,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <?php endif; ?>
             </div>
 
-            <?php if (!empty($flashSuccess)): ?>
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    <?= e($flashSuccess) ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                </div>
-            <?php endif; ?>
-            <?php if (!empty($flashError)): ?>
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <?= e($flashError) ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                </div>
-            <?php endif; ?>
+            <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
             <div class="row g-4">
                 <!-- Kırtasiye Şubeleri -->

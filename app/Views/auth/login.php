@@ -28,18 +28,7 @@ include dirname(__DIR__) . '/partials/header.php';
             <!-- Body -->
             <div class="card-body px-4 py-3">
 
-                <!-- Flash Messages -->
-                <?php if (!empty($flashError)): ?>
-                    <div class="alert alert-danger d-flex align-items-center gap-2 p-3 mb-4 fs-7 border-0 rounded-3 shadow-sm bg-danger text-white" role="alert" style="background: rgba(194, 87, 77, 0.94) !important;">
-                        <i class="bi bi-exclamation-octagon-fill fs-5 flex-shrink-0"></i>
-                        <div><?= e($flashError) ?></div>
-                    </div>
-                <?php elseif (!empty($flashSuccess)): ?>
-                    <div class="alert alert-success d-flex align-items-center gap-2 p-3 mb-4 fs-7 border-0 rounded-3 shadow-sm bg-success text-white" role="alert" style="background: rgba(56, 131, 106, 0.94) !important;">
-                        <i class="bi bi-check-circle-fill fs-5 flex-shrink-0"></i>
-                        <div><?= e($flashSuccess) ?></div>
-                    </div>
-                <?php endif; ?>
+                <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
                 <form action="<?= base_url('login') ?>" method="POST" id="loginForm" class="needs-validation" novalidate>
                     <?= \App\Helpers\Csrf::field() ?>

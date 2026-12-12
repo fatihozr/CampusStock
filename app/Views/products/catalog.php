@@ -24,10 +24,7 @@ $oldFor = fn (int $id, string $field, string $fallback): string
                 <a href="<?= base_url('products/create?' . $storeQuery) ?>" class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Katalogda yok, yeni ürün</a>
             </div>
 
-            <?php if (!empty($flashSuccess)): ?><div class="alert alert-success"><?= e($flashSuccess) ?></div><?php endif; ?>
-            <?php if (!empty($flashError)): ?>
-                <div class="alert alert-danger" role="alert"><?= e($flashError) ?> <?= e(implode(' ', array_unique($errors))) ?></div>
-            <?php endif; ?>
+            <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
             <form method="GET" action="<?= base_url('products/catalog') ?>" class="d-flex gap-2 mb-3" role="search">
                 <input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>">

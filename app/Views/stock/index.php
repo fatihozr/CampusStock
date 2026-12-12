@@ -28,12 +28,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 </div>
             </div>
 
-            <?php if (!empty($flashSuccess)): ?>
-                <div class="alert alert-success"><?= e($flashSuccess) ?></div>
-            <?php endif; ?>
-            <?php if (!empty($flashError)): ?>
-                <div class="alert alert-danger"><?= e($flashError) ?></div>
-            <?php endif; ?>
+            <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
             <?php if (Auth::hasRole('kadmin') && count($assignedStores) > 1): ?>
                 <form method="GET" action="<?= base_url('products') ?>" class="mb-4 d-flex align-items-end gap-2">

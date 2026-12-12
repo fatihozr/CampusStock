@@ -108,15 +108,22 @@ final class ProductController
             exit;
         }
 
+        // Katalog sayfasında alan yok; alan hataları ortak mesajın sonuna eklenir.
+        $old = $_SESSION[self::OLD_INPUT] ?? [];
+        $fieldErrors = array_unique(array_map('strval', $_SESSION[self::FIELD_ERRORS] ?? []));
+        $flash = self::takeFlash();
+        if (!empty($flash['flashError']) && $fieldErrors !== []) {
+            $flash['flashError'] .= ' ' . implode(' ', $fieldErrors);
+        }
+
         view('products.catalog', [
             'pageTitle'       => 'Katalogdan ürün ekle',
             'currentUser'     => Auth::user(),
             'products'        => $products,
             'search'          => $search,
             'selectedStoreId' => $storeId,
-            'old'             => $_SESSION[self::OLD_INPUT] ?? [],
-            'errors'          => $_SESSION[self::FIELD_ERRORS] ?? [],
-        ] + self::takeFlash());
+            'old'             => $old,
+        ] + $flash);
     }
 
     /** POST /products/add-to-store */

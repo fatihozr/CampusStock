@@ -91,7 +91,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                             <div><?= e($order['payment_method'] ?? '—') ?></div>
                                             <small class="text-muted"><?= e($order['payment_status'] ?? '—') ?></small>
                                         </td>
-                                        <td><span class="badge text-bg-secondary"><?= e($order['order_status'] ?? '—') ?></span></td>
+                                        <td><?php $status = $order['order_status'] ?? null; include dirname(__DIR__) . '/partials/status-badge.php'; ?></td>
                                         <td class="text-end fw-bold"><?= e(number_format((float)($order['final_amount'] ?? 0), 2, ',', '.')) ?> ₺</td>
                                         <td class="text-end">
                                             <a href="<?= e(base_url('orders/detail?id=' . (int)$order['id'] . ($selectedStore !== null ? '&store_id=' . $selectedStore : ''))) ?>"
