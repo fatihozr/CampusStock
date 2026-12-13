@@ -14,6 +14,14 @@ use RuntimeException;
  */
 final class SupabaseCartRepository implements CartRepository
 {
+    /**
+     * Bulunan sepet kimlikleri (kullanıcı => sepet_id). Sepet bir kez açılınca değişmediği için aynı
+     * istekte yazma ve ardından gelen okuma sepeti iki kez sorgulamaz.
+     *
+     * @var array<string, int>
+     */
+    private array $cartIds = [];
+
     public function __construct(private ?SupabaseClient $client = null)
     {
     }
@@ -49,21 +57,16 @@ final class SupabaseCartRepository implements CartRepository
     public function setQuantity(string $userId, int $storeId, int $productId, int $quantity): void
     {
         $cartId = $this->findCartId($userId) ?? $this->createCart($userId);
-        $filters = $this->lineFilters($userId, $cartId, $productId, $storeId);
-        $sb = $this->client();
 
-        if ($sb->select('sepet_urun', array_merge($filters, ['select' => 'urun_id', 'limit' => 1]), false) !== []) {
-            $sb->update('sepet_urun', $filters, ['adet' => $quantity], false);
-            return;
-        }
-
-        $sb->insert('sepet_urun', [
+        // Satır varsa adedi değişir, yoksa eklenir: tek istek (birincil anahtar üzerinde upsert).
+        // Önceden önce okunup sonra güncelleniyor ya da ekleniyordu (iki istek).
+        $this->client()->upsert('sepet_urun', [
             'kullanici_id' => $userId,
             'sepet_id'     => $cartId,
             'urun_id'      => $productId,
             'kirtasiye_id' => $storeId,
             'adet'         => $quantity,
-        ], false);
+        ], 'kullanici_id,sepet_id,urun_id,kirtasiye_id', false);
     }
 
     public function removeItem(string $userId, int $storeId, int $productId): void
@@ -76,13 +79,19 @@ final class SupabaseCartRepository implements CartRepository
 
     private function findCartId(string $userId): ?int
     {
+        if (isset($this->cartIds[$userId])) {
+            return $this->cartIds[$userId];
+        }
         $carts = $this->client()->select('sepet', [
             'select'       => 'sepet_id',
             'kullanici_id' => 'eq.' . $userId,
             'limit'        => 1,
         ], false);
         $cartId = (int)($carts[0]['sepet_id'] ?? 0);
-        return $cartId > 0 ? $cartId : null;
+        if ($cartId <= 0) {
+            return null;
+        }
+        return $this->cartIds[$userId] = $cartId;
     }
 
     private function createCart(string $userId): int
@@ -95,7 +104,7 @@ final class SupabaseCartRepository implements CartRepository
         if (!is_array($cart) || (int)($cart['sepet_id'] ?? 0) <= 0) {
             throw new RuntimeException('Supabase sepet kaydı oluşturulamadı.');
         }
-        return (int)$cart['sepet_id'];
+        return $this->cartIds[$userId] = (int)$cart['sepet_id'];
     }
 
     /** @return array<string, string> */
