@@ -123,7 +123,7 @@ classDiagram
         +init() void
         +check() bool
         +user() array
-        +login(array user, bool remember) void
+        +login(array user) void
         +logout() void
         +requireAuth() void
         +requireGuest() void

@@ -9,7 +9,6 @@ use App\Models\User;
 
 class Auth
 {
-    private const REMEMBER_COOKIE_NAME = 'campusstock_remember_token';
     private const SESSION_VERSION = 3;
     private static ?array $storeIdsCache = null;
 
@@ -47,7 +46,7 @@ class Auth
     /**
      * Log in a user and set authenticated session
      */
-    public static function login(array $user, bool $remember = false): void
+    public static function login(array $user): void
     {
         self::init();
         self::$storeIdsCache = null;
@@ -78,16 +77,6 @@ class Auth
             'permissions'  => $role['permissions'],
             'title'        => $user['title'] ?? $role['name']
         ];
-
-        if ($remember) {
-            $token = bin2hex(random_bytes(32));
-            setcookie(self::REMEMBER_COOKIE_NAME, $token, [
-                'expires'  => time() + (30 * 24 * 60 * 60), // 30 days
-                'path'     => '/',
-                'httponly' => true,
-                'samesite' => 'Lax'
-            ]);
-        }
     }
 
     /**
@@ -98,13 +87,6 @@ class Auth
         self::init();
         self::$storeIdsCache = null;
         unset($_SESSION['user']);
-
-        if (isset($_COOKIE[self::REMEMBER_COOKIE_NAME])) {
-            setcookie(self::REMEMBER_COOKIE_NAME, '', [
-                'expires' => time() - 3600,
-                'path'    => '/'
-            ]);
-        }
     }
 
     /**

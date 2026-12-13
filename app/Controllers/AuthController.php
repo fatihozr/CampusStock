@@ -58,7 +58,6 @@ class AuthController
 
         $identifier = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
         $password   = is_string($_POST['password'] ?? null) ? trim($_POST['password']) : '';
-        $remember   = isset($_POST['remember']);
 
         if (empty($identifier) || empty($password)) {
             $_SESSION['flash_error'] = 'Lütfen e-posta ve şifrenizi giriniz.';
@@ -76,7 +75,7 @@ class AuthController
             redirect('/login');
         }
 
-        Auth::login($user, $remember);
+        Auth::login($user);
 
         $_SESSION['flash_success'] = 'Giriş başarılı. Hoş geldiniz, ' . htmlspecialchars($user['first_name'], ENT_QUOTES, 'UTF-8');
         redirect(Auth::homePath());
