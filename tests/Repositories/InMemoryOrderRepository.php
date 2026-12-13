@@ -139,11 +139,28 @@ final class InMemoryOrderRepository implements OrderRepository
                 'payment_method'    => $o['payment_method'],
                 'order_status'      => $o['order_status'],
                 'created_at'        => $o['created_at'],
+                'carrier'            => $o['carrier'] ?? null,
+                'tracking_no'        => $o['tracking_no'] ?? null,
+                'estimated_delivery' => $o['estimated_delivery'] ?? null,
+                'shipment_status'    => $o['shipment_status'] ?? null,
             ];
         }, array_slice($rows, $offset, $limit));
     }
 
-    public function findItems(int $orderId): array
+    public function findItems(array $orderIds): array
+    {
+        $items = [];
+        foreach ($orderIds as $orderId) {
+            $lines = $this->orderLines($orderId);
+            if ($lines !== []) {
+                $items[$orderId] = $lines;
+            }
+        }
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function orderLines(int $orderId): array
     {
         $order = $this->db->orders[$orderId] ?? null;
         if ($order === null) {
@@ -157,6 +174,9 @@ final class InMemoryOrderRepository implements OrderRepository
             'unit_price'   => $line['unit_price'],
             'line_total'   => round($line['quantity'] * $line['unit_price'], 2),
             'image_url'    => $this->db->products[$line['product_id']]['image_url'] ?? '',
+            'rating'       => $line['rating'] ?? null,
+            'comment'      => $line['comment'] ?? null,
+            'reviewed_at'  => $line['reviewed_at'] ?? null,
         ], $order['items']);
     }
 
@@ -165,6 +185,12 @@ final class InMemoryOrderRepository implements OrderRepository
         $order = $this->db->orders[$id] ?? throw new RuntimeException('Sipariş bulunamadı.');
         if ($next === OrderStatus::Shipped && $order['shipping_fee'] === null) {
             throw new RuntimeException('Gel-Al siparişi kargoya verilemez.');
+        }
+        if ($next === OrderStatus::Shipped && ($order['tracking_no'] ?? null) === null) {
+            throw new RuntimeException('Kargo firması ve takip numarası girilmeden sipariş kargoya verilemez.');
+        }
+        if ($next === OrderStatus::Delivered && $order['shipping_fee'] !== null && $order['order_status'] !== OrderStatus::Shipped->value) {
+            throw new RuntimeException('Kargolu sipariş önce kargoya verilir, sonra teslim edilir.');
         }
 
         if ($next === OrderStatus::Cancelled) {
@@ -186,6 +212,66 @@ final class InMemoryOrderRepository implements OrderRepository
         if ($order['shipment_status'] !== null) {
             $this->db->orders[$id]['shipment_status'] = $next === OrderStatus::Cancelled ? 'Teslim edilemedi' : $next->value;
         }
+    }
+
+    /** campusstock_ship_order (018) gibi: önce kargo bilgisi, sonra durum; kural ihlalinde hiçbir şey değişmez. */
+    public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void
+    {
+        $order = $this->db->orders[$id] ?? throw new RuntimeException('Sipariş bulunamadı.');
+        if ($order['order_status'] !== OrderStatus::Preparing->value) {
+            throw new RuntimeException('Sipariş durumu "' . $order['order_status'] . '" iken "Kargoya verildi" yapılamaz.');
+        }
+        if ($order['shipping_fee'] === null) {
+            throw new RuntimeException('Gel-Al siparişi kargoya verilemez.');
+        }
+        if (trim($carrier) === '' || preg_match('/^[A-Z0-9-]{5,30}$/', strtoupper(trim($trackingNo))) !== 1) {
+            throw new RuntimeException('Kargo firması ve takip numarası girilmeden sipariş kargoya verilemez.');
+        }
+        $this->db->orders[$id]['carrier'] = trim($carrier);
+        $this->db->orders[$id]['tracking_no'] = strtoupper(trim($trackingNo));
+        $this->db->orders[$id]['estimated_delivery'] = $estimatedDelivery;
+        $this->changeStatus($id, OrderStatus::Shipped, $managerId);
+    }
+
+    public function saveReview(int $orderId, int $productId, int $rating, ?string $comment): void
+    {
+        $this->setReview($orderId, $productId, ['rating' => $rating, 'comment' => $comment, 'reviewed_at' => date('Y-m-d H:i:s')]);
+    }
+
+    public function deleteReview(int $orderId, int $productId): void
+    {
+        $this->setReview($orderId, $productId, ['rating' => null, 'comment' => null, 'reviewed_at' => null]);
+    }
+
+    /** @param array{rating: ?int, comment: ?string, reviewed_at: ?string} $review */
+    private function setReview(int $orderId, int $productId, array $review): void
+    {
+        foreach ($this->db->orders[$orderId]['items'] ?? [] as $index => $line) {
+            if ($line['product_id'] === $productId) {
+                $this->db->orders[$orderId]['items'][$index] = $review + $line;
+            }
+        }
+    }
+
+    public function productReviews(int $productId): array
+    {
+        $reviews = [];
+        foreach ($this->db->orders as $order) {
+            foreach ($order['items'] as $line) {
+                if ($line['product_id'] !== $productId || ($line['rating'] ?? null) === null) {
+                    continue;
+                }
+                $reviews[] = [
+                    'rating'       => $line['rating'],
+                    'comment'      => $line['comment'] ?? null,
+                    'reviewed_at'  => $line['reviewed_at'] ?? null,
+                    'student_name' => $this->student($order['student_id'])['name'],
+                    'store_name'   => $this->db->stores[$order['store_id']]['name'] ?? null,
+                ];
+            }
+        }
+        usort($reviews, static fn (array $a, array $b): int => strcmp((string)$b['reviewed_at'], (string)$a['reviewed_at']));
+        return $reviews;
     }
 
     public function summaries(?int $storeId, ?DateTimeImmutable $from, ?DateTimeImmutable $toExclusive, ?int $limit, int $offset): array

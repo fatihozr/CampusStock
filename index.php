@@ -50,9 +50,13 @@ if (file_exists($autoloadPath)) {
 \App\Config\App::init();
 
 // Uygulama yalnızca Supabase ile çalışır; ayar eksikse açılmaz (yerel mod yok).
-$missingSettings = \App\Services\SupabaseClient::missingSettings();
+// APP_KEY Gel-Al teslim kodlarını imzalar (PickupCode); o da zorunludur.
+$missingSettings = array_merge(
+    \App\Services\SupabaseClient::missingSettings(),
+    \App\Services\PickupCode::missingSettings()
+);
 if ($missingSettings !== []) {
-    error_log('CampusStock açılamadı, eksik Supabase ayarı: ' . implode(', ', $missingSettings));
+    error_log('CampusStock açılamadı, eksik ayar: ' . implode(', ', $missingSettings));
     http_response_code(503);
     $requestPath = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     if (preg_match('#(^|/)api/#', $requestPath) === 1) {
@@ -60,7 +64,7 @@ if ($missingSettings !== []) {
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode([
             'success'   => false,
-            'message'   => 'Sunucu yapılandırılmamış: Supabase ayarları eksik.',
+            'message'   => 'Sunucu yapılandırılmamış: zorunlu ayarlar eksik.',
             'errors'    => ['missing_settings' => $missingSettings],
             'timestamp' => date('c'),
         ], JSON_UNESCAPED_UNICODE);
@@ -72,7 +76,8 @@ if ($missingSettings !== []) {
         . '<h1>CampusStock yapılandırılmamış</h1>'
         . '<p>Uygulama yalnızca Supabase ile çalışır. Proje kökündeki <code>.env</code> dosyasında şu ayarlar eksik: '
         . '<strong>' . $missingList . '</strong>.</p>'
-        . '<p>Örnek için <code>.env.example</code> dosyasına ve README\'deki "Supabase bağlantısı" bölümüne bakın.</p>'
+        . '<p>Örnek için <code>.env.example</code> dosyasına ve README\'deki "Supabase bağlantısı" bölümüne bakın. '
+        . '<code>APP_KEY</code> en az 32 karakterlik rastgele bir değerdir: <code>php -r "echo bin2hex(random_bytes(32));"</code></p>'
         . '</body></html>';
     exit;
 }

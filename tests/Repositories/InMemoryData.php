@@ -37,8 +37,8 @@ final class InMemoryData
      * shipping_fee null ise Gel-Al'dır (kargo kaydı yok).
      *
      * @var array<int, array{id: int, student_id: string, store_id: int, order_status: string, payment_method: string,
-     *     payment_status: ?string, card_holder: ?string, card_last4: ?string, shipping_fee: ?float, shipment_status: ?string,
-     *     total_amount: float, created_at: string, items: list<array{product_id: int, quantity: int, unit_price: float}>}>
+     *     payment_status: ?string, card_holder: ?string, card_last4: ?string, shipping_fee: ?float, shipment_status: ?string, carrier?: ?string, tracking_no?: ?string, estimated_delivery?: ?string,
+     *     total_amount: float, created_at: string, items: list<array{product_id: int, quantity: int, unit_price: float, rating?: ?int, comment?: ?string, reviewed_at?: ?string}>}>
      */
     public array $orders = [];
 

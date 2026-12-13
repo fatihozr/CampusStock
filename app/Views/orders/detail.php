@@ -7,6 +7,11 @@ declare(strict_types=1);
  * @var list<\App\Enums\OrderStatus> $nextStatuses
  * @var bool                         $statusKnown
  * @var bool                         $canWrite
+ * @var bool                         $awaitsPickup Gel-Al siparişi teslim kodunu bekliyor
+ * @var bool                         $canShip      kargolu sipariş kargoya verilebilir
+ * @var list<\App\Enums\ShippingCarrier> $carriers
+ * @var array<string, string>        $shipInput
+ * @var array<string, string>        $shipErrors
  */
 
 use App\Helpers\Csrf;
@@ -79,12 +84,22 @@ include dirname(__DIR__) . '/partials/header.php';
                             <dd class="col-7">
                                 <?php $delivery = \App\Enums\DeliveryType::tryFrom((string)($order['delivery_type'] ?? '')); ?>
                                 <?= e($delivery?->label() ?? '—') ?>
-                                <?php if ($delivery === \App\Enums\DeliveryType::Pickup): ?>
-                                    · <?= e($order['pickup_code'] ?? '—') ?>
-                                <?php elseif ($delivery === \App\Enums\DeliveryType::Shipping): ?>
+                                <?php if ($delivery === \App\Enums\DeliveryType::Shipping): ?>
                                     · Kargo ücreti <?= $order['shipping_fee'] !== null ? e(number_format((float)$order['shipping_fee'], 2, ',', '.')) . ' ₺' : '—' ?>
                                 <?php endif; ?>
                             </dd>
+                            <?php if ($delivery === \App\Enums\DeliveryType::Shipping): ?>
+                                <dt class="col-5 text-muted fw-normal">Kargo</dt>
+                                <dd class="col-7">
+                                    <?= e($order['carrier'] ?? '—') ?>
+                                    <?php if (!empty($order['tracking_no'])): ?>
+                                        <span class="d-block font-monospace"><?= e($order['tracking_no']) ?></span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($order['estimated_delivery'])): ?>
+                                        <span class="d-block text-muted">Tahmini teslim <?= e(date('d.m.Y', strtotime((string)$order['estimated_delivery']))) ?></span>
+                                    <?php endif; ?>
+                                </dd>
+                            <?php endif; ?>
                             <dt class="col-5 text-muted fw-normal">Ödeme</dt>
                             <dd class="col-7"><?= e($order['payment_method'] ?? '—') ?> · <?= e($order['payment_status'] ?? '—') ?></dd>
                             <dt class="col-5 text-muted fw-normal">Durum</dt>
@@ -94,6 +109,15 @@ include dirname(__DIR__) . '/partials/header.php';
                         </dl>
                     </div>
 
+                    <?php if ($canWrite && $awaitsPickup): ?>
+                        <p class="small mb-3" role="note">
+                            <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Gel-Al siparişi öğrencinin teslim koduyla teslim edilir:
+                            <a href="<?= e(base_url('orders/pickup')) ?>">Teslim kodu</a>.
+                        </p>
+                    <?php endif; ?>
+                    <?php if ($canWrite && $canShip): ?>
+                        <?php include __DIR__ . '/partials/ship-form.php'; ?>
+                    <?php endif; ?>
                     <?php if ($canWrite && $nextStatuses !== []): ?>
                         <form method="POST" action="<?= e(base_url('orders/status')) ?>" class="card border-0 shadow-sm p-3">
                             <?= Csrf::field() ?>

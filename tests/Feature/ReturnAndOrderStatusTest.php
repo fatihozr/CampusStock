@@ -42,7 +42,7 @@ final class ReturnAndOrderStatusTest extends TestCase
             10 => ['id' => 10, 'student_id' => '3', 'student_full_name' => 'Ali Kaya', 'store_id' => 1, 'order_status' => 'Teslim edildi',
                    'items' => [['product_id' => 1, 'quantity' => 2, 'unit_price' => 185.0, 'product_name' => 'Kalem'],
                                ['product_id' => 3, 'quantity' => 1, 'unit_price' => 115.0, 'product_name' => 'Defter']]],
-            11 => ['id' => 11, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor',
+            11 => ['id' => 11, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Kargoya verildi', 'delivery_type' => 'shipping',
                    'items' => [['product_id' => 1, 'quantity' => 1, 'unit_price' => 185.0]]],
             12 => ['id' => 12, 'student_id' => '99', 'store_id' => 1, 'order_status' => 'Teslim edildi',
                    'items' => [['product_id' => 1, 'quantity' => 1, 'unit_price' => 185.0]]],
@@ -214,7 +214,7 @@ final class ReturnAndOrderStatusTest extends TestCase
         );
     }
 
-    #[TestDox('KAdmin kendi kırtasiyesinin siparişini Hazırlanıyor → Teslim edildi yapar')]
+    #[TestDox('KAdmin kendi kırtasiyesinin kargodaki siparişini Kargoya verildi → Teslim edildi yapar')]
     public function testManagerDeliversOwnOrder(): void
     {
         $this->statusService()->changeStatus($this->kadmin, 11, 'Teslim edildi');
@@ -264,8 +264,8 @@ final class ReturnAndOrderStatusTest extends TestCase
     public function testAdminChangesAnyStoreWithoutManagerId(): void
     {
         $this->orders->orders[14] = ['id' => 14, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'shipping', 'items' => []];
-        $this->statusService()->changeStatus($this->admin, 14, 'Kargoya verildi');
-        $this->assertTrue(end($this->orders->changes) == [14, OrderStatus::Shipped, null]);
+        $this->statusService()->ship($this->admin, 14, ['carrier' => 'Aras Kargo', 'tracking_no' => 'ar-12345']);
+        $this->assertTrue(end($this->orders->changes) == [14, OrderStatus::Shipped, null] && ($this->orders->findById(14)['tracking_no'] ?? null) === 'AR-12345');
     }
 
     #[TestDox("PHP'deki sipariş geçişleri 007 betiğindeki SQL fonksiyonuyla aynı")]
@@ -307,7 +307,7 @@ final class ReturnAndOrderStatusTest extends TestCase
     public function testReturnFormHasTokenAndLabel(): void
     {
         $csrfToken = Csrf::token();
-        $formHtml = self::renderReturnItem(['id' => 10], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], null);
+        $formHtml = self::renderReturnItem(['id' => 10, 'order_status' => 'Teslim edildi'], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], null);
         $this->assertTrue(
             str_contains($formHtml, 'name="_csrf_token" value="' . $csrfToken . '"') &&
             str_contains($formHtml, 'account/orders/10/returns') &&
@@ -319,9 +319,9 @@ final class ReturnAndOrderStatusTest extends TestCase
     #[TestDox('İade talebi açılmış satırda buton yerine iade durumu gösterilir')]
     public function testOpenReturnShowsStatusInsteadOfForm(): void
     {
-        $statusHtml = self::renderReturnItem(['id' => 10], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], 'Talep edildi');
+        $statusHtml = self::renderReturnItem(['id' => 10, 'order_status' => 'Teslim edildi'], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], 'Talep edildi');
         $this->assertTrue(
-            str_contains($statusHtml, 'İade: Talep edildi') && !str_contains($statusHtml, '<form') && !str_contains($statusHtml, 'İade talebi</summary>')
+            str_contains($statusHtml, 'İade: Talep edildi') && !str_contains($statusHtml, 'account/orders/10/returns') && !str_contains($statusHtml, 'İade talebi</summary>')
         );
     }
 

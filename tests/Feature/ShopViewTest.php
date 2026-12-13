@@ -11,7 +11,7 @@ use Tests\TestCase;
 /** /shop ve /shop/products/{id} görünümleri: partial'lar, dış JS/CSS, gruplu sepet şeridi, Sesli Oku ve erişilebilirlik. */
 final class ShopViewTest extends TestCase
 {
-    private const PARTIALS = ['store-list', 'cart', 'cart-group', 'cart-item', 'cart-controls', 'checkout-form', 'product-list', 'product-card', 'cart-fab'];
+    private const PARTIALS = ['store-list', 'cart', 'cart-group', 'cart-item', 'cart-controls', 'checkout-form', 'product-list', 'product-card', 'cart-fab', 'product-reviews'];
 
     private static function shopViewDir(): string
     {
@@ -348,7 +348,7 @@ final class ShopViewTest extends TestCase
                 ['store_id' => 2, 'store_name' => 'Kuzey', 'store_address' => 'B', 'price' => 20.0, 'stock' => 3],
                 ['store_id' => 1, 'store_name' => 'Merkez', 'store_address' => null, 'price' => 25.5, 'stock' => 7],
             ],
-            'flashSuccess' => null, 'flashError' => null,
+            'flashSuccess' => null, 'flashError' => null, 'reviews' => ['average' => null, 'count' => 0, 'reviews' => []],
         ] + self::cartState([[1, 2, 'Kalem', 20.0, 3, 1]], [2 => 'Kuzey']), 'product');
 
         $this->assertSame([], $warnings);
@@ -370,7 +370,7 @@ final class ShopViewTest extends TestCase
             'currentUser' => ['id' => '3', 'university_id' => 1],
             'product' => ['id' => 4, 'name' => 'Kağıt', 'description' => null, 'category_name' => null, 'image_url' => ''],
             'offers' => [],
-            'flashSuccess' => null, 'flashError' => 'Ürün sepete eklenemedi.',
+            'flashSuccess' => null, 'flashError' => 'Ürün sepete eklenemedi.', 'reviews' => null,
         ] + self::cartState([], []), 'product');
 
         $this->assertSame([], $warnings);

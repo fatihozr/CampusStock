@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Models\ReturnRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\PickupCode;
 use App\Services\OrderService;
 use App\Services\OrderStatusService;
 use App\Services\ReturnService;
@@ -144,7 +145,7 @@ final class ShopServiceTest extends TestCase
             $shippingOrder['payment_method'] === 'Kapıda Ödeme' && $shippingOrder['student_id'] === self::STUDENT_A &&
             empty((new Cart())->getForStore(self::STUDENT_A, 1)['items']) &&
             (int)(new Product())->find(1, 1)['current_stock'] === $this->stock1 - 2 &&
-            (new Order())->findByPickupCode('CS-' . str_pad((string)$shippingOrder['id'], 4, '0', STR_PAD_LEFT)) === null
+            (new Order())->findByPickupCode(PickupCode::for((int)$shippingOrder['id'])) === null
         );
     }
 
@@ -165,7 +166,7 @@ final class ShopServiceTest extends TestCase
         $pickupOrder = $this->pickupCardOrder();
         $this->assertTrue(
             $pickupOrder['delivery_type'] === 'pickup' && (float)$pickupOrder['shipping_fee'] === 0.0 &&
-            $pickupOrder['pickup_code'] === 'CS-' . str_pad((string)$pickupOrder['id'], 4, '0', STR_PAD_LEFT) &&
+            $pickupOrder['pickup_code'] === PickupCode::for((int)$pickupOrder['id']) &&
             (float)$pickupOrder['final_amount'] === round($this->price1, 2) &&
             $pickupOrder['payment_method'] === 'Kart (Demo)' && $pickupOrder['payment_status'] === 'Ödendi'
         );
@@ -231,7 +232,7 @@ final class ShopServiceTest extends TestCase
     public function testManagerUpdatesOwnOrderAndReturnDecisionIsGuarded(): void
     {
         $ownOrderId = (int)$this->pickupCardOrder()['id'];
-        (new OrderStatusService())->changeStatus($this->kadmin, $ownOrderId, 'Teslim edildi');
+        (new OrderStatusService())->deliverPickup($this->kadmin, PickupCode::for($ownOrderId));
         $panelReturnId = (new ReturnService())->createRequest(new Actor(self::STUDENT_A, 'uye'), $ownOrderId, 1, 'Ucu kırık');
         $this->assertTrue(
             (new Order())->findById($ownOrderId)['order_status'] === 'Teslim edildi' &&
@@ -294,7 +295,7 @@ final class ShopServiceTest extends TestCase
         );
     }
 
-    #[TestDox("Gel-Al siparişi (veya teslimat türü bilinmeyen sipariş) 'Kargoya verildi' yapılamaz; teslim edildi yapılabilir")]
+    #[TestDox("Gel-Al siparişi (veya teslimat türü bilinmeyen sipariş) 'Kargoya verildi' yapılamaz; durum formundan değil, teslim koduyla teslim edilir")]
     public function testPickupOrderCannotBeShipped(): void
     {
         $orders = new FakeOrderModel([
@@ -305,7 +306,8 @@ final class ShopServiceTest extends TestCase
         $this->assertTrue(
             self::expectDomainError(fn () => $pickupStatusService->changeStatus($this->kadmin, 15, 'Kargoya verildi'), 422) &&
             self::expectDomainError(fn () => $pickupStatusService->changeStatus($this->kadmin, 16, 'Kargoya verildi'), 422) &&
-            $pickupStatusService->changeStatus($this->kadmin, 15, 'Teslim edildi') === OrderStatus::Delivered
+            self::expectDomainError(fn () => $pickupStatusService->changeStatus($this->kadmin, 15, 'Teslim edildi'), 422, 'Gel-Al siparişi öğrencinin teslim koduyla teslim edilir (Siparişler > Teslim kodu).') &&
+            $orders->changes === []
         );
     }
 

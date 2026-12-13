@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\OrderStatus;
 use App\Repositories\OrderRepository;
 use App\Repositories\Repositories;
+use App\Services\PickupCode;
 use DomainException;
 use RuntimeException;
 
@@ -121,16 +122,32 @@ class Order
         return preg_match('/(\d+)$/', trim($orderNo), $m) ? $this->findById((int)$m[1]) : null;
     }
 
-    /** Teslim kodu (CS-0012) sonundaki sayı sipariş kimliğidir. Kargolu siparişin Gel-Al kodu yoktur. */
+    /**
+     * İmzası doğru teslim koduna (CS-0012-7K3P) ait Gel-Al siparişi. Kod yanlışsa veya sipariş
+     * kargoluysa (Gel-Al kodu yoktur) null.
+     */
     public function findByPickupCode(string $code): ?array
     {
-        $order = preg_match('/(\d+)$/', trim($code), $m) ? $this->findById((int)$m[1]) : null;
+        $orderId = PickupCode::orderIdFrom($code);
+        $order = $orderId !== null ? $this->findById($orderId) : null;
         return $order !== null && $order['pickup_code'] !== null ? $order : null;
     }
 
     public function getOrderItems(int $orderId): array
     {
-        return $this->repository->findItems($orderId);
+        return $this->repository->findItems([$orderId])[$orderId] ?? [];
+    }
+
+    /**
+     * Listedeki her siparişe kalemlerini ekler ("items"); kalemler tek seferde okunur.
+     *
+     * @param list<array<string, mixed>> $orders
+     * @return list<array<string, mixed>>
+     */
+    public function withItems(array $orders): array
+    {
+        $items = $this->repository->findItems(array_map(static fn (array $o): int => (int)($o['id'] ?? 0), $orders));
+        return array_map(static fn (array $o): array => ['items' => $items[(int)($o['id'] ?? 0)] ?? []] + $o, $orders);
     }
 
     /**
@@ -166,7 +183,7 @@ class Order
             return [
                 'id'          => $id,
                 'order_no'    => self::orderNo($id),
-                'pickup_code' => $row['delivery_type'] === 'pickup' ? self::pickupCode($id) : null,
+                'pickup_code' => $row['delivery_type'] === 'pickup' ? PickupCode::for($id) : null,
             ] + $row + [
                 'discount_amount' => 0.0,
                 'final_amount'    => round((float)$row['total_amount'] + (float)($shippingFee ?? 0.0), 2),
@@ -186,6 +203,32 @@ class Order
         $this->repository->changeStatus($id, $next, $managerId);
     }
 
+    /**
+     * Kargo bilgisini yazar ve siparişi "Kargoya verildi" yapar (tek işlem). Kurallar OrderStatusService'tedir.
+     *
+     * @param string|null $managerId KAdmin kimliği; Genel Admin için null
+     */
+    public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void
+    {
+        $this->repository->ship($id, $carrier, $trackingNo, $estimatedDelivery, $managerId);
+    }
+
+    public function saveReview(int $orderId, int $productId, int $rating, ?string $comment): void
+    {
+        $this->repository->saveReview($orderId, $productId, $rating, $comment);
+    }
+
+    public function deleteReview(int $orderId, int $productId): void
+    {
+        $this->repository->deleteReview($orderId, $productId);
+    }
+
+    /** @return list<array{rating: int, comment: ?string, reviewed_at: ?string, student_name: ?string, store_name: ?string}> */
+    public function productReviews(int $productId): array
+    {
+        return $this->repository->productReviews($productId);
+    }
+
     /** @return list<int> */
     private static function positiveIds(mixed $ids): array
     {
@@ -196,10 +239,5 @@ class Order
     public static function orderNo(int $id): string
     {
         return 'SIP-' . str_pad((string)$id, 5, '0', STR_PAD_LEFT);
-    }
-
-    private static function pickupCode(int $id): string
-    {
-        return 'CS-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT);
     }
 }

@@ -13,8 +13,9 @@ use DateTimeImmutable;
  *
  * Sipariş satırı (findAll): id, delivery_type, shipping_fee, student_id, student_full_name,
  * student_phone, student_email, store_id, store_name, total_amount, payment_status,
- * payment_method, order_status, created_at. Bilinmeyen alan (ödeme kaydı, öğrenci, kırtasiye adı)
- * null döner.
+ * payment_method, order_status, created_at, carrier, tracking_no, estimated_delivery (Y-m-d),
+ * shipment_status. Bilinmeyen alan (ödeme kaydı, öğrenci, kırtasiye adı, girilmemiş kargo bilgisi)
+ * null döner; Gel-Al siparişinde kargo alanları null'dır.
  */
 interface OrderRepository
 {
@@ -57,11 +58,14 @@ interface OrderRepository
     public function findAll(array $filters, int $limit, int $offset): array;
 
     /**
-     * Sipariş kalemleri: order_id, product_id, product_name, quantity, unit_price, line_total, image_url. Ürün bulunamazsa product_name null olur.
+     * Sipariş kalemleri: order_id, product_id, product_name, quantity, unit_price, line_total, image_url,
+     * rating (1-5), comment, reviewed_at. Ürün bulunamazsa product_name, değerlendirme yoksa son üçü null olur.
+     * Birden çok siparişin kalemleri tek seferde okunur (sipariş listesinde sipariş başına ayrı istek atılmaz).
      *
-     * @return list<array<string, mixed>>
+     * @param list<int> $orderIds
+     * @return array<int, list<array<string, mixed>>> [sipariş id] => kalemler; kalemi olmayan sipariş anahtarda yoktur
      */
-    public function findItems(int $orderId): array;
+    public function findItems(array $orderIds): array;
 
     /**
      * Durumu değiştirir; iptalde stok geri eklenir, ödeme ve kargo durumu aynı işlemde güncellenir.
@@ -69,6 +73,29 @@ interface OrderRepository
      * @param string|null $managerId KAdmin kimliği; Genel Admin için null
      */
     public function changeStatus(int $id, OrderStatus $next, ?string $managerId): void;
+
+    /**
+     * Kargo firmasını, takip numarasını ve tahmini teslimi yazar, siparişi "Kargoya verildi" yapar;
+     * ikisi tek işlemdir (Supabase: campusstock_ship_order, 018).
+     *
+     * @param string|null $estimatedDelivery Y-m-d
+     * @param string|null $managerId KAdmin kimliği; Genel Admin için null
+     */
+    public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void;
+
+    /** Sipariş satırının puanını ve yorumunu yazar (siparis_detay.puan, yorum, yorum_tarihi = şimdi). */
+    public function saveReview(int $orderId, int $productId, int $rating, ?string $comment): void;
+
+    /** Sipariş satırının puanını, yorumunu ve yorum tarihini siler (null yapar). */
+    public function deleteReview(int $orderId, int $productId): void;
+
+    /**
+     * Ürüne verilmiş puanlar, en yeniden eskiye: rating, comment, reviewed_at, student_name, store_name.
+     * Öğrenci veya kırtasiye bulunamazsa adı null'dır.
+     *
+     * @return list<array{rating: int, comment: ?string, reviewed_at: ?string, student_name: ?string, store_name: ?string}>
+     */
+    public function productReviews(int $productId): array;
 
     /**
      * Raporlar için hafif sipariş satırları, en yeniden eskiye: id, student_name, store_id,

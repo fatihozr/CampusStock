@@ -51,8 +51,13 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
 
             <li class="nav-header">Siparişler & İadeler</li>
             <li class="nav-item">
-                <a href="<?= base_url('orders' . $storeQuery) ?>" class="nav-link <?= str_starts_with($currentPath, '/orders') ? 'active' : '' ?>">
+                <a href="<?= base_url('orders' . $storeQuery) ?>" class="nav-link <?= (str_starts_with($currentPath, '/orders') && $currentPath !== '/orders/pickup') ? 'active' : '' ?>">
                     <i class="bi bi-receipt"></i><span>Siparişler</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="<?= base_url('orders/pickup') ?>" class="nav-link <?= $currentPath === '/orders/pickup' ? 'active' : '' ?>">
+                    <i class="bi bi-upc-scan"></i><span>Teslim Kodu</span>
                 </a>
             </li>
             <li class="nav-item">

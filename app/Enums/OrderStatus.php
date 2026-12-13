@@ -41,4 +41,39 @@ enum OrderStatus: string
     {
         return $this->allowedNext() === [];
     }
+
+    /**
+     * Öğrenciye gösterilen sipariş adımları ve her adımın durumu (done: geçildi, current: şu an, todo: sırada).
+     * Gel-Al: Sipariş alındı → Hazırlanıyor → Teslim edildi. Kargo: araya "Kargoda" girer.
+     * İptal edilen siparişin adımı yoktur (boş liste); ekranda iptal ayrıca söylenir.
+     *
+     * @return list<array{label: string, state: 'done'|'current'|'todo'}>
+     */
+    public function studentSteps(bool $shipping): array
+    {
+        $labels = $shipping
+            ? ['Sipariş alındı', 'Hazırlanıyor', 'Kargoda', 'Teslim edildi']
+            : ['Sipariş alındı', 'Hazırlanıyor', 'Teslim edildi'];
+        $reached = match ($this) {
+            self::Pending, self::Approved => 0,
+            self::Preparing               => 1,
+            self::Shipped                 => 2,
+            self::Delivered               => count($labels) - 1,
+            self::Cancelled               => null,
+        };
+        if ($reached === null) {
+            return [];
+        }
+
+        $steps = [];
+        foreach ($labels as $index => $label) {
+            $state = match (true) {
+                $index < $reached || $this === self::Delivered => 'done',
+                $index === $reached                           => 'current',
+                default                                       => 'todo',
+            };
+            $steps[] = ['label' => $label, 'state' => $state];
+        }
+        return $steps;
+    }
 }
