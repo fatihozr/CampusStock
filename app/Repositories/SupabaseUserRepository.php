@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Services\SupabaseAuthServer;
 use App\Services\SupabaseClient;
 use Throwable;
 
@@ -93,7 +94,15 @@ final class SupabaseUserRepository implements UserRepository
 
     public function signIn(string $email, string $password): ?array
     {
-        $auth = $this->client()->authSignInWithPassword($email, $password);
+        try {
+            $auth = $this->client()->authSignInWithPassword($email, $password);
+        } catch (\RuntimeException $e) {
+            // 400/401/422...: e-posta veya şifre yanlış. Diğerleri (5xx, bağlantı) hizmet hatasıdır ve yukarı gider.
+            if (in_array($e->getCode(), SupabaseAuthServer::REJECTION_CODES, true)) {
+                return null;
+            }
+            throw $e;
+        }
         $user = $auth['user'] ?? null;
         return is_array($user) && !empty($user['id']) ? $user : null;
     }

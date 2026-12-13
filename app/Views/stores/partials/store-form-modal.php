@@ -2,7 +2,7 @@
 <!-- Kırtasiye şubesi ekleme/düzenleme penceresi (catalog.js düzenlemede doldurur) -->
 <div class="modal fade" id="storeFormModal" tabindex="-1" aria-hidden="true" aria-labelledby="storeFormTitle" data-catalog-modal>
     <div class="modal-dialog modal-dialog-centered">
-        <form action="<?= base_url('stores/store') ?>" method="POST" class="modal-content ds-card border-0" data-create-action="<?= e(base_url('stores/store')) ?>" data-update-action="<?= e(base_url('stores/update')) ?>">
+        <form action="<?= e(base_url('stores/store')) ?>" method="POST" class="modal-content ds-card border-0" data-create-action="<?= e(base_url('stores/store')) ?>" data-update-action="<?= e(base_url('stores/update')) ?>">
             <?= \App\Helpers\Csrf::field() ?>
             <input type="hidden" name="id" data-field="id" value="">
             <div class="modal-header">

@@ -131,15 +131,21 @@ final class DashboardService
     {
         $storeProducts = $this->products->getAll(['store_id' => $storeId]);
         $monthlySummary = $this->orderSummary->getMonthlySummary($month, $storeId);
+        $threshold = Product::CRITICAL_STOCK_THRESHOLD;
+        $critical = array_values(array_filter(
+            $storeProducts,
+            static fn (array $p): bool => ($p['store_id'] ?? null) !== null
+                && (float)($p['current_stock'] ?? 0) <= $threshold
+        ));
 
         return [
             'stats' => [
                 'total_stock_items' => count($storeProducts),
-                'critical_stock'    => $this->products->getCriticalStockCount($storeId),
+                'critical_stock'    => count($critical),
             ],
             'monthlySummary'   => $monthlySummary,
             'recentActivities' => $this->recentActivities($storeId),
-            'criticalStocks'   => $this->products->getCriticalStock(self::CRITICAL_LIST_LIMIT, $storeId),
+            'criticalStocks'   => array_slice($critical, 0, self::CRITICAL_LIST_LIMIT),
             'todayOrders'      => $this->todayOrders($storeId),
             'topProducts'      => $this->topProducts($storeId, $monthlySummary['month'], $storeProducts),
         ];

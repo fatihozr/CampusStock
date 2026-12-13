@@ -1,0 +1,31 @@
+# Render Blueprint: GitHub deposundan Dockerfile ile ücretsiz web servisi açar.
+# Kurulum adımları README'de "Canlı yayın (Render)" bölümündedir.
+# sync: false olan değerler Render panelinde elle girilir; depoya yazılmaz.
+services:
+  - type: web
+    name: campusstock
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Render HTTPS'i kendisi sonlandırır: oturum çerezi Secure olur ve HSTS gönderilir.
+      - key: SESSION_SECURE
+        value: "true"
+      # Render (Cloudflare) vekil sunucuların arkasındadır; istemci IP'si True-Client-IP başlığından okunur.
+      - key: TRUST_PROXY
+        value: "true"
+      - key: APP_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: APP_KEY
+        sync: false

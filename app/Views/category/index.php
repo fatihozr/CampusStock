@@ -55,7 +55,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                     <?php if ($canManageCatalog): ?>
                                         <div class="d-flex gap-1">
                                             <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#categoryFormModal" data-record="<?= e(json_encode(['id' => (int)$cat['id'], 'name' => (string)$cat['name']], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" title="Düzenle" aria-label="<?= e($cat['name']) ?> kategorisini düzenle"><i class="bi bi-pencil"></i></button>
-                                            <form method="POST" action="<?= base_url('categories/delete') ?>" data-confirm="<?= e($cat['name']) ?> kategorisi silinsin mi? Ürünü olan kategori silinmez.">
+                                            <form method="POST" action="<?= e(base_url('categories/delete')) ?>" data-confirm="<?= e($cat['name']) ?> kategorisi silinsin mi? Ürünü olan kategori silinmez.">
                                                 <?= \App\Helpers\Csrf::field() ?>
                                                 <input type="hidden" name="id" value="<?= (int)$cat['id'] ?>">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" aria-label="<?= e($cat['name']) ?> kategorisini sil"><i class="bi bi-trash"></i></button>
@@ -83,7 +83,7 @@ include dirname(__DIR__) . '/partials/header.php';
                 <h5 class="modal-title fw-bold fs-6"><i class="bi bi-tag me-2"></i><span id="categoryFormTitle" data-modal-title data-create-title="Yeni Kırtasiye Kategorisi Ekle" data-edit-title="Kategoriyi Düzenle">Yeni Kırtasiye Kategorisi Ekle</span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
-            <form action="<?= base_url('categories/store') ?>" method="POST" data-create-action="<?= e(base_url('categories/store')) ?>" data-update-action="<?= e(base_url('categories/update')) ?>">
+            <form action="<?= e(base_url('categories/store')) ?>" method="POST" data-create-action="<?= e(base_url('categories/store')) ?>" data-update-action="<?= e(base_url('categories/update')) ?>">
                 <?= \App\Helpers\Csrf::field() ?>
                 <input type="hidden" name="id" data-field="id" value="">
                 <div class="modal-body p-4">

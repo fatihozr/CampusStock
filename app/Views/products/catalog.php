@@ -15,18 +15,18 @@ $oldFor = fn (int $id, string $field, string $fallback): string
     <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
     <main class="main-content">
         <div class="container-fluid p-0">
-            <a href="<?= base_url('products?' . $storeQuery) ?>" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left me-1"></i>Ürünlere dön</a>
+            <a href="<?= e(base_url('products?' . $storeQuery)) ?>" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left me-1"></i>Ürünlere dön</a>
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
                 <div>
                     <h4 class="fw-bold mb-1">Katalogdan ürün ekle</h4>
                     <p class="text-muted mb-0">Kırtasiyenizde henüz satılmayan ürünler.</p>
                 </div>
-                <a href="<?= base_url('products/create?' . $storeQuery) ?>" class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Katalogda yok, yeni ürün</a>
+                <a href="<?= e(base_url('products/create?' . $storeQuery)) ?>" class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Katalogda yok, yeni ürün</a>
             </div>
 
             <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
-            <form method="GET" action="<?= base_url('products/catalog') ?>" class="d-flex gap-2 mb-3" role="search">
+            <form method="GET" action="<?= e(base_url('products/catalog')) ?>" class="d-flex gap-2 mb-3" role="search">
                 <input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>">
                 <label for="catalogSearch" class="visually-hidden">Katalogda ara</label>
                 <input type="search" id="catalogSearch" name="search" class="form-control" value="<?= e($search) ?>" placeholder="Ürün adı, açıklama veya kategori">
@@ -53,7 +53,7 @@ $oldFor = fn (int $id, string $field, string $fallback): string
                                     <div class="small text-muted"><?= e($product['category_name'] ?? '—') ?></div>
                                 </div>
                             </div>
-                            <form method="POST" action="<?= base_url('products/add-to-store') ?>" class="row g-2 mt-auto">
+                            <form method="POST" action="<?= e(base_url('products/add-to-store')) ?>" class="row g-2 mt-auto">
                                 <?= \App\Helpers\Csrf::field() ?>
                                 <input type="hidden" name="id" value="<?= $productId ?>">
                                 <input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>">

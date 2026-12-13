@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Config\App;
 use App\Helpers\Auth;
 use App\Models\User;
+use App\Services\LoginThrottle;
+use RuntimeException;
 
 class AuthController
 {
@@ -58,7 +61,6 @@ class AuthController
 
         $identifier = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
         $password   = is_string($_POST['password'] ?? null) ? trim($_POST['password']) : '';
-        $remember   = isset($_POST['remember']);
 
         if (empty($identifier) || empty($password)) {
             $_SESSION['flash_error'] = 'Lütfen e-posta ve şifrenizi giriniz.';
@@ -70,13 +72,31 @@ class AuthController
             redirect('/login');
         }
 
-        $user = $this->userModel->authenticate($identifier, $password);
+        $throttle = LoginThrottle::fromEnvironment();
+        $clientIp = LoginThrottle::clientIp($_SERVER, filter_var(App::get('TRUST_PROXY', false), FILTER_VALIDATE_BOOLEAN));
+        // Deneme şifre Supabase'e gitmeden önce sayılır; 6. denemede şifre hiç gönderilmez.
+        $waitSeconds = $throttle->attempt($identifier, $clientIp);
+        if ($waitSeconds > 0) {
+            $_SESSION['flash_error'] = 'Çok fazla hatalı giriş denemesi. Lütfen ' . (int)ceil($waitSeconds / 60)
+                . ' dakika sonra tekrar deneyin.';
+            redirect('/login');
+        }
+
+        try {
+            $user = $this->userModel->authenticate($identifier, $password);
+        } catch (RuntimeException) {
+            // Supabase'e ulaşılamadı: şifre denenemedi, deneme geri alınır (ayrıntı User'da loglandı).
+            $throttle->release($identifier, $clientIp);
+            $_SESSION['flash_error'] = 'Giriş şu anda yapılamıyor. Lütfen biraz sonra tekrar deneyin.';
+            redirect('/login');
+        }
         if (!$user) {
             $_SESSION['flash_error'] = 'Girdiğiniz e-posta veya şifre hatalı.';
             redirect('/login');
         }
 
-        Auth::login($user, $remember);
+        $throttle->clear($identifier, $clientIp);
+        Auth::login($user);
 
         $_SESSION['flash_success'] = 'Giriş başarılı. Hoş geldiniz, ' . htmlspecialchars($user['first_name'], ENT_QUOTES, 'UTF-8');
         redirect(Auth::homePath());

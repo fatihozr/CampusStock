@@ -27,7 +27,8 @@ interface UserRepository
     public function findMembers(): array;
 
     /**
-     * Kimlik doğrulama: başarılıysa Auth kullanıcısını (en az id, email) döndürür, değilse null.
+     * Kimlik doğrulama: başarılıysa Auth kullanıcısını (en az id, email) döndürür, e-posta veya şifre
+     * yanlışsa null. Auth hizmetine ulaşılamazsa istisna fırlatır (yanlış şifre sayılmaz).
      *
      * @return array<string, mixed>|null
      */

@@ -27,7 +27,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                 </div>
             <?php else: ?>
                 <?php if (count($assignedStores) > 1): ?>
-                    <form method="GET" action="<?= base_url('dashboard') ?>" class="mb-4">
+                    <form method="GET" action="<?= e(base_url('dashboard')) ?>" class="mb-4">
                         <label for="store_id" class="form-label fw-semibold">Yönettiğiniz kırtasiye</label>
                         <div class="d-flex gap-2">
                             <select class="form-select" id="store_id" name="store_id" aria-label="Kırtasiye seçin">
@@ -41,7 +41,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                         </div>
                     </form>
                 <?php endif; ?>
-                <form method="GET" action="<?= base_url('dashboard') ?>" class="mb-4 d-flex align-items-end gap-2">
+                <form method="GET" action="<?= e(base_url('dashboard')) ?>" class="mb-4 d-flex align-items-end gap-2">
                     <input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>">
                     <div class="flex-grow-1">
                         <label for="month" class="form-label fw-semibold">Aylık sipariş dönemi</label>
@@ -52,7 +52,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
 
             <div class="row g-3 mb-4">
                 <div class="col-12 col-sm-6 col-xl-3">
-                    <a href="<?= base_url('products?store_id=' . (int)$selectedStoreId) ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= e(base_url('products?store_id=' . (int)$selectedStoreId)) ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100">
                             <div class="ds-card-body">
                                 <div class="ds-stat-card">
@@ -67,7 +67,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     </a>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
-                    <a href="<?= base_url('products?tab=critical&store_id=' . (int)$selectedStoreId) ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= e(base_url('products?tab=critical&store_id=' . (int)$selectedStoreId)) ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100">
                             <div class="ds-card-body">
                                 <div class="ds-stat-card">
@@ -82,7 +82,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     </a>
                 </div>
                 <div class="col-12 col-sm-6 col-xl-3">
-                    <a href="<?= base_url('orders?store_id=' . (int)$selectedStoreId) ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= e(base_url('orders?store_id=' . (int)$selectedStoreId)) ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100">
                             <div class="ds-card-body">
                                 <div class="ds-stat-card">
@@ -124,7 +124,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     <section class="ds-card h-100" aria-labelledby="movement-heading">
                         <div class="ds-card-header">
                             <h2 id="movement-heading" class="ds-card-title">Son stok hareketleri</h2>
-                            <a href="<?= base_url('products/movements?store_id=' . (int)$selectedStoreId) ?>" class="ds-btn ds-btn-secondary">Tümünü gör</a>
+                            <a href="<?= e(base_url('products/movements?store_id=' . (int)$selectedStoreId)) ?>" class="ds-btn ds-btn-secondary">Tümünü gör</a>
                         </div>
                         <div class="ds-table-container">
                             <table class="ds-table">

@@ -56,6 +56,7 @@ Router::post('/account/orders/{id}/reviews/delete', [AccountController::class, '
 
 // Herkese açık ana sayfa: oturum gerekmez; oturum açmış kullanıcıya "Panele git" bağlantısı gösterilir.
 Router::get('/', [HomeController::class, 'index']);
+Router::get('/kvkk', [HomeController::class, 'privacy']);
 
 // ==========================================================
 // 2. YÖNETİM PANELİ VE RAPORLAMA ROTALARI

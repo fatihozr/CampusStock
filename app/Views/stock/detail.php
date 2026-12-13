@@ -13,12 +13,12 @@ include dirname(__DIR__) . '/partials/header.php';
         <div class="container-fluid p-0">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
                 <div>
-                    <a href="<?= base_url('products' . ($selectedStoreId !== null ? '?store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left me-1"></i>Ürünlere dön</a>
+                    <a href="<?= e(base_url('products' . ($selectedStoreId !== null ? '?store_id=' . (int)$selectedStoreId : ''))) ?>" class="btn btn-sm btn-outline-secondary mb-2"><i class="bi bi-arrow-left me-1"></i>Ürünlere dön</a>
                     <h4 class="fw-bold mb-1"><?= e($product['name']) ?></h4>
                     <div class="text-muted"><?= e($product['category_name'] ?? '—') ?></div>
                 </div>
                 <?php if (!empty($canEdit)): ?>
-                    <a href="<?= base_url('products/edit?id=' . (int)$product['id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-outline-primary ms-auto"><i class="bi bi-pencil me-1"></i>Ürünü düzenle</a>
+                    <a href="<?= e(base_url('products/edit?id=' . (int)$product['id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : ''))) ?>" class="btn btn-outline-primary ms-auto"><i class="bi bi-pencil me-1"></i>Ürünü düzenle</a>
                 <?php endif; ?>
                 <?php if (Auth::canAdjustStoreStock()): ?>
                     <div class="d-flex flex-wrap gap-2">
@@ -55,7 +55,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                 <div class="small text-muted">Satış fiyatı</div>
                                 <div class="fs-2 fw-bold"><?= $product['store_id'] === null ? '—' : number_format((float)$product['sale_price'], 2, ',', '.') . ' ₺' ?></div>
                                 <?php if ($selectedStoreId !== null && Auth::canAdjustStoreStock()): ?>
-                                    <form method="POST" action="<?= base_url('products/price') ?>" class="mt-2">
+                                    <form method="POST" action="<?= e(base_url('products/price')) ?>" class="mt-2">
                                         <?= \App\Helpers\Csrf::field() ?>
                                         <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
                                         <input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>">
@@ -120,7 +120,7 @@ include dirname(__DIR__) . '/partials/header.php';
 <?php foreach (['stockInModal' => ['title' => 'Stok girişi', 'action' => 'products/stock-in', 'button' => 'Girişi kaydet', 'color' => 'success'], 'stockOutModal' => ['title' => 'Stok çıkışı', 'action' => 'products/stock-out', 'button' => 'Çıkışı kaydet', 'color' => 'danger']] as $modalId => $modal): ?>
 <div class="modal fade" id="<?= e($modalId) ?>" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-        <form action="<?= base_url($modal['action']) ?>" method="POST">
+        <form action="<?= e(base_url($modal['action'])) ?>" method="POST">
             <?= \App\Helpers\Csrf::field() ?>
             <input type="hidden" name="product_id" value="<?= (int)$product['id'] ?>">
             <input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>">

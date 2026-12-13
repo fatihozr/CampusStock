@@ -26,6 +26,7 @@ const dogrulayici = formDogrulayici(form, {
     neighborhood:          { kurallar: "required|max:100", etiket: "Mahalle" },
     zipcode:               { kurallar: "required|zipcode", etiket: "Posta kodu" },
     street:                { kurallar: "required|max:200", etiket: "Açık adres" },
+    privacy_consent:       { kurallar: "required", etiket: "Aydınlatma metni onayı" },
 }, ozet);
 
 /* ---------- Üniversite listesi (GET /api/v1/universities) ---------- */

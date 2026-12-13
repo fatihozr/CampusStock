@@ -101,7 +101,7 @@ final class UserAccountTest extends TestCase
             'first_name' => 'Ada', 'last_name' => 'Kırp', 'email' => 'Kirpma@Kampus.test',
             'password' => " abc12345\t", 'password_confirmation' => 'abc12345 ', 'phone' => '05321234567',
             'university_id' => (string)array_key_first($this->data->universities), 'city' => 'Ankara', 'district' => 'Çankaya',
-            'neighborhood' => 'Merkez', 'street' => 'Bir sokak', 'zipcode' => '06100',
+            'neighborhood' => 'Merkez', 'street' => 'Bir sokak', 'zipcode' => '06100', 'privacy_consent' => '1',
         ]);
         $registrationTrimmed = ($this->data->users[$paddedRegistration['id']]['password'] ?? null) === 'abc12345'
             && $paddedRegistration['email'] === 'kirpma@kampus.test';

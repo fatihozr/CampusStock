@@ -306,6 +306,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Yanıt değişikliği (2026-12-11):** `user.kirtasiye_id` ve `user.kirtasiye_ids` alanlarının adı `store_id` ve `store_ids` oldu.
 - **Yanıt değişikliği (2026-12-12):** `user.store_id` kaldırıldı; `store_ids[0]`'ı tekrar ediyordu. Kırtasiye atamaları yalnızca `store_ids` dizisindedir (üyede boş dizi).
 - **401:** E-posta veya şifre yanlış. **422:** E-posta veya şifre boş. **502:** Supabase Auth'a ulaşılamadı.
+- **429 (giriş denemesi sınırı, 2026-12-13):** Aynı e-posta ve aynı IP'den son 15 dakikada 5 giriş denemesi yapıldıysa 6. deneme, şifre Supabase'e gönderilmeden reddedilir. Deneme şifre denetlenmeden önce kaydedilir; aynı anda gönderilen istekler sınırı aşamaz. Supabase'e ulaşılamayan (`502`) deneme sayılmaz. Biçimi bozuk e-posta sayılmadan `401` alır. `Retry-After` başlığı ve `errors.retry_after` kaç saniye sonra yeniden denenebileceğini söyler. Başarılı giriş sayacı sıfırlar. Web girişi (`POST /login`) aynı sınırı kullanır ve "Çok fazla hatalı giriş denemesi" mesajıyla giriş sayfasına döner. Vekil sunucu arkasında (`TRUST_PROXY=true`, Render) IP, Cloudflare'in yazdığı `True-Client-IP` (yoksa `CF-Connecting-IP`) başlığından okunur; `X-Forwarded-For` istemci tarafından yazılabildiği için kullanılmaz.
 
 ### 7.1a Token Yenile (Refresh)
 - **Metot:** `POST`
@@ -337,10 +338,11 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
   "district": "Merkez",
   "neighborhood": "Kampüs Mahallesi",
   "street": "Cumhuriyet Üniversitesi Yerleşkesi",
-  "zipcode": "58140"
+  "zipcode": "58140",
+  "privacy_consent": true
 }
 ```
-- **Kurallar:** Tüm alanlar zorunludur. Parola 8–72 karakter, en az bir harf ve bir rakam. Telefon `05XX XXX XX XX` (boşluk ve `+90` kabul edilir, `05XXXXXXXXX` olarak saklanır). Posta kodu 5 hane. Üniversite listede olmalıdır.
+- **Kurallar:** Tüm alanlar zorunludur. `privacy_consent` aydınlatma metninin (`GET /kvkk`) okunduğunun onayıdır; `true`, `1`, `"1"`, `"on"` veya `"true"` olmalıdır, değilse `422` ve `errors.privacy_consent` döner (2026-12-13; onay veritabanına yazılmaz). Parola 8–72 karakter, en az bir harf ve bir rakam. Telefon `05XX XXX XX XX` (boşluk ve `+90` kabul edilir, `05XXXXXXXXX` olarak saklanır). Posta kodu 5 hane. Üniversite listede olmalıdır.
 - **201:** Hesap oluşturulur, oturum açılmaz.
 ```json
 { "success": true, "message": "Hesabınız oluşturuldu, giriş yapabilirsiniz.", "data": { "id": "<uuid>", "email": "ali.kaya@itu.edu.tr", "first_name": "Ali" } }
@@ -754,76 +756,9 @@ Web karşılıkları: öğrenci `GET/POST /store-application`, `POST /store-appl
 
 ---
 
-## 🖨️ 11. Fotokopi & Belge Baskı Hizmeti API'si (`/print-jobs`)
+## 🖨️ 11. Baskı hizmeti: belgeden kaldırıldı
 
-Öğrenciler slaytları, PDF ders notlarını veya tezlerini sistemden yükleyip baskı talebi oluşturabilirler.
-
-### 11.1 Güncel Baskı Fiyat Tarifesini Getir
-Frontend'de dinamik fiyat hesaplayıcı bileşeni için kullanılır:
-- **Metot:** `GET`
-- **Endpoint:** `/api/v1/print-jobs/pricing`
-
-**Yanıt:**
-```json
-{
-  "success": true,
-  "data": {
-    "bw": { "single_sided": 1.0, "double_sided": 1.5 },
-    "color": { "single_sided": 5.0, "double_sided": 8.0 },
-    "binding": { "none": 0.0, "staple": 5.0, "spiral": 35.0 },
-    "currency": "TRY"
-  }
-}
-```
-
-### 11.2 Canlı Baskı Maliyeti Hesapla (Dry-run)
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/print-jobs/calculate`
-- **Request Body:**
-```json
-{
-  "page_count": 40,
-  "color_mode": "bw",
-  "double_sided": 1,
-  "binding": "spiral",
-  "copies": 1
-}
-```
-**Yanıt:**
-```json
-{
-  "success": true,
-  "data": {
-    "page_count": 40,
-    "sheet_count": 20,
-    "copies": 1,
-    "color_mode": "bw",
-    "double_sided": true,
-    "binding": "spiral",
-    "print_cost_per_copy": 30.00,
-    "binding_cost": 35.00,
-    "total_price": 65.00,
-    "currency": "TRY"
-  }
-}
-```
-
-### 11.3 Baskı Talebi Gönder
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/print-jobs`
-- **Request Body:**
-```json
-{
-  "store_id": 1,
-  "document_name": "Diferansiyel Denklemler Vize Notları.pdf",
-  "page_count": 40,
-  "color_mode": "bw",
-  "double_sided": 1,
-  "binding": "spiral",
-  "copies": 1,
-  "notes": "Arka kapak şeffaf olsun lütfen"
-}
-```
+Bu bölüm önceden `/api/v1/print-jobs` uçlarını (baskı fiyat tarifesi, maliyet hesabı, baskı talebi) anlatıyordu. Bu uçlar kodda hiç yoktu (istekleri **404** döner) ve baskı işi alan modelinin dışındadır. Bölüm 2026-12-13'te kaldırıldı; uygulamanın davranışı değişmedi.
 
 ---
 
@@ -900,6 +835,8 @@ async function submitCampusOrder(storeId, cartItems) {
 ## 🗑️ 13. Kaldırılan Web Adresleri
 
 **Değişen web adresi (2026-12-12):** `GET /` artık girişe veya panele yönlendirmez; herkese açık ana sayfayı (`HomeController::index`) **200** ile döndürür. Oturum açmış kullanıcı sayfada başlangıç sayfasının bağlantısını görür (öğrenci "Mağazaya git", yönetici "Panele git"). `/api/v1` uçlarında değişiklik yok.
+
+**Yeni web adresi (2026-12-13):** `GET /kvkk` kişisel verilerin işlenmesine ilişkin aydınlatma metnini (`HomeController::privacy`) herkese açık olarak **200** ile döndürür. Kayıt formundaki zorunlu onay kutusu ve ana sayfanın alt bilgisi buraya bağlanır. Kayıt ucunun yeni zorunlu alanı `privacy_consent` için bkz. 7.2.
 
 **Değişen web adresleri (2026-12-13), öğrencinin panosu kaldırıldı:**
 

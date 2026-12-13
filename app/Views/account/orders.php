@@ -20,7 +20,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     <h1 class="h4 fw-bold mb-1">Siparişlerim</h1>
                     <p class="text-muted mb-0">Siparişinin hangi adımda olduğunu, teslim kodunu ve kargo bilgisini buradan takip edebilirsin.</p>
                 </div>
-                <a class="btn btn-primary" href="<?= base_url('shop') ?>">
+                <a class="btn btn-primary" href="<?= e(base_url('shop')) ?>">
                     <i class="bi bi-bag me-1" aria-hidden="true"></i> Mağazaya dön
                 </a>
             </div>

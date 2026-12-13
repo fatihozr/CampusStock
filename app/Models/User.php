@@ -34,11 +34,13 @@ class User
             return null;
         }
 
+        // Yanlış e-posta/şifre null döner. Hizmet hatası (Supabase'e ulaşılamadı) RuntimeException olarak
+        // yukarı gider: giriş sayfası "şu anda yapılamıyor" der ve bu deneme hatalı giriş sayılmaz.
         try {
             $authUser = $this->repository->signIn($email, $password);
         } catch (Throwable $e) {
             error_log('Supabase Auth giriş hatası: ' . $e->getMessage());
-            return null;
+            throw new RuntimeException('Giriş hizmetine şu anda ulaşılamıyor.', 0, $e);
         }
         return $authUser !== null ? $this->profileForAuthUser($authUser) : null;
     }

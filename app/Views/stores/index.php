@@ -71,7 +71,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 <?php if ($canManageCatalog): ?>
                                                     <td class="text-end text-nowrap">
                                                         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#storeFormModal" data-record="<?= e($recordJson(['id' => (int)$st['id'], 'university_id' => $st['university_id'], 'name' => $st['name'], 'address' => $st['address'], 'phone' => $st['phone'], 'tax_number' => $st['tax_number'], 'opens_at' => $st['opens_at'], 'closes_at' => $st['closes_at']])) ?>" title="Düzenle" aria-label="<?= e($st['name']) ?> kırtasiyesini düzenle"><i class="bi bi-pencil"></i></button>
-                                                        <form method="POST" action="<?= base_url('stores/delete') ?>" class="d-inline" data-confirm="<?= e($st['name']) ?> silinsin mi? Stoğu, siparişi veya yöneticisi olan kırtasiye silinmez.">
+                                                        <form method="POST" action="<?= e(base_url('stores/delete')) ?>" class="d-inline" data-confirm="<?= e($st['name']) ?> silinsin mi? Stoğu, siparişi veya yöneticisi olan kırtasiye silinmez.">
                                                             <?= \App\Helpers\Csrf::field() ?>
                                                             <input type="hidden" name="id" value="<?= (int)$st['id'] ?>">
                                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" aria-label="<?= e($st['name']) ?> kırtasiyesini sil"><i class="bi bi-trash"></i></button>
@@ -117,7 +117,7 @@ include dirname(__DIR__) . '/partials/header.php';
                                                 <?php if ($canManageCatalog): ?>
                                                     <td class="text-end text-nowrap">
                                                         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#universityFormModal" data-record="<?= e($recordJson(['id' => (int)$u['id'], 'name' => $u['name'], 'city' => $u['city'], 'address' => $u['address'], 'phone' => $u['phone']])) ?>" title="Düzenle" aria-label="<?= e($u['name']) ?> üniversitesini düzenle"><i class="bi bi-pencil"></i></button>
-                                                        <form method="POST" action="<?= base_url('universities/delete') ?>" class="d-inline" data-confirm="<?= e($u['name']) ?> silinsin mi? Kırtasiyesi veya öğrencisi olan üniversite silinmez.">
+                                                        <form method="POST" action="<?= e(base_url('universities/delete')) ?>" class="d-inline" data-confirm="<?= e($u['name']) ?> silinsin mi? Kırtasiyesi veya öğrencisi olan üniversite silinmez.">
                                                             <?= \App\Helpers\Csrf::field() ?>
                                                             <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
                                                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" aria-label="<?= e($u['name']) ?> üniversitesini sil"><i class="bi bi-trash"></i></button>

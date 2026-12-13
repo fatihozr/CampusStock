@@ -13,7 +13,7 @@ use RuntimeException;
 final class SupabaseAuthServer implements AuthServer
 {
     /** Supabase'in "kimlik bilgisi / token kabul edilmedi" anlamına gelen yanıt kodları. */
-    private const REJECTION_CODES = [400, 401, 403, 404, 422];
+    public const REJECTION_CODES = [400, 401, 403, 404, 422];
 
     private readonly SupabaseClient $client;
 

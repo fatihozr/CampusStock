@@ -11,6 +11,8 @@ storage/sessions/*
 !storage/sessions/.gitkeep
 # Geçici kırtasiye başvuruları (kişisel veri; Supabase tablosu açılana kadar)
 storage/applications/
+# Giriş denemesi sayaçları (e-posta ve IP'nin özetleri)
+storage/login-attempts/
 
 # Bağımlılıklar
 vendor/
@@ -40,3 +42,6 @@ docs/midterm-project.pdf
 docs/project-evaluation.pdf
 docs/Gereksinim_Analizi_Dokumani_CampusStock_Guncel.docx
 docs/Vize_Uygulama_*.pdf
+
+# Veritabanı yedekleri (kişisel veri)
+yedek-*.sql

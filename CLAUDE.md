@@ -11,6 +11,9 @@
 - Statik analiz: `composer stan` (PHPStan seviye 5, `phpstan.neon.dist`)
 - Tek dosya söz dizimi kontrolü: `php -l <dosya>`
 
+## Ders değerlendirmesi
+Proje 100 puanlık ders ölçütleriyle değerlendirilir; her işte `.claude/rules/degerlendirme-olcutleri.md` uygulanır. Hazır şablon kullanılmaz.
+
 ## Alan modeli (tek doğru kaynak: `docs/er-diyagrami.drawio`)
 Projede yalnızca şu kavramlar vardır:
 - **Kullanıcı** rolleri: Üye (öğrenci), KAdmin (kırtasiye yöneticisi), Genel Admin

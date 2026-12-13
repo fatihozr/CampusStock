@@ -129,6 +129,18 @@ $alan('zipcode', 'Posta kodu', ['autocomplete' => 'postal-code', 'inputmode' => 
                     </div>
                 </fieldset>
 
+                <div class="kayit-alan kayit-onay">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="privacy_consent" name="privacy_consent" value="1"
+                               required aria-describedby="privacy_consent-hata">
+                        <label class="form-check-label" for="privacy_consent">
+                            <a href="<?= e(base_url('kvkk')) ?>" target="_blank" rel="noopener">Kişisel verilerin işlenmesine ilişkin aydınlatma metnini</a>
+                            (yeni sekmede açılır) okudum. <span class="zorunlu" aria-hidden="true">*</span>
+                        </label>
+                    </div>
+                    <p class="alan-hatasi" id="privacy_consent-hata" hidden></p>
+                </div>
+
                 <button class="btn btn-primary w-100 kayit-gonder" type="submit" id="kayit-gonder">
                     <span data-dugme-metin>Hesap Oluştur</span>
                 </button>

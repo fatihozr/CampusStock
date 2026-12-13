@@ -6,6 +6,7 @@ Bu rehber, CampusStock'un güncel MVC yapısını ve ana bileşenlerin sorumlulu
 
 - `index.php`: Uygulamanın ana giriş noktası; yapılandırmayı yükler ve rotaları çalıştırır.
 - `router.php`: PHP'nin yerel geliştirme sunucusunda istekleri uygulamaya yönlendirir.
+- `Dockerfile`, `.dockerignore`, `render.yaml`: Canlı yayın. İmaj PHP 8.2 ve Apache kullanır; `.htaccess` kuralları canlıda `router.php`'nin yerini tutar. Gizli ayarlar imaja girmez, Render panelinde ortam değişkeni olarak verilir (README, "Canlı yayın").
 - `.env.example`: Yerel ve Supabase bağlantıları için örnek ayarlar.
 - `composer.json`: PHP sürümü, PSR-4 autoload, geliştirme araçları (PHPUnit, PHPStan, PHP-CS-Fixer) ve `composer test` / `lint` / `cs` / `cs-fix` / `stan` / `check` betikleri.
 - `phpunit.xml.dist`, `phpstan.neon.dist`, `.php-cs-fixer.dist.php`: Test, statik analiz (seviye 5) ve PSR-12 biçim ayarları. Önbellekler `storage/cache/` altına yazılır.

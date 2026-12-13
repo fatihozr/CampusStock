@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 238 dosya temiz |
+| Söz dizimi (`composer lint`) | 244 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 273 test, 853 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 288 test, 934 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -231,3 +231,76 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Yetkisiz | Başka öğrencinin siparişi, KAdmin | `404` (siparişin varlığı söylenmez), `403`; API'de oturumsuz `401` |
 | API | `PUT`/`DELETE /api/v1/orders/{id}/items/{productId}/review`, `GET /api/v1/products/{id}/reviews` | `200`; hatalı yol `400`; hatalı puan ve `true` `422` `errors.rating`; 501 karakterlik yorum `422` `errors.comment` |
 | Ekran | Siparişlerim ve ürün sayfası | `fieldset`/`legend`'lı 5 seçenekli puan, etiketli yorum, CSRF; puandan sonra yıldızlar ve silme formu; yorumlar kaçışlı; puan yoksa boş durum; okunamadıysa uyarı |
+
+## Güvenlik başlıkları (`tests/Feature/SecurityHeadersTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Kural | Content-Security-Policy | Betik yalnızca site, istek nonce'u ve jsDelivr'den; `unsafe-eval` ve satır içi betik izni yok; `object-src 'none'`, `frame-ancestors 'self'`, `form-action 'self'` |
+| Kural | Ürün görseli kökeni | Yalnızca Supabase adresinin şema + alan adı; yol ve sorgudaki anahtar başlığa yazılmaz; bozuk adreste boş |
+| Kural | HSTS | Yalnızca HTTPS'te `max-age=31536000; includeSubDomains`; `nosniff` ve `SAMEORIGIN` her zaman |
+| Ekran | Importmap | Başlıktaki nonce'u taşır; nonce istek boyunca aynı |
+| Elle | `php -S` ile `/login` | `Content-Security-Policy` başlığı geliyor, importmap nonce'u başlıktakiyle aynı, `/public/assets/js/app.js` 200 |
+
+## Giriş denemesi sınırı (`tests/Feature/LoginThrottleTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Hatalı durum | Aynı e-posta ve IP'den 6. deneme | İlk 5 geçer; 6. en eski deneme pencereden çıkana kadar bekletilir ve sayılmaz; süre dolunca açılır |
+| Kural | E-postayı büyük harf ve boşlukla yazmak | Aynı sayaç; sınır atlatılamaz |
+| Kural | Başka IP, başka e-posta | Kilitten etkilenmez |
+| Başarılı | Doğru şifre | Sayaç silinir; dosya adı SHA-256, içinde e-posta yok |
+| Kural | İstemci IP'si | Varsayılan `REMOTE_ADDR`; `TRUST_PROXY` açıkken `True-Client-IP`, sonra `CF-Connecting-IP`; `X-Forwarded-For` hiç okunmaz; geçersiz değerde `REMOTE_ADDR` |
+| Hatalı durum | Supabase'e ulaşılamıyor (5 kez) | Deneme geri alınır, kilit oluşmaz; web girişi istisnayı "şu anda yapılamıyor" diye gösterir |
+| Hatalı durum | Sayaç klasörü yazılamıyor | Giriş engellenmez, durum loglanır (500 yok) |
+| Kural | Süresi geçmiş sayaç dosyaları | Silinir; API'de bozuk e-posta dosya açmaz |
+| API | Web ve API girişi | İkisi de şifreyi Supabase'e göndermeden önce sınırı sorar; API `429` ve `Retry-After` |
+| Elle | `php -S` ile var olmayan hesaba 6 kez `POST /api/v1/auth/login` | 5 kez `401`, 6.'da `429` ve `Retry-After: 899` |
+
+## Aydınlatma metni ve kayıt onayı (`tests/Feature/PrivacyNoticeTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Hatalı girdi | Onay yok, boş, `"0"`, `"false"`, `"evet"`, dizi | `422`, yalnızca `errors.privacy_consent`; hesap açılmaz |
+| Başarılı | JSON `true` veya form değeri `"1"` | Hesap açılır |
+| Ekran | `GET /kvkk` | Herkese açık, tek `h1`, PHP uyarısı yok; tam kart numarası ve CVV'nin saklanmadığı ve hukuki sebep yazıyor |
+| Ekran | Kayıt formu ve ana sayfa | Zorunlu, etiketli onay kutusu; `/kvkk` bağlantısı; `register.js` onayı tarayıcıda da denetliyor |
+
+## Çıktı kaçırma ve etiketler (`tests/Feature/LayoutTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Güvenlik | Görünümlerde `<?= base_url(` / `<?= asset(` | Hiç yok; adresler `e()` ile basılıyor (27 görünüm düzeltildi) |
+| Ekran | Panel arama kutusu, stok süzgeçleri | Ekran okuyucu etiketi (`visually-hidden`) var |
+
+## Temiz kurulum denemesi (13.12.2026, elle)
+
+Depo GitHub'dan (`sertlestirme-teslim`) boş bir klasöre klonlandı ve README'deki adımlar sırayla izlendi (Windows, PHP 8.6).
+
+| Adım | Sonuç |
+|---|---|
+| `.env.example` → `.env`, Supabase ayarları boş, `php -S 127.0.0.1:8010 router.php` | `/` ve `/api/health` `503`; sayfa eksik üç ayarın adını gösteriyor, değer yazmıyor |
+| Gerçek Supabase ayarlarıyla aynı sunucu | `/`, `/login`, `/register`, `/kvkk`, `/api/health` `200`; oturumsuz `/shop` girişe yönlendiriyor; CSS ve JS dosyaları `200` |
+| `composer install` | PHP'nin `zip` eklentisi kapalıyken duruyor; README'de Composer ve `zip` gereksinimi yoktu, eklendi |
+| `zip` açıkken `composer install` ve `composer check` | Söz dizimi, biçim, PHPStan ve 288 testin hepsi geçti |
+| `Dockerfile` | Composer aşaması `zip` içeren resmî `composer:2` imajında çalıştığı için aynı sorun yok (derlenmedi, okundu) |
+
+## Panel formları (13.12.2026, elle / HTTP)
+
+Bellek içi deneme sunucusu (`127.0.0.1:8020`, Supabase'e yazmadan). CSRF'li form POST; native `confirm` diyalogları atlandı. Önceki tarayıcı turunda Genel Admin girişi ve dashboard CSP doğrulandı.
+
+| Rol | Denenen | Sonuç |
+|---|---|---|
+| Genel Admin | Kategori ekle / boş ad / ürünlü silme reddi; üniversite ekle-düzenle; kırtasiye ekle; mükerrer vergi no reddi; ürün ekle / boş ad; zayıf şifre reddi; kırtasiye başvuruları sayfası | Geçti |
+| KAdmin | Stok listesi, +5 giriş, −2 çıkış, hareketler sayfası, fiyat güncelleme, sipariş listesi/detay, iadeler sayfası | Geçti |
+| Öğrenci | Mağaza, sepete ekle, Gel-Al sipariş (SIP-00003), kargolu sipariş (SIP-00004) | Geçti |
+| KAdmin | Gel-Al teslim koduyla sipariş bulma | Geçti |
+
+Bazı düzenle/sil adımlarında HTML'den kayıt kimliği çıkarılamadığı için HTTP turunda atlandı; ekleme ve doğrulama reddi yolları çalışıyor. Fazla/eksi stok çıkışı ve yanlış teslim kodunda flash metni yakalanamadı (yönlendirme); sunucu yanıtı 302 ve liste bozulmadı.
+
+## Testlerin kapsamadıkları (7. aşama)
+
+- `Dockerfile` bu bilgisayarda derlenmedi (Docker kurulu değil). İlk Render kurulumunda `/api/health` ve giriş elle denenmelidir.
+- CSP'nin tarayıcıda hiçbir dosyayı engellemediği her sayfa türünde (ana sayfa, kayıt, mağaza, Siparişlerim, Chart.js panosu) konsoldan bir kez daha bakılmalıdır.
+- 375 px genişlik ve klavyeyle kullanım bu aşamada ağırlıklı olarak statik tarandı; telefonda son bir geçiş önerilir.
+- Büyük katalogda mağaza ve panel ürün listesi sayfalanmıyor (yol haritasında bilinen sınır).

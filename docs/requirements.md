@@ -8,7 +8,7 @@
 * **Depo Sahibi & Tasarım:** Fatih Özer (`fatihozr`)
 * **Geliştirme & Backend / Mimari:** Ahmet Burak İşleyen (`zeldasprt`)
 * **GitHub Deposu:** https://github.com/fatihozr/CampusStock
-* **Ana dal:** `main`. Her push ve pull request'te GitHub Actions (`.github/workflows/ci.yml`) PHP 8.2 ve 8.6 üzerinde söz dizimi, biçim, statik analiz ve test kontrollerini çalıştırır.
+* **Ana dal:** `main`. Her push ve pull request'te GitHub Actions (`.github/workflows/ci.yml`) PHP 8.2 ve 8.6 üzerinde söz dizimi ve test kontrollerini, PHP 8.2 üzerinde ayrıca biçim (PHP-CS-Fixer) ve statik analiz (PHPStan) kontrollerini çalıştırır.
 
 ---
 
@@ -21,10 +21,10 @@
 
 ## 3. Kullanılan Teknolojiler
 * **Backend:** PHP 8.2+, PSR-4 Autoloading, MVC + Service Layer (`OrderService`, `OrderStatusService`, `ReturnService`) + Repository katmanı (`app/Repositories/`)
-* **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript (`Fetch API`, `SweetAlert2`, `Chart.js`), Bootstrap 5.3
+* **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript ES modülleri (`Fetch API`, `Chart.js`; formlar ve silme onayları Bootstrap modal ve tarayıcının `confirm` penceresiyle), Bootstrap 5.3
 * **Kalite Araçları:** Composer betikleri (`composer check`): PHPUnit 11 (bellek içi repository'lerle, Supabase'e bağlanmadan), PHPStan seviye 5, PHP-CS-Fixer (PSR-12), tüm PHP dosyalarında `php -l`
 * **Veritabanı Tasarımı:** `docs/er-diyagrami.drawio` ER Diyagramı (Supabase şeması)
-* **Güvenlik:** Supabase Auth (şifreler uygulamada tutulmaz), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları, Bearer Token API kimlik doğrulama
+* **Güvenlik:** Supabase Auth (şifreler uygulamada tutulmaz), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları (`App\Helpers\SecurityHeaders`: Content-Security-Policy, HTTPS'te HSTS), giriş denemesi sınırı (`App\Services\LoginThrottle`: aynı e-posta ve IP'den 15 dakikada 5 deneme; deneme şifreden önce dosya kilidiyle sayılır), Bearer Token API kimlik doğrulama. Şifremi unuttum akışı planlanıyor.
 
 ---
 
@@ -47,12 +47,12 @@
 2. Genel Admin kategori, üniversite, kırtasiye ve katalog ürünü ekleyip düzenleyebilmeli; geçmişi olmayan ürünü, ürünü olmayan kategoriyi, kırtasiyesi ve öğrencisi olmayan üniversiteyi, stoğu, siparişi ve yöneticisi olmayan kırtasiyeyi silebilmeli (bağlı veri varsa silme reddedilir ve nedeni söylenir); KAdmin katalogdaki ürünü kırtasiyesine ekleyip fiyatını belirleyebilmeli, katalogda olmayan ürünü ekleyebilmeli ve stok giriş/çıkışı yapabilmelidir.
 3. Arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir. Stok hareketleri (`/products/movements`, `GET /api/v1/stock-movements`) kırtasiye (yalnızca Genel Admin), ürün, giriş/çıkış, hareket türü ve tarih aralığına göre süzülebilmeli ve sayfa sayfa (25 kayıt) listelenmelidir; KAdmin yalnızca kendi kırtasiyesinin hareketlerini görür.
-5. Öğrenci mağazada (`/shop`) kendi üniversitesindeki bütün kırtasiyelerin stoktaki ürünlerini tek listede görmelidir. Her üründe kampüste stokta olan en düşük fiyat ve o fiyatı veren kırtasiye gösterilmelidir. Ürün detayında (`/shop/products/{id}`) ürünü stokta tutan kırtasiyeler fiyata göre artan sırada, fiyat ve stokla listelenmelidir. Sepet öğrenci başına tektir ve kırtasiyeye göre gruplanır. Fiyat, miktar, grup ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır. Ürün eklemek ve adet değiştirmek sayfayı yenilemeden yapılmalıdır.
+5. Öğrenci mağazada (`/shop`) kendi üniversitesindeki bütün kırtasiyelerin stoktaki ürünlerini tek listede görmelidir. Her üründe kampüste stokta olan en düşük fiyat ve o fiyatı veren kırtasiye gösterilmelidir. Ürün detayında (`/shop/products/{id}`) ürünü stokta tutan kırtasiyeler fiyata göre artan sırada, fiyat ve stokla listelenmelidir. Sepet öğrenci başına tektir ve kırtasiyeye göre gruplanır. Fiyat, miktar, grup ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır. Ürün eklemek ve adet değiştirmek sayfayı yenilemeden yapılmalıdır (`/api/v1/cart/*`; JavaScript yoksa `/shop/cart/*` formları). Görünen ürünlerin adı, fiyatı ve stoğu Sesli Oku düğmesiyle tarayıcının Türkçe sesiyle dinlenebilmelidir.
 6. Öğrenci sepetteki bütün kırtasiyelerin ürünlerini tek onayla sipariş edebilmelidir: her kırtasiye için ayrı sipariş oluşur ve ya hepsi oluşur ya hiçbiri. Kargo ücreti her kırtasiyenin siparişi için ayrı hesaplanır. Sipariş verildiğinde ürün stoğu düşmeli ve stok hareketi kaydedilmelidir; sipariş durumu yalnızca izinli geçişlerle değişmelidir. Gel-Al siparişinin teslim kodu (`CS-0012-7K3P-M4QX`) yalnızca öğrenciye gösterilir; kırtasiye siparişi bu kodla bulur ve yalnızca kodla teslim edebilir (`/orders/pickup`). Kod, sunucudaki gizli anahtarla imzalanır (8 karakterlik imza); sipariş numarasından tahmin edilemez ve adreste (URL) taşınmaz. Kargolu sipariş önce kargoya verilir, sonra teslim edilir; kargoya verilmeden teslim edilemez. Kargolu sipariş yalnızca kargo firması (listeden) ve takip numarasıyla, isteğe bağlı tahmini teslim tarihiyle kargoya verilir; bilgi ve durum tek veritabanı işleminde yazılır. Öğrenci "Siparişlerim" (`/account/orders`) sayfasında her siparişin içeriğini (ürün, adet, tutar), adımlarını (Gel-Al: Sipariş alındı → Hazırlanıyor → Teslim edildi; kargo: araya Kargoda girer), Gel-Al teslim kodunu ya da kargo firması, takip numarası ve tahmini teslimi görür. Adımların tarihi gösterilmez: veritabanında durum geçmişi tutulmuyor.
 7. Öğrenci teslim edilmiş siparişindeki bir ürün satırı için iade talebi açabilmeli; kırtasiye onayladığında ürün stoğu geri yüklenmelidir. Aynı satıra 1-5 puan ve isteğe bağlı yorum (en fazla 500 karakter) verebilmeli, değiştirebilmeli ve silebilmelidir. Ürün sayfası ortalama puanı, puan sayısını ve en yeni 10 yorumu gösterir; yorumu yazanın yalnızca adı ve soyadının baş harfi görünür.
 8. Üniversite ve kampüs kırtasiye şubeleri yönetim panelinden eklenip listelenebilmeli, düzenlenebilmeli ve bağlı verisi yoksa silinebilmelidir. Öğrenci kendi üniversitesinde kırtasiye açmak için başvurabilmeli, bekleyen başvurusunu geri çekebilmelidir. Genel Admin başvuruyu onaylayınca kırtasiye açılmalı ve öğrencinin hesabı aynı e-posta ve şifreyle o kırtasiyenin yöneticisi (KAdmin) olmalıdır; reddederken yazdığı gerekçe öğrenciye gösterilmelidir. Bir yönetici yalnızca bir kırtasiyeyi, bir kırtasiye yalnızca bir yöneticiyi alır. Başvurular şimdilik sunucuda geçici bir dosyada tutulur; Supabase'de başvuru tablosu planlanıyor.
 9. Üye kayıtları adres detaylarıyla (il, ilçe, mahalle, sokak, zip) panelde listelenebilmeli; kullanıcılar Genel Admin tarafından eklenip düzenlenebilmelidir.
-10. Harici frontend/mobil istemciler için RESTful JSON API (`GET`, `POST`, `PUT`, `DELETE`) ve CORS desteği sunulmalıdır.
+10. Harici frontend/mobil istemciler için RESTful JSON API (`GET`, `POST`, `PUT`, `DELETE`) ve CORS desteği sunulmalıdır: giriş, token yenileme ve kayıt (`/api/v1/auth/*`), üniversite, kırtasiye, kategori, ürün, sepet, sipariş, iade, puan, kırtasiye başvurusu, stok hareketi, üye ve rapor kaynakları. Sunucunun çalıştığı `GET /api/health` ile denetlenir. Uçların tam listesi `docs/api.md`'dedir.
 
 ---
 
@@ -65,7 +65,7 @@
 
 ---
 
-## 7. Örnek Kullanıcı Senaryoları (9 Adet)
+## 7. Örnek Kullanıcı Senaryoları (11 Adet)
 1. **Gel-Al teslimi:** Öğrenci kasada "Siparişlerim" sayfasındaki teslim kodunu söyler. KAdmin menüden **Teslim Kodu** sayfasını açar, kodu yazar; siparişin öğrencisini ve ürünlerini görür, **Teslim et** der. Sipariş "Teslim edildi", teslimde ödenecekse ödeme "Ödendi" olur. Kod yanlışsa ya da başka kırtasiyenin siparişiyse "bulunamadı" uyarısı çıkar.
 1b. **Sipariş takibi:** Öğrenci "Siparişlerim" sayfasını açar. Kargolu siparişinin "Kargoda" adımında olduğunu, kargo firmasını ve takip numarasını görür; Gel-Al siparişinde kasada söyleyeceği teslim kodu yazar. İptal edilen siparişte adımlar yerine "Bu sipariş iptal edildi." uyarısı vardır.
 1c. **Puan ve yorum:** Öğrenci teslim aldığı siparişte ürün satırındaki **Puan ver** düğmesine basar, 1-5 arası puanı seçer, isterse yorum yazar ve kaydeder. Satırda yıldızlar ve yorumu görünür; sonra **Değerlendirmeyi düzenle** ile değiştirebilir ya da silebilir. Ürün sayfasında ortalama puan ve yorumlar "Ali K." biçiminde yazarla listelenir. Teslim edilmemiş siparişte puan verilemez.
@@ -76,7 +76,9 @@
 6. **Harici Frontend API Girişi:** React/mobil istemci `POST /api/v1/auth/login` ile Bearer token alır ve `GET /api/v1/stores/1/products` ile ürünleri çeker.
 7. **Fiyat karşılaştırma ve sepet:** Öğrenci `/shop` sayfasını açar ve kampüsündeki bütün ürünleri görür. Öğrenci girişten sonra doğrudan bu sayfaya gelir. Her kartta kampüsteki en ucuz fiyat, o fiyatı veren kırtasiye ve ürünün kaç kırtasiyede satıldığı ("3 kırtasiyede", bağlantı değil düz metin) vardır. Kartın herhangi bir yerine basınca (klavyede Tab ile karta gelip Enter) ürün detayı açılır; ürünü satan kırtasiyeler en ucuzdan başlayarak fiyat ve stokla listelenir; öğrenci istediği kırtasiyenin satırında adedi **− 1 +** ile seçip **Sepete ekle** der. Kartta da adet önce seçilir; karttaki **Sepete ekle** seçilen adedi en ucuz kırtasiyeden ekler, kartta "Sepette: N adet" yazar ve sayfa yenilenmez. Adet seçici ve düğmeler kartın detay bağlantısını tetiklemez. Sağdaki sepet şeridinde (telefonda sağ alttaki düğmeyle açılan panelde) kalemler kırtasiyeye göre gruplanır; − ve + basıldığı anda adet ve tutar güncellenir, istek son basıştan kısa süre sonra tek seferde gönderilir. İstek başarısız olursa adet eski değerine döner; bekleyen değişiklik varken sipariş verilemez. Stoktan fazla eklemek istenirse "Yetersiz stok" uyarısı çıkar. **Siparişi tamamla** teslimat ve ödeme penceresini açar; onaydan sonra `/account/orders` sayfasında her kırtasiye için ayrı bir sipariş görünür. Bir kırtasiyenin fiyatı o sırada değişmişse hiçbir sipariş oluşmaz ve öğrenci sepeti kontrol etmesi için uyarılır.
 8. **Kırtasiye başvurusu:** Öğrenci üst çubuktaki hesap menüsünden **Kırtasiye başvurusu** sayfasına (`/store-application`) gider; kırtasiye adını, adresini, telefonunu, vergi numarasını ve çalışma saatlerini girer; hatalı alanlar formda tek tek işaretlenir. Genel Admin **Kırtasiye Başvuruları** sayfasında (`/store-applications`) başvuruyu görür ve onaylar. Kırtasiye öğrencinin üniversitesinde açılır; öğrenci çıkış yapıp aynı bilgilerle girdiğinde kırtasiye paneline yönlenir ve üye listesinde artık görünmez. Reddedilen başvuruda öğrenci gerekçeyi kendi sayfasında görür.
-9. **İlk ziyaret:** Ziyaretçi site adresini açar; ana sayfada (`/`) adımları ve kendi üniversitesindeki kırtasiyeleri görür, **Öğrenci olarak kayıt ol** ile kayıt sayfasına geçer. Oturumu açık öğrenci aynı sayfada **Mağazaya git**, yönetici **Panele git** bağlantısını görür. Kırtasiye listesi yüklenemezse sayfa yine açılır ve kısa bir uyarı gösterilir.
+9. **İlk ziyaret:** Ziyaretçi site adresini açar; ana sayfada (`/`) adımları ve kırtasiyesi olan bütün kampüsleri kırtasiyeleriyle görür, **Öğrenci olarak kayıt ol** ile kayıt sayfasına geçer. Oturumu açık öğrenci aynı sayfada **Mağazaya git**, yönetici **Panele git** bağlantısını görür. Kırtasiye listesi yüklenemezse sayfa yine açılır ve kısa bir uyarı gösterilir.
+10. **Kayıt ve aydınlatma metni:** Ziyaretçi kayıt formunu doldurur; gönder düğmesinin üstündeki **aydınlatma metnini okudum** kutusu işaretlenmeden form gönderilmez ve kutunun altında "Aydınlatma metni onayı zorunludur." yazar. Bağlantı metni (`/kvkk`) yeni sekmede açar; hangi verilerin neden tutulduğu, kimlere aktarıldığı ve KVKK m.11 hakları yazar. Form değiştirilip onaysız gönderilse de sunucu kaydı `422` ile reddeder.
+11. **Hatalı giriş denemesi:** Biri aynı bilgisayardan (aynı IP) aynı e-postayla 15 dakika içinde 5 kez yanlış şifre girer. 6. denemede şifre Supabase'e gönderilmeden "Çok fazla hatalı giriş denemesi. Lütfen N dakika sonra tekrar deneyin." mesajı çıkar; API istemcisi `429`, "daha sonra tekrar deneyin" mesajı, `Retry-After` başlığı ve `errors.retry_after` (saniye) alır. Öğrenci kendi bilgisayarından (başka IP) girişini sürdürebilir.
 
 ---
 
@@ -89,14 +91,14 @@
 
 ## 9. İstemci Mimarisi, Backend İletişimi ve Doğrulama
 * **Routing:** Web ve `/api/v1/*` rotaları `routes/web.php`'de tanımlanır ve `app/Config/Router.php` üzerinden yönetilir.
-* **Backend İletişimi:** İstemci `fetch()` ile JSON gönderir; sunucu standart HTTP durum kodları (`200`, `201`, `400`, `401`, `403`, `404`, `405`, `409`, `422`) ve UTF-8 JSON yanıtı döner.
+* **Backend İletişimi:** İstemci `fetch()` ile JSON gönderir; sunucu standart HTTP durum kodları (`200`, `201`, `400`, `401`, `403`, `404`, `405`, `409`, `422`, giriş sınırında `429`) ve UTF-8 JSON yanıtı döner.
 * **Doğrulama:** İstemci tarafında HTML5 + Bootstrap `.needs-validation`, sunucu tarafında ise CSRF token, zorunlu alan kontrolü, sayısal sınır ve tip doğrulaması yapılır.
 
 ---
 
 ## 10. Backend UML Sınıf ve Fonksiyon Diyagramı
 
-Aşağıdaki UML sınıf diyagramı, CampusStock backend mimarisindeki tüm katmanları (**Core/Config/Helpers**, **Services**, **Models** ve **Controllers**) ve bu sınıfların gerçek fonksiyon imzalarını göstermektedir.
+Aşağıdaki UML sınıf diyagramları, CampusStock backend'inde **sık kullanılan** çekirdek sınıfları ve **ana** public metot imzalarını özetler (**Core/Config/Helpers**, **Services**, **Models**, **Controllers**). Tam liste `app/` altındaki kaynak kodda ve uçlar `docs/api.md`'dedir; repository arayüzleri ve API denetleyicileri diyagrama alınmamıştır.
 
 ### 10.1 Çekirdek Altyapı, Güvenlik & Servis Katmanı (Core, Helpers, Services)
 
@@ -109,40 +111,61 @@ classDiagram
         -loadEnv() void
     }
 
-    class ConfigRouter {
-        -array routes
-        +get(string path, callable handler) void
-        +post(string path, callable handler) void
-        +put(string path, callable handler) void
-        +delete(string path, callable handler) void
-        +options(string path, callable handler) void
-        +dispatch() void
+    class Router {
+        +get(string path, array|callable handler)$ void
+        +post(string path, array|callable handler)$ void
+        +put(string path, array|callable handler)$ void
+        +delete(string path, array|callable handler)$ void
+        +options(string path, array|callable handler)$ void
+        +any(string path, array|callable handler)$ void
+        +dispatch()$ void
     }
 
     class Auth {
-        +init() void
-        +check() bool
-        +user() array
-        +login(array user, bool remember) void
-        +logout() void
-        +requireAuth() void
-        +requireGuest() void
-        +hasPermission(string module) bool
-        +isAdmin() bool
-        +isManager() bool
-        +hasRole(string roles) bool
-        +requirePermission(string module) void
+        +init()$ void
+        +check()$ bool
+        +user()$ array
+        +login(array user)$ void
+        +logout()$ void
+        +requireAuth()$ void
+        +requireLogin()$ void
+        +homePath()$ string
+        +requireGuest()$ void
+        +hasPermission(string module)$ bool
+        +isAdmin()$ bool
+        +isManager()$ bool
+        +canManageCatalog()$ bool
+        +canManageOrders(int storeId)$ bool
+        +canAdjustStoreStock(int storeId)$ bool
+        +hasRole(string|array roles)$ bool
+        +requirePermission(string module)$ void
+        +requireRole(string|array roles)$ void
     }
 
     class Csrf {
-        +token() string
-        +field() string
-        +verify(string token) bool
+        +token()$ string
+        +field()$ string
+        +verify(string token)$ bool
+    }
+
+    class SecurityHeaders {
+        +nonce()$ string
+        +headers(bool https, string imageOrigin)$ array
+        +originOf(string url)$ string
+        +send(bool https, string imageOrigin)$ void
+    }
+
+    class LoginThrottle {
+        +MAX_ATTEMPTS = 5
+        +WINDOW_SECONDS = 900
+        +fromEnvironment()$ LoginThrottle
+        +clientIp(array server, bool trustProxy)$ string
+        +attempt(string email, string ip) int
+        +release(string email, string ip) void
+        +clear(string email, string ip) void
     }
 
     class ReturnService {
-        -ReturnRequest returns
-        -Order orders
         +createRequest(Actor actor, int orderId, int productId, string reason) int
         +decide(Actor actor, int returnId, string decision) ReturnStatus
         +approve(Actor actor, int returnId) void
@@ -150,37 +173,46 @@ classDiagram
     }
 
     class OrderStatusService {
-        -Order orders
         +changeStatus(Actor actor, int orderId, string newStatus) OrderStatus
+        +panelOptions(array order) array
         +findPickup(Actor actor, string code) array
         +deliverPickup(Actor actor, string code) array
         +ship(Actor actor, int orderId, array input) array
     }
 
     class PickupCode {
-        +missingSettings()$ list
+        +missingSettings()$ array
         +for(int orderId)$ string
         +orderIdFrom(string code)$ int
     }
 
     class ReviewService {
-        -Order orders
         +save(Actor actor, int orderId, int productId, array input) array
         +delete(Actor actor, int orderId, int productId) void
         +forProduct(int productId) array
     }
 
     class OrderService {
-        -Order orderModel
-        -Product productModel
-        -StockMovement stockMovementModel
         +createOrder(int studentId, array data) array
+        +createOrders(int studentId, array data) array
+    }
+
+    class ProductCatalogService {
+        +createProduct(Actor actor, int storeId, array input, array image) array
+        +updateProduct(Actor actor, int storeId, int id, array input, array image) array
+        +deleteProduct(Actor actor, int id) void
+        +addToStore(Actor actor, int storeId, int productId, array input) array
+        +updatePrice(Actor actor, int storeId, int productId, array input) array
+        +canEdit(Actor actor, int storeId, int productId) bool
+        +canDelete(Actor actor) bool
+        +catalogForStore(Actor actor, int storeId, string search) array
     }
 
     ReturnService --> Order : kullanir
     OrderStatusService --> Order : kullanir
     Order --> PickupCode : kullanir
     ReviewService --> Order : kullanir
+    ProductCatalogService --> Product : kullanir
 ```
 
 ### 10.2 Veri Modelleri Katmanı (Models)
@@ -189,18 +221,16 @@ classDiagram
 classDiagram
     class Product {
         +getAll(array filters) array
-        +find(int id) array
-        +getCriticalStock(int limit) array
-        +getCriticalStockCount() int
-        +create(array data) int
-        +update(int id, array data) bool
-        +delete(int id, bool softDelete) bool
+        +find(int id, int storeId) array
+        +getCriticalStock(int limit, int storeId) array
+        +getCriticalStockCount(int storeId) int
         +adjustStock(int productId, float quantityChange, string type) bool
         +decreaseStock(int productId, float quantity) bool
         +increaseStock(int productId, float quantity) bool
         +getStoreStockSnapshot(int storeId) array
         +getInventoryValue(int storeId) float
         +count(array filters) int
+        +stockRows(array storeIds) array
     }
 
     class Category {
@@ -208,20 +238,23 @@ classDiagram
         +find(int id) array
         +create(string name) int
         +update(int id, string name) array
+        +delete(int id) void
     }
 
     class University {
-        +getAll(bool onlyActive) array
+        +getAll() array
         +find(int id) array
         +create(array data) array
-        +update(int id, array data) ?array
+        +update(int id, array data) array
+        +delete(int id) void
     }
 
     class Store {
-        +getAll(int universityId, bool onlyActive) array
+        +getAll(int universityId) array
         +find(int id) array
         +create(array data) array
-        +update(int id, array data) ?array
+        +update(int id, array data) array
+        +delete(int id) void
         +getStoreProducts(int storeId, array filters) array
     }
 
@@ -234,13 +267,19 @@ classDiagram
 
     class Order {
         +createOrder(array orderData, array items) array
+        +createOrders(array orders) array
         +findById(int id) array
         +findByOrderNo(string orderNo) array
         +findByPickupCode(string code) array
         +getOrderItems(int orderId) array
+        +withItems(array orders) array
         +getAll(array filters) array
         +changeStatus(int id, OrderStatus next, string managerId) void
         +ship(int id, string carrier, string trackingNo, string estimatedDelivery, string managerId) void
+        +saveReview(int orderId, int productId, int rating, string comment) void
+        +deleteReview(int orderId, int productId) void
+        +productReviews(int productId) array
+        +orderNo(int id)$ string
     }
 
     class StockMovement {
@@ -323,6 +362,7 @@ classDiagram
         +detail() void
         +updateStatus() void
         +pickup() void
+        +findPickup() void
         +deliverPickup() void
         +ship() void
     }
@@ -338,12 +378,15 @@ classDiagram
         +storeBranch() void
         +updateUniversity() void
         +updateBranch() void
+        +deleteUniversity() void
+        +deleteBranch() void
     }
 
     class CategoryController {
         +index() void
         +store() void
         +update() void
+        +delete() void
     }
 
     class CustomerController {

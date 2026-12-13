@@ -39,7 +39,7 @@ include dirname(__DIR__) . '/partials/header.php';
         <div class="shop-main">
             <nav aria-label="Konum" class="mb-3">
                 <ol class="breadcrumb mb-0">
-                    <li class="breadcrumb-item"><a href="<?= base_url('shop') ?>">Kampüs mağazası</a></li>
+                    <li class="breadcrumb-item"><a href="<?= e(base_url('shop')) ?>">Kampüs mağazası</a></li>
                     <li class="breadcrumb-item active" aria-current="page"><?= e($product['name']) ?></li>
                 </ol>
             </nav>
@@ -49,7 +49,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     <div class="col-12 col-md-4">
                         <div class="shop-product-image-frame shop-detail-image rounded-start overflow-hidden">
                             <?php if ($imageUrl !== ''): ?>
-                                <img src="<?= e($imageUrl) ?>" alt="<?= e($product['name']) ?>" class="w-100 h-100 object-fit-contain p-3 js-product-image" decoding="async">
+                                <img src="<?= e($imageUrl) ?>" alt="<?= e($product['name']) ?>" class="w-100 h-100 object-fit-contain p-3 js-product-image" loading="lazy" decoding="async">
                                 <div class="d-none w-100 h-100 align-items-center justify-content-center text-secondary js-product-image-fallback" aria-hidden="true">
                                     <i class="bi bi-image fs-1"></i>
                                 </div>

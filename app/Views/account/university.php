@@ -25,7 +25,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                                     Seçilebilecek aktif üniversite bulunamadı. Lütfen daha sonra tekrar deneyin.
                                 </div>
                             <?php else: ?>
-                                <form action="<?= base_url('account/university') ?>" method="POST">
+                                <form action="<?= e(base_url('account/university')) ?>" method="POST">
                                     <?= \App\Helpers\Csrf::field() ?>
 
                                     <div class="mb-4">

@@ -303,6 +303,31 @@
     color: var(--c-primary);
 }
 
+/* Aydınlatma metni (/kvkk): okunabilir satır uzunluğu */
+.yasal-metin {
+    max-width: 46rem;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.yasal-metin h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+}
+
+.yasal-metin h2 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin-top: 1.75rem;
+}
+
+.yasal-metin .yasal-not {
+    color: var(--text-muted);
+}
+
 @media (max-width: 399.98px) {
     .home-marka {
         font-size: 1rem;

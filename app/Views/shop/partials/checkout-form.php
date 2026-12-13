@@ -14,7 +14,7 @@ declare(strict_types=1);
 ?>
 <div class="modal fade" id="checkout-modal" tabindex="-1" aria-labelledby="checkout-modal-title" aria-hidden="true">
 <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
-<form id="checkout-form" action="<?= base_url('shop/checkout') ?>" method="POST" class="modal-content">
+<form id="checkout-form" action="<?= e(base_url('shop/checkout')) ?>" method="POST" class="modal-content">
     <div class="modal-header">
         <h2 class="modal-title h5" id="checkout-modal-title">Siparişi tamamla</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>

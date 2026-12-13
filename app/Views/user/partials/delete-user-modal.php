@@ -6,7 +6,7 @@
                 <div class="text-danger mb-3"><i class="bi bi-exclamation-octagon fs-1"></i></div>
                 <h6 class="fw-bold mb-2">Kullanıcı Hesabını Sil?</h6>
                 <p class="text-muted fs-7 mb-4"><strong id="deleteUsername"></strong> kullanıcı adlı hesap sistemden silinecektir!</p>
-                <form action="<?= base_url('users/delete') ?>" method="POST">
+                <form action="<?= e(base_url('users/delete')) ?>" method="POST">
                     <?= \App\Helpers\Csrf::field() ?>
                     <input type="hidden" name="id" id="delete_user_id" value="">
                     <div class="d-flex gap-2 justify-content-center">

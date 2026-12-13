@@ -48,6 +48,7 @@ final class RegistrationService
     ];
 
     private const EMAIL_TAKEN = 'Bu e-posta adresiyle zaten bir hesap var.';
+    private const CONSENT_REQUIRED = 'Aydınlatma metni onayı zorunludur.';
     private const PHONE_TAKEN = 'Bu telefon numarasıyla kayıtlı bir hesap var.';
 
     public function __construct(
@@ -76,6 +77,11 @@ final class RegistrationService
         // Üniversite listede olmalı; istemcideki açılır liste değiştirilerek başka id gönderilebilir
         if (!isset($errors['university_id']) && $this->universities->find((int)$input['university_id']) === null) {
             $errors['university_id'] = 'Geçerli bir üniversite seçin.';
+        }
+        // KVKK m.10: aydınlatma metninin okunduğu onaylanmadan hesap açılmaz. Onay kaydedilmez
+        // (şemada alanı yok); onaysız kayıt olamayacağı için her hesap onayla açılmıştır.
+        if (!in_array($input['privacy_consent'] ?? null, [true, 1, '1', 'on', 'true'], true)) {
+            $errors['privacy_consent'] = self::CONSENT_REQUIRED;
         }
         if ($errors !== []) {
             $count = count($errors);
