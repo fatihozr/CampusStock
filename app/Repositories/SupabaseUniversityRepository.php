@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Services\SupabaseClient;
+use RuntimeException;
 
 /**
  * Üniversite verisi Supabase'de: universite (universite_id, ad, il, adres, telefon).
@@ -48,6 +49,19 @@ final class SupabaseUniversityRepository implements UniversityRepository
         $updated = $this->client()->update('universite', ['universite_id' => 'eq.' . $id], self::toColumns($university));
         $row = $updated[0] ?? null;
         return is_array($row) ? $this->formatRow($row) : null;
+    }
+
+    public function delete(int $id): void
+    {
+        try {
+            $this->client()->delete('universite', ['universite_id' => 'eq.' . $id]);
+        } catch (RuntimeException $e) {
+            // PostgREST yabancı anahtar ihlalini (23503) 409 ile bildirir: kırtasiyesi veya öğrencisi var.
+            if ($e->getCode() === 409) {
+                throw new RecordInUse('Üniversitenin kırtasiyesi veya öğrencisi var.', 409, $e);
+            }
+            throw $e;
+        }
     }
 
     /**

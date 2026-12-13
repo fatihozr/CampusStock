@@ -53,7 +53,14 @@ include dirname(__DIR__) . '/partials/header.php';
                                         </div>
                                     </div>
                                     <?php if ($canManageCatalog): ?>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#categoryFormModal" data-record="<?= e(json_encode(['id' => (int)$cat['id'], 'name' => (string)$cat['name']], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" title="Düzenle" aria-label="<?= e($cat['name']) ?> kategorisini düzenle"><i class="bi bi-pencil"></i></button>
+                                        <div class="d-flex gap-1">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#categoryFormModal" data-record="<?= e(json_encode(['id' => (int)$cat['id'], 'name' => (string)$cat['name']], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?: '{}') ?>" title="Düzenle" aria-label="<?= e($cat['name']) ?> kategorisini düzenle"><i class="bi bi-pencil"></i></button>
+                                            <form method="POST" action="<?= base_url('categories/delete') ?>" data-confirm="<?= e($cat['name']) ?> kategorisi silinsin mi? Ürünü olan kategori silinmez.">
+                                                <?= \App\Helpers\Csrf::field() ?>
+                                                <input type="hidden" name="id" value="<?= (int)$cat['id'] ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil" aria-label="<?= e($cat['name']) ?> kategorisini sil"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        </div>
                                     <?php endif; ?>
                                 </div>
                                 <p class="text-muted fs-7 mb-0"><?= e((string)(int)($cat['product_count'] ?? 0)) ?> ürün</p>

@@ -171,6 +171,9 @@ final class CatalogWriteTest extends TestCase
             {
                 return null;
             }
+            public function delete(int $id): void
+            {
+            }
         });
         $checks['yarışta UNIQUE ihlali 409'] = self::rejection(fn () => (new CatalogService($raceCategories))->createCategory($admin, ['name' => 'Aynı anda']))[0] === 409;
         try {
@@ -190,6 +193,9 @@ final class CatalogWriteTest extends TestCase
                 public function update(int $id, array $store): ?array
                 {
                     return null;
+                }
+                public function delete(int $id): void
+                {
                 }
             });
             (new CatalogService(new Category(), new University(), $raceStores))->createStore($admin, ['university_id' => '1', 'name' => 'FK Şube']);
@@ -293,6 +299,78 @@ final class CatalogWriteTest extends TestCase
         $this->assertTrue(!in_array(false, $results, true), self::failedChecks($results));
     }
 
+    #[TestDox('Silme: bağlı verisi olmayan kategori, üniversite ve kırtasiye silinir; ürünü, kırtasiyesi/öğrencisi, stoğu/siparişi/yöneticisi olan 409 ve nedeni söylenir; olmayan 404; KAdmin ve öğrenci 403')]
+    public function testCatalogDeletes(): void
+    {
+        $catalog = $this->catalog;
+        $admin = $this->admin;
+        $emptyCategoryId = $catalog->createCategory($admin, ['name' => 'Boş Kategori'])['id'];
+        $emptyUniversityId = $catalog->createUniversity($admin, ['name' => 'Boş Üniversite', 'city' => 'Sivas'])['id'];
+        $emptyStoreId = $catalog->createStore($admin, ['university_id' => (string)$emptyUniversityId, 'name' => 'Boş Şube'])['id'];
+
+        $checks = [
+            'ürünü olan kategori 409' => self::rejection(fn () => $catalog->deleteCategory($admin, 1))[0] === 409,
+            'kırtasiyesi olan üniversite 409' => self::rejection(fn () => $catalog->deleteUniversity($admin, (int)$emptyUniversityId))[0] === 409,
+            'stoğu ve yöneticisi olan kırtasiye 409' => self::rejection(fn () => $catalog->deleteStore($admin, 1))[0] === 409,
+            'KAdmin 403' => self::rejection(fn () => $catalog->deleteStore($this->manager, (int)$emptyStoreId))[0] === 403,
+            'öğrenci 403' => self::rejection(fn () => $catalog->deleteCategory($this->student, (int)$emptyCategoryId))[0] === 403,
+            'oturumsuz 403' => self::rejection(fn () => $catalog->deleteUniversity(null, (int)$emptyUniversityId))[0] === 403,
+            'olmayan kategori 404' => self::rejection(fn () => $catalog->deleteCategory($admin, 999))[0] === 404,
+            'olmayan üniversite 404' => self::rejection(fn () => $catalog->deleteUniversity($admin, 999))[0] === 404,
+            'olmayan kırtasiye 404' => self::rejection(fn () => $catalog->deleteStore($admin, 999))[0] === 404,
+            'reddedilenler silinmedi' => (new Category())->find(1) !== null && (new Store())->find(1) !== null && (new Store())->find((int)$emptyStoreId) !== null,
+        ];
+        // Kırtasiye silinince üniversitesi de boşalır ve silinebilir.
+        $catalog->deleteStore($admin, (int)$emptyStoreId);
+        $catalog->deleteUniversity($admin, (int)$emptyUniversityId);
+        $catalog->deleteCategory($admin, (int)$emptyCategoryId);
+        $checks['boş kırtasiye silindi'] = (new Store())->find((int)$emptyStoreId) === null;
+        $checks['boşalan üniversite silindi'] = (new University())->find((int)$emptyUniversityId) === null;
+        $checks['boş kategori silindi'] = (new Category())->find((int)$emptyCategoryId) === null;
+        $checks['nedeni kullanıcıya söylenir'] = str_contains((string)(function () use ($catalog, $admin): string {
+            try {
+                $catalog->deleteCategory($admin, 1);
+                return '';
+            } catch (CatalogRejected $e) {
+                return $e->getMessage();
+            }
+        })(), 'ürün var');
+        $this->assertTrue(!in_array(false, $checks, true), self::failedChecks($checks));
+    }
+
+    #[TestDox("API: DELETE kategori, üniversite ve kırtasiye Genel Admin'e açık (200); bağlı veri 409, olmayan 404, geçersiz kimlik 400, KAdmin ve öğrenci 403, oturumsuz 401")]
+    public function testCatalogDeleteApi(): void
+    {
+        $results = [];
+        $results['oturumsuz 401'] = self::catalogApi('category', 'destroy', ['1'], [])[0] === 401;
+        Auth::login(self::API_USERS['admin']);
+        $categoryId = (string)$this->catalog->createCategory($this->admin, ['name' => 'Silinecek'])['id'];
+        $universityId = (string)$this->catalog->createUniversity($this->admin, ['name' => 'Silinecek Üniv.', 'city' => 'Kars'])['id'];
+        $storeId = (string)$this->catalog->createStore($this->admin, ['university_id' => $universityId, 'name' => 'Silinecek Şube'])['id'];
+        foreach (['kadmin', 'uye'] as $role) {
+            Auth::logout();
+            Auth::login(self::API_USERS[$role]);
+            $results[$role . ' 403'] = self::catalogApi('category', 'destroy', [$categoryId], [])[0] === 403
+                && self::catalogApi('university', 'destroy', [$universityId], [])[0] === 403
+                && self::catalogApi('store', 'destroy', [$storeId], [])[0] === 403;
+        }
+        Auth::logout();
+        Auth::login(self::API_USERS['admin']);
+        [$status, $response] = self::catalogApi('store', 'destroy', ['1'], []);
+        $results['stoğu olan kırtasiye 409'] = $status === 409 && str_contains((string)($response['message'] ?? ''), 'silinemez');
+        $results['kırtasiyesi olan üniversite 409'] = self::catalogApi('university', 'destroy', [$universityId], [])[0] === 409;
+        $results['ürünü olan kategori 409'] = self::catalogApi('category', 'destroy', ['1'], [])[0] === 409;
+        $results['olmayan 404'] = self::catalogApi('category', 'destroy', ['999'], [])[0] === 404;
+        $results['geçersiz kimlik 400'] = self::catalogApi('store', 'destroy', ['abc'], [])[0] === 400;
+        [$status, $response] = self::catalogApi('store', 'destroy', [$storeId], []);
+        $results['kırtasiye silindi 200'] = $status === 200 && ($response['data']['id'] ?? null) === (int)$storeId;
+        $results['üniversite silindi 200'] = self::catalogApi('university', 'destroy', [$universityId], [])[0] === 200;
+        $results['kategori silindi 200'] = self::catalogApi('category', 'destroy', [$categoryId], [])[0] === 200
+            && (new Category())->find((int)$categoryId) === null;
+        Auth::logout();
+        $this->assertTrue(!in_array(false, $results, true), self::failedChecks($results));
+    }
+
     #[TestDox('Ürün ve katalog yazma rotaları kayıtlı; API\'den stok ve teslim kodu uçları kapalı kalır')]
     public function testWriteRoutesAreRegistered(): void
     {
@@ -303,7 +381,9 @@ final class CatalogWriteTest extends TestCase
             'PUT /api/v1/stores/{id}/products/{productId}'];
         $catalogRoutes = ['POST /categories/store', 'POST /categories/update', 'POST /universities/store', 'POST /universities/update',
             'POST /stores/store', 'POST /stores/update', 'POST /api/v1/categories', 'PUT /api/v1/categories/{id}',
-            'POST /api/v1/universities', 'PUT /api/v1/universities/{id}', 'POST /api/v1/stores', 'PUT /api/v1/stores/{id}'];
+            'POST /api/v1/universities', 'PUT /api/v1/universities/{id}', 'POST /api/v1/stores', 'PUT /api/v1/stores/{id}',
+            'POST /categories/delete', 'POST /universities/delete', 'POST /stores/delete', 'DELETE /api/v1/categories/{id}',
+            'DELETE /api/v1/universities/{id}', 'DELETE /api/v1/stores/{id}'];
         $missing = array_diff(array_merge($productRoutes, $catalogRoutes), $routeKeys);
         $this->assertTrue(
             $missing === [] &&

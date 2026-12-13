@@ -108,6 +108,22 @@ class UniversityApiController extends BaseApiController
     }
 
     /**
+     * DELETE /api/v1/universities/{id} (yalnızca Genel Admin; kırtasiyesi veya öğrencisi varsa 409)
+     */
+    public function destroy(mixed $id = null): void
+    {
+        $this->requireAuthUser();
+        $universityId = $this->requirePathId($id, 'Geçersiz üniversite kimliği.');
+        $this->catalogWrite(
+            function (CatalogService $catalog, Actor $actor) use ($universityId): array {
+                $catalog->deleteUniversity($actor, $universityId);
+                return ['id' => $universityId];
+            },
+            'Üniversite silindi.'
+        );
+    }
+
+    /**
      * Kayıt formu için herkese açık liste. Yalnızca seçim için gereken id, ad ve il döner;
      * adres ve telefon gibi alanlar oturum açmamış ziyaretçiye verilmez. Ada göre sıralıdır.
      */

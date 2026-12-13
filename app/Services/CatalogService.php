@@ -9,10 +9,11 @@ use App\Helpers\Validator;
 use App\Models\Category;
 use App\Models\Store;
 use App\Models\University;
+use App\Repositories\RecordInUse;
 use Throwable;
 
 /**
- * Kategori, üniversite ve kırtasiye tanımlarının eklenmesi ve düzenlenmesi (K10).
+ * Kategori, üniversite ve kırtasiye tanımlarının eklenmesi, düzenlenmesi ve silinmesi (K10).
  * Yetkinin tek kontrol noktası burasıdır: Actor::canManageCatalog (rolün 'catalog' yetkisi,
  * yalnızca Genel Admin). Web rotaları ve API uçları bu servisi çağırır.
  * Ürün kataloğu ayrı servistedir: ProductCatalogService.
@@ -102,6 +103,54 @@ final class CatalogService
         $data = $this->validStore($input, $id);
 
         return $this->requireExisting($this->write(fn (): ?array => $this->stores->update($id, $data)), 'Kırtasiye bulunamadı.');
+    }
+
+    /** Ürünü olan kategori silinmez (409). */
+    public function deleteCategory(?Actor $actor, int $id): void
+    {
+        $this->authorize($actor);
+        $this->requireExisting($this->categories->find($id), 'Kategori bulunamadı.');
+        $this->deleteUnlessInUse(
+            fn () => $this->categories->delete($id),
+            'Bu kategoride ürün var. Önce ürünleri başka bir kategoriye taşıyın.'
+        );
+    }
+
+    /** Kırtasiyesi veya öğrencisi olan üniversite silinmez (409). */
+    public function deleteUniversity(?Actor $actor, int $id): void
+    {
+        $this->authorize($actor);
+        $this->requireExisting($this->universities->find($id), 'Üniversite bulunamadı.');
+        $this->deleteUnlessInUse(
+            fn () => $this->universities->delete($id),
+            'Bu üniversiteye bağlı kırtasiye veya öğrenci var; üniversite silinemez.'
+        );
+    }
+
+    /** Stoğu, siparişi veya yöneticisi olan kırtasiye silinmez (409); sipariş geçmişi korunur. */
+    public function deleteStore(?Actor $actor, int $id): void
+    {
+        $this->authorize($actor);
+        $this->requireExisting($this->stores->find($id), 'Kırtasiye bulunamadı.');
+        $this->deleteUnlessInUse(
+            fn () => $this->stores->delete($id),
+            'Bu kırtasiyenin stok, sipariş veya yönetici kaydı var; kırtasiye silinemez.'
+        );
+    }
+
+    /**
+     * Silmeyi çalıştırır. Bağlı kayıt kontrolünü veritabanındaki yabancı anahtarlar yapar;
+     * reddedilirse kullanıcıya nedeni 409 ile söylenir.
+     *
+     * @param callable(): void $delete
+     */
+    private function deleteUnlessInUse(callable $delete, string $inUseMessage): void
+    {
+        try {
+            $delete();
+        } catch (RecordInUse) {
+            throw new CatalogRejected($inUseMessage, 409);
+        }
     }
 
     private function authorize(?Actor $actor): void

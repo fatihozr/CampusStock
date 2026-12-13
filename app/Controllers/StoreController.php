@@ -78,4 +78,26 @@ class StoreController
             '/stores'
         );
     }
+
+    /** POST /universities/delete: kırtasiyesi veya öğrencisi olan üniversite silinmez. */
+    public function deleteUniversity(): void
+    {
+        $id = self::postedId();
+        $this->runCatalogWrite(
+            fn (CatalogService $catalog, ?Actor $actor) => $catalog->deleteUniversity($actor, $id),
+            'Üniversite silindi.',
+            '/stores'
+        );
+    }
+
+    /** POST /stores/delete: stoğu, siparişi veya yöneticisi olan kırtasiye silinmez. */
+    public function deleteBranch(): void
+    {
+        $id = self::postedId();
+        $this->runCatalogWrite(
+            fn (CatalogService $catalog, ?Actor $actor) => $catalog->deleteStore($actor, $id),
+            'Kırtasiye silindi.',
+            '/stores'
+        );
+    }
 }

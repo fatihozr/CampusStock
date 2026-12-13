@@ -157,6 +157,13 @@ Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CS
 - **Yetki:** Yalnızca `admin`.
 - **Request Body (JSON):** `{ "name": "Sanat & Hobi" }` (3.2'deki kurallar; kategorinin kendi adı çakışma sayılmaz)
 
+### 3.4 Kategori Sil
+- **Metot:** `DELETE`
+- **Endpoint:** `/api/v1/categories/{id}`
+- **Yetki:** Yalnızca `admin` (KAdmin ve öğrenci `403`, oturumsuz `401`).
+- **Yanıt:** `200`, `data: { "id": 7 }`. Kategoride ürün varsa `409` ("Bu kategoride ürün var. Önce ürünleri başka bir kategoriye taşıyın."); kontrolü veritabanındaki yabancı anahtar (`urun.kategori_id`) yapar. Kategori yoksa `404`, kimlik sayı değilse `400`.
+- **Web:** `POST /categories/delete` (panel formu, `id` alanı, CSRF zorunlu); sonuç sayfada mesajla gösterilir.
+
 ---
 
 ## 🛒 4. Hızlı Satış (POS): kaldırıldı
@@ -366,6 +373,13 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Endpoint:** `/api/v1/universities/{id}`
 - **Yetki:** Yalnızca `admin`. Gövde ve kurallar 8.4 ile aynı.
 
+### 8.6 Üniversite Sil
+- **Metot:** `DELETE`
+- **Endpoint:** `/api/v1/universities/{id}`
+- **Yetki:** Yalnızca `admin` (KAdmin ve öğrenci `403`, oturumsuz `401`).
+- **Yanıt:** `200`, `data: { "id": 5 }`. Üniversiteye bağlı kırtasiye (`kirtasiye.universite_id`) veya öğrenci (`kullanici.universite_id`) varsa `409`; yoksa `404`, kimlik sayı değilse `400`.
+- **Web:** `POST /universities/delete` (panel formu, `id` alanı, CSRF zorunlu).
+
 ---
 
 ## 🏪 9. Kampüs Mağazaları API'si (`/stores`)
@@ -411,6 +425,13 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 - **Metot:** `PUT`
 - **Endpoint:** `/api/v1/stores/{id}`
 - **Yetki:** Yalnızca `admin`. Gövde ve kurallar 9.4 ile aynı; kırtasiyenin kendi vergi numarası çakışma sayılmaz.
+
+### 9.6 Kırtasiye Sil
+- **Metot:** `DELETE`
+- **Endpoint:** `/api/v1/stores/{id}`
+- **Yetki:** Yalnızca `admin` (KAdmin ve öğrenci `403`, oturumsuz `401`).
+- **Yanıt:** `200`, `data: { "id": 4 }`. Kırtasiyenin stok satırı (`stok`), siparişi (`siparis`) veya yöneticisi (`kadmin`) varsa `409`: sipariş geçmişi korunur. Yoksa `404`, kimlik sayı değilse `400`.
+- **Web:** `POST /stores/delete` (panel formu, `id` alanı, CSRF zorunlu).
 
 ---
 

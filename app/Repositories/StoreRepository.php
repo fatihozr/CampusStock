@@ -30,4 +30,11 @@ interface StoreRepository
      * @return array<string, mixed>|null güncellenen satır; kırtasiye yoksa null
      */
     public function update(int $id, array $store): ?array;
+
+    /**
+     * Kırtasiyeyi siler; satır yoksa hiçbir şey yapmaz.
+     *
+     * @throws RecordInUse stok, sipariş veya yönetici kaydı varsa (veritabanındaki yabancı anahtar silmeyi reddeder)
+     */
+    public function delete(int $id): void;
 }

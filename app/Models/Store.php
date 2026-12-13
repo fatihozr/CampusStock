@@ -41,6 +41,12 @@ class Store
         return $this->repository->update($id, self::normalize($data));
     }
 
+    /** @throws \App\Repositories\RecordInUse stok, sipariş veya yönetici kaydı varsa */
+    public function delete(int $id): void
+    {
+        $this->repository->delete($id);
+    }
+
     /** @return array{university_id: int|null, name: string, address: string|null, phone: string|null, tax_number: string|null, opens_at: string|null, closes_at: string|null} */
     private static function normalize(array $data): array
     {

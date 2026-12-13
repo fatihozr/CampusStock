@@ -41,6 +41,12 @@ class University
         return $this->repository->update($id, self::normalize($data));
     }
 
+    /** @throws \App\Repositories\RecordInUse kırtasiyesi veya öğrencisi varsa */
+    public function delete(int $id): void
+    {
+        $this->repository->delete($id);
+    }
+
     /** @return array{name: string, city: string, address: string|null, phone: string|null} */
     private static function normalize(array $data): array
     {

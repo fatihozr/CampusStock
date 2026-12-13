@@ -52,4 +52,20 @@ class CategoryApiController extends BaseApiController
             'Kategori güncellendi.'
         );
     }
+
+    /**
+     * DELETE /api/v1/categories/{id} (yalnızca Genel Admin; kategoride ürün varsa 409)
+     */
+    public function destroy(mixed $id = null): void
+    {
+        $this->requireAuthUser();
+        $categoryId = $this->requirePathId($id, 'Geçersiz kategori kimliği.');
+        $this->catalogWrite(
+            function (CatalogService $catalog, Actor $actor) use ($categoryId): array {
+                $catalog->deleteCategory($actor, $categoryId);
+                return ['id' => $categoryId];
+            },
+            'Kategori silindi.'
+        );
+    }
 }

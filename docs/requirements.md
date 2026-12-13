@@ -44,13 +44,13 @@
 
 ## 5. İşleve Dayalı Gereksinimler (10 Adet)
 1. Ziyaretçi oturum açmadan ana sayfada (`/`) sitenin ne işe yaradığını, nasıl çalıştığını, rolleri ve kırtasiyesi olan kampüsleri (kırtasiye adı, adresi, çalışma saatleri) görebilmeli; buradan kayda, girişe ve kırtasiye başvurusuna geçebilmelidir. Kullanıcılar güvenli giriş/çıkış yapabilmeli ve rolüne göre yetkilendirilmelidir. Girişten sonra öğrenci doğrudan mağazaya (`/shop`), KAdmin ve Genel Admin yönetim panosuna (`/dashboard`) gider; öğrencinin ayrı bir panosu yoktur. Öğrenci sayfalarında üstte Mağaza, Siparişlerim ve hesap menüsü (Üniversitem, Kırtasiye başvurusu, E-posta ayarları, Çıkış) bulunur.
-2. Genel Admin kategori, üniversite, kırtasiye ve katalog ürünü ekleyip düzenleyebilmeli, geçmişi olmayan ürünü silebilmeli; KAdmin katalogdaki ürünü kırtasiyesine ekleyip fiyatını belirleyebilmeli, katalogda olmayan ürünü ekleyebilmeli ve stok giriş/çıkışı yapabilmelidir.
+2. Genel Admin kategori, üniversite, kırtasiye ve katalog ürünü ekleyip düzenleyebilmeli; geçmişi olmayan ürünü, ürünü olmayan kategoriyi, kırtasiyesi ve öğrencisi olmayan üniversiteyi, stoğu, siparişi ve yöneticisi olmayan kırtasiyeyi silebilmeli (bağlı veri varsa silme reddedilir ve nedeni söylenir); KAdmin katalogdaki ürünü kırtasiyesine ekleyip fiyatını belirleyebilmeli, katalogda olmayan ürünü ekleyebilmeli ve stok giriş/çıkışı yapabilmelidir.
 3. Arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir.
 5. Öğrenci mağazada (`/shop`) kendi üniversitesindeki bütün kırtasiyelerin stoktaki ürünlerini tek listede görmelidir. Her üründe kampüste stokta olan en düşük fiyat ve o fiyatı veren kırtasiye gösterilmelidir. Ürün detayında (`/shop/products/{id}`) ürünü stokta tutan kırtasiyeler fiyata göre artan sırada, fiyat ve stokla listelenmelidir. Sepet öğrenci başına tektir ve kırtasiyeye göre gruplanır. Fiyat, miktar, grup ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır. Ürün eklemek ve adet değiştirmek sayfayı yenilemeden yapılmalıdır.
 6. Öğrenci sepetteki bütün kırtasiyelerin ürünlerini tek onayla sipariş edebilmelidir: her kırtasiye için ayrı sipariş oluşur ve ya hepsi oluşur ya hiçbiri. Kargo ücreti her kırtasiyenin siparişi için ayrı hesaplanır. Sipariş verildiğinde ürün stoğu düşmeli ve stok hareketi kaydedilmelidir; sipariş durumu yalnızca izinli geçişlerle değişmelidir.
 7. Öğrenci teslim edilmiş siparişindeki bir ürün satırı için iade talebi açabilmeli; kırtasiye onayladığında ürün stoğu geri yüklenmelidir.
-8. Üniversite ve kampüs kırtasiye şubeleri yönetim panelinden eklenip listelenebilmelidir. Öğrenci kendi üniversitesinde kırtasiye açmak için başvurabilmeli, bekleyen başvurusunu geri çekebilmelidir. Genel Admin başvuruyu onaylayınca kırtasiye açılmalı ve öğrencinin hesabı aynı e-posta ve şifreyle o kırtasiyenin yöneticisi (KAdmin) olmalıdır; reddederken yazdığı gerekçe öğrenciye gösterilmelidir. Bir yönetici yalnızca bir kırtasiyeyi, bir kırtasiye yalnızca bir yöneticiyi alır. Başvurular şimdilik sunucuda geçici bir dosyada tutulur; Supabase'de başvuru tablosu planlanıyor.
+8. Üniversite ve kampüs kırtasiye şubeleri yönetim panelinden eklenip listelenebilmeli, düzenlenebilmeli ve bağlı verisi yoksa silinebilmelidir. Öğrenci kendi üniversitesinde kırtasiye açmak için başvurabilmeli, bekleyen başvurusunu geri çekebilmelidir. Genel Admin başvuruyu onaylayınca kırtasiye açılmalı ve öğrencinin hesabı aynı e-posta ve şifreyle o kırtasiyenin yöneticisi (KAdmin) olmalıdır; reddederken yazdığı gerekçe öğrenciye gösterilmelidir. Bir yönetici yalnızca bir kırtasiyeyi, bir kırtasiye yalnızca bir yöneticiyi alır. Başvurular şimdilik sunucuda geçici bir dosyada tutulur; Supabase'de başvuru tablosu planlanıyor.
 9. Üye kayıtları adres detaylarıyla (il, ilçe, mahalle, sokak, zip) panelde listelenebilmeli; kullanıcılar Genel Admin tarafından eklenip düzenlenebilmelidir.
 10. Harici frontend/mobil istemciler için RESTful JSON API (`GET`, `POST`, `PUT`, `DELETE`) ve CORS desteği sunulmalıdır.
 
@@ -87,7 +87,7 @@
 
 ## 9. İstemci Mimarisi, Backend İletişimi ve Doğrulama
 * **Routing:** Web ve `/api/v1/*` rotaları `routes/web.php`'de tanımlanır ve `app/Config/Router.php` üzerinden yönetilir.
-* **Backend İletişimi:** İstemci `fetch()` ile JSON gönderir; sunucu standart HTTP durum kodları (`200`, `201`, `400`, `401`, `404`, `405`, `422`) ve UTF-8 JSON yanıtı döner.
+* **Backend İletişimi:** İstemci `fetch()` ile JSON gönderir; sunucu standart HTTP durum kodları (`200`, `201`, `400`, `401`, `403`, `404`, `405`, `409`, `422`) ve UTF-8 JSON yanıtı döner.
 * **Doğrulama:** İstemci tarafında HTML5 + Bootstrap `.needs-validation`, sunucu tarafında ise CSRF token, zorunlu alan kontrolü, sayısal sınır ve tip doğrulaması yapılır.
 
 ---

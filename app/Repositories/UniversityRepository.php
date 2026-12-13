@@ -28,4 +28,11 @@ interface UniversityRepository
      * @return array<string, mixed>|null güncellenen satır; üniversite yoksa null
      */
     public function update(int $id, array $university): ?array;
+
+    /**
+     * Üniversiteyi siler; satır yoksa hiçbir şey yapmaz.
+     *
+     * @throws RecordInUse kırtasiyesi veya öğrencisi varsa (veritabanındaki yabancı anahtar silmeyi reddeder)
+     */
+    public function delete(int $id): void;
 }

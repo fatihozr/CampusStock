@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Repositories;
 
+use App\Repositories\RecordInUse;
 use App\Repositories\StoreRepository;
 
 /** Testler için bellek içi kırtasiye verisi. */
@@ -58,6 +59,21 @@ final class InMemoryStoreRepository implements StoreRepository
                 throw new \RuntimeException('Supabase Hatası (409): duplicate key value violates unique constraint "kirtasiye_vergi_no_key"', 409);
             }
         }
+    }
+
+    /** Veritabanındaki yabancı anahtarlar gibi: stoğu, siparişi veya yöneticisi olan kırtasiye silinmez. */
+    public function delete(int $id): void
+    {
+        $managed = false;
+        foreach ($this->db->users as $user) {
+            $managed = $managed || in_array($id, $user['store_ids'], true);
+        }
+        if ($managed
+            || in_array($id, array_column($this->db->stocks, 'store_id'), true)
+            || in_array($id, array_column($this->db->orders, 'store_id'), true)) {
+            throw new RecordInUse('Kırtasiyenin stok, sipariş veya yönetici kaydı var.', 409);
+        }
+        unset($this->db->stores[$id]);
     }
 
     /** @return array<string, mixed> */

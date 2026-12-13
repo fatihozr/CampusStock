@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 212 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 229 test, 780 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 231 test, 782 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -142,3 +142,13 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 - `016` betiğindeki onay fonksiyonu gerçek Supabase'de elle denenmelidir; testler onu bellek içi depoyla taklit eder.
 - Tarayıcı doğrulaması (`product-form.js`) için otomatik test yoktur.
 - Mağazadaki tarayıcı davranışı (sayfanın kaymaması, sepet şeridinin telefonda panel olarak açılması, odak) elle denenmelidir; `shop.js` için yalnızca söz dizimi denetimi (`node --check`) yapıldı.
+
+## Kategori, üniversite ve kırtasiye silme (`tests/Feature/CatalogWriteTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Genel Admin boş kategoriyi, boş kırtasiyeyi, kırtasiyesi silinen üniversiteyi siler | Kayıt kalkar; API `200`, `data.id` |
+| Kural | Ürünü olan kategori, kırtasiyesi olan üniversite, stoğu ve yöneticisi olan kırtasiye | `409`, nedeni mesajda, kayıt durur |
+| Hatalı girdi | Olmayan kayıt, yolda sayı olmayan kimlik | `404`, `400` |
+| Yetkisiz | KAdmin, öğrenci | `403`; API'de oturumsuz `401` |
+| Rota | `POST /categories/delete`, `/universities/delete`, `/stores/delete`, üç `DELETE /api/v1/...` ucu | Kayıtlı |

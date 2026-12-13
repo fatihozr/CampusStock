@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Services\SupabaseClient;
+use RuntimeException;
 
 /**
  * Kategori verisi Supabase'de: kategori (kategori_id, kategori_adi); ürün sayısı urun'dan.
@@ -68,6 +69,19 @@ final class SupabaseCategoryRepository implements CategoryRepository
         $updated = $this->client()->update('kategori', ['kategori_id' => 'eq.' . $id], ['kategori_adi' => $name]);
         $row = $updated[0] ?? null;
         return is_array($row) ? $this->formatRow($row) : null;
+    }
+
+    public function delete(int $id): void
+    {
+        try {
+            $this->client()->delete('kategori', ['kategori_id' => 'eq.' . $id]);
+        } catch (RuntimeException $e) {
+            // PostgREST yabancı anahtar ihlalini (23503) 409 ile bildirir: kategoride ürün var.
+            if ($e->getCode() === 409) {
+                throw new RecordInUse('Kategoride ürün var.', 409, $e);
+            }
+            throw $e;
+        }
     }
 
     /** @return array{id: int, name: string, slug: string} */
