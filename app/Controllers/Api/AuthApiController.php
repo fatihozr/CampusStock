@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Config\App;
 use App\Helpers\Auth;
 use App\Services\ApiAuthService;
+use App\Services\LoginThrottle;
 use App\Services\RegistrationRejected;
 use App\Services\RegistrationService;
 use Throwable;
@@ -34,6 +36,16 @@ class AuthApiController extends BaseApiController
             $this->error('E-posta ve şifre zorunludur.', 422);
         }
 
+        $throttle = LoginThrottle::fromEnvironment();
+        $clientIp = LoginThrottle::clientIp($_SERVER, filter_var(App::get('TRUST_PROXY', false), FILTER_VALIDATE_BOOLEAN));
+        $waitSeconds = $throttle->secondsUntilAllowed($email, $clientIp);
+        if ($waitSeconds > 0) {
+            if (!headers_sent()) {
+                header('Retry-After: ' . $waitSeconds);
+            }
+            $this->error('Çok fazla hatalı giriş denemesi. Lütfen daha sonra tekrar deneyin.', 429, ['retry_after' => $waitSeconds]);
+        }
+
         try {
             $tokens = $this->apiAuth()->login($email, $password);
         } catch (Throwable $e) {
@@ -41,8 +53,11 @@ class AuthApiController extends BaseApiController
             $this->error('Giriş şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.', 502);
         }
         if ($tokens === null) {
+            $throttle->recordFailure($email, $clientIp);
             $this->error('Geçersiz e-posta veya şifre.', 401);
         }
+
+        $throttle->clear($email, $clientIp);
 
         $this->success($tokens, 'Giriş başarılı');
     }

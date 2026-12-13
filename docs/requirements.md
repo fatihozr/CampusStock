@@ -24,7 +24,7 @@
 * **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript (`Fetch API`, `SweetAlert2`, `Chart.js`), Bootstrap 5.3
 * **Kalite Araçları:** Composer betikleri (`composer check`): PHPUnit 11 (bellek içi repository'lerle, Supabase'e bağlanmadan), PHPStan seviye 5, PHP-CS-Fixer (PSR-12), tüm PHP dosyalarında `php -l`
 * **Veritabanı Tasarımı:** `docs/er-diyagrami.drawio` ER Diyagramı (Supabase şeması)
-* **Güvenlik:** Supabase Auth (şifreler uygulamada tutulmaz), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları, Bearer Token API kimlik doğrulama
+* **Güvenlik:** Supabase Auth (şifreler uygulamada tutulmaz), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları (`App\Helpers\SecurityHeaders`: Content-Security-Policy, HTTPS'te HSTS), giriş denemesi sınırı (`App\Services\LoginThrottle`: aynı e-posta ve IP'den 15 dakikada 5 hatalı giriş), Bearer Token API kimlik doğrulama. Şifremi unuttum akışı planlanıyor.
 
 ---
 
@@ -89,7 +89,7 @@
 
 ## 9. İstemci Mimarisi, Backend İletişimi ve Doğrulama
 * **Routing:** Web ve `/api/v1/*` rotaları `routes/web.php`'de tanımlanır ve `app/Config/Router.php` üzerinden yönetilir.
-* **Backend İletişimi:** İstemci `fetch()` ile JSON gönderir; sunucu standart HTTP durum kodları (`200`, `201`, `400`, `401`, `403`, `404`, `405`, `409`, `422`) ve UTF-8 JSON yanıtı döner.
+* **Backend İletişimi:** İstemci `fetch()` ile JSON gönderir; sunucu standart HTTP durum kodları (`200`, `201`, `400`, `401`, `403`, `404`, `405`, `409`, `422`, giriş sınırında `429`) ve UTF-8 JSON yanıtı döner.
 * **Doğrulama:** İstemci tarafında HTML5 + Bootstrap `.needs-validation`, sunucu tarafında ise CSRF token, zorunlu alan kontrolü, sayısal sınır ve tip doğrulaması yapılır.
 
 ---

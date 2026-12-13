@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Config\App;
 use App\Helpers\Auth;
 use App\Models\User;
+use App\Services\LoginThrottle;
 
 class AuthController
 {
@@ -69,12 +71,23 @@ class AuthController
             redirect('/login');
         }
 
+        $throttle = LoginThrottle::fromEnvironment();
+        $clientIp = LoginThrottle::clientIp($_SERVER, filter_var(App::get('TRUST_PROXY', false), FILTER_VALIDATE_BOOLEAN));
+        $waitSeconds = $throttle->secondsUntilAllowed($identifier, $clientIp);
+        if ($waitSeconds > 0) {
+            $_SESSION['flash_error'] = 'Çok fazla hatalı giriş denemesi. Lütfen ' . (int)ceil($waitSeconds / 60)
+                . ' dakika sonra tekrar deneyin.';
+            redirect('/login');
+        }
+
         $user = $this->userModel->authenticate($identifier, $password);
         if (!$user) {
+            $throttle->recordFailure($identifier, $clientIp);
             $_SESSION['flash_error'] = 'Girdiğiniz e-posta veya şifre hatalı.';
             redirect('/login');
         }
 
+        $throttle->clear($identifier, $clientIp);
         Auth::login($user);
 
         $_SESSION['flash_success'] = 'Giriş başarılı. Hoş geldiniz, ' . htmlspecialchars($user['first_name'], ENT_QUOTES, 'UTF-8');

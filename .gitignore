@@ -11,6 +11,8 @@ storage/sessions/*
 !storage/sessions/.gitkeep
 # Geçici kırtasiye başvuruları (kişisel veri; Supabase tablosu açılana kadar)
 storage/applications/
+# Giriş denemesi sayaçları (e-posta ve IP'nin özetleri)
+storage/login-attempts/
 
 # Bağımlılıklar
 vendor/
