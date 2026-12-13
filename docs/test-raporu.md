@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 212 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 226 test, 748 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 229 test, 778 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -113,6 +113,26 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 - Öğrenci `/dashboard` → `/shop`; oturum açıkken `/login` öğrenciyi `/shop`'a, KAdmin'i `/dashboard`'a götürdü; KAdmin panosu ve kenar menüsü yerinde.
 - 375 px'te mağaza, ürün detayı, siparişler ve başvuru sayfasında yatay kaydırma yok; üst çubukta yalnız ikonlar.
 - Tarayıcı konsolunda JS hatası yok.
+
+## Adet seçimi, anında güncellenen sepet ve hesap menüsü (`tests/Feature/ShopViewTest.php`, `tests/Feature/StudentLandingTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Ekran | Kart ve satıcı satırı | Sepete eklemeden önce `− 1 +` adet seçici ve "Sepete ekle"; en çok "stok − sepetteki" seçilebilir; stok yoksa seçici ve düğme kapalı |
+| Kural | Sepet şeridinde − / + | Adet ve tutar anında değişir; istek 400 ms bekleyip tek PUT olarak gider; bekleyen istek varken sipariş düğmesi kapalı ve form gönderilmez |
+| Hata | İstek başarısız | Adet sunucunun son onayladığı değere döner, uyarı gösterilir |
+| Kural | `SupabaseCartRepository::setQuantity` | Satır tek upsert isteğiyle yazılır (önce okuyup sonra güncelleme yok); sepet kimliği aynı istekte bir kez okunur |
+| Ekran | Hesap menüsü | Baş harfli avatar, ad (kaçışlı) ve e-posta; öğe sırası aynı; "Kırtasiye başvurusu" ayrı grupta; "Çıkış yap" en altta |
+
+**Tarayıcıda elle denetim (13.12.2026).** Bellek içi veriyle yerelde, Edge ile 20 madde denendi, hepsi geçti:
+
+- Kartta + iki kez, − bir kez: seçim 2 oldu, sayfa değişmedi, sepete istek gitmedi; "Sepete ekle" 2 adet ekledi (istek gövdesinde `quantity: 2`), seçim 1'e döndü, kartta "Sepette: 2 adet".
+- Şeritte üç hızlı +: adet hemen 5 oldu, sipariş düğmesi kapandı; bekleme bitene kadar istek yok, sonra tek PUT (`quantity: 5`); satır yeniden kurulmadı (aynı DOM öğesi).
+- İstek ağda düşürüldü: adet önce 4 göründü, sonra 5'e döndü ve "Bağlantı kurulamadı" uyarısı çıktı.
+- Ürünü çıkarınca satır kalktı, boş sepet göründü, klavye odağı "Sepetim" başlığına geçti.
+- Ürün detayında satıcı satırından 2 adet eklendi; kalan seçim sınırı stoğa göre 2 oldu.
+- Menü 260 px genişlikte, 12 px köşeli, düğmenin 8 px altında; açık düğme "Mağaza" ile aynı açık yeşil; satır hover'ı açık yeşil, "Çıkış yap" hover'ı açık kırmızı.
+- 375 px'te yatay kaydırma yok; konsolda JS hatası yok.
 
 
 ## Testlerin kapsamadıkları
