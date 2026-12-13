@@ -271,9 +271,9 @@ final class ShopViewTest extends TestCase
         $this->assertStringContainsString('lastCheck.textContent', self::source('public/assets/js/shop.js'));
     }
 
-    // Kart: sepette olmayan üründe "Sepete ekle", sepettekinde − adet +; JS yoksa formlar /shop/cart/* rotalarına gider
-    #[TestDox('Kartta sepette olmayan ürün "Sepete ekle", sepetteki ürün − adet + gösterir; stok sınırında + kapalı; formlar JS olmadan da çalışır')]
-    public function testCardShowsAddButtonOrQuantityStepper(): void
+    // Kart: önce adet seçilir (− adet +), sonra "Sepete ekle"; en çok stok − sepetteki adet; JS yoksa form /shop/cart/add'e gider
+    #[TestDox('Kartta adet sepete eklemeden önce seçilir: − adet + ve "Sepete ekle"; en çok stok − sepetteki adet; sepetteyse "Sepette: N adet"; seçici düğmeleri form göndermez')]
+    public function testCardPicksQuantityBeforeAdding(): void
     {
         [$html, $warnings] = self::renderShop([
             'currentUser' => ['id' => '3', 'university_id' => 1],
@@ -283,20 +283,56 @@ final class ShopViewTest extends TestCase
             'flashSuccess' => null, 'flashError' => null,
         ] + self::cartState([[1, 1, 'Kalem', 25.5, 2, 2]], [1 => 'Merkez']));
         $card = static function (string $html, string $key): string {
-            return preg_match('#<div class="shop-card-cart" data-card-cart="' . $key . '"[^>]*>(.*?)</form>\s*</div>#s', $html, $m) === 1 ? $m[1] : '';
+            return preg_match('#<div class="shop-card-cart" data-card-cart="' . $key . '"[^>]*>(.*?)</small>\s*</div>#s', $html, $m) === 1 ? $m[1] : '';
         };
-        $inCart = $card($html, '1:1');
-        $notInCart = $card($html, '2:1');
+        $full = $card($html, '1:1');      // stok 2, sepette 2: eklenecek yer yok
+        $notInCart = $card($html, '2:1'); // stok 9, sepette yok
 
         $this->assertSame([], $warnings);
-        $this->assertMatchesRegularExpression('#data-cart-action="add"[^>]*hidden#', $inCart);
-        $this->assertMatchesRegularExpression('#<output[^>]*data-field="quantity"[^>]*>2</output>#', $inCart);
-        $this->assertMatchesRegularExpression('#value="3" data-field="increase"[^>]*disabled#', $inCart);
-        $this->assertMatchesRegularExpression('#data-cart-action="update"[^>]*hidden#', $notInCart);
-        $this->assertStringContainsString('Sepete ekle', $notInCart);
+        // Seçici: etiketli sayı kutusu (JS yoksa yazılır), − ve + yalnızca seçim düğmesi (type="button")
+        $this->assertMatchesRegularExpression('#<button class="shop-qty-btn" type="button" data-picker="decrease"[^>]*disabled#', $notInCart);
+        $this->assertMatchesRegularExpression('#<label class="visually-hidden" for="qty-2-1">Defter için eklenecek adet</label>#', $notInCart);
+        $this->assertMatchesRegularExpression('#id="qty-2-1" type="number" name="quantity" value="1" min="1" max="9"#', $notInCart);
+        $this->assertMatchesRegularExpression('#type="button" data-picker="increase" aria-label="Defter: seçilen adedi artır"\s*>#', $notInCart);
+        $this->assertMatchesRegularExpression('#<button class="btn btn-primary js-stock-add" type="submit"\s*>#', $notInCart);
         $this->assertStringContainsString('action="' . base_url('shop/cart/add') . '"', $notInCart);
-        $this->assertStringContainsString('action="' . base_url('shop/cart/update') . '"', $inCart);
-        $this->assertStringNotContainsString('type="number"', $inCart . $notInCart);
+        $this->assertMatchesRegularExpression('#data-field="in-cart"\s+hidden#', $notInCart);
+        // Sepette stok kadar varsa seçim ve ekleme kapalı, "Sepette: 2 adet" yazar
+        $this->assertMatchesRegularExpression('#data-field="pick-quantity"\s+disabled#', $full);
+        $this->assertMatchesRegularExpression('#js-stock-add" type="submit" disabled#', $full);
+        $this->assertMatchesRegularExpression('#Sepette: <span data-field="in-cart-count">2</span> adet#', $full);
+        // Kartta artık sepeti değiştiren − adet + formu yok; sepet şeridindeki satırlarda var
+        $this->assertStringNotContainsString('data-cart-action="update"', $full . $notInCart);
+        $this->assertStringContainsString('data-cart-action="update"', $html);
+        // Kontroller kart bağlantısının dışında ve üstünde (z-index)
+        $this->assertMatchesRegularExpression('#</a>\s*</h3>.*?<div class="shop-card-cart" data-card-cart="2:1"#s', $html);
+
+        $shopJs = self::source('public/assets/js/shop.js');
+        $this->assertStringContainsString('data-picker', $shopJs);
+        $this->assertStringContainsString('quantity: Number(girdi?.value) || 1', $shopJs);
+    }
+
+    #[TestDox('Sepet şeridinde − / +: adet ve tutar anında değişir, istek beklemeli (debounce) ve tek sırada gider, şerit yeniden kurulmaz, hata olursa eski değere döner, bekleyen istek varken sipariş verilemez')]
+    public function testCartStepperIsOptimisticAndDebounced(): void
+    {
+        $shopJs = self::source('public/assets/js/shop.js');
+        // Bekleme süresi ve basışların birleşmesi: önceki zamanlayıcı iptal edilir
+        $this->assertMatchesRegularExpression('/const SEPET_BEKLEME_MS = \d{3};/', $shopJs);
+        $this->assertStringContainsString('if (onceki) window.clearTimeout(onceki.zamanlayici);', $shopJs);
+        // Tek sıra: istekler sırayla gider, eski yanıt yenisini ezmez
+        $this->assertStringContainsString('durum.kuyruk = durum.kuyruk.then(is)', $shopJs);
+        // Görünüm: onaylanan sepet + bekleyen adetler; satırlar aynıysa yerinde güncelleme
+        $this->assertStringContainsString('function gosterilecekSepet()', $shopJs);
+        $this->assertStringContainsString('if (!seridiYerindeGuncelle(sepet)) sepetSeridiniKur(sepet);', $shopJs);
+        $this->assertStringContainsString('odak.closest("[hidden]")', $shopJs);
+        // Hata: bekleyen değer silinir, satır sunucunun son onayladığı değere döner
+        $this->assertMatchesRegularExpression('/if \(durum\.bekleyen\.get\(anahtarDegeri\) === kayit\) durum\.bekleyen\.delete\(anahtarDegeri\);\s*if \(yanit\) onaylananiUygula\(yanit\.data\);\s*else gorunumuCiz\(\);/', $shopJs);
+        // Sipariş kilidi: düğmeler ve form gönderimi
+        $this->assertStringContainsString('const verilebilir = Boolean(durum.sepet?.can_checkout) && !sepetMesgul();', $shopJs);
+        $this->assertMatchesRegularExpression('/form\.addEventListener\("submit", \(olay\) => \{[^}]*if \(sepetMesgul\(\)\) \{\s*olay\.preventDefault\(\);/', $shopJs);
+        // Eski davranış kalmadı: her basışta düğmeyi kilitleyip bütün sepeti yeniden çizmek
+        $this->assertStringNotContainsString('sepetFormuGonder', $shopJs);
+        $this->assertStringNotContainsString('innerHTML', $shopJs);
     }
 
     #[TestDox('Ürün detayı: satıcılar verilen sırada (en ucuz "En uygun"), fiyat, stok ve adresle; her satırda o kırtasiyeden sepete ekleme; JS yoksa formlar ürüne döner')]

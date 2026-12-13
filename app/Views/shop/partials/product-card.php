@@ -8,8 +8,8 @@ declare(strict_types=1);
  * Kartın tamamı ürün detayına (satıcı listesi) gider: ürün adındaki bağlantı stretched-link ile kartı
  * kaplar, klavyede de Tab ile bu bağlantıya gelinip Enter ile açılır. Sepet düğmeleri bağlantının
  * üstünde durur (shop.css .shop-card-cart), basınca detaya gitmez, kendi işini yapar.
- * "Sepete ekle" ürünü karttaki kırtasiyeden (en ucuz olan) ekler; ürün o kırtasiyeden sepetteyse
- * − adet + gösterilir. shop.js fiyat yenilenince kırtasiyeyi, fiyatı ve stoğu değiştirir.
+ * Önce adet seçilir (− adet +), "Sepete ekle" o adedi karttaki kırtasiyeden (en ucuz olan) ekler;
+ * ürün sepetteyse altında "Sepette: N adet" yazar (shop/partials/cart-controls.php). shop.js fiyat yenilenince kırtasiyeyi, fiyatı ve stoğu değiştirir.
  *
  * @var array $product ShopService::catalog() kaydı: id, name, category_name, image_url, price, store_id, store_name, stock, seller_count
  * @var array<string, int> $cartQuantities "ürün:kırtasiye" => sepetteki adet

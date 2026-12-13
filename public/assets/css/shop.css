@@ -448,15 +448,67 @@
     font-weight: 800;
 }
 
-.shop-qty-card {
-    width: 100%;
-    justify-content: space-between;
-    padding: .2rem;
+/* Sepete eklemeden önce adet seçimi: − adet + ve "Sepete ekle" yan yana */
+.shop-add-form {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
 }
 
-.shop-qty-card .shop-qty-btn {
+.shop-add-form .js-stock-add {
+    flex: 1 1 auto;
+    white-space: nowrap;
+}
+
+.shop-qty-picker {
+    flex: 0 0 auto;
+    padding: .15rem;
+}
+
+.shop-qty-picker .shop-qty-btn {
+    width: 2.2rem;
+    height: 2.2rem;
+}
+
+.shop-qty-input {
     width: 2.4rem;
-    height: 2.4rem;
+    border: 0;
+    background: transparent;
+    color: var(--shop-ink);
+    font-weight: 800;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+.shop-qty-input::-webkit-inner-spin-button,
+.shop-qty-input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+.shop-qty-input:focus-visible {
+    outline: 2px solid var(--shop-teal) !important;
+    outline-offset: 1px;
+    border-radius: 6px;
+}
+
+.shop-qty-input:disabled {
+    color: #b8c4be;
+}
+
+.shop-in-cart {
+    display: block;
+    margin-top: .4rem;
+    color: var(--shop-teal);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+/* Sepette onaylanmamış değişiklik varken (aria-busy) tutarlar soluk; sipariş düğmesi kapalıdır. */
+.shop-cart-panel[aria-busy="true"] .shop-cart-item-total,
+.shop-cart-panel[aria-busy="true"] #cart-total {
+    opacity: .7;
 }
 
 .shop-card-cart [aria-busy="true"] {
@@ -571,7 +623,7 @@
 
 .shop-offer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(150px, 200px);
+    grid-template-columns: minmax(0, 1fr) auto minmax(250px, 280px);
     gap: 1rem;
     align-items: center;
     padding: 1rem;
