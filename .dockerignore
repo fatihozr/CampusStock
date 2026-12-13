@@ -28,3 +28,4 @@ phpstan.neon.dist
 phpunit.xml.dist
 Dockerfile
 render.yaml
+yedek-*.sql

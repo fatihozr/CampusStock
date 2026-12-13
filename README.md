@@ -115,6 +115,17 @@ Depoda bir `Dockerfile` (PHP 8.2 ve Apache) ile bir `render.yaml` bulunur. Rende
 
 Render kullanılamazsa yedek plan şudur: aynı imaj Docker'ı olan herhangi bir sunucuda `docker build -t campusstock .` ve `docker run -p 8080:8080 --env-file .env campusstock` ile çalıştırılabilir, ya da yerel başlatma adımları izlenir.
 
+### Veritabanı yedeği
+
+Supabase ücretsiz planında indirilebilir otomatik yedek bulunmaz. Teslimden ve sunumdan önce elle yedek alın. Bağlantı adresi Supabase panelinde **Connect → Session pooler** altındadır. Şifre adreste değil, komut sorduğunda girilir:
+
+```bash
+pg_dump "postgresql://postgres.<proje-kimliği>@aws-0-<bölge>.pooler.supabase.com:5432/postgres" \
+  --schema=public --no-owner --no-privileges -f yedek-$(date +%Y%m%d).sql
+```
+
+Yedek dosyası kişisel veri içerir. Depoya eklenmez ve paylaşılmaz. Geri yükleme için boş bir Supabase projesinde SQL Editor kullanılır ya da `psql -f yedek-....sql` çalıştırılır. Ardından `database/supabase/` altındaki fonksiyon betikleri sırayla yeniden çalıştırılır.
+
 ## Testler
 
 ```bash
