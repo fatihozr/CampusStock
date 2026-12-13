@@ -145,6 +145,39 @@ final class StudentLandingTest extends TestCase
         $this->assertMatchesRegularExpression('#href="' . preg_quote(base_url('shop'), '#') . '" aria-current="page"#', $shopHtml);
     }
 
+    #[TestDox('Hesap menüsü: üstte baş harfli avatar, ad ve e-posta; başvuru ayrı grupta; çıkış en altta; menü düğmenin 8px altında')]
+    public function testAccountMenuLayout(): void
+    {
+        Auth::login(self::usersByRole()['uye']);
+        $student = ['first_name' => 'ilknur', 'last_name' => 'ışık <b>', 'email' => 'ilknur@example.com'] + Auth::user();
+        [$html, $warnings] = self::renderPageStart($student, '/shop');
+        Auth::logout();
+
+        $this->assertSame([], $warnings);
+        // Türkçe baş harfler (i → İ, ı → I); ad kaçışlı
+        $this->assertMatchesRegularExpression('#<span class="student-menu-avatar" aria-hidden="true">İI</span>#u', $html);
+        $this->assertStringContainsString('<strong class="student-menu-name">ilknur ışık &lt;b&gt;</strong>', $html);
+        $this->assertStringContainsString('<small class="student-menu-email">ilknur@example.com</small>', $html);
+        $this->assertStringContainsString('data-bs-offset="0,8"', $html);
+        // Sıra: başlık, | Üniversitem, E-posta | Kırtasiye başvurusu | Çıkış (gruplar arasında çizgi)
+        preg_match_all('#<hr class="dropdown-divider">|>\s*<i class="bi [^"]+"[^>]*></i>\s*([^<]+?)\s*<#u', (string)strstr($html, 'student-menu-header'), $m);
+        $order = array_map(fn (string $all, string $label): string => $label !== '' ? $label : '|', $m[0], $m[1]);
+        $this->assertSame(['|', 'Üniversitem', 'E-posta ayarları', '|', 'Kırtasiye başvurusu', '|', 'Çıkış yap'], $order);
+        $this->assertStringContainsString('dropdown-item student-menu-logout', $html);
+        // Menü açıkken düğme Mağaza düğmesindeki açık yeşil stili alır
+        $this->assertMatchesRegularExpression('#\.student-nav \.dropdown-toggle\.show,#', self::source('public/assets/css/student.css'));
+    }
+
+    #[TestDox('Sepet adedi tek istekte yazılır (birincil anahtar üzerinde upsert); sepet kimliği aynı istekte bir kez okunur')]
+    public function testCartRepositoryWritesQuantityInOneRequest(): void
+    {
+        $repo = self::source('app/Repositories/SupabaseCartRepository.php');
+        $this->assertStringContainsString("->upsert('sepet_urun', [", $repo);
+        $this->assertStringContainsString("'kullanici_id,sepet_id,urun_id,kirtasiye_id', false);", $repo);
+        $this->assertStringNotContainsString("->update('sepet_urun'", $repo);
+        $this->assertStringContainsString('return $this->cartIds[$userId] = $cartId;', $repo);
+    }
+
     #[TestDox('Aynı sayfayı (ör. /account/email) açan yönetici panel düzeninde kalır: kenar menü var, öğrenci üst çubuğu yok')]
     public function testManagerKeepsPanelLayout(): void
     {

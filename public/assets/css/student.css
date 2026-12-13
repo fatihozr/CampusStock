@@ -58,19 +58,121 @@
     font-weight: 650;
 }
 
-/* Bulunulan sayfa: renk tek başına değil, aria-current da işaretler. */
+/* Bulunulan sayfa: renk tek başına değil, aria-current da işaretler. Hesap menüsü açıkken
+   (Bootstrap .show) düğme koyu gri yerine aynı açık yeşil stili alır. */
 .student-nav .btn[aria-current="page"],
-.student-nav .btn.is-active {
+.student-nav .btn.is-active,
+.student-nav .dropdown-toggle.show,
+.student-nav .dropdown-toggle:active {
     border-color: var(--student-teal) !important;
     background: var(--student-mint);
     color: var(--student-teal);
 }
 
-.student-nav .dropdown-item.active,
-.student-nav .dropdown-item:active {
+/* Hesap menüsü: beyaz kart, üstte avatar ve kimlik, gruplar ince çizgiyle ayrılır. */
+.student-menu {
+    --student-menu-muted: #6b7a73;
+    width: 260px;
+    padding: .4rem;
+    border: 1px solid #e3e9e5;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(32, 48, 43, .12);
+}
+
+.student-menu-header {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .55rem .6rem .45rem;
+}
+
+.student-menu-avatar {
+    display: grid;
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--student-mint);
+    color: var(--student-teal);
+    font-size: .95rem;
+    font-weight: 800;
+}
+
+.student-menu-identity {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+}
+
+.student-menu-name {
+    color: var(--student-ink);
+    font-size: .95rem;
+    line-height: 1.25;
+}
+
+.student-menu-email {
+    overflow: hidden;
+    color: var(--student-menu-muted);
+    font-size: .78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.student-menu .dropdown-divider {
+    margin: .35rem .2rem;
+    border-color: #edf1ee;
+}
+
+.student-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .5rem .6rem;
+    border-radius: 8px;
+    color: var(--student-ink);
+    font-size: .92rem;
+}
+
+/* İkonlar aynı genişlikte: metinler aynı hizadan başlar. */
+.student-menu .dropdown-item i {
+    width: 1.1rem;
+    margin: 0 !important;
+    color: var(--student-menu-muted);
+    font-size: 1rem;
+    text-align: center;
+}
+
+.student-menu .dropdown-item:hover,
+.student-menu .dropdown-item:focus-visible,
+.student-menu .dropdown-item.active {
     background: var(--student-mint);
     color: var(--student-teal);
 }
+
+.student-menu .dropdown-item:hover i,
+.student-menu .dropdown-item:focus-visible i,
+.student-menu .dropdown-item.active i {
+    color: var(--student-teal);
+}
+
+.student-menu .student-menu-logout,
+.student-menu .student-menu-logout i {
+    color: #c2412d;
+}
+
+.student-menu .student-menu-logout:hover,
+.student-menu .student-menu-logout:focus-visible {
+    background: #fdecea;
+    color: #a83322;
+}
+
+.student-menu .student-menu-logout:hover i,
+.student-menu .student-menu-logout:focus-visible i {
+    color: #a83322;
+}
+
 
 /* Telefonda yalnızca ikon görünür; metin ekran okuyucu için kalır. */
 @media (max-width: 575.98px) {

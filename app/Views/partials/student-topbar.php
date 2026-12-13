@@ -18,16 +18,25 @@ if ($topbarBase !== '/' && $topbarBase !== '.' && str_starts_with($topbarUri, $t
 }
 $topbarPath = '/' . trim($topbarUri, '/');
 $topbarIsCurrent = static fn (string $prefix): bool => $topbarPath === $prefix || str_starts_with($topbarPath, $prefix . '/');
-$topbarMenu = [
-    ['/account/university', 'bi-mortarboard', 'Üniversitem'],
-    ['/store-application', 'bi-shop-window', 'Kırtasiye başvurusu'],
-    ['/account/email', 'bi-envelope', 'E-posta ayarları'],
+// Hesap menüsü iki grup: hesap ayarları ve kırtasiye başvurusu (ayrı iş). Çıkış en altta.
+$topbarMenuGroups = [
+    [
+        ['/account/university', 'bi-mortarboard', 'Üniversitem'],
+        ['/account/email', 'bi-envelope', 'E-posta ayarları'],
+    ],
+    [
+        ['/store-application', 'bi-shop-window', 'Kırtasiye başvurusu'],
+    ],
 ];
 $topbarMenuActive = false;
-foreach ($topbarMenu as [$topbarHref]) {
+foreach (array_merge(...$topbarMenuGroups) as [$topbarHref]) {
     $topbarMenuActive = $topbarMenuActive || $topbarIsCurrent($topbarHref);
 }
 $topbarName = trim((string)($currentUser['first_name'] ?? ''));
+$topbarFullName = trim($topbarName . ' ' . trim((string)($currentUser['last_name'] ?? '')));
+// Avatar: adın ve soyadın baş harfleri (Türkçe büyük harf: i → İ).
+$topbarInitial = static fn (string $word): string => mb_strtoupper(str_replace(['i', 'ı'], ['İ', 'I'], mb_substr($word, 0, 1)), 'UTF-8');
+$topbarInitials = implode('', array_map($topbarInitial, array_slice(preg_split('/\s+/u', $topbarFullName, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 2)));
 ?>
 <header class="student-topbar">
     <a class="student-brand" href="<?= e(base_url('shop')) ?>" aria-label="CampusStock kampüs mağazası">
@@ -43,28 +52,36 @@ $topbarName = trim((string)($currentUser['first_name'] ?? ''));
         </a>
         <div class="dropdown">
             <button class="btn btn-light border dropdown-toggle<?= $topbarMenuActive ? ' is-active' : '' ?>" type="button"
-                    id="student-account-menu" data-bs-toggle="dropdown" aria-expanded="false">
+                    id="student-account-menu" data-bs-toggle="dropdown" data-bs-offset="0,8" aria-expanded="false">
                 <i class="bi bi-person-circle" aria-hidden="true"></i><span class="visually-hidden">Hesap menüsü: </span><span class="student-nav-label"><?= e($topbarName !== '' ? $topbarName : 'Hesabım') ?></span>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="student-account-menu">
-                <?php if (!empty($currentUser['email'])): ?>
-                    <li><span class="dropdown-item-text small text-muted"><?= e($currentUser['email']) ?></span></li>
-                    <li><hr class="dropdown-divider"></li>
-                <?php endif; ?>
-                <?php foreach ($topbarMenu as [$topbarHref, $topbarIcon, $topbarLabel]): ?>
-                    <li>
-                        <?php if ($topbarIsCurrent($topbarHref)): ?>
-                            <a class="dropdown-item active" href="<?= e(base_url(ltrim($topbarHref, '/'))) ?>" aria-current="page">
-                        <?php else: ?>
-                            <a class="dropdown-item" href="<?= e(base_url(ltrim($topbarHref, '/'))) ?>">
+            <ul class="dropdown-menu dropdown-menu-end student-menu" aria-labelledby="student-account-menu">
+                <li class="student-menu-header">
+                    <span class="student-menu-avatar" aria-hidden="true"><?= e($topbarInitials !== '' ? $topbarInitials : '?') ?></span>
+                    <span class="student-menu-identity">
+                        <strong class="student-menu-name"><?= e($topbarFullName !== '' ? $topbarFullName : 'Hesabım') ?></strong>
+                        <?php if (!empty($currentUser['email'])): ?>
+                            <small class="student-menu-email"><?= e($currentUser['email']) ?></small>
                         <?php endif; ?>
-                            <i class="bi <?= e($topbarIcon) ?> me-2" aria-hidden="true"></i><?= e($topbarLabel) ?>
-                        </a>
-                    </li>
+                    </span>
+                </li>
+                <?php foreach ($topbarMenuGroups as $topbarGroup): ?>
+                    <li><hr class="dropdown-divider"></li>
+                    <?php foreach ($topbarGroup as [$topbarHref, $topbarIcon, $topbarLabel]): ?>
+                        <li>
+                            <?php if ($topbarIsCurrent($topbarHref)): ?>
+                                <a class="dropdown-item active" href="<?= e(base_url(ltrim($topbarHref, '/'))) ?>" aria-current="page">
+                            <?php else: ?>
+                                <a class="dropdown-item" href="<?= e(base_url(ltrim($topbarHref, '/'))) ?>">
+                            <?php endif; ?>
+                                <i class="bi <?= e($topbarIcon) ?>" aria-hidden="true"></i><?= e($topbarLabel) ?>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
                 <?php endforeach; ?>
                 <li><hr class="dropdown-divider"></li>
                 <li>
-                    <?php $logoutButtonClass = 'dropdown-item text-danger'; $logoutLabel = 'Çıkış yap'; $logoutFormClass = 'm-0'; include __DIR__ . '/logout-form.php'; ?>
+                    <?php $logoutButtonClass = 'dropdown-item student-menu-logout'; $logoutLabel = 'Çıkış yap'; $logoutFormClass = 'm-0'; include __DIR__ . '/logout-form.php'; ?>
                 </li>
             </ul>
         </div>
