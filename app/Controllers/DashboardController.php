@@ -83,6 +83,8 @@ class DashboardController
                 'monthlySummary'    => ['month' => date('Y-m'), 'total_orders_count' => 0, 'total_revenue' => 0],
                 'recentActivities'  => [],
                 'criticalStocks'    => [],
+                'todayOrders'       => [],
+                'topProducts'       => [],
             ]);
             return;
         }

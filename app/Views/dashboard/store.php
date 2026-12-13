@@ -110,6 +110,15 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                 </div>
             </div>
 
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-xl-8">
+                    <?php include __DIR__ . '/partials/today-orders.php'; ?>
+                </div>
+                <div class="col-12 col-xl-4">
+                    <?php include __DIR__ . '/partials/top-products.php'; ?>
+                </div>
+            </div>
+
             <div class="row g-4">
                 <div class="col-12 col-xl-8">
                     <section class="ds-card h-100" aria-labelledby="movement-heading">
@@ -150,9 +159,12 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                             <?php if ($criticalStocks): ?>
                                 <ul class="list-group list-group-flush">
                                     <?php foreach ($criticalStocks as $stock): ?>
-                                        <li class="list-group-item px-0 d-flex justify-content-between gap-3">
-                                            <span><?= e($stock['name']) ?></span>
-                                            <span class="text-danger fw-semibold"><?= e($stock['current_stock']) ?> / <?= e((string)$criticalThreshold) ?></span>
+                                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-3">
+                                            <span>
+                                                <?= e($stock['name']) ?>
+                                                <span class="d-block small text-danger fw-semibold">Stok <?= e($stock['current_stock']) ?> / <?= e((string)$criticalThreshold) ?></span>
+                                            </span>
+                                            <a href="<?= e(base_url('products/detail?id=' . (int)$stock['id'] . '&store_id=' . (int)$selectedStoreId . '#stockInModal')) ?>" class="btn btn-sm btn-outline-primary text-nowrap" aria-label="<?= e($stock['name']) ?> için stok girişi yap">Stok gir</a>
                                         </li>
                                     <?php endforeach; ?>
                                 </ul>

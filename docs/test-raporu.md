@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 220 dosya temiz |
+| Söz dizimi (`composer lint`) | 223 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 241 test, 799 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 245 test, 812 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -173,3 +173,12 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Başarılı | Üniversite süzgeci | Yalnızca o üniversitenin kırtasiyeleri; kırtasiyesi yoksa boş durum |
 | Hatalı girdi | `2026-13`, `13.2026`, `abc`, `0` | `month` / `university_id` alan hatası; pano bu ayı uyarıyla gösterir |
 | Ekran | Pano | Etiketli süzgeç, tablo, `role="img"` grafik; PHP uyarısı yok |
+
+## KAdmin panosu (`tests/Feature/StoreDashboardTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Bugünkü siparişler | Yalnızca o kırtasiyenin bugünkü siparişleri; "Hazırlanıyor" önce |
+| Kural | En çok satanlar | Seçilen ayın iptal edilmemiş siparişleri, adede göre, en fazla 5; başka aydaki satış girmez |
+| Hatalı girdi | Ürün satış toplamında `2026-13` | Hata, sorgu çalışmaz |
+| Ekran | Pano ve boş pano | Sipariş bağlantısı, "Stok gir" bağlantısı (`#stockInModal`), boş durumlar; PHP uyarısı yok |

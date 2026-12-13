@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\OrderStatus;
 use App\Enums\ReturnStatus;
 use App\Models\Category;
 use App\Models\Customer;
@@ -24,6 +25,7 @@ final class DashboardService
     public const TREND_MONTHS = 3;
     public const SEARCH_LIMIT = 8;
     public const SEARCH_MIN_LENGTH = 2;
+    public const TOP_PRODUCT_LIMIT = 5;
 
     public function __construct(
         private readonly Product $products = new Product(),
@@ -128,19 +130,61 @@ final class DashboardService
 
     /**
      * @param string|null $month "YYYY-MM"; null ise içinde bulunulan ay
-     * @return array{stats: array<string, int>, monthlySummary: array, recentActivities: list<array<string, mixed>>, criticalStocks: array}
+     * @return array{stats: array<string, int>, monthlySummary: array, recentActivities: list<array<string, mixed>>, criticalStocks: array,
+     *               todayOrders: list<array<string, mixed>>, topProducts: list<array{product_id: int, name: ?string, total_sold_qty: float, total_revenue: float}>}
      */
     public function storeOverview(int $storeId, ?string $month): array
     {
+        $storeProducts = $this->products->getAll(['store_id' => $storeId]);
+        $monthlySummary = $this->orderSummary->getMonthlySummary($month, $storeId);
+
         return [
             'stats' => [
-                'total_stock_items' => count($this->products->getAll(['store_id' => $storeId])),
+                'total_stock_items' => count($storeProducts),
                 'critical_stock'    => $this->products->getCriticalStockCount($storeId),
             ],
-            'monthlySummary'   => $this->orderSummary->getMonthlySummary($month, $storeId),
+            'monthlySummary'   => $monthlySummary,
             'recentActivities' => $this->recentActivities($storeId),
             'criticalStocks'   => $this->products->getCriticalStock(self::CRITICAL_LIST_LIMIT, $storeId),
+            'todayOrders'      => $this->todayOrders($storeId),
+            'topProducts'      => $this->topProducts($storeId, $monthlySummary['month'], $storeProducts),
         ];
+    }
+
+    /**
+     * Kırtasiyenin bugünkü (İstanbul günü) siparişleri: hazırlanması gerekenler önce, sonra en yeni.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function todayOrders(int $storeId): array
+    {
+        $orders = $this->orderSummary->getAll([
+            'store_id'           => $storeId,
+            'date_start'         => date('Y-m-d'),
+            'date_end_exclusive' => date('Y-m-d', strtotime('+1 day')),
+        ]);
+        $waiting = OrderStatus::Preparing->value;
+        usort($orders, static fn (array $a, array $b): int
+            => [$b['order_status'] === $waiting, $b['created_at']] <=> [$a['order_status'] === $waiting, $a['created_at']]);
+        return $orders;
+    }
+
+    /**
+     * Ayın en çok satan ürünleri (adede göre; iptaller hariç). Ürün adı kırtasiyenin ürün listesinden;
+     * artık satılmayan ürünün adı null olur.
+     *
+     * @param list<array<string, mixed>> $storeProducts
+     * @return list<array{product_id: int, name: ?string, total_sold_qty: float, total_revenue: float}>
+     */
+    private function topProducts(int $storeId, string $month, array $storeProducts): array
+    {
+        $names = array_column($storeProducts, 'name', 'id');
+        return array_map(static fn (array $row): array => [
+            'product_id'     => $row['product_id'],
+            'name'           => isset($names[$row['product_id']]) ? (string)$names[$row['product_id']] : null,
+            'total_sold_qty' => $row['total_sold_qty'],
+            'total_revenue'  => $row['total_revenue'],
+        ], array_slice($this->orderSummary->getProductTotals($storeId, $month), 0, self::TOP_PRODUCT_LIMIT));
     }
 
     /**

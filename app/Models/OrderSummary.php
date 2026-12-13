@@ -84,12 +84,20 @@ final class OrderSummary
      * Ürün bazında satılan adet ve tutar (iptal edilen siparişler hariç), en çok satılandan başlayarak.
      * Kalemler yalnızca geçerli siparişlerin kimlikleriyle okunur (tüm tablo okunmaz).
      *
+     * @param string|null $month YYYY-MM verilirse yalnızca o ayın siparişleri
      * @return list<array{product_id:int, total_sold_qty:float, total_revenue:float}>
      */
-    public function getProductTotals(?int $storeId = null): array
+    public function getProductTotals(?int $storeId = null, ?string $month = null): array
     {
+        $start = null;
+        if ($month !== null) {
+            if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+                throw new InvalidArgumentException('Ürün satış toplamı için YYYY-MM biçiminde ay belirtilmelidir.');
+            }
+            $start = self::dayStart($month . '-01');
+        }
         $validOrderIds = [];
-        foreach ($this->allOrders(null, null, $storeId) as $order) {
+        foreach ($this->allOrders($start, $start?->modify('+1 month'), $storeId) as $order) {
             if (!self::isCancelled($order)) {
                 $validOrderIds[] = (int)$order['id'];
             }
