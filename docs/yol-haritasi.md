@@ -24,7 +24,7 @@ Tarih: 12.12.2026. Durum: öneri; onaylanınca geçerli olur.
 | 4 | Kırtasiye başvurusu | Öğrenci formu (ayrı sayfa değil, aynı ekranda açılan pencere), Genel Admin onayı ve reddi, yönetici ataması; çoklu kırtasiye seçimi hatasının düzeltilmesi | Başvuru tablosu ve fonksiyonu | Onaylanan hesap kendi panelini görüyor |
 | 5 | Paneller ✔ (main'e birleştirildi, 028d16d) | Genel Admin: üniversite, kırtasiye, stok hareketi süzme ve karşılaştırma. Kırtasiye: bugünkü siparişler, azalan stok, satış özeti | Yok | İki rol kendi işini menüden bulabiliyor |
 | 6 | Sipariş ve teslimat ✔ (main'e birleşti, 8fe9aac) | Teslim koduyla sipariş bulma, kargo firması ve takip no, öğrenciye sipariş adımları, puan ve yorum | Gerekirse fonksiyon | Sipariş verilişten teslime izlenebiliyor |
-| 7 | Sertleştirme ve teslim | Aşağıdaki açıkların kapatılması, erişilebilirlik ve hız turu, yedek, test raporu, sunum | Yok | Teslim kontrol listesi tamam |
+| 7 | Sertleştirme ve teslim ✔ (`sertlestirme-teslim`) | Aşağıdaki açıkların kapatılması, erişilebilirlik ve hız turu, yedek, test raporu, sunum | Yok | Teslim kontrol listesi (canlı yayın kullanıcıda) |
 
 Her aşama ayrı bir dalda yapılır; küçük commit'lerle ilerlenir ve `composer check` geçmeden birleştirilmez.
 
@@ -47,13 +47,10 @@ Sırayla şunlar çıkarılır: puan ve yorum, kargo takip bilgisi, panel karş�
 
 | Açık | Aşama |
 |---|---|
-| "Beni hatırla" kutusu çerez yazıyor ama çerez hiç okunmuyor; ya çalıştırılacak ya kaldırılacak | 7 (küçükse 1) |
-| Giriş denemesi sınırı uygulamada yok (Supabase'in kendi sınırı ayrıca denetlenmeli) | 7 |
-| `Content-Security-Policy` ve `Strict-Transport-Security` başlıkları yok | 7 |
-| Chart.js ve SweetAlert2 sürümü sabit değil, bütünlük kontrolü yok | 1 |
-| Kayıt formunda kişisel veri (KVKK) aydınlatma metni yok | 7 |
 | Şifremi unuttum akışı yok | Ertelendi (13.12.2026 kararı; "planlanıyor") |
-| Ürün ekleme ekranı ve `DELETE` uçları yok | 2 |
+| Mağaza (`/shop`) ve panel ürün listesi sayfalanmıyor; katalog büyüdükçe `Product::getAll` tüm `urun`+`stok` okuyup PHP'de süzüyor | Bilinen sınır (hız turu, 13.12.2026); PostgREST `limit`/`offset` ayrı iş |
+| Genel Admin panosu grafik için tüm `stok_hareket` okuyor; `/returns`, `/users`, `/customers` sayfalanmıyor | Bilinen sınır (hız turu); stok hareketleri sayfası zaten sayfalı |
+| Giriş sınırı ve CSP code-review düzeltmeleri (dosya kilidi, Cloudflare IP, `APP_URL` kökeni) | Stash'te; commit ertelendi |
 
 ## Kalite ölçütleri
 

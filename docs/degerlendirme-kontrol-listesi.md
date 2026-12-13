@@ -28,7 +28,8 @@ Bu liste dosya, rota ve geçmiş taramasına dayanır; ekranlar tek tek elle den
 ## Teslimden önce
 - [x] Temiz bir bilgisayarda README'deki adımlarla kurulum denendi (13.12.2026: boş klon; Composer/`zip` gereksinimi eklendi)
 - [ ] Canlı sunucu veya çalıştırılabilir paket hazır (altyapı hazır, yayını kullanıcı yapacak)
-- [ ] Panel formları elle denendi (bellek içi deneme sunucusunda sürüyor)
-- [x] Gereksinim belgesi ile uygulama karşılaştırıldı (işlev maddeleri ve senaryolar güncellendi; UML ayrıntısı devam ediyor)
-- [x] Test raporu güncel (288 test; temiz kurulum sonuçları eklendi)
-- [ ] Sunum hazır; mimari, veritabanı ve giriş akışı anlatılabiliyor (`notlarım/sunum-notlari.md` güncelleniyor, commit edilmez)
+- [x] Panel formları elle denendi (13.12.2026: bellek içi sunucu + CSRF'li HTTP; kategori/üniversite/kırtasiye/ürün/stok/sipariş/iade; ayrıntı test raporunda)
+- [x] Gereksinim belgesi ile uygulama karşılaştırıldı (işlev, senaryo ve UML güncellendi)
+- [x] Test raporu güncel (288 test; temiz kurulum ve panel form sonuçları)
+- [x] Sunum notları hazır (`notlarım/sunum-notlari.md`; commit edilmez); mimari, veritabanı ve giriş akışı anlatılabiliyor
+- [x] Hız turu yapıldı; büyük katalog sayfalaması bilinen sınır olarak yol haritasına yazıldı (KAdmin panosunda çift ürün okuması düzeltildi)

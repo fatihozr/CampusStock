@@ -98,7 +98,7 @@
 
 ## 10. Backend UML Sınıf ve Fonksiyon Diyagramı
 
-Aşağıdaki UML sınıf diyagramı, CampusStock backend mimarisindeki tüm katmanları (**Core/Config/Helpers**, **Services**, **Models** ve **Controllers**) ve bu sınıfların gerçek fonksiyon imzalarını göstermektedir.
+Aşağıdaki UML sınıf diyagramları, CampusStock backend'inde **sık kullanılan** çekirdek sınıfları ve **ana** public metot imzalarını özetler (**Core/Config/Helpers**, **Services**, **Models**, **Controllers**). Tam liste `app/` altındaki kaynak kodda ve uçlar `docs/api.md`'dedir; repository arayüzleri ve API denetleyicileri diyagrama alınmamıştır.
 
 ### 10.1 Çekirdek Altyapı, Güvenlik & Servis Katmanı (Core, Helpers, Services)
 

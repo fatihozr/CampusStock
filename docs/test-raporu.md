@@ -282,8 +282,22 @@ Depo GitHub'dan (`sertlestirme-teslim`) boş bir klasöre klonlandı ve README'd
 | `zip` açıkken `composer install` ve `composer check` | Söz dizimi, biçim, PHPStan ve 288 testin hepsi geçti |
 | `Dockerfile` | Composer aşaması `zip` içeren resmî `composer:2` imajında çalıştığı için aynı sorun yok (derlenmedi, okundu) |
 
+## Panel formları (13.12.2026, elle / HTTP)
+
+Bellek içi deneme sunucusu (`127.0.0.1:8020`, Supabase'e yazmadan). CSRF'li form POST; native `confirm` diyalogları atlandı. Önceki tarayıcı turunda Genel Admin girişi ve dashboard CSP doğrulandı.
+
+| Rol | Denenen | Sonuç |
+|---|---|---|
+| Genel Admin | Kategori ekle / boş ad / ürünlü silme reddi; üniversite ekle-düzenle; kırtasiye ekle; mükerrer vergi no reddi; ürün ekle / boş ad; zayıf şifre reddi; kırtasiye başvuruları sayfası | Geçti |
+| KAdmin | Stok listesi, +5 giriş, −2 çıkış, hareketler sayfası, fiyat güncelleme, sipariş listesi/detay, iadeler sayfası | Geçti |
+| Öğrenci | Mağaza, sepete ekle, Gel-Al sipariş (SIP-00003), kargolu sipariş (SIP-00004) | Geçti |
+| KAdmin | Gel-Al teslim koduyla sipariş bulma | Geçti |
+
+Bazı düzenle/sil adımlarında HTML'den kayıt kimliği çıkarılamadığı için HTTP turunda atlandı; ekleme ve doğrulama reddi yolları çalışıyor. Fazla/eksi stok çıkışı ve yanlış teslim kodunda flash metni yakalanamadı (yönlendirme); sunucu yanıtı 302 ve liste bozulmadı.
+
 ## Testlerin kapsamadıkları (7. aşama)
 
 - `Dockerfile` bu bilgisayarda derlenmedi (Docker kurulu değil). İlk Render kurulumunda `/api/health` ve giriş elle denenmelidir.
-- CSP'nin tarayıcıda hiçbir dosyayı engellemediği (geliştirici araçları konsolu) her sayfa türünde elle kontrol edilmelidir: ana sayfa, giriş, kayıt, mağaza, Siparişlerim, panel panosu (Chart.js).
-- 375 px genişlik ve klavyeyle kullanım bu aşamada yalnızca statik olarak tarandı (etiketsiz alan, `alt`, 375 px'ten geniş sabit genişlik); tarayıcıda elle denenmelidir.
+- CSP'nin tarayıcıda hiçbir dosyayı engellemediği her sayfa türünde (ana sayfa, kayıt, mağaza, Siparişlerim, Chart.js panosu) konsoldan bir kez daha bakılmalıdır.
+- 375 px genişlik ve klavyeyle kullanım bu aşamada ağırlıklı olarak statik tarandı; telefonda son bir geçiş önerilir.
+- Büyük katalogda mağaza ve panel ürün listesi sayfalanmıyor (yol haritasında bilinen sınır).
