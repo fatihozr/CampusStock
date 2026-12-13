@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 238 dosya temiz |
+| Söz dizimi (`composer lint`) | 244 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 273 test, 853 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 288 test, 934 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -231,3 +231,47 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Yetkisiz | Başka öğrencinin siparişi, KAdmin | `404` (siparişin varlığı söylenmez), `403`; API'de oturumsuz `401` |
 | API | `PUT`/`DELETE /api/v1/orders/{id}/items/{productId}/review`, `GET /api/v1/products/{id}/reviews` | `200`; hatalı yol `400`; hatalı puan ve `true` `422` `errors.rating`; 501 karakterlik yorum `422` `errors.comment` |
 | Ekran | Siparişlerim ve ürün sayfası | `fieldset`/`legend`'lı 5 seçenekli puan, etiketli yorum, CSRF; puandan sonra yıldızlar ve silme formu; yorumlar kaçışlı; puan yoksa boş durum; okunamadıysa uyarı |
+
+## Güvenlik başlıkları (`tests/Feature/SecurityHeadersTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Kural | Content-Security-Policy | Betik yalnızca site, istek nonce'u ve jsDelivr'den; `unsafe-eval` ve satır içi betik izni yok; `object-src 'none'`, `frame-ancestors 'self'`, `form-action 'self'` |
+| Kural | Ürün görseli kökeni | Yalnızca Supabase adresinin şema + alan adı; yol ve sorgudaki anahtar başlığa yazılmaz; bozuk adreste boş |
+| Kural | HSTS | Yalnızca HTTPS'te `max-age=31536000; includeSubDomains`; `nosniff` ve `SAMEORIGIN` her zaman |
+| Ekran | Importmap | Başlıktaki nonce'u taşır; nonce istek boyunca aynı |
+| Elle | `php -S` ile `/login` | `Content-Security-Policy` başlığı geliyor, importmap nonce'u başlıktakiyle aynı, `/public/assets/js/app.js` 200 |
+
+## Giriş denemesi sınırı (`tests/Feature/LoginThrottleTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Hatalı durum | Aynı e-posta ve IP'den 5 hatalı giriş | 4 hata bekletmez; 5.'den sonra en eski deneme pencereden çıkana kadar bekletir; süre dolunca açılır |
+| Kural | E-postayı büyük harf ve boşlukla yazmak | Aynı sayaç; sınır atlatılamaz |
+| Kural | Başka IP, başka e-posta | Kilitten etkilenmez |
+| Başarılı | Doğru şifre | Sayaç silinir; dosya adı SHA-256, içinde e-posta yok |
+| Kural | İstemci IP'si | Varsayılan `REMOTE_ADDR`; `X-Forwarded-For` yalnızca `TRUST_PROXY` açıkken ve son değeri; geçersiz IP'de `REMOTE_ADDR` |
+| API | Web ve API girişi | İkisi de şifreyi Supabase'e göndermeden önce sınırı sorar; API `429` ve `Retry-After` |
+| Elle | `php -S` ile var olmayan hesaba 6 kez `POST /api/v1/auth/login` | 5 kez `401`, 6.'da `429` ve `Retry-After: 899` |
+
+## Aydınlatma metni ve kayıt onayı (`tests/Feature/PrivacyNoticeTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Hatalı girdi | Onay yok, boş, `"0"`, `"false"`, `"evet"`, dizi | `422`, yalnızca `errors.privacy_consent`; hesap açılmaz |
+| Başarılı | JSON `true` veya form değeri `"1"` | Hesap açılır |
+| Ekran | `GET /kvkk` | Herkese açık, tek `h1`, PHP uyarısı yok; tam kart numarası ve CVV'nin saklanmadığı ve hukuki sebep yazıyor |
+| Ekran | Kayıt formu ve ana sayfa | Zorunlu, etiketli onay kutusu; `/kvkk` bağlantısı; `register.js` onayı tarayıcıda da denetliyor |
+
+## Çıktı kaçırma ve etiketler (`tests/Feature/LayoutTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Güvenlik | Görünümlerde `<?= base_url(` / `<?= asset(` | Hiç yok; adresler `e()` ile basılıyor (27 görünüm düzeltildi) |
+| Ekran | Panel arama kutusu, stok süzgeçleri | Ekran okuyucu etiketi (`visually-hidden`) var |
+
+## Testlerin kapsamadıkları (7. aşama)
+
+- `Dockerfile` bu bilgisayarda derlenmedi (Docker kurulu değil). İlk Render kurulumunda `/api/health` ve giriş elle denenmelidir.
+- CSP'nin tarayıcıda hiçbir dosyayı engellemediği (geliştirici araçları konsolu) her sayfa türünde elle kontrol edilmelidir: ana sayfa, giriş, kayıt, mağaza, Siparişlerim, panel panosu (Chart.js).
+- 375 px genişlik ve klavyeyle kullanım bu aşamada yalnızca statik olarak tarandı (etiketsiz alan, `alt`, 375 px'ten geniş sabit genişlik); tarayıcıda elle denenmelidir.
