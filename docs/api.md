@@ -148,8 +148,8 @@ Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CS
   }
 }
 ```
-- **Hatalar:** Geçersiz değerde `422` ve `errors` (ör. `"from": "Başlangıç tarihi YYYY-AA-GG biçiminde geçerli bir tarih olmalıdır."`, bitiş başlangıçtan önceyse `errors.to`). Sayfa sayısını aşan `page` boş liste döner.
-- **Web:** `GET /products/movements` aynı parametreleri alır. Geçersiz süzgeçte sayfa süzgeçsiz listeyi bir uyarıyla gösterir.
+- **Hatalar:** Geçersiz değerde `422` ve `errors` (ör. `"from": "Başlangıç tarihi YYYY-AA-GG biçiminde geçerli bir tarih olmalıdır."`, bitiş başlangıçtan önceyse `errors.to`). Sayfa sayısını aşan `page` son sayfayı döner (yanıttaki `page` buna göre düzelir).
+- **Web:** `GET /products/movements` aynı parametreleri alır. Geçersiz süzgeçte yalnızca hatalı alan atılır; kırtasiye ve doğru girilen alanlar korunur, uyarı gösterilir. Tarayıcı da bitiş tarihinin başlangıçtan önce seçilmesini engeller.
 
 ---
 

@@ -19,8 +19,8 @@ $pageUrl = static function (int $page) use ($pagination): string {
     );
     return base_url($pagination['path'] . ($query !== [] ? '?' . http_build_query($query) : ''));
 };
-$current = $pagination['page'];
-$last = $pagination['page_count'];
+$last = max(1, $pagination['page_count']);
+$current = min(max(1, $pagination['page']), $last); // sınır dışı sayfa ters aralık çizmesin
 ?>
 <?php if ($last > 1): ?>
 <nav aria-label="Sayfalar" class="mt-3">

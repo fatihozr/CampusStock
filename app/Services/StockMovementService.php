@@ -68,6 +68,12 @@ final class StockMovementService
 
         $filter = new StockMovementFilter($storeId, $productId, $direction, $type, $from, $to?->modify('+1 day'));
         $result = $this->movements->findPage($filter, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
+        // Son sayfadan ötesi istenirse (ör. eski bağlantı, elle yazılan adres) son sayfa gösterilir.
+        $lastPage = max(1, (int)ceil($result['total'] / self::PER_PAGE));
+        if ($page > $lastPage) {
+            $page = $lastPage;
+            $result = $this->movements->findPage($filter, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
+        }
 
         return [
             'movements'  => $result['rows'],
@@ -82,7 +88,7 @@ final class StockMovementService
             'page'       => $page,
             'per_page'   => self::PER_PAGE,
             'total'      => $result['total'],
-            'page_count' => max(1, (int)ceil($result['total'] / self::PER_PAGE)),
+            'page_count' => $lastPage,
         ];
     }
 

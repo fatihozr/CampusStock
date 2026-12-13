@@ -154,7 +154,10 @@ class StockController
         return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
-    /** GET /products/movements: süzgeç ve sayfalama StockMovementService'te; geçersiz süzgeç mesajla süzgeçsiz listeye döner. */
+    /**
+     * GET /products/movements: süzgeç ve sayfalama StockMovementService'te. Geçersiz süzgeçte yalnızca
+     * hatalı alanlar atılır; kırtasiye ve doğru girilen alanlar korunur, hata mesajla gösterilir.
+     */
     public function movements(): void
     {
         $actor = Actor::fromAuth();
@@ -168,7 +171,7 @@ class StockController
                 $result = $service->search($actor, $_GET);
             } catch (InvalidFilter $e) {
                 $fieldErrors = $e->fieldErrors;
-                $result = $service->search($actor, []);
+                $result = $service->search($actor, array_diff_key($_GET, $fieldErrors));
             }
         } catch (DomainException $e) {
             http_response_code(403);

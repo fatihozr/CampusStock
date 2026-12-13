@@ -110,7 +110,7 @@ final class StockMovementFilterTest extends TestCase
         $this->assertSame([], array_keys(array_filter($checks, fn (bool $ok): bool => !$ok)));
     }
 
-    #[TestDox('Sayfalama: sayfa başına 25 hareket; toplam ve sayfa sayısı yanıtta, sayfa dışı istek boş liste')]
+    #[TestDox('Sayfalama: sayfa başına 25 hareket; toplam ve sayfa sayısı yanıtta, son sayfadan ötesi istenirse son sayfa döner')]
     public function testPagination(): void
     {
         for ($i = 0; $i < 30; $i++) {
@@ -121,8 +121,9 @@ final class StockMovementFilterTest extends TestCase
         $beyond = $this->service->search($this->admin, ['page' => '9']);
 
         $this->assertSame(
-            [34, 2, 25, 9, 2, 0],
-            [$first['total'], $first['page_count'], count($first['movements']), count($second['movements']), $second['page'], count($beyond['movements'])]
+            [34, 2, 25, 9, 2, 2, 9],
+            [$first['total'], $first['page_count'], count($first['movements']), count($second['movements']), $second['page'],
+                $beyond['page'], count($beyond['movements'])]
         );
         $this->assertSame([], array_intersect(array_column($first['movements'], 'id'), array_column($second['movements'], 'id')));
     }
@@ -183,6 +184,31 @@ final class StockMovementFilterTest extends TestCase
         $this->assertContains('GET /api/v1/stock-movements', self::routeKeys());
     }
 
+    #[TestDox('Sayfa: hatalı süzgeçte yalnızca hatalı alan atılır; kırtasiye ve doğru alanlar korunur, uyarı gösterilir')]
+    public function testInvalidFilterKeepsValidFields(): void
+    {
+        Auth::login(self::API_USERS['kadmin']);
+        $_GET = ['store_id' => '1', 'direction' => 'out', 'from' => '2026-02-30'];
+        ob_start();
+        try {
+            (new \App\Controllers\StockController())->movements();
+        } finally {
+            $html = (string)ob_get_clean();
+            $_GET = [];
+            Auth::logout();
+        }
+
+        $this->assertSame(
+            [true, true, true, true],
+            [
+                str_contains($html, 'Süzgeç uygulanmadı.'),
+                str_contains($html, '<option value="out" selected>'),
+                str_contains($html, '<input type="hidden" name="store_id" value="1">'),
+                str_contains($html, 'id="filter-from" name="from" value=""'),
+            ]
+        );
+    }
+
     #[TestDox('Sayfa: süzgeç alanlarının etiketi var, seçilen değerler korunur, hatalı süzgeç uyarısı ve sayfalama çizilir; boş sonuçta boş durum')]
     public function testPageRendersFiltersAndPagination(): void
     {
@@ -202,6 +228,10 @@ final class StockMovementFilterTest extends TestCase
         [$singlePageHtml] = self::renderPanelView('partials/pagination', ['pagination' => [
             'page' => 1, 'page_count' => 1, 'path' => 'products/movements', 'query' => [],
         ]]);
+        [$beyondHtml, $beyondWarnings] = self::renderPanelView('partials/pagination', ['pagination' => [
+            'page' => 100, 'page_count' => 2, 'path' => 'products/movements', 'query' => [],
+        ]]);
+        [$rangeHtml] = self::renderPanelView('stock/movements', $base + $this->service->search($this->admin, ['from' => '2026-12-01', 'to' => '2026-12-10']));
         Auth::logout();
 
         $checks = [
@@ -213,6 +243,10 @@ final class StockMovementFilterTest extends TestCase
             'sayfalama süzgeci korur' => str_contains($pagerHtml, 'aria-label="Sayfalar"')
                 && str_contains($pagerHtml, 'store_id=1&amp;direction=out&amp;page=2') && str_contains($pagerHtml, 'aria-current="page"'),
             'tek sayfada sayfalama yok' => trim($singlePageHtml) === '',
+            'sınır dışı sayfa son sayfaya iner' => $beyondWarnings === [] && str_contains($beyondHtml, 'Sayfa 2 / 2')
+                && substr_count($beyondHtml, 'class="page-link"') === 4,
+            'tarih kısıtları' => str_contains($rangeHtml, 'id="movement-filter"') && str_contains($rangeHtml, 'max="2026-12-10"')
+                && str_contains($rangeHtml, 'min="2026-12-01"') && !str_contains($rangeHtml, 'novalidate'),
             'boş durum' => str_contains($emptyHtml, 'Süzgece uyan hareket yok'),
             'hatalı süzgeç uyarısı' => str_contains($emptyHtml, 'Süzgeç uygulanmadı.'),
         ];

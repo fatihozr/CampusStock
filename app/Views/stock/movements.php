@@ -17,6 +17,7 @@ declare(strict_types=1);
  * @var list<array<string, mixed>> $stores yalnızca Genel Admin'de dolu
  * @var int|null $selectedStoreId KAdmin'in kırtasiyesi
  */
+$pageModules = ['js/movements.js'];
 include dirname(__DIR__) . '/partials/header.php';
 
 $invalid = fn (string $field): string => isset($fieldErrors[$field]) ? ' is-invalid' : '';
@@ -43,7 +44,7 @@ $clearUrl = 'products/movements' . ($selectedStoreId !== null ? '?store_id=' . (
             <section class="card border-0 shadow-sm mb-4" aria-labelledby="movement-filter-heading">
                 <div class="card-body">
                     <h2 id="movement-filter-heading" class="visually-hidden">Süzgeç</h2>
-                    <form method="GET" action="<?= e(base_url('products/movements')) ?>" class="row g-2 align-items-end" novalidate>
+                    <form method="GET" action="<?= e(base_url('products/movements')) ?>" id="movement-filter" class="row g-2 align-items-end">
                         <?php if ($selectedStoreId !== null): ?>
                             <input type="hidden" name="store_id" value="<?= e((string)$selectedStoreId) ?>">
                         <?php endif; ?>
@@ -86,11 +87,11 @@ $clearUrl = 'products/movements' . ($selectedStoreId !== null ? '?store_id=' . (
                         </div>
                         <div class="col-6 col-md-3 col-xl-2">
                             <label for="filter-from" class="form-label small fw-semibold">Başlangıç</label>
-                            <input type="date" id="filter-from" name="from" value="<?= e($filters['from'] ?? '') ?>" class="form-control form-control-sm<?= $invalid('from') ?>">
+                            <input type="date" id="filter-from" name="from" value="<?= e($filters['from'] ?? '') ?>" max="<?= e($filters['to'] ?? '') ?>" class="form-control form-control-sm<?= $invalid('from') ?>">
                         </div>
                         <div class="col-6 col-md-3 col-xl-2">
                             <label for="filter-to" class="form-label small fw-semibold">Bitiş</label>
-                            <input type="date" id="filter-to" name="to" value="<?= e($filters['to'] ?? '') ?>" class="form-control form-control-sm<?= $invalid('to') ?>">
+                            <input type="date" id="filter-to" name="to" value="<?= e($filters['to'] ?? '') ?>" min="<?= e($filters['from'] ?? '') ?>" class="form-control form-control-sm<?= $invalid('to') ?>">
                         </div>
                         <div class="col-12 col-xl-auto d-flex gap-2">
                             <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Süz</button>
