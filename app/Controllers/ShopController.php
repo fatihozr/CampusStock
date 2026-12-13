@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Enums\DeliveryType;
 use App\Enums\PaymentMethod;
 use App\Helpers\Auth;
+use App\Services\ReviewService;
 use App\Services\ShopService;
 use DomainException;
 use Throwable;
@@ -56,9 +57,18 @@ final class ShopController
             $this->redirectWithMessage($e->getMessage());
         }
 
+        // Değerlendirmeler okunamazsa ürün ve satıcılar yine gösterilir.
+        try {
+            $reviews = (new ReviewService())->forProduct($productId);
+        } catch (Throwable $e) {
+            error_log('Ürün değerlendirmeleri okunamadı: ' . $e->getMessage());
+            $reviews = null;
+        }
+
         view('shop.product', $data + $this->takeFlash() + [
             'pageTitle'   => $data['product']['name'] . ' | CampusStock',
             'currentUser' => Auth::user() ?? [],
+            'reviews'     => $reviews,
         ]);
     }
 

@@ -34,7 +34,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                 <div class="order-list">
                     <?php foreach ($orders as $order): ?>
                         <?php $titleId = 'order-title-' . (int)($order['id'] ?? 0); ?>
-                        <article class="card border-0 shadow-sm order-card" aria-labelledby="<?= e($titleId) ?>">
+                        <article id="order-<?= e((string)(int)($order['id'] ?? 0)) ?>" class="card border-0 shadow-sm order-card" aria-labelledby="<?= e($titleId) ?>">
                             <header class="order-card-header">
                                 <div>
                                     <h2 id="<?= e($titleId) ?>" class="h6 fw-bold mb-1"><?= e($order['order_no'] ?? ('#' . ($order['id'] ?? ''))) ?></h2>

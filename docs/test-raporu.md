@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 233 dosya temiz |
+| Söz dizimi (`composer lint`) | 238 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 264 test, 839 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 272 test, 851 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -218,3 +218,15 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Kural | Teslim edilmiş Gel-Al siparişi, başka öğrencinin siparişi | Kod gösterilmez; başkasının siparişi ve kodu hiç görünmez |
 | Hatalı veri | Kargo bilgisi girilmemiş kargolu sipariş, `<` içeren takip no | "—"; çıktı kaçışlı |
 | Ekran | İptal edilen sipariş, siparişi olmayan öğrenci | Adım yerine uyarı; boş durum ve mağaza bağlantısı |
+
+## Ürün puanı ve yorumu (`tests/Feature/ReviewTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Öğrenci teslim edilen siparişteki ürüne puan ve yorum verir, değiştirir, siler | Satırda puan, kırpılmış yorum ve tarih; boş yorum `null`; silince üçü de `null`; ikinci silme `404` |
+| Başarılı | Ürün sayfası verisi (12 puan) | Ortalama bir ondalık, sayı 12, en yeni 10 yorum; yazar "Ali K.", kırtasiye adıyla |
+| Hatalı girdi | Puan `0`, `6`, `2.5`, metin, boş; 501 karakterlik veya metin olmayan yorum | `422`, hatalı alan adıyla (`rating`, `comment`); kayıt değişmez |
+| Kural | Teslim edilmemiş sipariş, siparişte olmayan ürün | `422`, `404` |
+| Yetkisiz | Başka öğrencinin siparişi, KAdmin | `404` (siparişin varlığı söylenmez), `403`; API'de oturumsuz `401` |
+| API | `PUT`/`DELETE /api/v1/orders/{id}/items/{productId}/review`, `GET /api/v1/products/{id}/reviews` | `200`; hatalı yol `400`; hatalı puan `422` `errors.rating` |
+| Ekran | Siparişlerim ve ürün sayfası | `fieldset`/`legend`'lı 5 seçenekli puan, etiketli yorum, CSRF; puandan sonra yıldızlar ve silme formu; yorumlar kaçışlı; puan yoksa boş durum; okunamadıysa uyarı |

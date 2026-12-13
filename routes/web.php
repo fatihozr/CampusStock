@@ -21,6 +21,7 @@ use App\Controllers\StoreApplicationController;
 // API Controllers
 use App\Controllers\Api\ProductApiController;
 use App\Controllers\Api\CartApiController;
+use App\Controllers\Api\ReviewApiController;
 use App\Controllers\Api\ShopApiController;
 use App\Controllers\Api\CategoryApiController;
 use App\Controllers\Api\CustomerApiController;
@@ -50,6 +51,8 @@ Router::get('/account/university', [AccountController::class, 'university']);
 Router::post('/account/university', [AccountController::class, 'updateUniversity']);
 Router::get('/account/orders', [AccountController::class, 'orders']);
 Router::post('/account/orders/{id}/returns', [AccountController::class, 'requestReturn']);
+Router::post('/account/orders/{id}/reviews', [AccountController::class, 'saveReview']);
+Router::post('/account/orders/{id}/reviews/delete', [AccountController::class, 'deleteReview']);
 
 // Herkese açık ana sayfa: oturum gerekmez; oturum açmış kullanıcıya "Panele git" bağlantısı gösterilir.
 Router::get('/', [HomeController::class, 'index']);
@@ -208,6 +211,9 @@ Router::post('/api/v1/cart/checkout', [CartApiController::class, 'checkout']);
 
 // Öğrenci mağazası: ürünü stokta tutan kampüs kırtasiyeleri, fiyata göre artan
 Router::get('/api/v1/products/{id}/stores', [ShopApiController::class, 'productStores']);
+Router::get('/api/v1/products/{id}/reviews', [ReviewApiController::class, 'productReviews']);
+Router::put('/api/v1/orders/{id}/items/{productId}/review', [ReviewApiController::class, 'save']);
+Router::delete('/api/v1/orders/{id}/items/{productId}/review', [ReviewApiController::class, 'destroy']);
 
 // Kırtasiye başvuruları
 Router::get('/api/v1/store-applications', [StoreApplicationApiController::class, 'index']);

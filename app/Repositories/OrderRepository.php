@@ -58,7 +58,8 @@ interface OrderRepository
     public function findAll(array $filters, int $limit, int $offset): array;
 
     /**
-     * Sipariş kalemleri: order_id, product_id, product_name, quantity, unit_price, line_total, image_url. Ürün bulunamazsa product_name null olur.
+     * Sipariş kalemleri: order_id, product_id, product_name, quantity, unit_price, line_total, image_url,
+     * rating (1-5), comment, reviewed_at. Ürün bulunamazsa product_name, değerlendirme yoksa son üçü null olur.
      *
      * @return list<array<string, mixed>>
      */
@@ -79,6 +80,20 @@ interface OrderRepository
      * @param string|null $managerId KAdmin kimliği; Genel Admin için null
      */
     public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void;
+
+    /** Sipariş satırının puanını ve yorumunu yazar (siparis_detay.puan, yorum, yorum_tarihi = şimdi). */
+    public function saveReview(int $orderId, int $productId, int $rating, ?string $comment): void;
+
+    /** Sipariş satırının puanını, yorumunu ve yorum tarihini siler (null yapar). */
+    public function deleteReview(int $orderId, int $productId): void;
+
+    /**
+     * Ürüne verilmiş puanlar, en yeniden eskiye: rating, comment, reviewed_at, student_name, store_name.
+     * Öğrenci veya kırtasiye bulunamazsa adı null'dır.
+     *
+     * @return list<array{rating: int, comment: ?string, reviewed_at: ?string, student_name: ?string, store_name: ?string}>
+     */
+    public function productReviews(int $productId): array;
 
     /**
      * Raporlar için hafif sipariş satırları, en yeniden eskiye: id, student_name, store_id,

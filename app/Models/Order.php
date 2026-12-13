@@ -201,6 +201,22 @@ class Order
         $this->repository->ship($id, $carrier, $trackingNo, $estimatedDelivery, $managerId);
     }
 
+    public function saveReview(int $orderId, int $productId, int $rating, ?string $comment): void
+    {
+        $this->repository->saveReview($orderId, $productId, $rating, $comment);
+    }
+
+    public function deleteReview(int $orderId, int $productId): void
+    {
+        $this->repository->deleteReview($orderId, $productId);
+    }
+
+    /** @return list<array{rating: int, comment: ?string, reviewed_at: ?string, student_name: ?string, store_name: ?string}> */
+    public function productReviews(int $productId): array
+    {
+        return $this->repository->productReviews($productId);
+    }
+
     /** @return list<int> */
     private static function positiveIds(mixed $ids): array
     {

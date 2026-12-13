@@ -331,3 +331,28 @@
     font-weight: 700;
     letter-spacing: .08em;
 }
+
+/* Puan ve yorum (account/partials/review-form.php) */
+.review-stars {
+    color: #b7791f;
+    letter-spacing: .1em;
+}
+
+.review-comment {
+    margin-left: .35rem;
+    color: #5d6b66;
+    font-style: italic;
+}
+
+.review-rating {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.review-rating legend {
+    width: 100%;
+}

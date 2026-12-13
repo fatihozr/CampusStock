@@ -321,7 +321,7 @@ final class ReturnAndOrderStatusTest extends TestCase
     {
         $statusHtml = self::renderReturnItem(['id' => 10], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], 'Talep edildi');
         $this->assertTrue(
-            str_contains($statusHtml, 'İade: Talep edildi') && !str_contains($statusHtml, '<form') && !str_contains($statusHtml, 'İade talebi</summary>')
+            str_contains($statusHtml, 'İade: Talep edildi') && !str_contains($statusHtml, 'account/orders/10/returns') && !str_contains($statusHtml, 'İade talebi</summary>')
         );
     }
 

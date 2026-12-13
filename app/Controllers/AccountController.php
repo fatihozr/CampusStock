@@ -11,7 +11,9 @@ use App\Helpers\Validator;
 use App\Models\Order;
 use App\Models\University;
 use App\Services\AccountService;
+use App\Services\InvalidInput;
 use App\Services\ReturnService;
+use App\Services\ReviewService;
 use DomainException;
 use Throwable;
 
@@ -115,6 +117,53 @@ class AccountController
             $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => 'İade talebi kaydedilemedi. Lütfen daha sonra tekrar deneyin.'];
         }
         redirect('/account/orders');
+    }
+
+    /** POST /account/orders/{id}/reviews: teslim edilmiş siparişteki ürüne puan ve yorum (varsa değiştirir). */
+    public function saveReview(string $id = ''): void
+    {
+        $this->reviewAction($id, static function (ReviewService $reviews, Actor $actor, int $orderId, int $productId): string {
+            $reviews->save($actor, $orderId, $productId, ['rating' => $_POST['rating'] ?? null, 'comment' => $_POST['comment'] ?? null]);
+            return 'Değerlendirmen kaydedildi. Teşekkürler!';
+        });
+    }
+
+    /** POST /account/orders/{id}/reviews/delete: öğrencinin kendi puanını ve yorumunu siler. */
+    public function deleteReview(string $id = ''): void
+    {
+        $this->reviewAction($id, static function (ReviewService $reviews, Actor $actor, int $orderId, int $productId): string {
+            $reviews->delete($actor, $orderId, $productId);
+            return 'Değerlendirmen silindi.';
+        });
+    }
+
+    /** @param callable(ReviewService, Actor, int, int): string $action başarı mesajını döner */
+    private function reviewAction(string $id, callable $action): void
+    {
+        Auth::requireRole('uye');
+        $v = Validator::make(['order_id' => $id, 'product_id' => $_POST['product_id'] ?? null], [
+            'order_id'   => 'required|int',
+            'product_id' => 'required|int',
+        ], ['order_id' => 'Sipariş', 'product_id' => 'Ürün']);
+        $actor = Actor::fromAuth();
+        if ($v->fails() || $actor === null) {
+            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => 'Geçersiz değerlendirme isteği.'];
+            redirect('/account/orders');
+        }
+
+        $orderId = (int)$id;
+        try {
+            $message = $action(new ReviewService(), $actor, $orderId, (int)$_POST['product_id']);
+            $_SESSION['orders_flash'] = ['type' => 'success', 'message' => $message];
+        } catch (InvalidInput $e) {
+            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => implode(' ', $e->fieldErrors)];
+        } catch (DomainException $e) {
+            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => $e->getMessage()];
+        } catch (Throwable $e) {
+            error_log('Değerlendirme kaydedilemedi: ' . $e->getMessage());
+            $_SESSION['orders_flash'] = ['type' => 'danger', 'message' => 'Değerlendirme kaydedilemedi. Lütfen daha sonra tekrar deneyin.'];
+        }
+        redirect('/account/orders#order-' . $orderId);
     }
 
     public function email(): void

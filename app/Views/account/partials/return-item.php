@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Teslim edilmiş bir siparişin tek ürün satırı ve iade durumu / iade talebi formu.
+ * Teslim edilmiş bir siparişin tek ürün satırı: iade durumu / iade talebi formu ve puan / yorum (review-form.php).
  *
  * @var array<string, mixed> $order
  * @var array<string, mixed> $item
@@ -41,4 +41,7 @@ $fieldId = 'return-reason-' . $orderId . '-' . $productId;
             </form>
         </details>
     <?php endif; ?>
+    <div class="w-100">
+        <?php include __DIR__ . '/review-form.php'; ?>
+    </div>
 </li>

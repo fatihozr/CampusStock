@@ -16,6 +16,7 @@ declare(strict_types=1);
  * @var bool $canCheckout
  * @var string|null $flashSuccess
  * @var string|null $flashError
+ * @var array{average: ?float, count: int, reviews: list<array<string, mixed>>}|null $reviews null: okunamadı
  */
 $pageStyles = ['css/student.css', 'css/shop.css'];
 $shellClass = 'shop-shell';
@@ -122,6 +123,8 @@ include dirname(__DIR__) . '/partials/header.php';
                     ?>
                 <?php endif; ?>
             </section>
+
+            <?php include __DIR__ . '/partials/product-reviews.php'; ?>
         </div>
         <?php include __DIR__ . '/partials/cart.php'; ?>
     </div>

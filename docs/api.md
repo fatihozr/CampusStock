@@ -733,6 +733,21 @@ Başvuru satırı:
 
 Web karşılıkları: öğrenci `GET/POST /store-application`, `POST /store-application/withdraw`; Genel Admin `GET /store-applications`, `POST /store-applications/approve`, `POST /store-applications/reject` (gövdede `id`, retde `reason`).
 
+### 10.8 Ürün puanı ve yorumu
+Öğrenci kendi **teslim edilmiş** siparişindeki bir ürün satırına 1-5 puan ve isteğe bağlı yorum verir; sonra değiştirebilir ya da silebilir. Puan ayrı bir tabloda değil, sipariş satırında tutulur (`siparis_detay.puan`, `yorum`, `yorum_tarihi`; `puan` için veritabanında 1-5 kısıtı var). Kurallar `App\Services\ReviewService`'tedir.
+
+| Metot | Endpoint | Kim | Gövde | Başarı |
+|---|---|---|---|---|
+| `PUT` | `/api/v1/orders/{id}/items/{productId}/review` | `uye` (kendi siparişi) | `{"rating": 5, "comment": "Çok iyi yazıyor"}` | `200` |
+| `DELETE` | `/api/v1/orders/{id}/items/{productId}/review` | `uye` (kendi siparişi) | — | `200` |
+| `GET` | `/api/v1/products/{id}/reviews` | oturum açmış herkes | — | `200` |
+
+- **PUT** aynı satırda daha önce puan varsa onu değiştirir (oluşturma ve güncelleme aynı uçtur). `comment` isteğe bağlı, en fazla 500 karakter; baştaki ve sondaki boşluk kırpılır, boş yorum `null` olur. Yanıt: `data: {"order_id": 1, "product_id": 5, "rating": 5, "comment": "Çok iyi yazıyor"}`.
+- **GET** yanıtı: `data: {"average": 4.5, "count": 2, "reviews": [{"rating": 5, "comment": "...", "reviewed_at": "2026-12-13T10:00:00+03:00", "author": "Ali K.", "store_name": "Merkez Kırtasiye"}]}`. `average` bir ondalıklıdır, puan yoksa `null`; `reviews` en yeni 10 değerlendirmedir. Yazarın yalnızca adı ve soyadının baş harfi döner; bilinmiyorsa `null`.
+- **400:** yoldaki kimlik pozitif tam sayı değil. **401:** oturum yok. **403:** öğrenci olmayan hesap puan veremez. **404:** sipariş yok ya da başkasının, ürün siparişte yok, silinecek değerlendirme yok. **422:** sipariş teslim edilmemiş; alan hataları (`errors.rating`: 1-5 tam sayı, `errors.comment`: metin, en fazla 500 karakter).
+- Bearer token yoksa (oturumla çağrılıyorsa) yazma uçlarında `X-CSRF-Token` zorunludur.
+- **Web:** `POST /account/orders/{id}/reviews` (`product_id`, `rating`, `comment`) ve `POST /account/orders/{id}/reviews/delete` (`product_id`); CSRF zorunlu. Formlar "Siparişlerim" sayfasında teslim edilen ürün satırlarındadır; ortalama ve yorumlar ürün sayfasında (`/shop/products/{id}`) görünür.
+
 ---
 
 ## 🖨️ 11. Fotokopi & Belge Baskı Hizmeti API'si (`/print-jobs`)

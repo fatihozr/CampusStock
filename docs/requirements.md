@@ -49,7 +49,7 @@
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir. Stok hareketleri (`/products/movements`, `GET /api/v1/stock-movements`) kırtasiye (yalnızca Genel Admin), ürün, giriş/çıkış, hareket türü ve tarih aralığına göre süzülebilmeli ve sayfa sayfa (25 kayıt) listelenmelidir; KAdmin yalnızca kendi kırtasiyesinin hareketlerini görür.
 5. Öğrenci mağazada (`/shop`) kendi üniversitesindeki bütün kırtasiyelerin stoktaki ürünlerini tek listede görmelidir. Her üründe kampüste stokta olan en düşük fiyat ve o fiyatı veren kırtasiye gösterilmelidir. Ürün detayında (`/shop/products/{id}`) ürünü stokta tutan kırtasiyeler fiyata göre artan sırada, fiyat ve stokla listelenmelidir. Sepet öğrenci başına tektir ve kırtasiyeye göre gruplanır. Fiyat, miktar, grup ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır. Ürün eklemek ve adet değiştirmek sayfayı yenilemeden yapılmalıdır.
 6. Öğrenci sepetteki bütün kırtasiyelerin ürünlerini tek onayla sipariş edebilmelidir: her kırtasiye için ayrı sipariş oluşur ve ya hepsi oluşur ya hiçbiri. Kargo ücreti her kırtasiyenin siparişi için ayrı hesaplanır. Sipariş verildiğinde ürün stoğu düşmeli ve stok hareketi kaydedilmelidir; sipariş durumu yalnızca izinli geçişlerle değişmelidir. Gel-Al siparişinin teslim kodu (`CS-0012-7K3P`) yalnızca öğrenciye gösterilir; kırtasiye siparişi bu kodla bulur ve yalnızca kodla teslim edebilir (`/orders/pickup`). Kod, sunucudaki gizli anahtarla imzalanır; sipariş numarasından tahmin edilemez. Kargolu sipariş yalnızca kargo firması (listeden) ve takip numarasıyla, isteğe bağlı tahmini teslim tarihiyle kargoya verilir; bilgi ve durum tek veritabanı işleminde yazılır. Öğrenci "Siparişlerim" (`/account/orders`) sayfasında her siparişin adımlarını (Gel-Al: Sipariş alındı → Hazırlanıyor → Teslim edildi; kargo: araya Kargoda girer), Gel-Al teslim kodunu ya da kargo firması, takip numarası ve tahmini teslimi görür. Adımların tarihi gösterilmez: veritabanında durum geçmişi tutulmuyor.
-7. Öğrenci teslim edilmiş siparişindeki bir ürün satırı için iade talebi açabilmeli; kırtasiye onayladığında ürün stoğu geri yüklenmelidir.
+7. Öğrenci teslim edilmiş siparişindeki bir ürün satırı için iade talebi açabilmeli; kırtasiye onayladığında ürün stoğu geri yüklenmelidir. Aynı satıra 1-5 puan ve isteğe bağlı yorum (en fazla 500 karakter) verebilmeli, değiştirebilmeli ve silebilmelidir. Ürün sayfası ortalama puanı, puan sayısını ve en yeni 10 yorumu gösterir; yorumu yazanın yalnızca adı ve soyadının baş harfi görünür.
 8. Üniversite ve kampüs kırtasiye şubeleri yönetim panelinden eklenip listelenebilmeli, düzenlenebilmeli ve bağlı verisi yoksa silinebilmelidir. Öğrenci kendi üniversitesinde kırtasiye açmak için başvurabilmeli, bekleyen başvurusunu geri çekebilmelidir. Genel Admin başvuruyu onaylayınca kırtasiye açılmalı ve öğrencinin hesabı aynı e-posta ve şifreyle o kırtasiyenin yöneticisi (KAdmin) olmalıdır; reddederken yazdığı gerekçe öğrenciye gösterilmelidir. Bir yönetici yalnızca bir kırtasiyeyi, bir kırtasiye yalnızca bir yöneticiyi alır. Başvurular şimdilik sunucuda geçici bir dosyada tutulur; Supabase'de başvuru tablosu planlanıyor.
 9. Üye kayıtları adres detaylarıyla (il, ilçe, mahalle, sokak, zip) panelde listelenebilmeli; kullanıcılar Genel Admin tarafından eklenip düzenlenebilmelidir.
 10. Harici frontend/mobil istemciler için RESTful JSON API (`GET`, `POST`, `PUT`, `DELETE`) ve CORS desteği sunulmalıdır.
@@ -68,6 +68,7 @@
 ## 7. Örnek Kullanıcı Senaryoları (9 Adet)
 1. **Gel-Al teslimi:** Öğrenci kasada "Siparişlerim" sayfasındaki teslim kodunu söyler. KAdmin menüden **Teslim Kodu** sayfasını açar, kodu yazar; siparişin öğrencisini ve ürünlerini görür, **Teslim et** der. Sipariş "Teslim edildi", teslimde ödenecekse ödeme "Ödendi" olur. Kod yanlışsa ya da başka kırtasiyenin siparişiyse "bulunamadı" uyarısı çıkar.
 1b. **Sipariş takibi:** Öğrenci "Siparişlerim" sayfasını açar. Kargolu siparişinin "Kargoda" adımında olduğunu, kargo firmasını ve takip numarasını görür; Gel-Al siparişinde kasada söyleyeceği teslim kodu yazar. İptal edilen siparişte adımlar yerine "Bu sipariş iptal edildi." uyarısı vardır.
+1c. **Puan ve yorum:** Öğrenci teslim aldığı siparişte ürün satırındaki **Puan ver** düğmesine basar, 1-5 arası puanı seçer, isterse yorum yazar ve kaydeder. Satırda yıldızlar ve yorumu görünür; sonra **Değerlendirmeyi düzenle** ile değiştirebilir ya da silebilir. Ürün sayfasında ortalama puan ve yorumlar "Ali K." biçiminde yazarla listelenir. Teslim edilmemiş siparişte puan verilemez.
 2. **Kritik Stok Uyarısı & Girişi:** Yönetici üst bardaki bildirim zilinde kritik stok uyarısını görür, `/products?tab=critical` sayfasına gider ve "Stok Girişi" modalından stok ekler.
 3. **Öğrenci iadesi:** Öğrenci `/account/orders` sayfasında teslim edilmiş siparişin ürün satırından iade talebi açar; KAdmin `/returns` sayfasından talebi onaylar ve ürün stoğa geri döner.
 4. **Kampüs Şubesi Ekleme:** Genel Admin `/stores` sayfasından yeni üniversite ve kırtasiye şubesi tanımlar.
@@ -82,7 +83,7 @@
 ## 8. Kullanıcı Rolleri ve Yetkiler
 * **Genel Admin (`admin`):** Tüm üniversiteler, kırtasiyeler, kullanıcılar, roller, raporlar ve stok işlemleri üzerinde tam yetki. Kırtasiye başvurularını onaylar veya gerekçesiyle reddeder. Panosunda (`/dashboard`) kırtasiyeleri seçtiği ay ve üniversiteye göre karşılaştırır: satıştaki ürün, kritik stok, sipariş sayısı, ciro (iptaller hariç) ve bekleyen iade; tablo ve ciro grafiği.
 * **Kırtasiye Yöneticisi (`kadmin`):** Tek bir kırtasiyeye bağlıdır; o kırtasiyenin ürünlerini, stok giriş/çıkışlarını, siparişlerini (durum güncelleme) ve iade taleplerini yönetir. Ürünün ad, açıklama ve görselini yalnızca tek satıcısı kendi kırtasiyesiyken değiştirir; başka kırtasiye de satıyorsa bu yetki Genel Admin'dedir. Panosunda (`/dashboard`) bugünkü siparişleri (hazırlanması gerekenler önce), seçtiği ayın en çok satan 5 ürününü ve kritik stokları görür; kritik stoktaki "Stok gir" bağlantısı ürünün stok giriş penceresini açar.
-* **Üye / Öğrenci (`uye`):** Kendi üniversitesindeki kırtasiyeleri görüntüler, sepet oluşturur, sipariş verir ve iade talebi açar. Kendi üniversitesinde kırtasiye açmak için başvurabilir; başvurusu onaylanınca hesabı KAdmin olur. Ürün puanlama ve yorum planlanıyor.
+* **Üye / Öğrenci (`uye`):** Kendi üniversitesindeki kırtasiyeleri görüntüler, sepet oluşturur, sipariş verir ve iade talebi açar. Kendi üniversitesinde kırtasiye açmak için başvurabilir; başvurusu onaylanınca hesabı KAdmin olur. Teslim aldığı ürünlere puan verir ve yorum yazar.
 
 ---
 
@@ -162,6 +163,13 @@ classDiagram
         +orderIdFrom(string code)$ int
     }
 
+    class ReviewService {
+        -Order orders
+        +save(Actor actor, int orderId, int productId, array input) array
+        +delete(Actor actor, int orderId, int productId) void
+        +forProduct(int productId) array
+    }
+
     class OrderService {
         -Order orderModel
         -Product productModel
@@ -172,6 +180,7 @@ classDiagram
     ReturnService --> Order : kullanir
     OrderStatusService --> Order : kullanir
     Order --> PickupCode : kullanir
+    ReviewService --> Order : kullanir
 ```
 
 ### 10.2 Veri Modelleri Katmanı (Models)

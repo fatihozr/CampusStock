@@ -202,6 +202,9 @@ final class SupabaseOrderRepository implements OrderRepository
                 'unit_price'   => $price,
                 'line_total'   => round($qty * $price, 2),
                 'image_url'    => $products[$pid]['gorsel_url'] ?? '',
+                'rating'       => isset($d['puan']) ? (int)$d['puan'] : null,
+                'comment'      => self::nonEmpty($d['yorum'] ?? null),
+                'reviewed_at'  => $d['yorum_tarihi'] ?? null,
             ];
         }, $lines);
     }
@@ -232,6 +235,62 @@ final class SupabaseOrderRepository implements OrderRepository
         foreach (['siparis', 'kargo', 'odeme'] as $table) {
             $sb->clearCache($table);
         }
+    }
+
+    public function saveReview(int $orderId, int $productId, int $rating, ?string $comment): void
+    {
+        $this->client()->update(
+            'siparis_detay',
+            ['siparis_id' => 'eq.' . $orderId, 'urun_id' => 'eq.' . $productId],
+            ['puan' => $rating, 'yorum' => $comment, 'yorum_tarihi' => date(DATE_ATOM)],
+            false
+        );
+    }
+
+    public function deleteReview(int $orderId, int $productId): void
+    {
+        $this->client()->update(
+            'siparis_detay',
+            ['siparis_id' => 'eq.' . $orderId, 'urun_id' => 'eq.' . $productId],
+            ['puan' => null, 'yorum' => null, 'yorum_tarihi' => null],
+            false
+        );
+    }
+
+    public function productReviews(int $productId): array
+    {
+        $sb = $this->client();
+        $rows = $sb->selectAllPages('siparis_detay', [
+            'select'  => 'siparis_id,kirtasiye_id,puan,yorum,yorum_tarihi',
+            'urun_id' => 'eq.' . $productId,
+            'puan'    => 'not.is.null',
+            'order'   => 'yorum_tarihi.desc.nullslast,siparis_id.desc',
+        ]);
+        if ($rows === []) {
+            return [];
+        }
+        $orderIds = array_values(array_unique(array_map(static fn (array $r): int => (int)$r['siparis_id'], $rows)));
+        $studentOf = [];
+        foreach ($sb->selectIn('siparis', 'siparis_id,kullanici_id', 'siparis_id', $orderIds) as $o) {
+            $studentOf[(int)$o['siparis_id']] = (string)($o['kullanici_id'] ?? '');
+        }
+        $names = [];
+        foreach ($sb->selectIn('kullanici', 'kullanici_id,ad,soyad', 'kullanici_id', array_values(array_filter(array_unique($studentOf)))) as $u) {
+            $name = trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? ''));
+            $names[(string)$u['kullanici_id']] = $name !== '' ? $name : null;
+        }
+        $stores = [];
+        foreach ($sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']) as $s) {
+            $stores[(int)$s['kirtasiye_id']] = (string)($s['ad'] ?? '');
+        }
+
+        return array_map(static fn (array $r): array => [
+            'rating'       => (int)$r['puan'],
+            'comment'      => self::nonEmpty($r['yorum'] ?? null),
+            'reviewed_at'  => $r['yorum_tarihi'] ?? null,
+            'student_name' => $names[$studentOf[(int)$r['siparis_id']] ?? ''] ?? null,
+            'store_name'   => $stores[(int)$r['kirtasiye_id']] ?? null,
+        ], $rows);
     }
 
     private static function nonEmpty(mixed $value): ?string
