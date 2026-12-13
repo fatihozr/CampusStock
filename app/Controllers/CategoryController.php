@@ -59,4 +59,15 @@ class CategoryController
             '/categories'
         );
     }
+
+    /** POST /categories/delete: ürünü olan kategori silinmez, nedeni mesajla söylenir. */
+    public function delete(): void
+    {
+        $id = self::postedId();
+        $this->runCatalogWrite(
+            fn (CatalogService $catalog, ?Actor $actor) => $catalog->deleteCategory($actor, $id),
+            'Kategori silindi.',
+            '/categories'
+        );
+    }
 }

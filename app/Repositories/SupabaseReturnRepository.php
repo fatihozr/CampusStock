@@ -19,6 +19,27 @@ final class SupabaseReturnRepository implements ReturnRepository
     {
     }
 
+    public function pendingCountsByStore(): array
+    {
+        $sb = $this->client();
+        $pending = $sb->selectAllPages('iade', [
+            'select'      => 'iade_id,siparis_id',
+            'iade_durumu' => 'eq.' . ReturnStatus::Requested->value,
+            'order'       => 'iade_id.asc',
+        ]);
+        $orderIds = array_map(static fn (array $r): int => (int)$r['siparis_id'], $pending);
+        $storeOfOrder = array_column($sb->selectIn('siparis', 'siparis_id,kirtasiye_id', 'siparis_id', $orderIds), 'kirtasiye_id', 'siparis_id');
+
+        $counts = [];
+        foreach ($orderIds as $orderId) {
+            if (isset($storeOfOrder[$orderId])) {
+                $storeId = (int)$storeOfOrder[$orderId];
+                $counts[$storeId] = ($counts[$storeId] ?? 0) + 1;
+            }
+        }
+        return $counts;
+    }
+
     public function findAll(?int $storeId = null): array
     {
         $sb = $this->client();

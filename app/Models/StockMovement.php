@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Helpers\Auth;
 use App\Repositories\Repositories;
+use App\Repositories\StockMovementFilter;
 use App\Repositories\StockMovementRepository;
 use RuntimeException;
 
@@ -15,6 +16,9 @@ use RuntimeException;
  */
 class StockMovement
 {
+    /** stok_hareket.hareket_tipi değerleri; record() hareketi bunlardan birine çevirir. */
+    public const TYPES = ['Giriş', 'Satış', 'İade', 'İptal', 'Düzeltme'];
+
     private StockMovementRepository $repository;
 
     public function __construct(?StockMovementRepository $repository = null)
@@ -37,6 +41,12 @@ class StockMovement
             array_key_exists('store_id', $filters) ? (int)$filters['store_id'] : null,
             !empty($filters['limit']) ? (int)$filters['limit'] : null
         );
+    }
+
+    /** @return array{rows: list<array<string, mixed>>, total: int} */
+    public function findPage(StockMovementFilter $filter, int $limit, int $offset): array
+    {
+        return $this->repository->findPage($filter, $limit, $offset);
     }
 
     /**

@@ -424,3 +424,13 @@ document.addEventListener('change', (e) => {
         field.form.requestSubmit();
     }
 });
+
+// Adres bir pencereyi hedefliyorsa (ör. panodaki "Stok gir": products/detail?id=3#stockInModal) sayfa açılınca o pencere açılır.
+window.addEventListener('load', () => {
+    // Kimlikler ASCII'dir; çözme yapılmaz, böylece bozuk %-dizisi (ör. #%E0) hata fırlatmaz.
+    const id = window.location.hash.slice(1);
+    const target = id !== '' ? document.getElementById(id) : null;
+    if (target?.classList.contains('modal') && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getOrCreateInstance(target).show();
+    }
+});

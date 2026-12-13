@@ -102,6 +102,10 @@ final class HomePageTest extends TestCase
             {
                 return null;
             }
+
+            public function delete(int $id): void
+            {
+            }
         });
 
         $logFile = (string)tempnam(sys_get_temp_dir(), 'homelog');

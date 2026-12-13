@@ -9,7 +9,9 @@ use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\StockMovement;
+use App\Services\InvalidFilter;
 use App\Services\ProductCatalogService;
+use App\Services\StockMovementService;
 use App\Services\StockService;
 use DomainException;
 use Throwable;
@@ -152,23 +154,40 @@ class StockController
         return $path . (isset($parts['query']) ? '?' . $parts['query'] : '');
     }
 
+    /**
+     * GET /products/movements: süzgeç ve sayfalama StockMovementService'te. Geçersiz süzgeçte yalnızca
+     * hatalı alanlar atılır; kırtasiye ve doğru girilen alanlar korunur, hata mesajla gösterilir.
+     */
     public function movements(): void
     {
-        $storeId = $this->selectedStoreId();
-        $selectedId = !empty($_GET['product_id']) ? (int)$_GET['product_id'] : null;
-        $filters = $selectedId ? ['product_id' => $selectedId] : [];
-        if ($storeId !== null) {
-            $filters['store_id'] = $storeId;
+        $actor = Actor::fromAuth();
+        if ($actor === null) {
+            redirect('/login');
         }
-        $movements = $this->movementModel->getAll($filters);
+        $service = new StockMovementService($this->movementModel);
+        $fieldErrors = [];
+        try {
+            try {
+                $result = $service->search($actor, $_GET);
+            } catch (InvalidFilter $e) {
+                $fieldErrors = $e->fieldErrors;
+                $result = $service->search($actor, array_diff_key($_GET, $fieldErrors));
+            }
+        } catch (DomainException $e) {
+            http_response_code(403);
+            echo '403 - ' . e($e->getMessage());
+            exit;
+        }
 
-        view('stock.movements', [
-            'pageTitle'   => 'Kırtasiye Stok Hareketleri',
-            'currentUser' => Auth::user(),
-            'movements'   => $movements,
-            'products'    => $this->productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []),
-            'selectedId'  => $selectedId,
-            'selectedStoreId' => $storeId,
+        $storeId = $result['filters']['store_id'];
+        view('stock.movements', $result + [
+            'pageTitle'       => 'Kırtasiye Stok Hareketleri',
+            'currentUser'     => Auth::user(),
+            'fieldErrors'     => $fieldErrors,
+            'movementTypes'   => StockMovement::TYPES,
+            'products'        => $this->productModel->getAll($storeId !== null ? ['store_id' => $storeId] : []),
+            'stores'          => Auth::hasRole('admin') ? (new \App\Models\Store())->getAll() : [],
+            'selectedStoreId' => Auth::hasRole('kadmin') ? $storeId : null,
         ]);
     }
 

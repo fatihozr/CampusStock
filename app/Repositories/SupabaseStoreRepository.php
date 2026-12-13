@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Services\SupabaseClient;
+use RuntimeException;
 
 /**
  * Kırtasiye verisi Supabase'de: kirtasiye (ad, adres, telefon, vergi_no, calisma_saatleri
@@ -76,6 +77,19 @@ final class SupabaseStoreRepository implements StoreRepository
         $updated = $this->client()->update('kirtasiye', ['kirtasiye_id' => 'eq.' . $id], self::toColumns($store));
         // Üniversite adıyla birlikte dönmesi için satır yeniden okunur (update önbelleği temizler).
         return is_array($updated[0] ?? null) ? $this->find($id) : null;
+    }
+
+    public function delete(int $id): void
+    {
+        try {
+            $this->client()->delete('kirtasiye', ['kirtasiye_id' => 'eq.' . $id]);
+        } catch (RuntimeException $e) {
+            // PostgREST yabancı anahtar ihlalini (23503) 409 ile bildirir: stok, sipariş veya yönetici kaydı var.
+            if ($e->getCode() === 409) {
+                throw new RecordInUse('Kırtasiyenin stok, sipariş veya yönetici kaydı var.', 409, $e);
+            }
+            throw $e;
+        }
     }
 
     /**

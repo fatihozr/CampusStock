@@ -119,6 +119,38 @@ Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CS
 - `PUT` tam güncellemedir: gönderilmeyen `description` boşalır. Görsel yalnızca `POST` ile yüklenebilir (JPEG, PNG, WebP; en fazla 2 MB); var olan ürünün görseli panelden değiştirilir.
 - Hata kodları: `400` yoldaki kimlik geçersiz, `403` yetki yok, `404` ürün yok veya kırtasiyede satılmıyor, `409` aynı adda ürün var, ürün zaten satışta veya geçmişi olduğu için silinemiyor, `422` alan hataları (`errors`: alan adı → mesaj), `500` kayıt yazılamadı.
 
+### 2.9 Stok hareketlerini listele ve süz
+- **Metot:** `GET`
+- **Endpoint:** `/api/v1/stock-movements`
+- **Yetki:** Genel Admin bütün kırtasiyeleri görür; KAdmin yalnızca kendi kırtasiyesini (başka bir `store_id` isterse `403`); öğrenci `403`, oturumsuz `401`. Salt okunurdur: hareket yazmak stok giriş/çıkış formunun ve sipariş işlemlerinin işidir.
+- **Sorgu parametreleri (hepsi isteğe bağlı):**
+
+| Parametre | Değer | Açıklama |
+|---|---|---|
+| `store_id` | pozitif tam sayı | Kırtasiye. KAdmin vermezse kendi kırtasiyesi seçilir |
+| `product_id` | pozitif tam sayı | Ürün |
+| `direction` | `in` veya `out` | Giriş (miktar > 0) ya da çıkış (miktar < 0) |
+| `type` | `Giriş`, `Satış`, `İade`, `İptal`, `Düzeltme` | `stok_hareket.hareket_tipi` |
+| `from`, `to` | `YYYY-AA-GG` | Tarih aralığı, iki gün de dahil; gün sınırı Europe/Istanbul saatiyle |
+| `page` | pozitif tam sayı | Sayfa; sayfa başına 25 kayıt |
+
+- **Yanıt (`200`):**
+```json
+{
+  "success": true,
+  "data": {
+    "movements": [
+      { "id": 12, "product_id": 1, "product_name": "Faber-Castell Grip 2011", "store_id": 1, "store_name": "İTÜ Ayazağa Merkez Kırtasiye",
+        "movement_type": "Satış", "quantity": -2, "notes": "Sipariş #14", "created_at": "2026-12-13T04:50:20+00:00" }
+    ],
+    "filters": { "store_id": 1, "product_id": null, "direction": "out", "type": null, "from": "2026-12-01", "to": "2026-12-13" },
+    "page": 1, "per_page": 25, "total": 7, "page_count": 1
+  }
+}
+```
+- **Hatalar:** Geçersiz değerde `422` ve `errors` (ör. `"from": "Başlangıç tarihi YYYY-AA-GG biçiminde geçerli bir tarih olmalıdır."`, bitiş başlangıçtan önceyse `errors.to`). Sayfa sayısını aşan `page` son sayfayı döner (yanıttaki `page` buna göre düzelir).
+- **Web:** `GET /products/movements` aynı parametreleri alır. Geçersiz süzgeçte yalnızca hatalı alan atılır; kırtasiye ve doğru girilen alanlar korunur, uyarı gösterilir. Tarayıcı da bitiş tarihinin başlangıçtan önce seçilmesini engeller.
+
 ---
 
 ## 🏷️ 3. Kategoriler API'si
@@ -156,6 +188,13 @@ Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CS
 - **Endpoint:** `/api/v1/categories/{id}`
 - **Yetki:** Yalnızca `admin`.
 - **Request Body (JSON):** `{ "name": "Sanat & Hobi" }` (3.2'deki kurallar; kategorinin kendi adı çakışma sayılmaz)
+
+### 3.4 Kategori Sil
+- **Metot:** `DELETE`
+- **Endpoint:** `/api/v1/categories/{id}`
+- **Yetki:** Yalnızca `admin` (KAdmin ve öğrenci `403`, oturumsuz `401`).
+- **Yanıt:** `200`, `data: { "id": 7 }`. Kategoride ürün varsa `409` ("Bu kategoride ürün var. Önce ürünleri başka bir kategoriye taşıyın."); kontrolü veritabanındaki yabancı anahtar (`urun.kategori_id`) yapar. Kategori yoksa `404`, kimlik sayı değilse `400`.
+- **Web:** `POST /categories/delete` (panel formu, `id` alanı, CSRF zorunlu); sonuç sayfada mesajla gösterilir.
 
 ---
 
@@ -366,6 +405,13 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Endpoint:** `/api/v1/universities/{id}`
 - **Yetki:** Yalnızca `admin`. Gövde ve kurallar 8.4 ile aynı.
 
+### 8.6 Üniversite Sil
+- **Metot:** `DELETE`
+- **Endpoint:** `/api/v1/universities/{id}`
+- **Yetki:** Yalnızca `admin` (KAdmin ve öğrenci `403`, oturumsuz `401`).
+- **Yanıt:** `200`, `data: { "id": 5 }`. Üniversiteye bağlı kırtasiye (`kirtasiye.universite_id`) veya öğrenci (`kullanici.universite_id`) varsa `409`; yoksa `404`, kimlik sayı değilse `400`.
+- **Web:** `POST /universities/delete` (panel formu, `id` alanı, CSRF zorunlu).
+
 ---
 
 ## 🏪 9. Kampüs Mağazaları API'si (`/stores`)
@@ -411,6 +457,13 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 - **Metot:** `PUT`
 - **Endpoint:** `/api/v1/stores/{id}`
 - **Yetki:** Yalnızca `admin`. Gövde ve kurallar 9.4 ile aynı; kırtasiyenin kendi vergi numarası çakışma sayılmaz.
+
+### 9.6 Kırtasiye Sil
+- **Metot:** `DELETE`
+- **Endpoint:** `/api/v1/stores/{id}`
+- **Yetki:** Yalnızca `admin` (KAdmin ve öğrenci `403`, oturumsuz `401`).
+- **Yanıt:** `200`, `data: { "id": 4 }`. Kırtasiyenin stok satırı (`stok`), siparişi (`siparis`) veya yöneticisi (`kadmin`) varsa `409`: sipariş geçmişi korunur. Yoksa `404`, kimlik sayı değilse `400`.
+- **Web:** `POST /stores/delete` (panel formu, `id` alanı, CSRF zorunlu).
 
 ---
 

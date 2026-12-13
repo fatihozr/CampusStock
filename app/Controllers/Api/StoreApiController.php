@@ -116,6 +116,22 @@ class StoreApiController extends BaseApiController
         );
     }
 
+    /**
+     * DELETE /api/v1/stores/{id} (yalnızca Genel Admin; stok, sipariş veya yönetici kaydı varsa 409)
+     */
+    public function destroy(mixed $id = null): void
+    {
+        $this->requireAuthUser();
+        $storeId = $this->requirePathId($id, 'Geçersiz mağaza kimliği.');
+        $this->catalogWrite(
+            function (CatalogService $catalog, Actor $actor) use ($storeId): array {
+                $catalog->deleteStore($actor, $storeId);
+                return ['id' => $storeId];
+            },
+            'Kırtasiye silindi.'
+        );
+    }
+
     private function ensureStoreAccess(array $user, array $store): void
     {
         if (!(new StoreAccessService($this->storeModel))->canViewStore($this->actor($user), $store)) {

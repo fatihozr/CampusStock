@@ -19,6 +19,14 @@ interface ReturnRepository
     public function find(int $id): ?array;
 
     /**
+     * Yanıt bekleyen ("Talep edildi") iade sayısı, kırtasiyeye göre. Yalnızca bekleyen iadeler ve
+     * onların siparişleri okunur.
+     *
+     * @return array<int, int> kırtasiye kimliği => sayı; bekleyen iadesi olmayan kırtasiye yer almaz
+     */
+    public function pendingCountsByStore(): array;
+
+    /**
      * @param list<int> $orderIds
      * @return array<int, array<int, string>> [sipariş id][ürün id] => durum
      */

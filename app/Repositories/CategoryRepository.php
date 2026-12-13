@@ -25,4 +25,11 @@ interface CategoryRepository
 
     /** @return array<string, mixed>|null güncellenen satır; kategori yoksa null */
     public function update(int $id, string $name): ?array;
+
+    /**
+     * Kategoriyi siler; satır yoksa hiçbir şey yapmaz.
+     *
+     * @throws RecordInUse kategoride ürün varsa (veritabanındaki yabancı anahtar silmeyi reddeder)
+     */
+    public function delete(int $id): void;
 }

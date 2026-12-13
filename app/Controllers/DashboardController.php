@@ -7,7 +7,9 @@ namespace App\Controllers;
 use App\Helpers\Auth;
 use App\Models\Product;
 use App\Models\Store;
+use App\Models\University;
 use App\Services\DashboardService;
+use App\Services\InvalidFilter;
 
 class DashboardController
 {
@@ -27,11 +29,36 @@ class DashboardController
             return;
         }
 
+        $service = new DashboardService();
         view('dashboard.index', [
             'pageTitle'         => 'Kırtasiye Kontrol Paneli',
             'currentUser'       => $currentUser,
             'criticalThreshold' => Product::CRITICAL_STOCK_THRESHOLD,
-        ] + (new DashboardService())->adminOverview());
+            'universities'      => (new University())->getAll(),
+        ] + $this->comparison($service) + $service->adminOverview());
+    }
+
+    /**
+     * Kırtasiye karşılaştırması (?month=YYYY-MM&university_id=); geçersiz alan atılır (ay yerine
+     * bu ay, üniversite yerine hepsi), doğru olan alan korunur ve uyarı gösterilir.
+     *
+     * @return array{comparison: array<string, mixed>, comparisonErrors: array<string, string>}
+     */
+    private function comparison(DashboardService $service): array
+    {
+        $month = is_string($_GET['month'] ?? null) ? trim($_GET['month']) : null;
+        $universityId = is_string($_GET['university_id'] ?? null) ? trim($_GET['university_id']) : null;
+        try {
+            return ['comparison' => $service->storeComparison($month, $universityId), 'comparisonErrors' => []];
+        } catch (InvalidFilter $e) {
+            return [
+                'comparison'       => $service->storeComparison(
+                    isset($e->fieldErrors['month']) ? null : $month,
+                    isset($e->fieldErrors['university_id']) ? null : $universityId
+                ),
+                'comparisonErrors' => $e->fieldErrors,
+            ];
+        }
     }
 
     private function storeDashboard(array $currentUser): void
@@ -62,6 +89,8 @@ class DashboardController
                 'monthlySummary'    => ['month' => date('Y-m'), 'total_orders_count' => 0, 'total_revenue' => 0],
                 'recentActivities'  => [],
                 'criticalStocks'    => [],
+                'todayOrders'       => [],
+                'topProducts'       => [],
             ]);
             return;
         }

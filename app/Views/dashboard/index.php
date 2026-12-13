@@ -28,6 +28,8 @@ include dirname(__DIR__) . '/partials/header.php';
 
             <?php include __DIR__ . '/partials/kpi-cards.php'; ?>
 
+            <?php include __DIR__ . '/partials/store-comparison.php'; ?>
+
             <!-- Grafikler -->
             <div class="row g-4 mb-4">
                 <!-- Aylık stok hareketleri grafiği -->

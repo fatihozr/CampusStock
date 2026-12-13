@@ -100,9 +100,46 @@ function drawCategoryChart(canvas) {
     });
 }
 
+// Kırtasiye karşılaştırması: aylık ciro (₺), ciroya göre sıralı. Değerler tabloda da yazılı.
+function drawComparisonChart(canvas) {
+    new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: readJsonAttribute(canvas, 'data-labels'),
+            datasets: [{
+                label: 'Ciro (₺)',
+                data: readJsonAttribute(canvas, 'data-values'),
+                backgroundColor: PRIMARY_COLOR,
+                borderRadius: 6,
+                barPercentage: 0.6
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    ...TOOLTIP,
+                    callbacks: { label: (item) => `${Number(item.raw).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺` }
+                }
+            },
+            scales: {
+                x: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                y: { border: { display: false }, grid: { display: false } }
+            },
+            animation: { duration: 1200 }
+        }
+    });
+}
+
 animateCounters();
 
 if (typeof Chart !== 'undefined') {
+    const comparisonCanvas = document.getElementById('comparisonChart');
+    if (comparisonCanvas) drawComparisonChart(comparisonCanvas);
+
     const trendCanvas = document.getElementById('trendChart');
     if (trendCanvas) drawTrendChart(trendCanvas);
 

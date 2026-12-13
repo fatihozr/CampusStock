@@ -2,69 +2,156 @@
 
 declare(strict_types=1);
 
-include dirname(__DIR__) . '/partials/header.php'; ?>
-<?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
+/**
+ * Stok hareketleri (StockController::movements). Süzgeç ve sayfalama StockMovementService'tedir.
+ * Genel Admin kırtasiye seçebilir; KAdmin yalnızca kendi kırtasiyesini görür.
+ *
+ * @var list<array<string, mixed>> $movements
+ * @var array{store_id: ?int, product_id: ?int, direction: ?string, type: ?string, from: ?string, to: ?string} $filters
+ * @var int $page
+ * @var int $page_count
+ * @var int $total
+ * @var array<string, string> $fieldErrors
+ * @var list<string> $movementTypes
+ * @var list<array<string, mixed>> $products
+ * @var list<array<string, mixed>> $stores yalnızca Genel Admin'de dolu
+ * @var int|null $selectedStoreId KAdmin'in kırtasiyesi
+ */
+$pageModules = ['js/movements.js'];
+include dirname(__DIR__) . '/partials/header.php';
 
-<div class="app-wrapper">
-    <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
-    <main class="main-content">
+$invalid = fn (string $field): string => isset($fieldErrors[$field]) ? ' is-invalid' : '';
+$hasFilter = $filters['product_id'] !== null || $filters['direction'] !== null || $filters['type'] !== null
+    || $filters['from'] !== null || $filters['to'] !== null || ($stores !== [] && $filters['store_id'] !== null);
+$clearUrl = 'products/movements' . ($selectedStoreId !== null ? '?store_id=' . (int)$selectedStoreId : '');
+?>
+<?php include dirname(__DIR__) . '/partials/page-start.php'; ?>
         <div class="container-fluid p-0">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
-                <div>
-                    <h4 class="fw-bold mb-1">Stok hareketleri</h4>
-                    <p class="text-muted mb-0">Supabase stok giriş ve çıkış kayıtları</p>
-                </div>
-                <a href="<?= base_url('products' . ($selectedStoreId !== null ? '?store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-outline-primary"><i class="bi bi-boxes me-1"></i>Ürünlere dön</a>
-            </div>
+            <?php
+            $heading = 'Stok hareketleri';
+            $lead = 'Stok giriş ve çıkış kayıtları; siparişten gelen satışlar ve iptaller de buradadır.';
+            $backUrl = $clearUrl === 'products/movements' ? 'products' : 'products?store_id=' . (int)$selectedStoreId;
+            $backLabel = 'Ürünlere dön';
+            include dirname(__DIR__) . '/partials/page-header.php';
+            ?>
 
-            <div class="card border-0 shadow-sm mb-4">
+            <?php if ($fieldErrors !== []): ?>
+                <div class="alert alert-warning" role="alert">
+                    <strong>Süzgeç uygulanmadı.</strong> <?= e(implode(' ', $fieldErrors)) ?>
+                </div>
+            <?php endif; ?>
+
+            <section class="card border-0 shadow-sm mb-4" aria-labelledby="movement-filter-heading">
                 <div class="card-body">
-                    <form method="GET" action="<?= base_url('products/movements') ?>" class="row g-2 align-items-center">
-                        <?php if ($selectedStoreId !== null): ?><input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>"><?php endif; ?>
-                        <div class="col-md-6">
-                            <select name="product_id" class="form-select" data-auto-submit>
+                    <h2 id="movement-filter-heading" class="visually-hidden">Süzgeç</h2>
+                    <form method="GET" action="<?= e(base_url('products/movements')) ?>" id="movement-filter" class="row g-2 align-items-end">
+                        <?php if ($selectedStoreId !== null): ?>
+                            <input type="hidden" name="store_id" value="<?= e((string)$selectedStoreId) ?>">
+                        <?php endif; ?>
+                        <?php if ($stores !== []): ?>
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label for="filter-store" class="form-label small fw-semibold">Kırtasiye</label>
+                                <select id="filter-store" name="store_id" class="form-select form-select-sm<?= $invalid('store_id') ?>">
+                                    <option value="">Tüm kırtasiyeler</option>
+                                    <?php foreach ($stores as $store): ?>
+                                        <option value="<?= e((string)(int)$store['id']) ?>" <?= $filters['store_id'] === (int)$store['id'] ? 'selected' : '' ?>><?= e($store['name']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        <?php endif; ?>
+                        <div class="col-12 col-md-6 col-xl-3">
+                            <label for="filter-product" class="form-label small fw-semibold">Ürün</label>
+                            <select id="filter-product" name="product_id" class="form-select form-select-sm<?= $invalid('product_id') ?>">
                                 <option value="">Tüm ürünler</option>
                                 <?php foreach ($products as $product): ?>
-                                    <option value="<?= (int)$product['id'] ?>" <?= $selectedId === (int)$product['id'] ? 'selected' : '' ?>><?= e($product['name']) ?></option>
+                                    <option value="<?= e((string)(int)$product['id']) ?>" <?= $filters['product_id'] === (int)$product['id'] ? 'selected' : '' ?>><?= e($product['name']) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <?php if ($selectedId): ?><div class="col-md-2"><a href="<?= base_url('products/movements' . ($selectedStoreId !== null ? '?store_id=' . (int)$selectedStoreId : '')) ?>" class="btn btn-outline-secondary w-100">Filtreyi temizle</a></div><?php endif; ?>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <label for="filter-direction" class="form-label small fw-semibold">Yön</label>
+                            <select id="filter-direction" name="direction" class="form-select form-select-sm<?= $invalid('direction') ?>">
+                                <option value="">Hepsi</option>
+                                <option value="in" <?= $filters['direction'] === 'in' ? 'selected' : '' ?>>Giriş</option>
+                                <option value="out" <?= $filters['direction'] === 'out' ? 'selected' : '' ?>>Çıkış</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <label for="filter-type" class="form-label small fw-semibold">Tür</label>
+                            <select id="filter-type" name="type" class="form-select form-select-sm<?= $invalid('type') ?>">
+                                <option value="">Hepsi</option>
+                                <?php foreach ($movementTypes as $type): ?>
+                                    <option value="<?= e($type) ?>" <?= $filters['type'] === $type ? 'selected' : '' ?>><?= e($type) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <label for="filter-from" class="form-label small fw-semibold">Başlangıç</label>
+                            <input type="date" id="filter-from" name="from" value="<?= e($filters['from'] ?? '') ?>" max="<?= e($filters['to'] ?? '') ?>" class="form-control form-control-sm<?= $invalid('from') ?>">
+                        </div>
+                        <div class="col-6 col-md-3 col-xl-2">
+                            <label for="filter-to" class="form-label small fw-semibold">Bitiş</label>
+                            <input type="date" id="filter-to" name="to" value="<?= e($filters['to'] ?? '') ?>" min="<?= e($filters['from'] ?? '') ?>" class="form-control form-control-sm<?= $invalid('to') ?>">
+                        </div>
+                        <div class="col-12 col-xl-auto d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Süz</button>
+                            <?php if ($hasFilter): ?>
+                                <a href="<?= e(base_url($clearUrl)) ?>" class="btn btn-outline-secondary btn-sm">Süzgeci temizle</a>
+                            <?php endif; ?>
+                        </div>
                     </form>
                 </div>
-            </div>
+            </section>
 
-            <div class="card border-0 shadow-sm">
-                <div class="card-header bg-white"><h5 class="mb-0 fw-bold">Hareket kayıtları <span class="badge bg-primary ms-2"><?= count($movements) ?></span></h5></div>
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light"><tr><th>Tarih</th><th>Ürün</th><th>Şube</th><th>Yön / tür</th><th class="text-end">Miktar</th><th>Açıklama</th></tr></thead>
-                        <tbody>
-                            <?php foreach ($movements as $movement): ?>
-                                <?php
+            <section class="card border-0 shadow-sm" aria-labelledby="movement-list-heading">
+                <div class="card-header bg-white d-flex align-items-center gap-2">
+                    <h2 id="movement-list-heading" class="h6 mb-0 fw-bold">Hareket kayıtları</h2>
+                    <span class="badge bg-primary"><?= e((string)$total) ?></span>
+                </div>
+                <?php if ($movements === []): ?>
+                    <div class="card-body">
+                        <?php
+                        $emptyTitle = $hasFilter ? 'Süzgece uyan hareket yok' : 'Henüz stok hareketi yok';
+                        $emptyText = $hasFilter ? 'Tarih aralığını genişletin veya süzgeci temizleyin.' : 'Stok girişi yapıldığında veya sipariş verildiğinde kayıtlar burada görünür.';
+                        $emptyIcon = 'bi-arrow-left-right';
+                        include dirname(__DIR__) . '/partials/empty-state.php';
+                        ?>
+                    </div>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th scope="col">Tarih</th><th scope="col">Ürün</th><th scope="col">Kırtasiye</th><th scope="col">Yön / tür</th><th scope="col" class="text-end">Miktar</th><th scope="col">Açıklama</th></tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($movements as $movement): ?>
+                                    <?php
                                     $quantityValue = (float)($movement['quantity'] ?? 0);
                                     $isIncome = $quantityValue >= 0;
-                                    $quantity = abs($quantityValue);
-                                ?>
-                                <tr>
-                                    <td><?= e($movement['created_at'] ?? '') ?></td>
-                                    <td><a href="<?= base_url('products/detail?id=' . (int)$movement['product_id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '')) ?>" class="text-decoration-none"><?= e($movement['product_name'] ?? '—') ?></a></td>
-                                    <td><?= e($movement['store_name'] ?? '—') ?></td>
-                                    <td>
-                                        <span class="badge <?= $isIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $isIncome ? 'Giriş' : 'Çıkış' ?></span>
-                                        <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? '') ?></div>
-                                    </td>
-                                    <td class="text-end fw-semibold <?= $isIncome ? 'text-success' : 'text-danger' ?>"><?= number_format($quantity, 0, ',', '.') ?></td>
-                                    <td><?= e($movement['notes'] ?? '') ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                            <?php if (empty($movements)): ?><tr><td colspan="6" class="text-center text-muted py-4">Stok hareketi bulunamadı.</td></tr><?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </main>
-</div>
+                                    $createdAt = (string)($movement['created_at'] ?? '');
+                                    $detailUrl = 'products/detail?id=' . (int)$movement['product_id'] . ($selectedStoreId !== null ? '&store_id=' . (int)$selectedStoreId : '');
+                                    ?>
+                                    <tr>
+                                        <td class="text-nowrap small"><?= e($createdAt !== '' ? date('d.m.Y H:i', (int)strtotime($createdAt)) : '—') ?></td>
+                                        <td><a href="<?= e(base_url($detailUrl)) ?>" class="text-decoration-none"><?= e($movement['product_name'] ?? '—') ?></a></td>
+                                        <td><?= e($movement['store_name'] ?? '—') ?></td>
+                                        <td>
+                                            <span class="badge <?= $isIncome ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' ?>"><?= $isIncome ? 'Giriş' : 'Çıkış' ?></span>
+                                            <div class="small text-muted mt-1"><?= e($movement['movement_type'] ?? '—') ?></div>
+                                        </td>
+                                        <td class="text-end fw-semibold <?= $isIncome ? 'text-success' : 'text-danger' ?>"><?= e(number_format(abs($quantityValue), 0, ',', '.')) ?></td>
+                                        <td><?= e(($movement['notes'] ?? '') !== '' ? $movement['notes'] : '—') ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </section>
 
-<?php include dirname(__DIR__) . '/partials/footer.php'; ?>
+            <?php
+            $pagination = ['page' => $page, 'page_count' => $page_count, 'path' => 'products/movements', 'query' => array_filter($filters, static fn ($v): bool => $v !== null)];
+            include dirname(__DIR__) . '/partials/pagination.php';
+            ?>
+        </div>
+<?php include dirname(__DIR__) . '/partials/page-end.php'; ?>

@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 212 dosya temiz |
+| Söz dizimi (`composer lint`) | 223 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 229 test, 780 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 247 test, 814 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -142,3 +142,44 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 - `016` betiğindeki onay fonksiyonu gerçek Supabase'de elle denenmelidir; testler onu bellek içi depoyla taklit eder.
 - Tarayıcı doğrulaması (`product-form.js`) için otomatik test yoktur.
 - Mağazadaki tarayıcı davranışı (sayfanın kaymaması, sepet şeridinin telefonda panel olarak açılması, odak) elle denenmelidir; `shop.js` için yalnızca söz dizimi denetimi (`node --check`) yapıldı.
+
+## Kategori, üniversite ve kırtasiye silme (`tests/Feature/CatalogWriteTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Genel Admin boş kategoriyi, boş kırtasiyeyi, kırtasiyesi silinen üniversiteyi siler | Kayıt kalkar; API `200`, `data.id` |
+| Kural | Ürünü olan kategori, kırtasiyesi olan üniversite, stoğu ve yöneticisi olan kırtasiye | `409`, nedeni mesajda, kayıt durur |
+| Hatalı girdi | Olmayan kayıt, yolda sayı olmayan kimlik | `404`, `400` |
+| Yetkisiz | KAdmin, öğrenci | `403`; API'de oturumsuz `401` |
+| Rota | `POST /categories/delete`, `/universities/delete`, `/stores/delete`, üç `DELETE /api/v1/...` ucu | Kayıtlı |
+
+## Stok hareketi süzme ve sayfalama (`tests/Feature/StockMovementFilterTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Ürün, giriş/çıkış, tür, tarih aralığı (bitiş günü dahil) ve bunların birlikte kullanımı | Yalnızca uyan hareketler, en yeni önce |
+| Başarılı | 34 hareket | 1. sayfa 25, 2. sayfa 9 kayıt, sayfalar çakışmaz; `page=9` son sayfaya (2) iner, sayfalama ters aralık çizmez |
+| Hatalı girdi | Web sayfasında geçersiz tarih | Yalnızca o alan atılır; kırtasiye ve yön korunur, uyarı çıkar; tarayıcıda bitiş tarihi başlangıçtan önce seçilemez (`movements.js`) |
+| Hatalı girdi | Bilinmeyen yön veya tür, `2026-02-30`, `13.12.2026`, ters aralık, `page=0`, sayı olmayan kimlik, dizi | `422`, hatalı alan adıyla |
+| Yetkisiz | KAdmin başka kırtasiyeyi ister, öğrenci | `403`; API'de oturumsuz `401` |
+| API | `GET /api/v1/stock-movements` | `200`, `total`, `per_page`, `filters` yanıtta |
+| Ekran | Süzgeç formu, boş sonuç, hatalı süzgeç, sayfalama bileşeni | 6 alanın etiketi var, seçimler korunur, çıktı kaçışlı, boş durum ve uyarı çizilir, sayfalama süzgeci korur |
+
+## Kırtasiye karşılaştırması (`tests/Feature/StoreComparisonTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Bu ay, bütün üniversiteler | Her kırtasiye için ürün, kritik stok, sipariş, ciro, bekleyen iade; ciroya göre sıralı |
+| Kural | İptal edilen sipariş, başka aydaki sipariş | Ciroya ve sayıya girmez; seçilen ay (`2025-01`) yalnızca kendi siparişlerini sayar |
+| Başarılı | Üniversite süzgeci | Yalnızca o üniversitenin kırtasiyeleri; kırtasiyesi yoksa boş durum |
+| Hatalı girdi | `2026-13`, `13.2026`, `abc`, `0` | `month` / `university_id` alan hatası; pano bu ayı uyarıyla gösterir |
+| Ekran | Pano | Etiketli süzgeç, tablo, `role="img"` grafik; PHP uyarısı yok |
+
+## KAdmin panosu (`tests/Feature/StoreDashboardTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Bugünkü siparişler | Yalnızca o kırtasiyenin bugünkü siparişleri; "Hazırlanıyor" önce |
+| Kural | En çok satanlar | Seçilen ayın iptal edilmemiş siparişleri, adede göre, en fazla 5; başka aydaki satış girmez |
+| Hatalı girdi | Ürün satış toplamında `2026-13` | Hata, sorgu çalışmaz |
+| Ekran | Pano ve boş pano | Sipariş bağlantısı, "Stok gir" bağlantısı (`#stockInModal`), boş durumlar; PHP uyarısı yok |

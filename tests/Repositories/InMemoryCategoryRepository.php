@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Repositories;
 
 use App\Repositories\CategoryRepository;
+use App\Repositories\RecordInUse;
 
 /** Testler için bellek içi kategori verisi. */
 final class InMemoryCategoryRepository implements CategoryRepository
@@ -46,6 +47,15 @@ final class InMemoryCategoryRepository implements CategoryRepository
         $this->assertUniqueName($name, $id);
         $this->db->categories[$id]['name'] = $name;
         return $this->formatRow($this->db->categories[$id]);
+    }
+
+    /** Veritabanındaki yabancı anahtar gibi: ürünü olan kategori silinmez. */
+    public function delete(int $id): void
+    {
+        if (in_array($id, array_column($this->db->products, 'category_id'), true)) {
+            throw new RecordInUse('Kategoride ürün var.', 409);
+        }
+        unset($this->db->categories[$id]);
     }
 
     /** Supabase'deki UNIQUE (kategori_adi) kısıtı: PostgREST'in 409 hatasını taklit eder. */

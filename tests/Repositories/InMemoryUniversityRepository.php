@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Repositories;
 
+use App\Repositories\RecordInUse;
 use App\Repositories\UniversityRepository;
 
 /** Testler için bellek içi üniversite verisi. */
@@ -37,6 +38,17 @@ final class InMemoryUniversityRepository implements UniversityRepository
         }
         $this->db->universities[$id] = ['id' => $id] + $university;
         return $this->formatRow($this->db->universities[$id]);
+    }
+
+    /** Veritabanındaki yabancı anahtarlar gibi: kırtasiyesi veya öğrencisi olan üniversite silinmez. */
+    public function delete(int $id): void
+    {
+        $inUse = in_array($id, array_column($this->db->stores, 'university_id'), true)
+            || in_array($id, array_column($this->db->users, 'university_id'), true);
+        if ($inUse) {
+            throw new RecordInUse('Üniversitenin kırtasiyesi veya öğrencisi var.', 409);
+        }
+        unset($this->db->universities[$id]);
     }
 
     /** @return array<string, mixed> */

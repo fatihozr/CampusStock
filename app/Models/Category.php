@@ -40,4 +40,10 @@ class Category
     {
         return $this->repository->update($id, trim($name));
     }
+
+    /** @throws \App\Repositories\RecordInUse kategoride ürün varsa */
+    public function delete(int $id): void
+    {
+        $this->repository->delete($id);
+    }
 }
