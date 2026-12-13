@@ -36,3 +36,6 @@ session_start();
 // Ortamda SUPABASE_URL tanımlı olsa bile hiçbir istek gerçek Supabase'e gitmez.
 (new ReflectionProperty(\App\Services\SupabaseClient::class, 'baseUrl'))
     ->setValue(\App\Services\SupabaseClient::getInstance(), 'http://127.0.0.1:1');
+
+// Gel-Al teslim kodu (PickupCode) imza anahtarı; gerçek .env değeri testlerde kullanılmaz.
+putenv('APP_KEY=test-app-key-0123456789abcdef0123456789');

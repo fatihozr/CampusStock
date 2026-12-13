@@ -72,6 +72,8 @@ Router::post('/shop/checkout', [ShopController::class, 'checkout']);
 // ==========================================================
 Router::get('/orders', [OrderController::class, 'index']);
 Router::get('/orders/detail', [OrderController::class, 'detail']);
+Router::get('/orders/pickup', [OrderController::class, 'pickup']);
+Router::post('/orders/pickup', [OrderController::class, 'deliverPickup']);
 Router::post('/orders/status', [OrderController::class, 'updateStatus']);
 
 // ==========================================================
@@ -177,6 +179,7 @@ Router::get('/api/v1/stores/{id}/products', [StoreApiController::class, 'product
 Router::get('/api/v1/orders', [OrderApiController::class, 'index']);
 Router::post('/api/v1/orders', [OrderApiController::class, 'store']);
 Router::post('/api/v1/orders/verify-pickup', [OrderApiController::class, 'verifyPickup']);
+Router::get('/api/v1/orders/pickup/{code}', [OrderApiController::class, 'findPickup']);
 Router::get('/api/v1/orders/{id}', [OrderApiController::class, 'show']);
 Router::post('/api/v1/orders/{id}/returns', [OrderApiController::class, 'createReturn']);
 Router::put('/api/v1/orders/{id}/status', [OrderApiController::class, 'updateStatus']);

@@ -470,7 +470,7 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 ## 📦 10. Öğrenci Siparişleri: Gel-Al ve Kargo (`/orders`)
 
 Öğrenci sipariş verirken teslimat türünü seçer (K2):
-- **Gel-Al (`pickup`):** Ücretsiz. Sipariş kırtasiyeden kısa **Gel-Al kodu** (`CS-0012`) ile teslim alınır.
+- **Gel-Al (`pickup`):** Ücretsiz. Sipariş kırtasiyeden **teslim koduyla** (`CS-0012-7K3P`) teslim alınır. Kodun başı sipariş kimliği, sonundaki 4 karakter sunucunun `APP_KEY` anahtarıyla alınmış imzadır (`App\Services\PickupCode`); kod veritabanında tutulmaz, sipariş numarasından tahmin edilemez. Kodu yalnızca siparişin sahibi öğrenci görür (10.2).
 - **Kargo (`shipping`):** Kargo ücreti **49,90 TL**; ara toplam **500 TL ve üstündeyse ücretsiz**. Ücret yalnızca sunucuda belirlenir (`App\Enums\DeliveryType`). Kargolu siparişin Gel-Al kodu yoktur (`pickup_code: null`).
 
 Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün) okunur. İstekte gelen `unit_price`, `line_total`, `discount_amount`, `final_amount` gibi alanlar **yok sayılır**. Supabase'de sipariş, kalemler, stok düşme, kargo kaydı ve ödeme `campusstock_create_student_order` RPC'sinde (008) tek işlemde yazılır; RPC fiyatı kilit altında yeniden okur ve fiyat bu arada değiştiyse siparişi reddeder (`409`).
@@ -522,21 +522,33 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 }
 ```
 - `total_amount` kalemlerin toplamıdır, `final_amount` = `total_amount` + `shipping_fee`. Gel-Al'da `shipping_fee` `0`. Kargo ücreti bilinmeyen (eski) bir kargo kaydında `null`.
-- Sipariş listesi ve detayı (`GET /api/v1/orders`, `GET /api/v1/orders/{id}`) da aynı `delivery_type`, `shipping_fee` ve `pickup_code` alanlarını döner.
+- Sipariş listesi ve detayı (`GET /api/v1/orders`, `GET /api/v1/orders/{id}`) da aynı `delivery_type` ve `shipping_fee` alanlarını döner. `pickup_code` yalnızca öğrencinin kendi siparişinde döner; KAdmin ve Genel Admin yanıtında bu alan yoktur.
+- **Yanıt değişikliği (2026-12-13):** `pickup_code` biçimi `CS-0012` yerine imzalı `CS-0012-7K3P` oldu; eski kodlar geçersizdir. Yönetici yanıtlarından `pickup_code` kaldırıldı.
 - **Yanıt değişikliği (2026-12-11):** Kalemlerde ürün kimliğini tekrar eden `id` alanı kaldırıldı; ürün kimliği yalnızca `product_id`'dedir.
 - **Yanıt değişikliği (2026-12-11):** Bilinmeyen alan uydurulmaz, `null` döner: ödeme kaydı yoksa `payment_method`/`payment_status` (önceden "Nakit"/"Bekliyor"), öğrencisi bulunamayan siparişte `student_id`, `student_full_name` (önceden "Misafir Kullanıcı"), `student_phone`, `student_email`; kırtasiye adı bulunamazsa `store_name` (önceden "Şube #id").
 - **Yanıt değişikliği (2026-12-12):** Ürünü artık bulunamayan bir kalemde `product_name` `null` döner (önceden "Ürün #id").
-### 10.2 Gel-Al Teslimat Kodunu Doğrula (kullanılmıyor)
+### 10.2 Gel-Al Teslim Kodu
+Öğrenci kasada teslim kodunu söyler; kırtasiye kodu girer, siparişi görür ve teslim eder. Gel-Al siparişi **yalnızca bu yolla** `Teslim edildi` olur; durum ucu (10.4) Gel-Al siparişinde `Teslim edildi` isteğini `422` ile reddeder.
+
+**Kodla bul**
+- **Metot:** `GET`
+- **Endpoint:** `/api/v1/orders/pickup/{code}` (ör. `/api/v1/orders/pickup/CS-0012-7K3P`; küçük harf kabul)
+- **Yetki:** `admin` veya `kadmin`. KAdmin yalnızca atandığı kırtasiyenin siparişini bulur. Öğrenci `403`, oturumsuz `401`.
+- **200:** sipariş (10.1'deki alanlar, kalemlerle). Siparişin durumu ne olursa olsun döner; teslim edilip edilmediği `order_status`'tan görülür.
+- **404:** kod yanlış, imza tutmuyor, sipariş kargolu ya da başka kırtasiyenin. Hangisi olduğu söylenmez. **422:** kod 30 karakterden uzun.
+
+**Kodla teslim et**
 - **Metot:** `POST`
 - **Endpoint:** `/api/v1/orders/verify-pickup`
-- **Durum:** Her kullanıcıya `403` döner (oturum yoksa `401`). Gel-Al siparişi panelden, sipariş durumu `Teslim edildi` yapılarak kapatılır (10.4). Aşağıdaki gövde eski tasarımdır, işlenmez.
-- **Request Body (eski):**
+- **Yetki:** Bulma ile aynı. Bearer token yoksa `X-CSRF-Token` zorunlu.
+- **Request Body:**
 ```json
-{
-  "pickup_code": "CS-1310"
-}
+{ "pickup_code": "CS-0012-7K3P" }
 ```
-
+- **200:** `data: {"id": 12, "order_no": "SIP-00012", "order_status": "Teslim edildi"}`. Teslimde ödenecek siparişin ödemesi aynı işlemde `Ödendi` olur (013).
+- **422:** `pickup_code` yok veya boş (`errors.pickup_code`), ya da sipariş teslim edilebilecek durumda değil (zaten teslim edildi, iptal edildi). **404** ve **403** bulma ile aynı.
+- **Web:** `GET /orders/pickup?code=...` (panelde "Teslim Kodu" sayfası) ve `POST /orders/pickup` (`code` alanı, CSRF zorunlu).
+- **Değişiklik (2026-12-13):** Bu uç önceden herkese `403` dönüyordu; artık çalışıyor.
 ### 10.3 Siparişleri Listele & Filtrele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/orders` (Öğrenci yalnızca kendi siparişlerini, KAdmin yalnızca atandığı kırtasiyelerin siparişlerini, Genel Admin tümünü görür)
@@ -552,7 +564,7 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - **Request Body:** `{"status": "Kargoya verildi"}`
 - **200:** `{"id": 12, "order_status": "Kargoya verildi"}` · **422** geçersiz durum veya izin verilmeyen geçiş.
 - **Durumlar** (Supabase `siparis_durum_check`): `Beklemede`, `Onaylandı`, `Hazırlanıyor`, `Kargoya verildi`, `Teslim edildi`, `İptal edildi`. Yeni siparişler `Hazırlanıyor` ile başlar.
-- **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir. Gel-Al siparişi (kargo kaydı olmayan) `Kargoya verildi` yapılamaz (`422`).
+- **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir. Gel-Al siparişi (kargo kaydı olmayan) `Kargoya verildi` yapılamaz (`422`); `Teslim edildi` de yalnızca teslim koduyla yapılır (10.2), bu uçtan `422`.
 - **Aynı işlemde (012, 013):** kargolu siparişte `kargo.kargo_durumu` güncellenir (Kargoya verildi → `Kargoya verildi`, Teslim edildi → `Teslim edildi`, İptal edildi → `Teslim edilemedi`; kargo kaydı `Hazırlanıyor` ile başlar). Ödeme: Teslim edildi + `Bekliyor` → `Ödendi`; İptal edildi + `Ödendi` → `İade edildi`.
 
 ### 10.4b Mağaza formu (`POST /shop/checkout`, web)
@@ -644,8 +656,8 @@ Sepetin tamamından, her kırtasiye için ayrı sipariş oluşturur. Bütün sip
   "message": "Her kırtasiye için ayrı sipariş oluşturuldu.",
   "data": {
     "orders": [
-      {"id": 41, "order_no": "SIP-00041", "store_id": 1, "store_name": "Merkez Kırtasiye", "final_amount": 25.0, "pickup_code": "CS-0041"},
-      {"id": 42, "order_no": "SIP-00042", "store_id": 2, "store_name": "Kuzey Kırtasiye", "final_amount": 40.0, "pickup_code": "CS-0042"}
+      {"id": 41, "order_no": "SIP-00041", "store_id": 1, "store_name": "Merkez Kırtasiye", "final_amount": 25.0, "pickup_code": "CS-0041-7K3P"},
+      {"id": 42, "order_no": "SIP-00042", "store_id": 2, "store_name": "Kuzey Kırtasiye", "final_amount": 40.0, "pickup_code": "CS-0042-M4QX"}
     ]
   }
 }
@@ -944,6 +956,6 @@ Panelden katalog yazma kararıyla (K10, 2026-12-12) ürün ekleme, düzenleme ve
 | `PUT /api/v1/products/{id}`, `POST /api/v1/products/update` | API'den ürün güncelleme |
 | `DELETE /api/v1/products/{id}` | API'den ürün silme |
 
-Aynı kararla Genel Admin'e açılan ve eklenen adresler: `POST /categories/store` ve yeni `POST /categories/update`; `POST /universities/store` ve yeni `POST /universities/update`; `POST /stores/store` ve yeni `POST /stores/update` (panel formları, CSRF zorunlu, kayıt kimliği `id` alanında). Bunlar önceden `403` dönüyordu. KAdmin ve öğrenci `403` alır. Hatalı form aynı sayfaya hata mesajıyla döner. API karşılıkları 3.2–3.3, 8.4–8.5 ve 9.4–9.5'tedir. `POST /api/v1/products/adjust-stock` ve `POST /api/v1/orders/verify-pickup` değişmedi (`403`).
+Aynı kararla Genel Admin'e açılan ve eklenen adresler: `POST /categories/store` ve yeni `POST /categories/update`; `POST /universities/store` ve yeni `POST /universities/update`; `POST /stores/store` ve yeni `POST /stores/update` (panel formları, CSRF zorunlu, kayıt kimliği `id` alanında). Bunlar önceden `403` dönüyordu. KAdmin ve öğrenci `403` alır. Hatalı form aynı sayfaya hata mesajıyla döner. API karşılıkları 3.2–3.3, 8.4–8.5 ve 9.4–9.5'tedir. `POST /api/v1/products/adjust-stock` değişmedi (`403`). `POST /api/v1/orders/verify-pickup` 2026-12-13'te açıldı (10.2).
 
 `GET /api/v1/reports/daily-z-report` yanıtı değişti: `total_sales_count` → `total_orders_count`; `cash_total` ve `card_total` kaldırıldı (ödeme yöntemine göre uydurma bir nakit/kart ayrımıydı); iptal edilen siparişler artık sayılmıyor.

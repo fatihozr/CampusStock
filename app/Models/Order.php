@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\OrderStatus;
 use App\Repositories\OrderRepository;
 use App\Repositories\Repositories;
+use App\Services\PickupCode;
 use DomainException;
 use RuntimeException;
 
@@ -121,10 +122,14 @@ class Order
         return preg_match('/(\d+)$/', trim($orderNo), $m) ? $this->findById((int)$m[1]) : null;
     }
 
-    /** Teslim kodu (CS-0012) sonundaki sayı sipariş kimliğidir. Kargolu siparişin Gel-Al kodu yoktur. */
+    /**
+     * İmzası doğru teslim koduna (CS-0012-7K3P) ait Gel-Al siparişi. Kod yanlışsa veya sipariş
+     * kargoluysa (Gel-Al kodu yoktur) null.
+     */
     public function findByPickupCode(string $code): ?array
     {
-        $order = preg_match('/(\d+)$/', trim($code), $m) ? $this->findById((int)$m[1]) : null;
+        $orderId = PickupCode::orderIdFrom($code);
+        $order = $orderId !== null ? $this->findById($orderId) : null;
         return $order !== null && $order['pickup_code'] !== null ? $order : null;
     }
 
@@ -166,7 +171,7 @@ class Order
             return [
                 'id'          => $id,
                 'order_no'    => self::orderNo($id),
-                'pickup_code' => $row['delivery_type'] === 'pickup' ? self::pickupCode($id) : null,
+                'pickup_code' => $row['delivery_type'] === 'pickup' ? PickupCode::for($id) : null,
             ] + $row + [
                 'discount_amount' => 0.0,
                 'final_amount'    => round((float)$row['total_amount'] + (float)($shippingFee ?? 0.0), 2),
@@ -196,10 +201,5 @@ class Order
     public static function orderNo(int $id): string
     {
         return 'SIP-' . str_pad((string)$id, 5, '0', STR_PAD_LEFT);
-    }
-
-    private static function pickupCode(int $id): string
-    {
-        return 'CS-' . str_pad((string)$id, 4, '0', STR_PAD_LEFT);
     }
 }

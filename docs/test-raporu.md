@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 223 dosya temiz |
+| Söz dizimi (`composer lint`) | 226 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 247 test, 814 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 255 test, 824 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -141,6 +141,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 - `015` betiğindeki veritabanı fonksiyonları ve Supabase Storage yüklemesi gerçek Supabase'de elle denenmelidir.
 - `016` betiğindeki onay fonksiyonu gerçek Supabase'de elle denenmelidir; testler onu bellek içi depoyla taklit eder.
 - Tarayıcı doğrulaması (`product-form.js`) için otomatik test yoktur.
+- `APP_KEY` olmadan uygulamanın 503 vermesi `index.php` kaynağı denetlenerek sınanır; gerçek sunucuda elle denenmelidir.
 - Mağazadaki tarayıcı davranışı (sayfanın kaymaması, sepet şeridinin telefonda panel olarak açılması, odak) elle denenmelidir; `shop.js` için yalnızca söz dizimi denetimi (`node --check`) yapıldı.
 
 ## Kategori, üniversite ve kırtasiye silme (`tests/Feature/CatalogWriteTest.php`)
@@ -183,3 +184,15 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Kural | En çok satanlar | Seçilen ayın iptal edilmemiş siparişleri, adede göre, en fazla 5; başka aydaki satış girmez |
 | Hatalı girdi | Ürün satış toplamında `2026-13` | Hata, sorgu çalışmaz |
 | Ekran | Pano ve boş pano | Sipariş bağlantısı, "Stok gir" bağlantısı (`#stockInModal`), boş durumlar; PHP uyarısı yok |
+
+## Gel-Al teslim kodu (`tests/Feature/PickupDeliveryTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | KAdmin kendi kırtasiyesinin Gel-Al siparişini kodla bulur ve teslim eder | Sipariş "Teslim edildi", teslimde ödeme "Ödendi"; küçük harf ve boşluk kabul |
+| Kural | Kod biçimi ve imza | `CS-0012-XXXX`; eski `CS-0012`, imzası yanlış kod, başka `APP_KEY` ile üretilmiş kod geçmez; kısa `APP_KEY` eksik ayar sayılır |
+| Kural | Durum formu ve `PUT .../status` Gel-Al siparişini teslim etmek ister | `422`; formda "Teslim edildi" seçeneği yok, kod panelde görünmez |
+| Hatalı girdi | Boş kod, 30 karakterden uzun kod, yanlış kod, kargolu siparişin kimliğiyle imzalanmış kod | `422`, `422`, `404`, `404`; sipariş değişmez |
+| Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | `404` (siparişin varlığı söylenmez), `403`; API'de oturumsuz `401` |
+| API | `GET /api/v1/orders/pickup/{code}`, `POST /api/v1/orders/verify-pickup` | `200`; gövdesiz `422` (`errors.pickup_code`); yönetici sipariş listesinde `pickup_code` yok, öğrencininkinde var |
+| Ekran | `/orders/pickup` | Etiketli kod kutusu; bulunan siparişte CSRF'li "Teslim et" formu; yanlış kodda alan hatası, çıktı kaçışlı; kodsuz boş durum |

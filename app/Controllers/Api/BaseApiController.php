@@ -219,7 +219,7 @@ class BaseApiController
         return $value;
     }
 
-    /** Ürün kataloğu dışındaki, hiçbir rolün yapamadığı yazma işlemleri (teslim kodu, API'den stok). */
+    /** Ürün kataloğu dışındaki, hiçbir rolün yapamadığı yazma işlemleri (API'den stok). */
     protected function denyManagementWrite(): never
     {
         $this->requireAuthUser();

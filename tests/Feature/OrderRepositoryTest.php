@@ -10,6 +10,7 @@ use App\Helpers\Actor;
 use App\Models\Order;
 use App\Models\OrderSummary;
 use App\Models\Product;
+use App\Services\PickupCode;
 use App\Services\OrderService;
 use App\Services\OrderStatusService;
 use App\Services\ReturnService;
@@ -49,10 +50,10 @@ final class OrderRepositoryTest extends TestCase
         $firstOrder = $orders->findById(1);
         $this->assertTrue(
             array_column($listed, 'id') === $summaryIds && $summaryIds === [2, 1] &&
-            $listed[0]['order_no'] === 'SIP-00002' && $listed[0]['pickup_code'] === 'CS-0002' &&
+            $listed[0]['order_no'] === 'SIP-00002' && $listed[0]['pickup_code'] === PickupCode::for(2) && str_starts_with($listed[0]['pickup_code'], 'CS-0002-') &&
             is_array($firstOrder) && count($firstOrder['items']) === 2 && $firstOrder['student_full_name'] === 'Ali Kaya' &&
             $firstOrder['student_email'] === 'ali.kaya@itu.edu.tr' && $firstOrder['order_status'] === 'Teslim edildi' &&
-            $orders->findByOrderNo('SIP-00001')['id'] === 1 && $orders->findByPickupCode('CS-0002')['id'] === 2 &&
+            $orders->findByOrderNo('SIP-00001')['id'] === 1 && $orders->findByPickupCode(PickupCode::for(2))['id'] === 2 && $orders->findByPickupCode('CS-0002') === null &&
             $orders->findById(999) === null && $orders->getOrderItems(999) === []
         );
     }
@@ -116,10 +117,10 @@ final class OrderRepositoryTest extends TestCase
         $created = self::createPickupOrder();
         $unknownStatusOrder = ['order_status' => 'Kayıp Durum', 'payment_method' => null, 'payment_status' => null, 'store_name' => null] + $created;
         [$unknownStatusHtml, $unknownStatusWarnings] = self::renderPanelView('orders/detail', [
-            'order' => $unknownStatusOrder, 'nextStatuses' => [], 'statusKnown' => false, 'canWrite' => true,
+            'order' => $unknownStatusOrder, 'nextStatuses' => [], 'statusKnown' => false, 'canWrite' => true, 'awaitsPickup' => false,
         ]);
         [$finalStatusHtml] = self::renderPanelView('orders/detail', [
-            'order' => ['order_status' => 'Teslim edildi'] + $created, 'nextStatuses' => [], 'statusKnown' => true, 'canWrite' => true,
+            'order' => ['order_status' => 'Teslim edildi'] + $created, 'nextStatuses' => [], 'statusKnown' => true, 'canWrite' => true, 'awaitsPickup' => false,
         ]);
         $supabaseRepoSources = implode("\n", array_map(
             fn (string $f): string => self::source('app/Repositories/' . $f . '.php'),

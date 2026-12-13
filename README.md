@@ -2,7 +2,7 @@
 
 CampusStock, üniversite kampüslerindeki kırtasiye mağazalarının ürün ve stoklarını, öğrenci siparişlerini, iadelerini ve kullanıcılarını yönetmek için geliştirilen PHP tabanlı bir uygulamadır. Yönetim paneline ek olarak, öğrenci mağazaları, ürünleri ve siparişleri (Gel-Al veya kargo) kullanabilsin diye REST API uç noktaları sunar.
 
-Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur (Supabase REST API ve Supabase Auth). Uygulama yalnızca Supabase ile çalışır: `.env` içinde `SUPABASE_URL` ve `SUPABASE_SERVICE_KEY` yoksa açılmaz ve hangi ayarın eksik olduğunu söyleyen bir sayfa gösterir. Yerel veritabanı (SQLite/MySQL) ve örnek veri modu yoktur.
+Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur (Supabase REST API ve Supabase Auth). Uygulama yalnızca Supabase ile çalışır: `.env` içinde `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` veya `APP_KEY` yoksa açılmaz ve hangi ayarın eksik olduğunu söyleyen bir sayfa gösterir. Yerel veritabanı (SQLite/MySQL) ve örnek veri modu yoktur.
 
 ## Özellikler
 
@@ -71,7 +71,11 @@ Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur
    Copy-Item .env.example .env
    ```
 
-3. `.env` içindeki Supabase ayarlarını doldurun (bkz. [Supabase bağlantısı](#supabase-bağlantısı)). Ayarlar eksikse uygulama açılmaz.
+3. `.env` içindeki Supabase ayarlarını doldurun (bkz. [Supabase bağlantısı](#supabase-bağlantısı)) ve `APP_KEY` için rastgele bir değer üretin:
+   ```bash
+   php -r "echo bin2hex(random_bytes(32));"
+   ```
+   `APP_KEY` Gel-Al teslim kodlarını imzalar (en az 32 karakter; Git'e eklenmez). Değiştirilirse önceden verilen teslim kodları geçersiz olur. Ayarlar eksikse uygulama açılmaz.
 
 4. Geliştirme sunucusunu başlatın:
 

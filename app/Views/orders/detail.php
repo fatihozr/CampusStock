@@ -7,6 +7,7 @@ declare(strict_types=1);
  * @var list<\App\Enums\OrderStatus> $nextStatuses
  * @var bool                         $statusKnown
  * @var bool                         $canWrite
+ * @var bool                         $awaitsPickup Gel-Al siparişi teslim kodunu bekliyor
  */
 
 use App\Helpers\Csrf;
@@ -79,9 +80,7 @@ include dirname(__DIR__) . '/partials/header.php';
                             <dd class="col-7">
                                 <?php $delivery = \App\Enums\DeliveryType::tryFrom((string)($order['delivery_type'] ?? '')); ?>
                                 <?= e($delivery?->label() ?? '—') ?>
-                                <?php if ($delivery === \App\Enums\DeliveryType::Pickup): ?>
-                                    · <?= e($order['pickup_code'] ?? '—') ?>
-                                <?php elseif ($delivery === \App\Enums\DeliveryType::Shipping): ?>
+                                <?php if ($delivery === \App\Enums\DeliveryType::Shipping): ?>
                                     · Kargo ücreti <?= $order['shipping_fee'] !== null ? e(number_format((float)$order['shipping_fee'], 2, ',', '.')) . ' ₺' : '—' ?>
                                 <?php endif; ?>
                             </dd>
@@ -94,6 +93,12 @@ include dirname(__DIR__) . '/partials/header.php';
                         </dl>
                     </div>
 
+                    <?php if ($canWrite && $awaitsPickup): ?>
+                        <p class="small mb-3" role="note">
+                            <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Gel-Al siparişi öğrencinin teslim koduyla teslim edilir:
+                            <a href="<?= e(base_url('orders/pickup')) ?>">Teslim kodu</a>.
+                        </p>
+                    <?php endif; ?>
                     <?php if ($canWrite && $nextStatuses !== []): ?>
                         <form method="POST" action="<?= e(base_url('orders/status')) ?>" class="card border-0 shadow-sm p-3">
                             <?= Csrf::field() ?>

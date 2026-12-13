@@ -42,7 +42,7 @@ final class ReturnAndOrderStatusTest extends TestCase
             10 => ['id' => 10, 'student_id' => '3', 'student_full_name' => 'Ali Kaya', 'store_id' => 1, 'order_status' => 'Teslim edildi',
                    'items' => [['product_id' => 1, 'quantity' => 2, 'unit_price' => 185.0, 'product_name' => 'Kalem'],
                                ['product_id' => 3, 'quantity' => 1, 'unit_price' => 115.0, 'product_name' => 'Defter']]],
-            11 => ['id' => 11, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor',
+            11 => ['id' => 11, 'student_id' => '3', 'store_id' => 1, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'shipping',
                    'items' => [['product_id' => 1, 'quantity' => 1, 'unit_price' => 185.0]]],
             12 => ['id' => 12, 'student_id' => '99', 'store_id' => 1, 'order_status' => 'Teslim edildi',
                    'items' => [['product_id' => 1, 'quantity' => 1, 'unit_price' => 185.0]]],
@@ -214,7 +214,7 @@ final class ReturnAndOrderStatusTest extends TestCase
         );
     }
 
-    #[TestDox('KAdmin kendi kırtasiyesinin siparişini Hazırlanıyor → Teslim edildi yapar')]
+    #[TestDox('KAdmin kendi kırtasiyesinin kargolu siparişini Hazırlanıyor → Teslim edildi yapar')]
     public function testManagerDeliversOwnOrder(): void
     {
         $this->statusService()->changeStatus($this->kadmin, 11, 'Teslim edildi');

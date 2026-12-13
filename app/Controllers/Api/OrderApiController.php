@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Api;
 
 use App\Enums\DeliveryType;
+use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\ReturnStatus;
 use App\Helpers\Validator;
@@ -58,6 +59,9 @@ class OrderApiController extends BaseApiController
         }
 
         $orders = $this->orderModel->getAll($filters);
+        if (!$actor->isStudent()) {
+            $orders = array_map(self::withoutPickupCode(...), $orders);
+        }
 
         $this->success($orders, 'Siparişler başarıyla listelendi.');
     }
@@ -131,7 +135,7 @@ class OrderApiController extends BaseApiController
             $this->error('Sipariş bulunamadı.', 404);
         }
 
-        $this->success($order, 'Sipariş detayları.');
+        $this->success($ownsOrder ? $order : self::withoutPickupCode($order), 'Sipariş detayları.');
     }
 
     /**
@@ -178,11 +182,47 @@ class OrderApiController extends BaseApiController
     }
 
     /**
+     * GET /api/v1/orders/pickup/{code}
+     * Teslim koduna ait Gel-Al siparişi. KAdmin yalnızca atandığı kırtasiyenin siparişini bulur;
+     * kod yanlışsa veya sipariş başka kırtasiyenin ise 404.
+     */
+    public function findPickup(mixed $code = null): void
+    {
+        $authUser = $this->requireRoleUser(['admin', 'kadmin']);
+        try {
+            $order = (new OrderStatusService())->findPickup($this->actor($authUser), is_string($code) ? $code : '');
+        } catch (DomainException $e) {
+            $this->error($e->getMessage(), in_array($e->getCode(), [403, 404, 422], true) ? $e->getCode() : 422);
+        }
+        $this->success($order, 'Sipariş bulundu.');
+    }
+
+    /**
      * POST /api/v1/orders/verify-pickup
+     * Gövde: {"pickup_code": "CS-0012-7K3P"}. Kodu doğrular ve Gel-Al siparişini "Teslim edildi" yapar.
+     * Oturumla (Bearer token olmadan) gelen isteklerde X-CSRF-Token zorunludur.
      */
     public function verifyPickup(): void
     {
-        $this->denyManagementWrite();
+        $authUser = $this->requireRoleUser(['admin', 'kadmin']);
+        $code = $this->getJsonBody()['pickup_code'] ?? null;
+        if (!is_string($code) || trim($code) === '') {
+            $this->error('Teslim kodu (pickup_code) gerekli.', 422, ['pickup_code' => 'Teslim kodunu girin.']);
+        }
+
+        try {
+            $order = (new OrderStatusService())->deliverPickup($this->actor($authUser), $code);
+        } catch (DomainException $e) {
+            $this->error($e->getMessage(), in_array($e->getCode(), [403, 404, 422], true) ? $e->getCode() : 422);
+        } catch (Throwable $e) {
+            error_log('API Gel-Al teslimi yapılamadı: ' . $e->getMessage());
+            $this->error('Sipariş teslim edilemedi. Lütfen daha sonra tekrar deneyin.', 500);
+        }
+
+        $this->success(
+            ['id' => (int)$order['id'], 'order_no' => $order['order_no'] ?? null, 'order_status' => OrderStatus::Delivered->value],
+            ($order['order_no'] ?? 'Sipariş') . ' teslim edildi.'
+        );
     }
 
     /**
@@ -212,5 +252,18 @@ class OrderApiController extends BaseApiController
         }
 
         $this->success(['id' => $orderId, 'order_status' => $next->value], 'Sipariş durumu "' . $next->value . '" olarak güncellendi.');
+    }
+
+    /**
+     * Teslim kodu öğrencinin teslim alırken söylediği kanıttır; yöneticiye dönmez, yoksa kasada
+     * sormadan girilebilirdi. Kırtasiye kodu yalnızca öğrenciden duyar (GET .../pickup/{code}).
+     *
+     * @param array<string, mixed> $order
+     * @return array<string, mixed>
+     */
+    private static function withoutPickupCode(array $order): array
+    {
+        unset($order['pickup_code']);
+        return $order;
     }
 }

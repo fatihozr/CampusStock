@@ -948,3 +948,9 @@ a:hover { color: var(--c-primary-hover); }
     height: 260px;
     width: 100%;
 }
+
+/* Teslim kodu sayfası (orders/pickup.php): kod kutusu kısa kodlara göre dar */
+.pickup-code-input {
+    flex: 1 1 12rem;
+    max-width: 18rem;
+}

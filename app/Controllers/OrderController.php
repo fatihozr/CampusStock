@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Helpers\Actor;
 use App\Helpers\Auth;
@@ -59,10 +60,17 @@ final class OrderController
         }
 
         $current = OrderStatus::tryFrom((string)($order['order_status'] ?? ''));
+        $isPickup = ($order['delivery_type'] ?? null) !== DeliveryType::Shipping->value;
+        // Gel-Al siparişi bu formdan değil, teslim koduyla teslim edilir (OrderStatusService).
+        $nextStatuses = array_values(array_filter(
+            $current?->allowedNext() ?? [],
+            static fn (OrderStatus $next): bool => !($isPickup && $next === OrderStatus::Delivered)
+        ));
         view('orders.detail', [
             'pageTitle'    => 'Sipariş ' . ($order['order_no'] ?? ''),
             'order'        => $order,
-            'nextStatuses' => $current?->allowedNext() ?? [],
+            'nextStatuses' => $nextStatuses,
+            'awaitsPickup' => $isPickup && ($current?->canTransitionTo(OrderStatus::Delivered) ?? false),
             'statusKnown'  => $current !== null,
             'canWrite'     => $actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null),
         ]);
@@ -89,6 +97,65 @@ final class OrderController
             error_log('Sipariş durumu güncellenemedi: ' . $e->getMessage());
             $this->flash('danger', 'Sipariş durumu güncellenemedi. Lütfen daha sonra tekrar deneyin.', $back);
         }
+    }
+
+    /**
+     * GET /orders/pickup: kasada öğrencinin söylediği teslim koduyla Gel-Al siparişini bulur.
+     * Kod yoksa yalnızca form; kod yanlışsa veya başka kırtasiyenin siparişiyse "bulunamadı".
+     */
+    public function pickup(): void
+    {
+        $actor = Actor::fromAuth();
+        if ($actor === null) {
+            redirect('/login');
+        }
+        $code = is_string($_GET['code'] ?? null) ? trim($_GET['code']) : '';
+        $order = null;
+        $error = null;
+        if ($code !== '') {
+            try {
+                $order = (new OrderStatusService())->findPickup($actor, $code);
+            } catch (DomainException $e) {
+                $error = $e->getMessage();
+            }
+        }
+
+        $current = $order !== null ? OrderStatus::tryFrom((string)($order['order_status'] ?? '')) : null;
+        $flashSuccess = $_SESSION['flash_success'] ?? null;
+        $flashError = $_SESSION['flash_error'] ?? null;
+        unset($_SESSION['flash_success'], $_SESSION['flash_error']);
+
+        view('orders.pickup', [
+            'pageTitle'    => 'Teslim kodu',
+            'code'         => $code,
+            'order'        => $order,
+            'lookupError'  => $error,
+            'canDeliver'   => $current?->canTransitionTo(OrderStatus::Delivered) ?? false,
+            'flashSuccess' => $flashSuccess,
+            'flashError'   => $flashError,
+        ]);
+    }
+
+    /** POST /orders/pickup: koddaki Gel-Al siparişini "Teslim edildi" yapar. */
+    public function deliverPickup(): void
+    {
+        $actor = Actor::fromAuth();
+        if ($actor === null) {
+            redirect('/login');
+        }
+        $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
+
+        try {
+            $order = (new OrderStatusService())->deliverPickup($actor, $code);
+            $_SESSION['flash_success'] = ($order['order_no'] ?? 'Sipariş') . ' teslim edildi.';
+            redirect('/orders/pickup');
+        } catch (DomainException $e) {
+            $_SESSION['flash_error'] = $e->getMessage();
+        } catch (Throwable $e) {
+            error_log('Gel-Al siparişi teslim edilemedi: ' . $e->getMessage());
+            $_SESSION['flash_error'] = 'Sipariş teslim edilemedi. Lütfen daha sonra tekrar deneyin.';
+        }
+        redirect('/orders/pickup' . ($code !== '' && mb_strlen($code) <= OrderStatusService::PICKUP_CODE_MAX_LENGTH ? '?code=' . rawurlencode($code) : ''));
     }
 
     private function resolveStoreId(): ?int
