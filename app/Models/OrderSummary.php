@@ -109,6 +109,30 @@ final class OrderSummary
         return $rows;
     }
 
+    /**
+     * Ayın siparişleri kırtasiyeye göre (iptaller hariç); siparişler tek seferde okunur.
+     *
+     * @param string $month YYYY-MM
+     * @return array<int, array{total_orders_count:int, total_revenue:float}> kırtasiye kimliği => toplam; siparişi olmayan kırtasiye yer almaz
+     */
+    public function getMonthlyTotalsByStore(string $month): array
+    {
+        if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            throw new InvalidArgumentException('Aylık sipariş özeti için YYYY-MM biçiminde ay belirtilmelidir.');
+        }
+        $start = self::dayStart($month . '-01');
+        $totals = [];
+        foreach ($this->allOrders($start, $start->modify('+1 month'), null) as $order) {
+            if (self::isCancelled($order) || $order['store_id'] === null) {
+                continue;
+            }
+            $storeId = (int)$order['store_id'];
+            $totals[$storeId]['total_orders_count'] = ($totals[$storeId]['total_orders_count'] ?? 0) + 1;
+            $totals[$storeId]['total_revenue'] = round(($totals[$storeId]['total_revenue'] ?? 0.0) + (float)$order['total_amount'], 2);
+        }
+        return $totals;
+    }
+
     /** @return array{total_orders_count:int, total_revenue:float} */
     private function summarize(DateTimeImmutable $start, DateTimeImmutable $endExclusive, ?int $storeId): array
     {

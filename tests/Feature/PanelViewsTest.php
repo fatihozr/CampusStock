@@ -112,6 +112,9 @@ final class PanelViewsTest extends TestCase
             'chartTrendData'      => [1, 4],
             'chartCategoryLabels' => ['Defter "A4"</script>'],
             'chartCategoryData'   => [7],
+            'comparison'          => ['month' => '2026-12', 'university_id' => null, 'rows' => []],
+            'comparisonErrors'    => [],
+            'universities'        => [],
         ]);
         $dashboardCategoryAttr = preg_match('#<canvas id="categoryChart" data-labels="([^"]*)"#', $dashboardHtml, $dashboardMatch)
             ? json_decode(html_entity_decode($dashboardMatch[1], ENT_QUOTES, 'UTF-8'), true)

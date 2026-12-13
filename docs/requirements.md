@@ -79,7 +79,7 @@
 ---
 
 ## 8. Kullanıcı Rolleri ve Yetkiler
-* **Genel Admin (`admin`):** Tüm üniversiteler, kırtasiyeler, kullanıcılar, roller, raporlar ve stok işlemleri üzerinde tam yetki. Kırtasiye başvurularını onaylar veya gerekçesiyle reddeder.
+* **Genel Admin (`admin`):** Tüm üniversiteler, kırtasiyeler, kullanıcılar, roller, raporlar ve stok işlemleri üzerinde tam yetki. Kırtasiye başvurularını onaylar veya gerekçesiyle reddeder. Panosunda (`/dashboard`) kırtasiyeleri seçtiği ay ve üniversiteye göre karşılaştırır: satıştaki ürün, kritik stok, sipariş sayısı, ciro (iptaller hariç) ve bekleyen iade; tablo ve ciro grafiği.
 * **Kırtasiye Yöneticisi (`kadmin`):** Tek bir kırtasiyeye bağlıdır; o kırtasiyenin ürünlerini, stok giriş/çıkışlarını, siparişlerini (durum güncelleme) ve iade taleplerini yönetir. Ürünün ad, açıklama ve görselini yalnızca tek satıcısı kendi kırtasiyesiyken değiştirir; başka kırtasiye de satıyorsa bu yetki Genel Admin'dedir.
 * **Üye / Öğrenci (`uye`):** Kendi üniversitesindeki kırtasiyeleri görüntüler, sepet oluşturur, sipariş verir ve iade talebi açar. Kendi üniversitesinde kırtasiye açmak için başvurabilir; başvurusu onaylanınca hesabı KAdmin olur. Ürün puanlama ve yorum planlanıyor.
 

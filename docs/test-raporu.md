@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 218 dosya temiz |
+| Söz dizimi (`composer lint`) | 220 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 237 test, 792 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 241 test, 799 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -163,3 +163,13 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Yetkisiz | KAdmin başka kırtasiyeyi ister, öğrenci | `403`; API'de oturumsuz `401` |
 | API | `GET /api/v1/stock-movements` | `200`, `total`, `per_page`, `filters` yanıtta |
 | Ekran | Süzgeç formu, boş sonuç, hatalı süzgeç, sayfalama bileşeni | 6 alanın etiketi var, seçimler korunur, çıktı kaçışlı, boş durum ve uyarı çizilir, sayfalama süzgeci korur |
+
+## Kırtasiye karşılaştırması (`tests/Feature/StoreComparisonTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Bu ay, bütün üniversiteler | Her kırtasiye için ürün, kritik stok, sipariş, ciro, bekleyen iade; ciroya göre sıralı |
+| Kural | İptal edilen sipariş, başka aydaki sipariş | Ciroya ve sayıya girmez; seçilen ay (`2025-01`) yalnızca kendi siparişlerini sayar |
+| Başarılı | Üniversite süzgeci | Yalnızca o üniversitenin kırtasiyeleri; kırtasiyesi yoksa boş durum |
+| Hatalı girdi | `2026-13`, `13.2026`, `abc`, `0` | `month` / `university_id` alan hatası; pano bu ayı uyarıyla gösterir |
+| Ekran | Pano | Etiketli süzgeç, tablo, `role="img"` grafik; PHP uyarısı yok |

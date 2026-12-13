@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Enums\ReturnStatus;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\OrderSummary;
 use App\Models\Product;
+use App\Models\ReturnRequest;
 use App\Models\StockMovement;
+use App\Models\Store;
 
 /**
  * Pano verileri: Genel Admin özeti, kırtasiye özeti ve paneldeki genel ürün araması.
@@ -28,7 +31,71 @@ final class DashboardService
         private readonly Category $categories = new Category(),
         private readonly OrderSummary $orderSummary = new OrderSummary(),
         private readonly StockMovement $movements = new StockMovement(),
+        private readonly Store $stores = new Store(),
+        private readonly ReturnRequest $returns = new ReturnRequest(),
     ) {
+    }
+
+    /**
+     * Genel Admin için kırtasiye karşılaştırması: her kırtasiyenin satıştaki ürün sayısı, kritik
+     * stoğu, seçilen aydaki sipariş sayısı ve cirosu (iptaller hariç) ve bekleyen iade talepleri.
+     * Ciroya göre çoktan aza sıralıdır. Stok, sipariş ve iadeler birer kez okunur.
+     *
+     * @param string|null $month YYYY-MM; null ise içinde bulunulan ay
+     * @return array{month: string, university_id: ?int, rows: list<array{store_id: int, store_name: string, university_name: ?string,
+     *               product_count: int, critical_stock: int, order_count: int, revenue: float, pending_returns: int}>}
+     * @throws InvalidFilter ay veya üniversite geçersizse
+     */
+    public function storeComparison(?string $month, ?string $universityId): array
+    {
+        $errors = [];
+        $month = $month !== null && $month !== '' ? $month : date('Y-m');
+        if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) !== 1) {
+            $errors['month'] = 'Ay YYYY-AA biçiminde olmalıdır.';
+        }
+        if ($universityId !== null && $universityId !== '' && preg_match('/^[1-9]\d{0,9}$/', $universityId) !== 1) {
+            $errors['university_id'] = 'Geçerli bir üniversite seçin.';
+        }
+        if ($errors !== []) {
+            throw new InvalidFilter($errors);
+        }
+        $universityFilter = $universityId !== null && $universityId !== '' ? (int)$universityId : null;
+
+        $stores = $this->stores->getAll($universityFilter);
+        $storeIds = array_map(static fn (array $s): int => (int)$s['id'], $stores);
+        $productCounts = [];
+        $criticalCounts = [];
+        foreach ($this->products->stockRows($storeIds) as $row) {
+            $productCounts[$row['store_id']] = ($productCounts[$row['store_id']] ?? 0) + 1;
+            if ($row['quantity'] <= Product::CRITICAL_STOCK_THRESHOLD) {
+                $criticalCounts[$row['store_id']] = ($criticalCounts[$row['store_id']] ?? 0) + 1;
+            }
+        }
+        $orderTotals = $this->orderSummary->getMonthlyTotalsByStore($month);
+        $pendingReturns = [];
+        foreach ($this->returns->getAll() as $return) {
+            if (($return['status'] ?? null) === ReturnStatus::Requested->value && isset($return['store_id'])) {
+                $pendingReturns[(int)$return['store_id']] = ($pendingReturns[(int)$return['store_id']] ?? 0) + 1;
+            }
+        }
+
+        $rows = [];
+        foreach ($stores as $store) {
+            $id = (int)$store['id'];
+            $rows[] = [
+                'store_id'        => $id,
+                'store_name'      => (string)$store['name'],
+                'university_name' => $store['university_name'] ?? null,
+                'product_count'   => $productCounts[$id] ?? 0,
+                'critical_stock'  => $criticalCounts[$id] ?? 0,
+                'order_count'     => $orderTotals[$id]['total_orders_count'] ?? 0,
+                'revenue'         => $orderTotals[$id]['total_revenue'] ?? 0.0,
+                'pending_returns' => $pendingReturns[$id] ?? 0,
+            ];
+        }
+        usort($rows, static fn (array $a, array $b): int => [$b['revenue'], $b['order_count']] <=> [$a['revenue'], $a['order_count']]);
+
+        return ['month' => $month, 'university_id' => $universityFilter, 'rows' => $rows];
     }
 
     /**
