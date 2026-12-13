@@ -49,7 +49,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     <div class="col-12 col-md-4">
                         <div class="shop-product-image-frame shop-detail-image rounded-start overflow-hidden">
                             <?php if ($imageUrl !== ''): ?>
-                                <img src="<?= e($imageUrl) ?>" alt="<?= e($product['name']) ?>" class="w-100 h-100 object-fit-contain p-3 js-product-image" decoding="async">
+                                <img src="<?= e($imageUrl) ?>" alt="<?= e($product['name']) ?>" class="w-100 h-100 object-fit-contain p-3 js-product-image" loading="lazy" decoding="async">
                                 <div class="d-none w-100 h-100 align-items-center justify-content-center text-secondary js-product-image-fallback" aria-hidden="true">
                                     <i class="bi bi-image fs-1"></i>
                                 </div>
