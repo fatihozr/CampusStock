@@ -270,6 +270,18 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Güvenlik | Görünümlerde `<?= base_url(` / `<?= asset(` | Hiç yok; adresler `e()` ile basılıyor (27 görünüm düzeltildi) |
 | Ekran | Panel arama kutusu, stok süzgeçleri | Ekran okuyucu etiketi (`visually-hidden`) var |
 
+## Temiz kurulum denemesi (13.12.2026, elle)
+
+Depo GitHub'dan (`sertlestirme-teslim`) boş bir klasöre klonlandı ve README'deki adımlar sırayla izlendi (Windows, PHP 8.6).
+
+| Adım | Sonuç |
+|---|---|
+| `.env.example` → `.env`, Supabase ayarları boş, `php -S 127.0.0.1:8010 router.php` | `/` ve `/api/health` `503`; sayfa eksik üç ayarın adını gösteriyor, değer yazmıyor |
+| Gerçek Supabase ayarlarıyla aynı sunucu | `/`, `/login`, `/register`, `/kvkk`, `/api/health` `200`; oturumsuz `/shop` girişe yönlendiriyor; CSS ve JS dosyaları `200` |
+| `composer install` | PHP'nin `zip` eklentisi kapalıyken duruyor; README'de Composer ve `zip` gereksinimi yoktu, eklendi |
+| `zip` açıkken `composer install` ve `composer check` | Söz dizimi, biçim, PHPStan ve 288 testin hepsi geçti |
+| `Dockerfile` | Composer aşaması `zip` içeren resmî `composer:2` imajında çalıştığı için aynı sorun yok (derlenmedi, okundu) |
+
 ## Testlerin kapsamadıkları (7. aşama)
 
 - `Dockerfile` bu bilgisayarda derlenmedi (Docker kurulu değil). İlk Render kurulumunda `/api/health` ve giriş elle denenmelidir.
