@@ -111,57 +111,61 @@ classDiagram
         -loadEnv() void
     }
 
-    class ConfigRouter {
-        -array routes
-        +get(string path, callable handler) void
-        +post(string path, callable handler) void
-        +put(string path, callable handler) void
-        +delete(string path, callable handler) void
-        +options(string path, callable handler) void
-        +dispatch() void
+    class Router {
+        +get(string path, array|callable handler)$ void
+        +post(string path, array|callable handler)$ void
+        +put(string path, array|callable handler)$ void
+        +delete(string path, array|callable handler)$ void
+        +options(string path, array|callable handler)$ void
+        +any(string path, array|callable handler)$ void
+        +dispatch()$ void
     }
 
     class Auth {
-        +init() void
-        +check() bool
-        +user() array
-        +login(array user) void
-        +logout() void
-        +requireAuth() void
-        +requireGuest() void
-        +hasPermission(string module) bool
-        +isAdmin() bool
-        +isManager() bool
-        +hasRole(string roles) bool
-        +requirePermission(string module) void
+        +init()$ void
+        +check()$ bool
+        +user()$ array
+        +login(array user)$ void
+        +logout()$ void
+        +requireAuth()$ void
+        +requireLogin()$ void
+        +homePath()$ string
+        +requireGuest()$ void
+        +hasPermission(string module)$ bool
+        +isAdmin()$ bool
+        +isManager()$ bool
+        +canManageCatalog()$ bool
+        +canManageOrders(int storeId)$ bool
+        +canAdjustStoreStock(int storeId)$ bool
+        +hasRole(string|array roles)$ bool
+        +requirePermission(string module)$ void
+        +requireRole(string|array roles)$ void
     }
 
     class Csrf {
-        +token() string
-        +field() string
-        +verify(string token) bool
+        +token()$ string
+        +field()$ string
+        +verify(string token)$ bool
     }
 
     class SecurityHeaders {
-        +nonce() string
-        +headers(bool https, string imageOrigin) array
-        +originOf(string url) string
-        +send(bool https, string imageOrigin) void
+        +nonce()$ string
+        +headers(bool https, string imageOrigin)$ array
+        +originOf(string url)$ string
+        +send(bool https, string imageOrigin)$ void
     }
 
     class LoginThrottle {
         +MAX_FAILURES = 5
         +WINDOW_SECONDS = 900
-        +fromEnvironment() LoginThrottle
-        +clientIp(array server, bool trustProxy) string
+        +fromEnvironment()$ LoginThrottle
+        +clientIp(array server, bool trustProxy)$ string
         +secondsUntilAllowed(string email, string ip) int
         +recordFailure(string email, string ip) void
         +clear(string email, string ip) void
     }
 
     class ReturnService {
-        -ReturnRequest returns
-        -Order orders
         +createRequest(Actor actor, int orderId, int productId, string reason) int
         +decide(Actor actor, int returnId, string decision) ReturnStatus
         +approve(Actor actor, int returnId) void
@@ -169,37 +173,46 @@ classDiagram
     }
 
     class OrderStatusService {
-        -Order orders
         +changeStatus(Actor actor, int orderId, string newStatus) OrderStatus
+        +panelOptions(array order) array
         +findPickup(Actor actor, string code) array
         +deliverPickup(Actor actor, string code) array
         +ship(Actor actor, int orderId, array input) array
     }
 
     class PickupCode {
-        +missingSettings()$ list
+        +missingSettings()$ array
         +for(int orderId)$ string
         +orderIdFrom(string code)$ int
     }
 
     class ReviewService {
-        -Order orders
         +save(Actor actor, int orderId, int productId, array input) array
         +delete(Actor actor, int orderId, int productId) void
         +forProduct(int productId) array
     }
 
     class OrderService {
-        -Order orderModel
-        -Product productModel
-        -StockMovement stockMovementModel
         +createOrder(int studentId, array data) array
+        +createOrders(int studentId, array data) array
+    }
+
+    class ProductCatalogService {
+        +createProduct(Actor actor, int storeId, array input, array image) array
+        +updateProduct(Actor actor, int storeId, int id, array input, array image) array
+        +deleteProduct(Actor actor, int id) void
+        +addToStore(Actor actor, int storeId, int productId, array input) array
+        +updatePrice(Actor actor, int storeId, int productId, array input) array
+        +canEdit(Actor actor, int storeId, int productId) bool
+        +canDelete(Actor actor) bool
+        +catalogForStore(Actor actor, int storeId, string search) array
     }
 
     ReturnService --> Order : kullanir
     OrderStatusService --> Order : kullanir
     Order --> PickupCode : kullanir
     ReviewService --> Order : kullanir
+    ProductCatalogService --> Product : kullanir
 ```
 
 ### 10.2 Veri Modelleri Katmanı (Models)
@@ -208,18 +221,16 @@ classDiagram
 classDiagram
     class Product {
         +getAll(array filters) array
-        +find(int id) array
-        +getCriticalStock(int limit) array
-        +getCriticalStockCount() int
-        +create(array data) int
-        +update(int id, array data) bool
-        +delete(int id, bool softDelete) bool
+        +find(int id, int storeId) array
+        +getCriticalStock(int limit, int storeId) array
+        +getCriticalStockCount(int storeId) int
         +adjustStock(int productId, float quantityChange, string type) bool
         +decreaseStock(int productId, float quantity) bool
         +increaseStock(int productId, float quantity) bool
         +getStoreStockSnapshot(int storeId) array
         +getInventoryValue(int storeId) float
         +count(array filters) int
+        +stockRows(array storeIds) array
     }
 
     class Category {
@@ -227,20 +238,23 @@ classDiagram
         +find(int id) array
         +create(string name) int
         +update(int id, string name) array
+        +delete(int id) void
     }
 
     class University {
-        +getAll(bool onlyActive) array
+        +getAll() array
         +find(int id) array
         +create(array data) array
-        +update(int id, array data) ?array
+        +update(int id, array data) array
+        +delete(int id) void
     }
 
     class Store {
-        +getAll(int universityId, bool onlyActive) array
+        +getAll(int universityId) array
         +find(int id) array
         +create(array data) array
-        +update(int id, array data) ?array
+        +update(int id, array data) array
+        +delete(int id) void
         +getStoreProducts(int storeId, array filters) array
     }
 
@@ -253,13 +267,19 @@ classDiagram
 
     class Order {
         +createOrder(array orderData, array items) array
+        +createOrders(array orders) array
         +findById(int id) array
         +findByOrderNo(string orderNo) array
         +findByPickupCode(string code) array
         +getOrderItems(int orderId) array
+        +withItems(array orders) array
         +getAll(array filters) array
         +changeStatus(int id, OrderStatus next, string managerId) void
         +ship(int id, string carrier, string trackingNo, string estimatedDelivery, string managerId) void
+        +saveReview(int orderId, int productId, int rating, string comment) void
+        +deleteReview(int orderId, int productId) void
+        +productReviews(int productId) array
+        +orderNo(int id)$ string
     }
 
     class StockMovement {
@@ -342,6 +362,7 @@ classDiagram
         +detail() void
         +updateStatus() void
         +pickup() void
+        +findPickup() void
         +deliverPickup() void
         +ship() void
     }
@@ -357,12 +378,15 @@ classDiagram
         +storeBranch() void
         +updateUniversity() void
         +updateBranch() void
+        +deleteUniversity() void
+        +deleteBranch() void
     }
 
     class CategoryController {
         +index() void
         +store() void
         +update() void
+        +delete() void
     }
 
     class CustomerController {
