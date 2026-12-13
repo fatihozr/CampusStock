@@ -85,8 +85,8 @@ class AuthController
         try {
             $user = $this->userModel->authenticate($identifier, $password);
         } catch (RuntimeException $e) {
-            // Supabase'e ulaşılamadıysa (bağlantı, 5xx) şifre denenemedi, deneme geri alınır.
-            // Supabase'in kendi 429 sınırı sayılmaya devam eder. Ayrıntı User'da loglandı.
+            // Supabase şifreyi hiç denetlemediyse (bağlantı, zaman aşımı, kendi 429 sınırı, 5xx) deneme
+            // geri alınır; yanlış bilgi (diğer 4xx) zaten null döner. Ayrıntı User'da loglandı.
             if (LoginThrottle::isServiceOutage($e)) {
                 $throttle->release($identifier, $clientIp);
             }

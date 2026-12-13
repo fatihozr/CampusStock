@@ -18,8 +18,8 @@ use Throwable;
  * Akış (controller'da):
  *   1. attempt(): deneme, şifre Supabase'e gönderilmeden ÖNCE kaydedilir. Kayıt dosya kilidi
  *      altında yapılır; aynı anda gelen 50 istekten yalnızca 5'i geçer.
- *   2. Şifre doğruysa clear(). Supabase'e hiç ulaşılamadıysa (bağlantı hatası veya 5xx,
- *      bkz. isServiceOutage) release(): şifre denenemedi, deneme sayılmaz.
+ *   2. Şifre doğruysa clear(). Supabase şifreyi hiç denetlemediyse (bağlantı hatası, zaman aşımı,
+ *      Supabase'in kendi 429 sınırı veya 5xx; bkz. isServiceOutage) release(): deneme sayılmaz.
  *
  * Veritabanına yazılmaz: her anahtar storage/login-attempts/ altında, adı SHA-256 özeti olan bir
  * dosyadır (e-posta ve IP açık yazılmaz). Süresi geçmiş dosyalar en fazla dakikada bir silinir.
@@ -75,8 +75,10 @@ final class LoginThrottle
     }
 
     /**
-     * Giriş hatası şifrenin hiç denenemediğini mi gösteriyor? Bağlantı hatası (kod 0) ve Supabase'in
-     * 5xx yanıtları evet; 4xx yanıtları (yanlış bilgi, Supabase'in kendi 429 sınırı) hayır.
+     * Giriş hatası şifrenin hiç denetlenmediğini mi gösteriyor? Evet: bağlantı hatası (kod 0), zaman aşımı
+     * (408), Supabase'in kendi istek sınırı (429) ve 5xx. Supabase sınırı sunucunun tek IP'sine uyguladığı
+     * için 429'u saymak, o anda giriş yapan bütün öğrencileri haksız yere kilitlerdi; 429 anında Supabase
+     * hiçbir şifreyi denetlemediği için saldırgan da bundan kazanç sağlamaz. Diğer 4xx (yanlış bilgi) hayır.
      * İstisna sarılmışsa (User::authenticate) zincirdeki ilk sıfır olmayan kod belirleyicidir.
      */
     public static function isServiceOutage(Throwable $e): bool
@@ -84,7 +86,7 @@ final class LoginThrottle
         for ($current = $e; $current !== null; $current = $current->getPrevious()) {
             $code = (int)$current->getCode();
             if ($code !== 0) {
-                return $code >= 500;
+                return $code >= 500 || $code === 408 || $code === 429;
             }
         }
         return true;
@@ -214,9 +216,11 @@ final class LoginThrottle
         $path = $this->fileFor($email, $ip);
 
         for ($try = 0; $try < 3; $try++) {
-            $handle = fopen($path, 'c+');
+            $handle = @fopen($path, 'c+');
             if ($handle === false) {
-                throw new RuntimeException('Giriş denemesi dosyası açılamadı.');
+                // Windows'ta temizliğin sildiği dosya bir an "silinmeyi bekliyor" kalır ve açılamaz; yeniden denenir.
+                usleep(20_000);
+                continue;
             }
             try {
                 if (!flock($handle, LOCK_EX)) {
@@ -248,7 +252,7 @@ final class LoginThrottle
                 fclose($handle);
             }
         }
-        throw new RuntimeException('Giriş denemesi dosyası sürekli değişiyor.');
+        throw new RuntimeException('Giriş denemesi dosyası açılamadı veya sürekli değişiyor.');
     }
 
     private function key(string $email, string $ip): string

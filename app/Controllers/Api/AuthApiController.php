@@ -55,8 +55,8 @@ class AuthApiController extends BaseApiController
             $tokens = $this->apiAuth()->login($email, $password);
         } catch (Throwable $e) {
             error_log('API girişi tamamlanamadı: ' . $e->getMessage());
-            // Supabase'e ulaşılamadıysa (bağlantı, 5xx) şifre denenemedi, deneme sayılmaz.
-            // Supabase'in kendi 429 sınırı ve diğer 4xx yanıtları sayılmaya devam eder.
+            // Supabase şifreyi hiç denetlemediyse (bağlantı, zaman aşımı, kendi 429 sınırı, 5xx) deneme
+            // sayılmaz; diğer 4xx yanıtları sayılmaya devam eder.
             if (LoginThrottle::isServiceOutage($e)) {
                 $throttle->release($email, $clientIp);
             }

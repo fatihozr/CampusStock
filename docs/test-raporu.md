@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 244 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 294 test, 972 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 294 test, 974 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -252,7 +252,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Başarılı | Doğru şifre | Sayaç kilit altında boşaltılır; dosya adı SHA-256, içinde e-posta yok |
 | Kural | İstemci IP'si | Varsayılan `REMOTE_ADDR`; `TRUST_PROXY` açıkken yalnızca `CF-Connecting-IP`; `True-Client-IP` ve `X-Forwarded-For` okunmaz; geçersiz değerde `REMOTE_ADDR` |
 | Hatalı durum | Supabase'e ulaşılamıyor (5 kez) | Deneme geri alınır, kilit oluşmaz; web girişi istisnayı "şu anda yapılamıyor" diye gösterir |
-| Kural | Hangi hata geri alınır | Yalnızca bağlantı hatası ve 5xx; Supabase'in 429'u ve 4xx sayılır; sarılmış istisnada asıl kod belirler |
+| Kural | Hangi hata geri alınır | Şifrenin denetlenmediği hatalar: bağlantı, 408, Supabase'in kendi 429'u ve 5xx; diğer 4xx sayılır; sarılmış istisnada asıl kod belirler |
 | Kural | Aynı anahtarda iki istek, biri geri alınır | Yalnızca geri alan isteğin denemesi silinir, diğeri sayılır |
 | Hatalı durum | Sayaç klasörü yazılamıyor | Giriş engellenmez, durum loglanır (500 yok) |
 | Kural | Süresi geçmiş sayaç dosyaları | Silinir; API'de bozuk e-posta dosya açmaz |

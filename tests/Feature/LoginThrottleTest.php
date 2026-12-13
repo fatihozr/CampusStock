@@ -178,15 +178,17 @@ final class LoginThrottleTest extends TestCase
         $this->assertStringContainsString('SupabaseAuthServer::isRejection(', self::source('app/Repositories/SupabaseUserRepository.php'));
     }
 
-    #[TestDox('Deneme yalnızca gerçek kesintide (bağlantı hatası, 5xx) geri alınır; Supabase\'in 429\'u ve 4xx sayılmaya devam eder; sarılmış istisnada asıl kod belirler')]
+    #[TestDox('Deneme yalnızca şifre denetlenmediğinde (bağlantı, 408, Supabase 429, 5xx) geri alınır; yanlış bilgi (400, 401) sayılır; sarılmış istisnada asıl kod belirler')]
     public function testOnlyOutagesAreReleased(): void
     {
         $this->assertTrue(LoginThrottle::isServiceOutage(new RuntimeException('bağlantı kurulamadı')));
         $this->assertTrue(LoginThrottle::isServiceOutage(new RuntimeException('x', 503)));
-        $this->assertFalse(LoginThrottle::isServiceOutage(new RuntimeException('x', 429)));
+        $this->assertTrue(LoginThrottle::isServiceOutage(new RuntimeException('x', 429)), 'Supabase sınırı: şifre denetlenmedi');
         $this->assertFalse(LoginThrottle::isServiceOutage(new RuntimeException('x', 400)));
+        $this->assertTrue(LoginThrottle::isServiceOutage(new RuntimeException('x', 408)));
+        $this->assertFalse(LoginThrottle::isServiceOutage(new RuntimeException('x', 401)));
         // User::authenticate kodu 0 olan bir istisnayla sarar; asıl kod öncekidedir.
-        $this->assertFalse(LoginThrottle::isServiceOutage(new RuntimeException('sarılı', 0, new RuntimeException('x', 429))));
+        $this->assertFalse(LoginThrottle::isServiceOutage(new RuntimeException('sarılı', 0, new RuntimeException('x', 400))));
         $this->assertTrue(LoginThrottle::isServiceOutage(new RuntimeException('sarılı', 0, new RuntimeException('x', 502))));
     }
 
