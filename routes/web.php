@@ -30,6 +30,7 @@ use App\Controllers\Api\UniversityApiController;
 use App\Controllers\Api\StoreApiController;
 use App\Controllers\Api\OrderApiController;
 use App\Controllers\Api\StoreApplicationApiController;
+use App\Controllers\Api\StockMovementApiController;
 
 // ==========================================================
 // 1. KULLANICI KİMLİK DOĞRULAMA (AUTH) ROTALARI
@@ -190,6 +191,9 @@ Router::put('/api/v1/products/{id}', [ProductApiController::class, 'update']);
 Router::delete('/api/v1/products/{id}', [ProductApiController::class, 'destroy']);
 Router::post('/api/v1/stores/{id}/products', [ProductApiController::class, 'addToStore']);
 Router::put('/api/v1/stores/{id}/products/{productId}', [ProductApiController::class, 'updatePrice']);
+
+// Stok hareketleri API (salt okunur; süzme ve sayfalama)
+Router::get('/api/v1/stock-movements', [StockMovementApiController::class, 'index']);
 
 // Sepet API (öğrenci; mağaza sayfası sepeti bunlarla sayfa yenilenmeden değiştirir)
 Router::get('/api/v1/cart', [CartApiController::class, 'index']);

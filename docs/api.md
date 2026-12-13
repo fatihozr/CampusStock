@@ -119,6 +119,38 @@ Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CS
 - `PUT` tam güncellemedir: gönderilmeyen `description` boşalır. Görsel yalnızca `POST` ile yüklenebilir (JPEG, PNG, WebP; en fazla 2 MB); var olan ürünün görseli panelden değiştirilir.
 - Hata kodları: `400` yoldaki kimlik geçersiz, `403` yetki yok, `404` ürün yok veya kırtasiyede satılmıyor, `409` aynı adda ürün var, ürün zaten satışta veya geçmişi olduğu için silinemiyor, `422` alan hataları (`errors`: alan adı → mesaj), `500` kayıt yazılamadı.
 
+### 2.9 Stok hareketlerini listele ve süz
+- **Metot:** `GET`
+- **Endpoint:** `/api/v1/stock-movements`
+- **Yetki:** Genel Admin bütün kırtasiyeleri görür; KAdmin yalnızca kendi kırtasiyesini (başka bir `store_id` isterse `403`); öğrenci `403`, oturumsuz `401`. Salt okunurdur: hareket yazmak stok giriş/çıkış formunun ve sipariş işlemlerinin işidir.
+- **Sorgu parametreleri (hepsi isteğe bağlı):**
+
+| Parametre | Değer | Açıklama |
+|---|---|---|
+| `store_id` | pozitif tam sayı | Kırtasiye. KAdmin vermezse kendi kırtasiyesi seçilir |
+| `product_id` | pozitif tam sayı | Ürün |
+| `direction` | `in` veya `out` | Giriş (miktar > 0) ya da çıkış (miktar < 0) |
+| `type` | `Giriş`, `Satış`, `İade`, `İptal`, `Düzeltme` | `stok_hareket.hareket_tipi` |
+| `from`, `to` | `YYYY-AA-GG` | Tarih aralığı, iki gün de dahil; gün sınırı Europe/Istanbul saatiyle |
+| `page` | pozitif tam sayı | Sayfa; sayfa başına 25 kayıt |
+
+- **Yanıt (`200`):**
+```json
+{
+  "success": true,
+  "data": {
+    "movements": [
+      { "id": 12, "product_id": 1, "product_name": "Faber-Castell Grip 2011", "store_id": 1, "store_name": "İTÜ Ayazağa Merkez Kırtasiye",
+        "movement_type": "Satış", "quantity": -2, "notes": "Sipariş #14", "created_at": "2026-12-13T04:50:20+00:00" }
+    ],
+    "filters": { "store_id": 1, "product_id": null, "direction": "out", "type": null, "from": "2026-12-01", "to": "2026-12-13" },
+    "page": 1, "per_page": 25, "total": 7, "page_count": 1
+  }
+}
+```
+- **Hatalar:** Geçersiz değerde `422` ve `errors` (ör. `"from": "Başlangıç tarihi YYYY-AA-GG biçiminde geçerli bir tarih olmalıdır."`, bitiş başlangıçtan önceyse `errors.to`). Sayfa sayısını aşan `page` boş liste döner.
+- **Web:** `GET /products/movements` aynı parametreleri alır. Geçersiz süzgeçte sayfa süzgeçsiz listeyi bir uyarıyla gösterir.
+
 ---
 
 ## 🏷️ 3. Kategoriler API'si

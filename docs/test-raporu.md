@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 212 dosya temiz |
+| Söz dizimi (`composer lint`) | 218 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 231 test, 782 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 237 test, 792 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -152,3 +152,14 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Hatalı girdi | Olmayan kayıt, yolda sayı olmayan kimlik | `404`, `400` |
 | Yetkisiz | KAdmin, öğrenci | `403`; API'de oturumsuz `401` |
 | Rota | `POST /categories/delete`, `/universities/delete`, `/stores/delete`, üç `DELETE /api/v1/...` ucu | Kayıtlı |
+
+## Stok hareketi süzme ve sayfalama (`tests/Feature/StockMovementFilterTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Ürün, giriş/çıkış, tür, tarih aralığı (bitiş günü dahil) ve bunların birlikte kullanımı | Yalnızca uyan hareketler, en yeni önce |
+| Başarılı | 34 hareket | 1. sayfa 25, 2. sayfa 9 kayıt, sayfalar çakışmaz; sayfa dışı istek boş liste |
+| Hatalı girdi | Bilinmeyen yön veya tür, `2026-02-30`, `13.12.2026`, ters aralık, `page=0`, sayı olmayan kimlik, dizi | `422`, hatalı alan adıyla |
+| Yetkisiz | KAdmin başka kırtasiyeyi ister, öğrenci | `403`; API'de oturumsuz `401` |
+| API | `GET /api/v1/stock-movements` | `200`, `total`, `per_page`, `filters` yanıtta |
+| Ekran | Süzgeç formu, boş sonuç, hatalı süzgeç, sayfalama bileşeni | 6 alanın etiketi var, seçimler korunur, çıktı kaçışlı, boş durum ve uyarı çizilir, sayfalama süzgeci korur |

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Repositories;
 
+use App\Repositories\StockMovementFilter;
 use App\Repositories\StockMovementRepository;
+use DateTimeImmutable;
 use RuntimeException;
 
 /**
@@ -37,6 +39,21 @@ final class InMemoryStockMovementRepository implements StockMovementRepository
             ];
         }
         return $limit !== null ? array_slice($rows, 0, $limit) : $rows;
+    }
+
+    public function findPage(StockMovementFilter $filter, int $limit, int $offset): array
+    {
+        $matches = array_values(array_filter(
+            $this->findAll($filter->productId, $filter->storeId),
+            static function (array $m) use ($filter): bool {
+                $createdAt = new DateTimeImmutable((string)$m['created_at']);
+                return ($filter->direction === null || ($filter->direction === StockMovementFilter::DIRECTION_IN) === ($m['quantity'] > 0))
+                    && ($filter->movementType === null || $m['movement_type'] === $filter->movementType)
+                    && ($filter->from === null || $createdAt >= $filter->from)
+                    && ($filter->toExclusive === null || $createdAt < $filter->toExclusive);
+            }
+        ));
+        return ['rows' => array_slice($matches, $offset, $limit), 'total' => count($matches)];
     }
 
     public function record(

@@ -43,6 +43,48 @@ final class SupabaseStockMovementRepository implements StockMovementRepository
         $rows = $limit === null
             ? $sb->selectAllPages('stok_hareket', $query)
             : $sb->select('stok_hareket', $query, false);
+
+        return $this->withNames($rows);
+    }
+
+    public function findPage(StockMovementFilter $filter, int $limit, int $offset): array
+    {
+        $conditions = [];
+        if ($filter->storeId !== null) {
+            $conditions['kirtasiye_id'] = 'eq.' . $filter->storeId;
+        }
+        if ($filter->productId !== null) {
+            $conditions['urun_id'] = 'eq.' . $filter->productId;
+        }
+        if ($filter->direction !== null) {
+            $conditions['miktar'] = $filter->direction === StockMovementFilter::DIRECTION_IN ? 'gt.0' : 'lt.0';
+        }
+        if ($filter->movementType !== null) {
+            $conditions['hareket_tipi'] = 'eq.' . $filter->movementType;
+        }
+        $conditions += SupabaseOrderRepository::dateRangeFilter($filter->from, $filter->toExclusive);
+
+        $sb = $this->client();
+        $rows = $sb->select('stok_hareket', $conditions + [
+            'select' => 'hareket_id,urun_id,kirtasiye_id,tarih,miktar,hareket_tipi,aciklama',
+            'order'  => 'hareket_id.desc',
+            'limit'  => $limit,
+            'offset' => $offset,
+        ], false);
+
+        return ['rows' => $this->withNames($rows), 'total' => $sb->count('stok_hareket', $conditions)];
+    }
+
+    /**
+     * Hareket satırlarına ürün ve kırtasiye adını ekler. Ürün adları yalnızca satırlardaki
+     * ürünler için okunur (tüm ürün tablosu okunmaz).
+     *
+     * @param list<array<string, mixed>> $rows stok_hareket satırları
+     * @return list<array<string, mixed>>
+     */
+    private function withNames(array $rows): array
+    {
+        $sb = $this->client();
         $productIds = array_values(array_unique(array_map(static fn (array $r): int => (int)($r['urun_id'] ?? 0), $rows)));
         $stores = $sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']);
 

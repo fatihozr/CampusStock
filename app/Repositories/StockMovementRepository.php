@@ -16,6 +16,13 @@ interface StockMovementRepository
     public function findAll(?int $productId = null, ?int $storeId = null, ?int $limit = null): array;
 
     /**
+     * Süzülmüş hareketlerden bir sayfa, en yeni önce; total süzgece uyan bütün hareketlerin sayısıdır.
+     *
+     * @return array{rows: list<array<string, mixed>>, total: int}
+     */
+    public function findPage(StockMovementFilter $filter, int $limit, int $offset): array;
+
+    /**
      * Hareketi kaydeder; stok miktarı aynı işlemde değişir. Stok satırı olmayan üründe
      * veya miktar sıfırın altına düşecekse hata verir.
      *
