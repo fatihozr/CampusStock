@@ -307,3 +307,6 @@ Bazı düzenle/sil adımlarında HTML'den kayıt kimliği çıkarılamadığı i
 - CSP'nin tarayıcıda hiçbir dosyayı engellemediği her sayfa türünde (ana sayfa, kayıt, mağaza, Siparişlerim, Chart.js panosu) konsoldan bir kez daha bakılmalıdır.
 - 375 px genişlik ve klavyeyle kullanım bu aşamada ağırlıklı olarak statik tarandı; telefonda son bir geçiş önerilir.
 - Büyük katalogda mağaza ve panel ürün listesi sayfalanmıyor (yol haritasında bilinen sınır).
+- Giriş sınırının bilinen iki sınırı (code-review, bilerek bırakıldı):
+  - Disk dolarsa sayaç dosyası yazılamaz; sınır o anahtar için sıfırdan saymaya başlar ve durum loglanır (fail-open). Disk dolduğunda zaten uygulamanın geri kalanı da çalışmaz.
+  - `TRUST_PROXY=true` iken IP `CF-Connecting-IP` başlığından okunur. Sunucuya Cloudflare'i atlayarak doğrudan ulaşılabiliyorsa bu başlık sahte gönderilebilir. Bu yüzden ayar yalnızca Cloudflare arkasında açılır (Render). Daha sıkı çözüm, `REMOTE_ADDR`'ın Cloudflare IP aralıklarında olduğunu denetlemektir.
