@@ -24,7 +24,7 @@
 * **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript ES modülleri (`Fetch API`, `Chart.js`; formlar ve silme onayları Bootstrap modal ve tarayıcının `confirm` penceresiyle), Bootstrap 5.3
 * **Kalite Araçları:** Composer betikleri (`composer check`): PHPUnit 11 (bellek içi repository'lerle, Supabase'e bağlanmadan), PHPStan seviye 5, PHP-CS-Fixer (PSR-12), tüm PHP dosyalarında `php -l`
 * **Veritabanı Tasarımı:** `docs/er-diyagrami.drawio` ER Diyagramı (Supabase şeması)
-* **Güvenlik:** Supabase Auth (şifreler uygulamada tutulmaz), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları (`App\Helpers\SecurityHeaders`: Content-Security-Policy, HTTPS'te HSTS), giriş denemesi sınırı (`App\Services\LoginThrottle`: aynı e-posta ve IP'den 15 dakikada 5 hatalı giriş), Bearer Token API kimlik doğrulama. Şifremi unuttum akışı planlanıyor.
+* **Güvenlik:** Supabase Auth (şifreler uygulamada tutulmaz), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları (`App\Helpers\SecurityHeaders`: Content-Security-Policy, HTTPS'te HSTS), giriş denemesi sınırı (`App\Services\LoginThrottle`: aynı e-posta ve IP'den 15 dakikada 5 deneme; deneme şifreden önce dosya kilidiyle sayılır), Bearer Token API kimlik doğrulama. Şifremi unuttum akışı planlanıyor.
 
 ---
 
@@ -156,12 +156,12 @@ classDiagram
     }
 
     class LoginThrottle {
-        +MAX_FAILURES = 5
+        +MAX_ATTEMPTS = 5
         +WINDOW_SECONDS = 900
         +fromEnvironment()$ LoginThrottle
         +clientIp(array server, bool trustProxy)$ string
-        +secondsUntilAllowed(string email, string ip) int
-        +recordFailure(string email, string ip) void
+        +attempt(string email, string ip) int
+        +release(string email, string ip) void
         +clear(string email, string ip) void
     }
 

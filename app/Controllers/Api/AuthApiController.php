@@ -35,10 +35,15 @@ class AuthApiController extends BaseApiController
         if ($email === '' || $password === '') {
             $this->error('E-posta ve şifre zorunludur.', 422);
         }
+        // Biçimi bozuk e-posta sayılmaz ve sayaç dosyası açmaz (rastgele metinlerle disk doldurulamaz).
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            $this->error('Geçersiz e-posta veya şifre.', 401);
+        }
 
         $throttle = LoginThrottle::fromEnvironment();
         $clientIp = LoginThrottle::clientIp($_SERVER, filter_var(App::get('TRUST_PROXY', false), FILTER_VALIDATE_BOOLEAN));
-        $waitSeconds = $throttle->secondsUntilAllowed($email, $clientIp);
+        // Deneme şifre Supabase'e gitmeden önce sayılır; 6. denemede şifre hiç gönderilmez.
+        $waitSeconds = $throttle->attempt($email, $clientIp);
         if ($waitSeconds > 0) {
             if (!headers_sent()) {
                 header('Retry-After: ' . $waitSeconds);
@@ -50,10 +55,10 @@ class AuthApiController extends BaseApiController
             $tokens = $this->apiAuth()->login($email, $password);
         } catch (Throwable $e) {
             error_log('API girişi tamamlanamadı: ' . $e->getMessage());
+            $throttle->release($email, $clientIp); // şifre denenemedi, hatalı giriş sayılmaz
             $this->error('Giriş şu anda yapılamıyor. Lütfen daha sonra tekrar deneyin.', 502);
         }
         if ($tokens === null) {
-            $throttle->recordFailure($email, $clientIp);
             $this->error('Geçersiz e-posta veya şifre.', 401);
         }
 

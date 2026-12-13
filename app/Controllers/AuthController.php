@@ -8,6 +8,7 @@ use App\Config\App;
 use App\Helpers\Auth;
 use App\Models\User;
 use App\Services\LoginThrottle;
+use RuntimeException;
 
 class AuthController
 {
@@ -73,16 +74,23 @@ class AuthController
 
         $throttle = LoginThrottle::fromEnvironment();
         $clientIp = LoginThrottle::clientIp($_SERVER, filter_var(App::get('TRUST_PROXY', false), FILTER_VALIDATE_BOOLEAN));
-        $waitSeconds = $throttle->secondsUntilAllowed($identifier, $clientIp);
+        // Deneme şifre Supabase'e gitmeden önce sayılır; 6. denemede şifre hiç gönderilmez.
+        $waitSeconds = $throttle->attempt($identifier, $clientIp);
         if ($waitSeconds > 0) {
             $_SESSION['flash_error'] = 'Çok fazla hatalı giriş denemesi. Lütfen ' . (int)ceil($waitSeconds / 60)
                 . ' dakika sonra tekrar deneyin.';
             redirect('/login');
         }
 
-        $user = $this->userModel->authenticate($identifier, $password);
+        try {
+            $user = $this->userModel->authenticate($identifier, $password);
+        } catch (RuntimeException) {
+            // Supabase'e ulaşılamadı: şifre denenemedi, deneme geri alınır (ayrıntı User'da loglandı).
+            $throttle->release($identifier, $clientIp);
+            $_SESSION['flash_error'] = 'Giriş şu anda yapılamıyor. Lütfen biraz sonra tekrar deneyin.';
+            redirect('/login');
+        }
         if (!$user) {
-            $throttle->recordFailure($identifier, $clientIp);
             $_SESSION['flash_error'] = 'Girdiğiniz e-posta veya şifre hatalı.';
             redirect('/login');
         }

@@ -21,7 +21,6 @@ Bu liste dosya, rota ve geçmiş taramasına dayanır; ekranlar tek tek elle den
 - Git deposu ve GitHub; README, API belgesi, ER diyagramı, gereksinim belgesi.
 
 ## Bekleyenler (7. aşama, 13.12.2026)
-- **Giriş sınırı ve CSP code-review düzeltmeleri commit edilmedi, ertelendi.** `sertlestirme-teslim` dalında çalışma ağacında duruyor: deneme şifreden önce dosya kilidiyle sayılır, Supabase'e ulaşılamazsa geri alınır, IP `True-Client-IP`/`CF-Connecting-IP`'den okunur; CSP'de `APP_URL` kökeni ve `img-src https:`. Commit'ten önce: `tests/Feature/LoginThrottleTest.php:57`'deki PHPStan hatası (`argument.unresolvableType`) düzeltilir ve `.env.example`'daki `APP_KEY` boşaltılır (gerçek anahtar yazılmış; `.env` veya Render'da kullanılıyorsa değiştirilir).
 - **Şifremi unuttum:** bu aşamada yapılmayacak (kullanıcı kararı); `docs/requirements.md`'de "planlanıyor" olarak kalır.
 - **Canlı yayın:** altyapı hazır (`Dockerfile`, `render.yaml`, README); Render'a yayını kullanıcı yapar.
 

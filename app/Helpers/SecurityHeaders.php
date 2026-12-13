@@ -12,6 +12,11 @@ namespace App\Helpers;
  * sayfaya giren <script> çalışmaz. Görünümlerde satır içi betik yoktur; tek istisna
  * partials/scripts.php'deki importmap'tir ve her isteğe özel nonce taşır.
  *
+ * Sayfa adresleri APP_URL'den üretilir (base_url, asset). Site başka bir adresten açıldığında da
+ * (ör. APP_URL=localhost iken 127.0.0.1) dosyalar yüklensin diye APP_URL kökeni 'self' ile aynı sayılır.
+ * Ürün görselleri Supabase Storage'da ya da başka sitelerde (https) olabilir; img-src https: kabul eder,
+ * görsel betik çalıştıramaz.
+ *
  * style-src 'unsafe-inline' içerir: görünümlerde style="" öznitelikleri var ve
  * Bootstrap bileşenleri stil yazar. Stil enjeksiyonu betik çalıştıramaz.
  */
@@ -33,25 +38,24 @@ final class SecurityHeaders
     }
 
     /**
-     * Gönderilecek başlıklar. $imageOrigin ürün görsellerinin geldiği Supabase adresidir
-     * (ör. https://abc.supabase.co); boşsa yalnızca site içi görseller izinlidir.
+     * Gönderilecek başlıklar. $appOrigin APP_URL'nin kökenidir (ör. http://localhost:8000); boş olabilir.
      *
      * @return array<string, string>
      */
-    public static function headers(bool $https, string $imageOrigin = ''): array
+    public static function headers(bool $https, string $appOrigin = ''): array
     {
-        $imageSources = trim("'self' data: " . $imageOrigin);
+        $self = trim("'self' " . $appOrigin);
 
         $policy = implode('; ', [
-            "default-src 'self'",
-            "script-src 'self' 'nonce-" . self::nonce() . "' " . self::CDN,
-            "style-src 'self' 'unsafe-inline' " . self::CDN . ' ' . self::FONT_CSS,
-            "font-src 'self' " . self::CDN . ' ' . self::FONT_FILES,
-            'img-src ' . $imageSources,
-            "connect-src 'self'",
+            "default-src " . $self,
+            "script-src $self 'nonce-" . self::nonce() . "' " . self::CDN,
+            "style-src $self 'unsafe-inline' " . self::CDN . ' ' . self::FONT_CSS,
+            "font-src $self " . self::CDN . ' ' . self::FONT_FILES,
+            "img-src $self data: https:",
+            "connect-src " . $self,
             "object-src 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
+            "form-action " . $self,
             "frame-ancestors 'self'",
         ]);
 
@@ -71,7 +75,7 @@ final class SecurityHeaders
         return $headers;
     }
 
-    /** Supabase adresinin yalnızca köken kısmı (şema + alan adı); görsel izni için. */
+    /** Bir adresin yalnızca köken kısmı (şema + alan adı + port); yol ve sorgu atılır. */
     public static function originOf(string $url): string
     {
         $parts = parse_url(trim($url));
@@ -82,12 +86,12 @@ final class SecurityHeaders
         return isset($parts['port']) ? $origin . ':' . $parts['port'] : $origin;
     }
 
-    public static function send(bool $https, string $imageOrigin = ''): void
+    public static function send(bool $https, string $appOrigin = ''): void
     {
         if (headers_sent()) {
             return;
         }
-        foreach (self::headers($https, $imageOrigin) as $name => $value) {
+        foreach (self::headers($https, $appOrigin) as $name => $value) {
             header($name . ': ' . $value);
         }
     }

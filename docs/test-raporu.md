@@ -246,11 +246,14 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
 | Tür | Senaryo | Beklenen |
 |---|---|---|
-| Hatalı durum | Aynı e-posta ve IP'den 5 hatalı giriş | 4 hata bekletmez; 5.'den sonra en eski deneme pencereden çıkana kadar bekletir; süre dolunca açılır |
+| Hatalı durum | Aynı e-posta ve IP'den 6. deneme | İlk 5 geçer; 6. en eski deneme pencereden çıkana kadar bekletilir ve sayılmaz; süre dolunca açılır |
 | Kural | E-postayı büyük harf ve boşlukla yazmak | Aynı sayaç; sınır atlatılamaz |
 | Kural | Başka IP, başka e-posta | Kilitten etkilenmez |
 | Başarılı | Doğru şifre | Sayaç silinir; dosya adı SHA-256, içinde e-posta yok |
-| Kural | İstemci IP'si | Varsayılan `REMOTE_ADDR`; `X-Forwarded-For` yalnızca `TRUST_PROXY` açıkken ve son değeri; geçersiz IP'de `REMOTE_ADDR` |
+| Kural | İstemci IP'si | Varsayılan `REMOTE_ADDR`; `TRUST_PROXY` açıkken `True-Client-IP`, sonra `CF-Connecting-IP`; `X-Forwarded-For` hiç okunmaz; geçersiz değerde `REMOTE_ADDR` |
+| Hatalı durum | Supabase'e ulaşılamıyor (5 kez) | Deneme geri alınır, kilit oluşmaz; web girişi istisnayı "şu anda yapılamıyor" diye gösterir |
+| Hatalı durum | Sayaç klasörü yazılamıyor | Giriş engellenmez, durum loglanır (500 yok) |
+| Kural | Süresi geçmiş sayaç dosyaları | Silinir; API'de bozuk e-posta dosya açmaz |
 | API | Web ve API girişi | İkisi de şifreyi Supabase'e göndermeden önce sınırı sorar; API `429` ve `Retry-After` |
 | Elle | `php -S` ile var olmayan hesaba 6 kez `POST /api/v1/auth/login` | 5 kez `401`, 6.'da `429` ve `Retry-After: 899` |
 

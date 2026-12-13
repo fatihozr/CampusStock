@@ -45,10 +45,10 @@ $secure = filter_var(\App\Config\App::get('SESSION_SECURE', false), FILTER_VALID
           || (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on');
 
 // OWASP güvenlik başlıkları: CSP, HSTS (yalnızca HTTPS), nosniff, çerçeve ve yönlendiren bilgisi.
-// Ürün görselleri Supabase Storage'dan geldiği için CSP'de o köken de izinlidir.
+// Sayfa adresleri APP_URL'den üretildiği için CSP'de APP_URL kökeni de sitenin kendisi sayılır.
 \App\Helpers\SecurityHeaders::send(
     $secure,
-    \App\Helpers\SecurityHeaders::originOf((string)\App\Config\App::get('SUPABASE_URL', ''))
+    \App\Helpers\SecurityHeaders::originOf((string)\App\Config\App::get('APP_URL', ''))
 );
 
 // Uygulama yalnızca Supabase ile çalışır; ayar eksikse açılmaz (yerel mod yok).

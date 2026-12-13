@@ -50,7 +50,7 @@ Sırayla şunlar çıkarılır: puan ve yorum, kargo takip bilgisi, panel karş�
 | Şifremi unuttum akışı yok | Ertelendi (13.12.2026 kararı; "planlanıyor") |
 | Mağaza (`/shop`) ve panel ürün listesi sayfalanmıyor; katalog büyüdükçe `Product::getAll` tüm `urun`+`stok` okuyup PHP'de süzüyor | Bilinen sınır (hız turu, 13.12.2026); PostgREST `limit`/`offset` ayrı iş |
 | Genel Admin panosu grafik için tüm `stok_hareket` okuyor; `/returns`, `/users`, `/customers` sayfalanmıyor | Bilinen sınır (hız turu); stok hareketleri sayfası zaten sayfalı |
-| Giriş sınırı ve CSP code-review düzeltmeleri (dosya kilidi, Cloudflare IP, `APP_URL` kökeni) | Stash'te; commit ertelendi |
+| ~~Giriş sınırı ve CSP code-review düzeltmeleri~~ | Commit edildi (dosya kilidi, `release`, Cloudflare IP, `APP_URL` kökeni) |
 
 ## Kalite ölçütleri
 
