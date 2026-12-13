@@ -107,7 +107,7 @@ Depoda bir `Dockerfile` (PHP 8.2 ve Apache) ile bir `render.yaml` bulunur. Rende
    - `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`: yerel `.env` dosyasındaki değerler.
    - `APP_KEY`: yerel `.env` dosyasındaki değerin aynısı. Farklı olursa yerelde verilen teslim kodları canlıda geçmez.
    - `APP_URL`: Render'ın verdiği adres, örneğin `https://campusstock.onrender.com`. Sonunda `/` olmaz.
-3. `SESSION_SECURE=true` ve `TRUST_PROXY=true` dosyada hazır gelir. İlki oturum çerezini yalnızca HTTPS'te gönderir ve HSTS başlığını açar. İkincisi giriş denemesi sınırının, Render'ın vekil sunucusu yerine gerçek istemci IP'sini görmesini sağlar.
+3. `SESSION_SECURE=true` ve `TRUST_PROXY=true` dosyada hazır gelir. İlki oturum çerezini yalnızca HTTPS'te gönderir ve HSTS başlığını açar. İkincisi giriş denemesi sınırının, Render'ın vekil sunucusu yerine gerçek istemci IP'sini görmesini sağlar. IP, Cloudflare'in yazdığı `CF-Connecting-IP` başlığından okunur. `TRUST_PROXY` yalnızca Cloudflare arkasında açılmalıdır. İlk kurulumdan sonra aynı hesaba farklı ağlardan girilerek bu ayarın çalıştığı doğrulanmalıdır.
 4. Kurulum bitince `https://<adres>/api/health` adresi `{"durum":"çalışıyor",...}` döndürmelidir. Ayar eksikse site 503 ve eksik ayarın adını gösterir.
 
 Ücretsiz katmanın sınırları:
