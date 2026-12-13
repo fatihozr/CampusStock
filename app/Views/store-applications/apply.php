@@ -35,7 +35,7 @@ $invalid = fn (string $field): string => isset($fieldErrors[$field]) ? ' is-inva
 
                 <div class="card border-0 shadow-sm mb-4">
                     <div class="card-body">
-                        <form id="store-application-form" method="POST" action="<?= base_url('store-application') ?>" novalidate>
+                        <form id="store-application-form" method="POST" action="<?= e(base_url('store-application')) ?>" novalidate>
                             <?= \App\Helpers\Csrf::field() ?>
                             <div class="row g-3">
                                 <div class="col-12">
@@ -99,7 +99,7 @@ $invalid = fn (string $field): string => isset($fieldErrors[$field]) ? ' is-inva
                                 <?php elseif ($application['status'] === StoreApplicationStatus::Approved->value): ?>
                                     <p class="mb-0 mt-2">Kırtasiyen açıldı. Kırtasiye paneline geçmek için çıkış yapıp aynı e-posta ve şifreyle yeniden giriş yap.</p>
                                 <?php else: ?>
-                                    <form method="POST" action="<?= base_url('store-application/withdraw') ?>" class="mt-2">
+                                    <form method="POST" action="<?= e(base_url('store-application/withdraw')) ?>" class="mt-2">
                                         <?= \App\Helpers\Csrf::field() ?>
                                         <input type="hidden" name="id" value="<?= (int)$application['id'] ?>">
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Başvuruyu geri çek</button>

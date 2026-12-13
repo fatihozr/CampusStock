@@ -65,4 +65,22 @@ final class LayoutTest extends TestCase
         $this->assertSame(['app/Views/partials/scripts.php'], array_keys(array_filter(self::views(), static fn (string $src): bool => str_contains($src, 'chart.js@'))));
         $this->assertStringContainsString('$pageNeedsCharts = true;', self::source('app/Views/dashboard/index.php'));
     }
+
+    #[TestDox('Adresler e() ile basılır: hiçbir görünümde kaçırılmamış <?= base_url( veya <?= asset( yok')]
+    public function testUrlsAreEscaped(): void
+    {
+        $raw = array_keys(array_filter(self::views(), static fn (string $src): bool => preg_match('/<\?=\s*(base_url|asset)\(/', $src) === 1));
+        $this->assertSame([], $raw);
+    }
+
+    #[TestDox('Panel arama kutusu ve stok süzgeçlerinin ekran okuyucu etiketi var')]
+    public function testSearchAndFilterFieldsHaveLabels(): void
+    {
+        $this->assertStringContainsString('<label class="visually-hidden" for="globalSearchInput">', self::source('app/Views/partials/navbar.php'));
+        $stock = self::source('app/Views/stock/index.php');
+        foreach (['stock-search', 'stock-category', 'stock-tab'] as $id) {
+            $this->assertStringContainsString('for="' . $id . '"', $stock);
+            $this->assertStringContainsString('id="' . $id . '"', $stock);
+        }
+    }
 }

@@ -24,10 +24,10 @@ $selectedCategory = $value('category_id', $product['category_id'] ?? '');
     <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
     <main class="main-content">
         <div class="container-fluid p-0 product-form-container">
-            <a href="<?= base_url($backUrl) ?>" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left me-1"></i>Geri dön</a>
+            <a href="<?= e(base_url($backUrl)) ?>" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left me-1"></i>Geri dön</a>
             <h4 class="fw-bold mb-1"><?= e($pageTitle) ?></h4>
             <?php if (!$editing && $withListing): ?>
-                <p class="text-muted">Eklemeden önce <a href="<?= base_url('products/catalog?' . $storeQuery) ?>">katalogda arayın</a>; ürün zaten varsa oradan ekleyin.</p>
+                <p class="text-muted">Eklemeden önce <a href="<?= e(base_url('products/catalog?' . $storeQuery)) ?>">katalogda arayın</a>; ürün zaten varsa oradan ekleyin.</p>
             <?php elseif (!$editing): ?>
                 <p class="text-muted">Ürün kataloğa eklenir. Fiyat ve stoğu her kırtasiye kendisi belirler.</p>
             <?php endif; ?>
@@ -37,7 +37,7 @@ $selectedCategory = $value('category_id', $product['category_id'] ?? '');
 
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
-                    <form id="product-form" method="POST" novalidate enctype="multipart/form-data" action="<?= base_url($editing ? 'products/update' : 'products/store') ?>" data-max-image-bytes="<?= (int)$maxImageBytes ?>">
+                    <form id="product-form" method="POST" novalidate enctype="multipart/form-data" action="<?= e(base_url($editing ? 'products/update' : 'products/store')) ?>" data-max-image-bytes="<?= (int)$maxImageBytes ?>">
                         <?= \App\Helpers\Csrf::field() ?>
                         <?php if ($editing): ?><input type="hidden" name="id" value="<?= (int)$product['id'] ?>"><?php endif; ?>
                         <?php if ($selectedStoreId !== null): ?><input type="hidden" name="store_id" value="<?= (int)$selectedStoreId ?>"><?php endif; ?>
@@ -117,7 +117,7 @@ $selectedCategory = $value('category_id', $product['category_id'] ?? '');
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
-            <form method="POST" action="<?= base_url('products/delete') ?>">
+            <form method="POST" action="<?= e(base_url('products/delete')) ?>">
                 <?= \App\Helpers\Csrf::field() ?>
                 <input type="hidden" name="id" value="<?= (int)$product['id'] ?>">
                 <button type="submit" class="btn btn-danger">Sil</button>

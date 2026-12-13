@@ -30,7 +30,7 @@ include dirname(__DIR__) . '/partials/header.php';
 
                 <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
-                <form action="<?= base_url('login') ?>" method="POST" id="loginForm" class="needs-validation" novalidate>
+                <form action="<?= e(base_url('login')) ?>" method="POST" id="loginForm" class="needs-validation" novalidate>
                     <?= \App\Helpers\Csrf::field() ?>
                     <div class="mb-3">
                         <label for="email" class="form-label fw-semibold fs-7 text-dark ms-1">

@@ -65,12 +65,12 @@ include dirname(__DIR__) . '/partials/header.php';
 
                                 <?php if ($application['status'] === StoreApplicationStatus::Pending->value): ?>
                                     <div class="d-flex flex-wrap gap-3 align-items-start mt-3">
-                                        <form method="POST" action="<?= base_url('store-applications/approve') ?>">
+                                        <form method="POST" action="<?= e(base_url('store-applications/approve')) ?>">
                                             <?= \App\Helpers\Csrf::field() ?>
                                             <input type="hidden" name="id" value="<?= $id ?>">
                                             <button type="submit" class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Onayla</button>
                                         </form>
-                                        <form method="POST" action="<?= base_url('store-applications/reject') ?>" class="store-application-reject">
+                                        <form method="POST" action="<?= e(base_url('store-applications/reject')) ?>" class="store-application-reject">
                                             <?= \App\Helpers\Csrf::field() ?>
                                             <input type="hidden" name="id" value="<?= $id ?>">
                                             <label for="reason-<?= $id ?>" class="form-label small fw-semibold">Ret gerekçesi</label>

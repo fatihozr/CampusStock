@@ -22,7 +22,7 @@ $maxAdd = max(0, (int)$stock - (int)$inCart);
 $pickerId = 'qty-' . (int)$productId . '-' . (int)$storeId;
 ?>
 <div class="shop-card-cart" data-card-cart="<?= e($cartKey) ?>" data-stock="<?= (int)$stock ?>">
-    <form action="<?= base_url('shop/cart/add') ?>" method="POST" class="shop-add-form" data-cart-action="add" data-no-loading="true">
+    <form action="<?= e(base_url('shop/cart/add')) ?>" method="POST" class="shop-add-form" data-cart-action="add" data-no-loading="true">
         <?= \App\Helpers\Csrf::field() ?>
         <?php if (!empty($returnProductId)): ?><input type="hidden" name="return_product_id" value="<?= (int)$returnProductId ?>"><?php endif; ?>
         <input type="hidden" name="store_id" value="<?= (int)$storeId ?>" data-field="store-id">

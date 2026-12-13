@@ -15,13 +15,13 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     <p class="text-muted mb-0">Ürün, stok, sipariş ve stok hareketi kayıtları</p>
                 </div>
                 <div class="d-flex gap-2">
-                    <a href="<?= base_url('reports/export' . ($storeId !== null ? '?store_id=' . (int)$storeId : '')) ?>" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>CSV indir</a>
-                    <a href="<?= base_url('reports/pdf' . ($storeId !== null ? '?store_id=' . (int)$storeId : '')) ?>" target="_blank" rel="noopener" class="btn btn-primary"><i class="bi bi-printer me-1"></i>Yazdır</a>
+                    <a href="<?= e(base_url('reports/export' . ($storeId !== null ? '?store_id=' . (int)$storeId : ''))) ?>" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i>CSV indir</a>
+                    <a href="<?= e(base_url('reports/pdf' . ($storeId !== null ? '?store_id=' . (int)$storeId : ''))) ?>" target="_blank" rel="noopener" class="btn btn-primary"><i class="bi bi-printer me-1"></i>Yazdır</a>
                 </div>
             </div>
 
             <?php if (count($assignedStores) > 1): ?>
-                <form method="GET" action="<?= base_url('reports') ?>" class="mb-4 d-flex align-items-end gap-2">
+                <form method="GET" action="<?= e(base_url('reports')) ?>" class="mb-4 d-flex align-items-end gap-2">
                     <div class="flex-grow-1">
                         <label for="store_id" class="form-label fw-semibold">Yönettiğiniz kırtasiye</label>
                         <select class="form-select" id="store_id" name="store_id">

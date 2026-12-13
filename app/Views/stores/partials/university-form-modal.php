@@ -2,7 +2,7 @@
 <!-- Üniversite ekleme/düzenleme penceresi (catalog.js düzenlemede doldurur) -->
 <div class="modal fade" id="universityFormModal" tabindex="-1" aria-hidden="true" aria-labelledby="universityFormTitle" data-catalog-modal>
     <div class="modal-dialog modal-dialog-centered">
-        <form action="<?= base_url('universities/store') ?>" method="POST" class="modal-content ds-card border-0" data-create-action="<?= e(base_url('universities/store')) ?>" data-update-action="<?= e(base_url('universities/update')) ?>">
+        <form action="<?= e(base_url('universities/store')) ?>" method="POST" class="modal-content ds-card border-0" data-create-action="<?= e(base_url('universities/store')) ?>" data-update-action="<?= e(base_url('universities/update')) ?>">
             <?= \App\Helpers\Csrf::field() ?>
             <input type="hidden" name="id" data-field="id" value="">
             <div class="modal-header">

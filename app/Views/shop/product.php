@@ -39,7 +39,7 @@ include dirname(__DIR__) . '/partials/header.php';
         <div class="shop-main">
             <nav aria-label="Konum" class="mb-3">
                 <ol class="breadcrumb mb-0">
-                    <li class="breadcrumb-item"><a href="<?= base_url('shop') ?>">Kampüs mağazası</a></li>
+                    <li class="breadcrumb-item"><a href="<?= e(base_url('shop')) ?>">Kampüs mağazası</a></li>
                     <li class="breadcrumb-item active" aria-current="page"><?= e($product['name']) ?></li>
                 </ol>
             </nav>

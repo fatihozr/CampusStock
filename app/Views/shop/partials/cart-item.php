@@ -34,7 +34,7 @@ $imageUrl = trim((string)($item['image_url'] ?? ''));
         <small class="text-muted" data-field="unit-price"><?= number_format((float)$item['sale_price'], 2, ',', '.') ?> ₺</small>
         <small class="shop-cart-item-warning" data-field="warning" <?= $warning === '' ? 'hidden' : '' ?>><?= e($warning) ?></small>
         <div class="shop-cart-item-actions">
-            <form action="<?= base_url('shop/cart/update') ?>" method="POST" class="shop-qty" data-cart-action="update" data-no-loading="true">
+            <form action="<?= e(base_url('shop/cart/update')) ?>" method="POST" class="shop-qty" data-cart-action="update" data-no-loading="true">
                 <?= \App\Helpers\Csrf::field() ?>
                 <?php if (!empty($returnProductId)): ?><input type="hidden" name="return_product_id" value="<?= (int)$returnProductId ?>"><?php endif; ?>
                 <input type="hidden" name="store_id" value="<?= (int)$cartItemStoreId ?>" data-field="store-id">
@@ -43,7 +43,7 @@ $imageUrl = trim((string)($item['image_url'] ?? ''));
                 <output class="shop-qty-value" data-field="quantity" aria-label="<?= e($itemName) ?> adedi"><?= $itemQuantity ?></output>
                 <button class="shop-qty-btn" type="submit" name="quantity" value="<?= $itemQuantity + 1 ?>" data-field="increase" aria-label="<?= e($itemName) ?> adedini artır" <?= $itemQuantity >= $itemStock ? 'disabled' : '' ?>><i class="bi bi-plus" aria-hidden="true"></i></button>
             </form>
-            <form action="<?= base_url('shop/cart/remove') ?>" method="POST" data-cart-action="remove" data-no-loading="true">
+            <form action="<?= e(base_url('shop/cart/remove')) ?>" method="POST" data-cart-action="remove" data-no-loading="true">
                 <?= \App\Helpers\Csrf::field() ?>
                 <?php if (!empty($returnProductId)): ?><input type="hidden" name="return_product_id" value="<?= (int)$returnProductId ?>"><?php endif; ?>
                 <input type="hidden" name="store_id" value="<?= (int)$cartItemStoreId ?>" data-field="store-id">

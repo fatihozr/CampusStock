@@ -4,7 +4,7 @@
                     <div class="ds-card h-100">
                         <div class="ds-card-header">
                             <h6 class="ds-card-title"><i class="bi bi-activity me-2 text-secondary"></i> Son Stok Hareketleri</h6>
-                            <a href="<?= base_url('products/movements') ?>" class="ds-btn ds-btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">
+                            <a href="<?= e(base_url('products/movements')) ?>" class="ds-btn ds-btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">
                                 Tümünü Gör
                             </a>
                         </div>

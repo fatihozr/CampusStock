@@ -3,7 +3,7 @@
             <div class="row g-3 mb-4">
                 <!-- 1. Toplam Stok Kalemi -->
                 <div class="col-12 col-sm-6 col-lg-3 fade-up delay-1">
-                    <a href="<?= base_url('products') ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= e(base_url('products')) ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">
@@ -25,7 +25,7 @@
 
                 <!-- 2. Kritik Stok Uyarısı -->
                 <div class="col-12 col-sm-6 col-lg-3 fade-up delay-2">
-                    <a href="<?= base_url('products?tab=critical') ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= e(base_url('products?tab=critical')) ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">
@@ -47,7 +47,7 @@
 
                 <!-- 3. Üyeler -->
                 <div class="col-12 col-sm-6 col-lg-3 fade-up delay-3">
-                    <a href="<?= base_url('customers') ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= e(base_url('customers')) ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">
@@ -69,7 +69,7 @@
 
                 <!-- 4. Bugünkü siparişler -->
                 <div class="col-12 col-sm-6 col-lg-3 fade-up delay-4">
-                    <a href="<?= base_url('orders') ?>" class="text-decoration-none d-block h-100">
+                    <a href="<?= e(base_url('orders')) ?>" class="text-decoration-none d-block h-100">
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">

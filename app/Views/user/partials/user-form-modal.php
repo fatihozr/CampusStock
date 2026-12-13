@@ -6,7 +6,7 @@
                 <h5 class="modal-title fw-bold fs-6" id="uFormTitle"><i class="bi bi-person-plus me-2"></i>Yeni Kullanıcı Hesabı Ekle</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
             </div>
-            <form id="userForm" action="<?= base_url('users/store') ?>" data-store-action="<?= base_url('users/store') ?>" data-update-action="<?= base_url('users/update') ?>" method="POST" class="needs-validation" novalidate>
+            <form id="userForm" action="<?= e(base_url('users/store')) ?>" data-store-action="<?= e(base_url('users/store')) ?>" data-update-action="<?= e(base_url('users/update')) ?>" method="POST" class="needs-validation" novalidate>
                 <?= \App\Helpers\Csrf::field() ?>
                 <input type="hidden" name="id" id="u_id" value="">
                 
