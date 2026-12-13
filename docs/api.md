@@ -756,76 +756,9 @@ Web karşılıkları: öğrenci `GET/POST /store-application`, `POST /store-appl
 
 ---
 
-## 🖨️ 11. Fotokopi & Belge Baskı Hizmeti API'si (`/print-jobs`)
+## 🖨️ 11. Baskı hizmeti: belgeden kaldırıldı
 
-Öğrenciler slaytları, PDF ders notlarını veya tezlerini sistemden yükleyip baskı talebi oluşturabilirler.
-
-### 11.1 Güncel Baskı Fiyat Tarifesini Getir
-Frontend'de dinamik fiyat hesaplayıcı bileşeni için kullanılır:
-- **Metot:** `GET`
-- **Endpoint:** `/api/v1/print-jobs/pricing`
-
-**Yanıt:**
-```json
-{
-  "success": true,
-  "data": {
-    "bw": { "single_sided": 1.0, "double_sided": 1.5 },
-    "color": { "single_sided": 5.0, "double_sided": 8.0 },
-    "binding": { "none": 0.0, "staple": 5.0, "spiral": 35.0 },
-    "currency": "TRY"
-  }
-}
-```
-
-### 11.2 Canlı Baskı Maliyeti Hesapla (Dry-run)
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/print-jobs/calculate`
-- **Request Body:**
-```json
-{
-  "page_count": 40,
-  "color_mode": "bw",
-  "double_sided": 1,
-  "binding": "spiral",
-  "copies": 1
-}
-```
-**Yanıt:**
-```json
-{
-  "success": true,
-  "data": {
-    "page_count": 40,
-    "sheet_count": 20,
-    "copies": 1,
-    "color_mode": "bw",
-    "double_sided": true,
-    "binding": "spiral",
-    "print_cost_per_copy": 30.00,
-    "binding_cost": 35.00,
-    "total_price": 65.00,
-    "currency": "TRY"
-  }
-}
-```
-
-### 11.3 Baskı Talebi Gönder
-- **Metot:** `POST`
-- **Endpoint:** `/api/v1/print-jobs`
-- **Request Body:**
-```json
-{
-  "store_id": 1,
-  "document_name": "Diferansiyel Denklemler Vize Notları.pdf",
-  "page_count": 40,
-  "color_mode": "bw",
-  "double_sided": 1,
-  "binding": "spiral",
-  "copies": 1,
-  "notes": "Arka kapak şeffaf olsun lütfen"
-}
-```
+Bu bölüm önceden `/api/v1/print-jobs` uçlarını (baskı fiyat tarifesi, maliyet hesabı, baskı talebi) anlatıyordu. Bu uçlar kodda hiç yoktu (istekleri **404** döner) ve baskı işi alan modelinin dışındadır. Bölüm 2026-12-13'te kaldırıldı; uygulamanın davranışı değişmedi.
 
 ---
 

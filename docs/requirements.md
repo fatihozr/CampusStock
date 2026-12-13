@@ -21,7 +21,7 @@
 
 ## 3. Kullanılan Teknolojiler
 * **Backend:** PHP 8.2+, PSR-4 Autoloading, MVC + Service Layer (`OrderService`, `OrderStatusService`, `ReturnService`) + Repository katmanı (`app/Repositories/`)
-* **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript (`Fetch API`, `SweetAlert2`, `Chart.js`), Bootstrap 5.3
+* **Frontend:** HTML5 (Semantik + WCAG 2.2 AA), CSS3 (Özel Tasarım Sistemi + Dark/Light Tema + `prefers-reduced-motion`), Vanilla JavaScript ES modülleri (`Fetch API`, `Chart.js`; formlar ve silme onayları Bootstrap modal ve tarayıcının `confirm` penceresiyle), Bootstrap 5.3
 * **Kalite Araçları:** Composer betikleri (`composer check`): PHPUnit 11 (bellek içi repository'lerle, Supabase'e bağlanmadan), PHPStan seviye 5, PHP-CS-Fixer (PSR-12), tüm PHP dosyalarında `php -l`
 * **Veritabanı Tasarımı:** `docs/er-diyagrami.drawio` ER Diyagramı (Supabase şeması)
 * **Güvenlik:** Supabase Auth (şifreler uygulamada tutulmaz), CSRF Token (`App\Helpers\Csrf`), XSS koruması (`htmlspecialchars`), HttpOnly/SameSite çerezler, OWASP HTTP başlıkları (`App\Helpers\SecurityHeaders`: Content-Security-Policy, HTTPS'te HSTS), giriş denemesi sınırı (`App\Services\LoginThrottle`: aynı e-posta ve IP'den 15 dakikada 5 hatalı giriş), Bearer Token API kimlik doğrulama. Şifremi unuttum akışı planlanıyor.
@@ -65,7 +65,7 @@
 
 ---
 
-## 7. Örnek Kullanıcı Senaryoları (9 Adet)
+## 7. Örnek Kullanıcı Senaryoları (11 Adet)
 1. **Gel-Al teslimi:** Öğrenci kasada "Siparişlerim" sayfasındaki teslim kodunu söyler. KAdmin menüden **Teslim Kodu** sayfasını açar, kodu yazar; siparişin öğrencisini ve ürünlerini görür, **Teslim et** der. Sipariş "Teslim edildi", teslimde ödenecekse ödeme "Ödendi" olur. Kod yanlışsa ya da başka kırtasiyenin siparişiyse "bulunamadı" uyarısı çıkar.
 1b. **Sipariş takibi:** Öğrenci "Siparişlerim" sayfasını açar. Kargolu siparişinin "Kargoda" adımında olduğunu, kargo firmasını ve takip numarasını görür; Gel-Al siparişinde kasada söyleyeceği teslim kodu yazar. İptal edilen siparişte adımlar yerine "Bu sipariş iptal edildi." uyarısı vardır.
 1c. **Puan ve yorum:** Öğrenci teslim aldığı siparişte ürün satırındaki **Puan ver** düğmesine basar, 1-5 arası puanı seçer, isterse yorum yazar ve kaydeder. Satırda yıldızlar ve yorumu görünür; sonra **Değerlendirmeyi düzenle** ile değiştirebilir ya da silebilir. Ürün sayfasında ortalama puan ve yorumlar "Ali K." biçiminde yazarla listelenir. Teslim edilmemiş siparişte puan verilemez.
@@ -77,6 +77,8 @@
 7. **Fiyat karşılaştırma ve sepet:** Öğrenci `/shop` sayfasını açar ve kampüsündeki bütün ürünleri görür. Öğrenci girişten sonra doğrudan bu sayfaya gelir. Her kartta kampüsteki en ucuz fiyat, o fiyatı veren kırtasiye ve ürünün kaç kırtasiyede satıldığı ("3 kırtasiyede", bağlantı değil düz metin) vardır. Kartın herhangi bir yerine basınca (klavyede Tab ile karta gelip Enter) ürün detayı açılır; ürünü satan kırtasiyeler en ucuzdan başlayarak fiyat ve stokla listelenir; öğrenci istediği kırtasiyenin satırında adedi **− 1 +** ile seçip **Sepete ekle** der. Kartta da adet önce seçilir; karttaki **Sepete ekle** seçilen adedi en ucuz kırtasiyeden ekler, kartta "Sepette: N adet" yazar ve sayfa yenilenmez. Adet seçici ve düğmeler kartın detay bağlantısını tetiklemez. Sağdaki sepet şeridinde (telefonda sağ alttaki düğmeyle açılan panelde) kalemler kırtasiyeye göre gruplanır; − ve + basıldığı anda adet ve tutar güncellenir, istek son basıştan kısa süre sonra tek seferde gönderilir. İstek başarısız olursa adet eski değerine döner; bekleyen değişiklik varken sipariş verilemez. Stoktan fazla eklemek istenirse "Yetersiz stok" uyarısı çıkar. **Siparişi tamamla** teslimat ve ödeme penceresini açar; onaydan sonra `/account/orders` sayfasında her kırtasiye için ayrı bir sipariş görünür. Bir kırtasiyenin fiyatı o sırada değişmişse hiçbir sipariş oluşmaz ve öğrenci sepeti kontrol etmesi için uyarılır.
 8. **Kırtasiye başvurusu:** Öğrenci üst çubuktaki hesap menüsünden **Kırtasiye başvurusu** sayfasına (`/store-application`) gider; kırtasiye adını, adresini, telefonunu, vergi numarasını ve çalışma saatlerini girer; hatalı alanlar formda tek tek işaretlenir. Genel Admin **Kırtasiye Başvuruları** sayfasında (`/store-applications`) başvuruyu görür ve onaylar. Kırtasiye öğrencinin üniversitesinde açılır; öğrenci çıkış yapıp aynı bilgilerle girdiğinde kırtasiye paneline yönlenir ve üye listesinde artık görünmez. Reddedilen başvuruda öğrenci gerekçeyi kendi sayfasında görür.
 9. **İlk ziyaret:** Ziyaretçi site adresini açar; ana sayfada (`/`) adımları ve kendi üniversitesindeki kırtasiyeleri görür, **Öğrenci olarak kayıt ol** ile kayıt sayfasına geçer. Oturumu açık öğrenci aynı sayfada **Mağazaya git**, yönetici **Panele git** bağlantısını görür. Kırtasiye listesi yüklenemezse sayfa yine açılır ve kısa bir uyarı gösterilir.
+10. **Kayıt ve aydınlatma metni:** Ziyaretçi kayıt formunu doldurur; gönder düğmesinin üstündeki **aydınlatma metnini okudum** kutusu işaretlenmeden form gönderilmez ve kutunun altında "Aydınlatma metni onayı zorunludur." yazar. Bağlantı metni (`/kvkk`) yeni sekmede açar; hangi verilerin neden tutulduğu, kimlere aktarıldığı ve KVKK m.11 hakları yazar. Form değiştirilip onaysız gönderilse de sunucu kaydı `422` ile reddeder.
+11. **Hatalı giriş denemesi:** Biri aynı bilgisayardan (aynı IP) aynı e-postayla 15 dakika içinde 5 kez yanlış şifre girer. 6. denemede şifre Supabase'e gönderilmeden "Çok fazla hatalı giriş denemesi. Lütfen N dakika sonra tekrar deneyin." mesajı çıkar; API istemcisi `429` ve `Retry-After` alır. Öğrenci kendi bilgisayarından (başka IP) girişini sürdürebilir.
 
 ---
 
@@ -138,6 +140,23 @@ classDiagram
         +token() string
         +field() string
         +verify(string token) bool
+    }
+
+    class SecurityHeaders {
+        +nonce() string
+        +headers(bool https, string imageOrigin) array
+        +originOf(string url) string
+        +send(bool https, string imageOrigin) void
+    }
+
+    class LoginThrottle {
+        +MAX_FAILURES = 5
+        +WINDOW_SECONDS = 900
+        +fromEnvironment() LoginThrottle
+        +clientIp(array server, bool trustProxy) string
+        +secondsUntilAllowed(string email, string ip) int
+        +recordFailure(string email, string ip) void
+        +clear(string email, string ip) void
     }
 
     class ReturnService {
