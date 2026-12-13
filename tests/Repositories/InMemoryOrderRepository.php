@@ -132,6 +132,7 @@ final class InMemoryOrderRepository implements OrderRepository
                 'student_full_name' => $student['name'],
                 'student_phone'     => $student['phone'],
                 'student_email'     => $student['email'],
+                'shipping_address'  => $o['shipping_fee'] !== null ? $student['address'] : null,
                 'store_id'          => $o['store_id'],
                 'store_name'        => $this->db->stores[$o['store_id']]['name'] ?? null,
                 'total_amount'      => $o['total_amount'],
@@ -316,7 +317,7 @@ final class InMemoryOrderRepository implements OrderRepository
         return $lines;
     }
 
-    /** @return array{name: ?string, phone: ?string, email: ?string} */
+    /** @return array{name: ?string, phone: ?string, email: ?string, address: array<string, ?string>} */
     private function student(string $studentId): array
     {
         $user = $this->db->users[$studentId] ?? null;
@@ -325,6 +326,13 @@ final class InMemoryOrderRepository implements OrderRepository
             'name'  => $name !== '' ? $name : null,
             'phone' => $user['phone'] ?? null,
             'email' => $user['email'] ?? null,
+            'address' => [
+                'street'       => $user['street'] ?? null,
+                'neighborhood' => $user['neighborhood'] ?? null,
+                'district'     => $user['district'] ?? null,
+                'city'         => $user['city'] ?? null,
+                'zip_code'     => $user['zip_code'] ?? null,
+            ],
         ];
     }
 }

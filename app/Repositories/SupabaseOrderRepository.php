@@ -129,7 +129,7 @@ final class SupabaseOrderRepository implements OrderRepository
             $totalMap[(int)$t['siparis_id']] = (float)($t['toplam_tutar'] ?? 0);
         }
         $userMap = [];
-        foreach ($this->client()->selectIn('kullanici', 'kullanici_id,ad,soyad,telefon,email', 'kullanici_id', $studentIds) as $u) {
+        foreach ($this->client()->selectIn('kullanici', 'kullanici_id,ad,soyad,telefon,email,il,ilce,mahalle,sokak,zipcode', 'kullanici_id', $studentIds) as $u) {
             $userMap[(string)$u['kullanici_id']] = $u;
         }
         $storeMap = [];
@@ -165,6 +165,15 @@ final class SupabaseOrderRepository implements OrderRepository
                 'student_full_name' => $u ? trim(($u['ad'] ?? '') . ' ' . ($u['soyad'] ?? '')) : null,
                 'student_phone'     => $u['telefon'] ?? null,
                 'student_email'     => $u['email'] ?? null,
+                // Teslimat adresi yalnızca kargolu siparişte verilir (Gel-Al'da kırtasiyenin adrese ihtiyacı yok).
+                // Şemada siparişe özel adres yok: öğrencinin profilindeki güncel adres kullanılır.
+                'shipping_address'  => $delivery === DeliveryType::Shipping && $u !== null ? [
+                    'street'       => self::nonEmpty($u['sokak'] ?? null),
+                    'neighborhood' => self::nonEmpty($u['mahalle'] ?? null),
+                    'district'     => self::nonEmpty($u['ilce'] ?? null),
+                    'city'         => self::nonEmpty($u['il'] ?? null),
+                    'zip_code'     => self::nonEmpty($u['zipcode'] ?? null),
+                ] : null,
                 'store_id'          => $sid,
                 'store_name'        => $sid !== null ? ($storeMap[$sid] ?? null) : null,
                 'total_amount'      => $totalMap[$id] ?? 0.0,

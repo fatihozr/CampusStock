@@ -64,7 +64,8 @@ include dirname(__DIR__) . '/partials/header.php';
     <h2>Kimlere aktarılıyor?</h2>
     <ul>
         <li><strong>Sipariş verdiğiniz kırtasiye:</strong> siparişi hazırlamak ve teslim etmek için adınız ve
-            siparişinizin içeriği.</li>
+            siparişinizin içeriği; kargolu siparişte paketi gönderebilmesi için ayrıca telefon numaranız ve
+            profilinizdeki adresiniz.</li>
         <li><strong>Genel Admin (site yöneticisi):</strong> üye listesinde kimlik, iletişim ve adres bilgileriniz.</li>
         <li><strong>Supabase:</strong> verilerin saklandığı bulut veritabanı ve kimlik doğrulama hizmeti.</li>
     </ul>

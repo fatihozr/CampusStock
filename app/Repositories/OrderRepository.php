@@ -12,7 +12,8 @@ use DateTimeImmutable;
  * Kargo kaydı olan sipariş kargolu, olmayan Gel-Al'dır.
  *
  * Sipariş satırı (findAll): id, delivery_type, shipping_fee, student_id, student_full_name,
- * student_phone, student_email, store_id, store_name, total_amount, payment_status,
+ * student_phone, student_email, shipping_address (yalnızca kargolu siparişte: street, neighborhood,
+ * district, city, zip_code; öğrencinin profilindeki güncel adres), store_id, store_name, total_amount, payment_status,
  * payment_method, order_status, created_at, carrier, tracking_no, estimated_delivery (Y-m-d),
  * shipment_status. Bilinmeyen alan (ödeme kaydı, öğrenci, kırtasiye adı, girilmemiş kargo bilgisi)
  * null döner; Gel-Al siparişinde kargo alanları null'dır.
