@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Api;
 
+use App\Helpers\Validator;
 use App\Services\InvalidInput;
 use App\Services\ReviewService;
 use DomainException;
@@ -26,12 +27,14 @@ class ReviewApiController extends BaseApiController
         $order = $this->requirePathId($orderId, 'Geçersiz sipariş kimliği.');
         $product = $this->requirePathId($productId, 'Geçersiz ürün kimliği.');
         $body = $this->getJsonBody();
+        $input = ['rating' => $body['rating'] ?? null, 'comment' => $body['comment'] ?? null];
+        $check = Validator::make($input, ReviewService::REVIEW_RULES, ReviewService::REVIEW_LABELS);
+        if ($check->fails()) {
+            $this->error('Formdaki işaretli alanları düzeltin.', 422, $check->errors());
+        }
 
         try {
-            $review = (new ReviewService())->save($this->actor($user), $order, $product, [
-                'rating'  => $body['rating'] ?? null,
-                'comment' => $body['comment'] ?? null,
-            ]);
+            $review = (new ReviewService())->save($this->actor($user), $order, $product, $input);
         } catch (InvalidInput $e) {
             $this->error($e->getMessage(), 422, $e->fieldErrors);
         } catch (DomainException $e) {

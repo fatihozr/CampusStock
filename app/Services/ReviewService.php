@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Enums\ReturnStatus;
 use App\Helpers\Actor;
 use App\Models\Order;
+use App\Models\ReturnRequest;
 use DomainException;
 
 /**
  * Ürün puanı ve yorumu. Öğrenci yalnızca kendi teslim edilmiş siparişindeki bir ürün satırına 1-5 puan
  * ve isteğe bağlı yorum verir; sonra değiştirebilir veya silebilir. Puan siparis_detay satırında tutulur
  * (puan, yorum, yorum_tarihi); ayrı tablo yoktur. Ürün sayfası ortalamayı ve son yorumları gösterir.
+ * İadesi onaylanmış (geri verilmiş) ürüne puan verilmez ve var olan puan değiştirilemez; yalnızca silinebilir.
  *
  * DomainException mesajları kullanıcıya gösterilebilir; alan hataları InvalidInput'tadır.
  */
@@ -21,11 +24,23 @@ final class ReviewService
     public const COMMENT_MAX_LENGTH = 500;
     public const PRODUCT_REVIEW_LIMIT = 10;
 
-    private ?Order $orders;
+    /** Formun ilk denetimi (Validator, controller'da): tür ve uzunluk. Puanın 1-5 tam sayı olması validate()'tedir. */
+    public const REVIEW_RULES = ['rating' => 'required', 'comment' => 'max:' . self::COMMENT_MAX_LENGTH];
+    public const REVIEW_LABELS = ['rating' => 'Puan', 'comment' => 'Yorum'];
 
-    public function __construct(?Order $orders = null)
+    private ?Order $orders;
+    private ?ReturnRequest $returns;
+
+    public function __construct(?Order $orders = null, ?ReturnRequest $returns = null)
     {
         $this->orders = $orders;
+        $this->returns = $returns;
+    }
+
+    /** İadesi onaylanmış ya da tamamlanmış satır geri verilmiştir; değerlendirilemez. */
+    public static function isReturned(?string $returnStatus): bool
+    {
+        return in_array($returnStatus, [ReturnStatus::Approved->value, ReturnStatus::Completed->value], true);
     }
 
     /**
@@ -36,6 +51,10 @@ final class ReviewService
     {
         $review = self::validate($input);
         $this->reviewableLine($actor, $orderId, $productId);
+        $returnStatus = $this->returns()->statusesForOrders([$orderId])[$orderId][$productId] ?? null;
+        if (self::isReturned($returnStatus)) {
+            throw new DomainException('İade edilen ürün değerlendirilemez.', 422);
+        }
         $this->orders()->saveReview($orderId, $productId, $review['rating'], $review['comment']);
         return $review;
     }
@@ -104,8 +123,11 @@ final class ReviewService
     private static function validate(array $input): array
     {
         $errors = [];
-        $rating = filter_var($input['rating'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]);
-        if ($rating === false) {
+        // Yalnızca tam sayı ya da rakamlardan oluşan metin (formdan "3"); JSON true, 3.0 veya "3.0" kabul edilmez.
+        $rawRating = $input['rating'] ?? null;
+        $rating = is_int($rawRating) || (is_string($rawRating) && preg_match('/^[1-5]$/', trim($rawRating)) === 1)
+            ? (int)$rawRating : 0;
+        if ($rating < 1 || $rating > 5) {
             $errors['rating'] = 'Puan 1 ile 5 arasında bir tam sayı olmalıdır.';
         }
         $rawComment = $input['comment'] ?? null;
@@ -134,5 +156,10 @@ final class ReviewService
     private function orders(): Order
     {
         return $this->orders ??= new Order();
+    }
+
+    private function returns(): ReturnRequest
+    {
+        return $this->returns ??= new ReturnRequest();
     }
 }

@@ -103,17 +103,20 @@ final class ReviewTest extends TestCase
         );
     }
 
-    #[TestDox('Hatalı puan (0, 6, 2.5, metin, boş) ve 500 karakteri aşan veya metin olmayan yorum alan alan reddedilir; kayıt değişmez')]
+    #[TestDox('Hatalı puan (0, 6, 2.5, metin, boş, JSON true, 3.0, "3.0") ve 500 karakteri aşan veya metin olmayan yorum alan alan reddedilir; kayıt değişmez')]
     public function testInvalidInput(): void
     {
         $this->assertSame(
-            [['rating'], ['rating'], ['rating'], ['rating'], ['rating'], ['comment'], ['comment'], ['rating', 'comment'], null],
+            [['rating'], ['rating'], ['rating'], ['rating'], ['rating'], ['rating'], ['rating'], ['rating'], ['comment'], ['comment'], ['rating', 'comment'], null],
             [
                 $this->invalidFields(['rating' => 0]),
                 $this->invalidFields(['rating' => 6]),
                 $this->invalidFields(['rating' => '2.5']),
                 $this->invalidFields(['rating' => 'beş']),
                 $this->invalidFields([]),
+                $this->invalidFields(['rating' => true]),
+                $this->invalidFields(['rating' => 3.0]),
+                $this->invalidFields(['rating' => '3.0']),
                 $this->invalidFields(['rating' => 4, 'comment' => str_repeat('a', ReviewService::COMMENT_MAX_LENGTH + 1)]),
                 $this->invalidFields(['rating' => 4, 'comment' => ['dizi']]),
                 $this->invalidFields(['rating' => -1, 'comment' => 12]),
@@ -122,7 +125,7 @@ final class ReviewTest extends TestCase
         );
     }
 
-    #[TestDox('Kural: teslim edilmemiş sipariş 422; başkasının siparişi ve siparişte olmayan ürün 404; KAdmin 403')]
+    #[TestDox('Kural: teslim edilmemiş sipariş 422; iadesi onaylanan ürün 422 (eski puanı yalnızca silinir); başkasının siparişi ve siparişte olmayan ürün 404; KAdmin 403')]
     public function testRules(): void
     {
         $input = ['rating' => 4];
@@ -134,6 +137,13 @@ final class ReviewTest extends TestCase
             self::expectDomainError(fn () => $this->reviews->delete(new Actor('4', 'uye'), 1, 1), 404) &&
             self::line(1, 1)['rating'] === null
         );
+
+        // Tohum veride 1 numaralı siparişin 3 numaralı ürününün iadesi onaylandı.
+        $this->data->orders[1]['items'][1]['rating'] = 2;
+        $rejected = self::expectDomainError(fn () => $this->reviews->save($this->student, 1, 3, $input), 422, 'İade edilen ürün değerlendirilemez.');
+        $ratingAfterReject = self::line(1, 3)['rating'] ?? null;
+        $this->reviews->delete($this->student, 1, 3);
+        $this->assertSame([true, 2, null], [$rejected, $ratingAfterReject, self::line(1, 3)['rating'] ?? null]);
     }
 
     #[TestDox('Ürün sayfası verisi: ortalama bir ondalık, puan sayısı, en yeni önce, en fazla 10; yazar "Ali K.", kırtasiye adıyla; puansız ürün boş')]
@@ -158,7 +168,7 @@ final class ReviewTest extends TestCase
         );
     }
 
-    #[TestDox('Siparişlerim: teslim edilen üründe etiketli puan formu (5 seçenek, CSRF); puan verilince yıldızlar, kaçışlı yorum ve silme formu')]
+    #[TestDox('Siparişlerim: teslim edilen üründe etiketli puan formu (5 seçenek, CSRF), iadesi onaylanan üründe form yok; puan verilince yıldızlar, kaçışlı yorum ve silme formu')]
     public function testOrdersPage(): void
     {
         $render = function (): string {
@@ -178,7 +188,7 @@ final class ReviewTest extends TestCase
         $this->assertSame(
             ['form' => true, 'etiket' => true, 'sonra' => true, 'kaçış' => true, 'sil' => true],
             [
-                'form'   => str_contains($before, 'action="' . base_url('account/orders/1/reviews') . '"') && substr_count($before, 'name="rating"') === 10 && str_contains($before, 'name="_csrf_token"'),
+                'form'   => str_contains($before, 'action="' . base_url('account/orders/1/reviews') . '"') && substr_count($before, 'name="rating"') === 5 && !str_contains($before, 'id="rating-1-3-1"') && str_contains($before, 'name="_csrf_token"'),
                 'etiket' => str_contains($before, '<legend class="form-label small mb-1">Puan</legend>') && str_contains($before, '<label for="review-comment-1-1"') && str_contains($before, 'for="rating-1-1-5"'),
                 'sonra'  => str_contains($after, '★★★★☆') && str_contains($after, 'Puanın: 5 üzerinden 4.') && preg_match('/id="rating-1-1-4" value="4"\s+checked/', $after) === 1,
                 'kaçış'  => !str_contains($after, '<script>x</script>') && str_contains($after, '&lt;script&gt;x&lt;/script&gt;'),
@@ -214,7 +224,7 @@ final class ReviewTest extends TestCase
         );
     }
 
-    #[TestDox('API: PUT ve DELETE .../items/{productId}/review öğrenciye 200, hatalı puan 422, KAdmin 403, oturumsuz 401, hatalı yol 400; GET /products/{id}/reviews 200')]
+    #[TestDox('API: PUT ve DELETE .../items/{productId}/review öğrenciye 200, hatalı puan, true puan ve uzun yorum 422, KAdmin 403, oturumsuz 401, hatalı yol 400; GET /products/{id}/reviews 200')]
     public function testApi(): void
     {
         [$anon] = self::api('save', ['1', '1'], ['rating' => 5]);
@@ -225,16 +235,19 @@ final class ReviewTest extends TestCase
         Auth::login(self::STUDENT);
         [$badPath] = self::api('save', ['abc', '1'], ['rating' => 5]);
         [$invalid, $invalidBody] = self::api('save', ['1', '1'], ['rating' => 9]);
+        [$tooLong, $tooLongBody] = self::api('save', ['1', '1'], ['rating' => 5, 'comment' => str_repeat('a', ReviewService::COMMENT_MAX_LENGTH + 1)]);
+        [$boolRating] = self::api('save', ['1', '1'], ['rating' => true]);
         [$saved, $savedBody] = self::api('save', ['1', '1'], ['rating' => 5, 'comment' => 'Güzel']);
         [$deleted] = self::api('destroy', ['1', '1']);
         [$deletedAgain] = self::api('destroy', ['1', '1']);
         Auth::logout();
 
         $this->assertSame(
-            [401, 403, 200, 0, 400, 422, ['rating'], 200, ['order_id' => 1, 'product_id' => 1, 'rating' => 5, 'comment' => 'Güzel'], 200, 404],
+            [401, 403, 200, 0, 400, 422, ['rating'], 422, ['comment'], 422, 200, ['order_id' => 1, 'product_id' => 1, 'rating' => 5, 'comment' => 'Güzel'], 200, 404],
             [
                 $anon, $manager, $listStatus, $listBody['data']['count'] ?? null, $badPath,
                 $invalid, array_keys($invalidBody['errors'] ?? []),
+                $tooLong, array_keys($tooLongBody['errors'] ?? []), $boolRating,
                 $saved, $savedBody['data'] ?? null, $deleted, $deletedAgain,
             ]
         );

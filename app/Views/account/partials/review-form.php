@@ -9,6 +9,7 @@ declare(strict_types=1);
  *
  * @var array<string, mixed> $order
  * @var array<string, mixed> $item
+ * @var string|null          $returnStatus İade onaylandıysa puan verilemez, var olan puan yalnızca silinir
  */
 
 use App\Helpers\Csrf;
@@ -18,7 +19,11 @@ $reviewOrderId = (int)($order['id'] ?? 0);
 $reviewProductId = (int)($item['product_id'] ?? 0);
 $reviewKey = $reviewOrderId . '-' . $reviewProductId;
 $currentRating = isset($item['rating']) ? (int)$item['rating'] : null;
+$reviewLocked = ReviewService::isReturned($returnStatus ?? null);
 ?>
+<?php if ($reviewLocked && $currentRating === null) {
+    return; // iade edilmiş ürün: puan formu yok
+} ?>
 <div class="review-box">
     <?php if ($currentRating !== null): ?>
         <p class="review-current mb-1">
@@ -27,8 +32,12 @@ $currentRating = isset($item['rating']) ? (int)$item['rating'] : null;
             <?php if (!empty($item['comment'])): ?><span class="review-comment">“<?= e((string)$item['comment']) ?>”</span><?php endif; ?>
         </p>
     <?php endif; ?>
+    <?php if ($reviewLocked): ?>
+        <p class="small text-muted mb-1">Ürün iade edildiği için değerlendirme değiştirilemez.</p>
+    <?php endif; ?>
     <details class="review-request">
-        <summary class="btn btn-sm btn-outline-primary"><?= $currentRating !== null ? 'Değerlendirmeyi düzenle' : 'Puan ver' ?></summary>
+        <summary class="btn btn-sm btn-outline-primary"><?= $reviewLocked ? 'Değerlendirmeyi yönet' : ($currentRating !== null ? 'Değerlendirmeyi düzenle' : 'Puan ver') ?></summary>
+        <?php if (!$reviewLocked): ?>
         <form method="POST" action="<?= e(base_url('account/orders/' . $reviewOrderId . '/reviews')) ?>" class="mt-2">
             <?= Csrf::field() ?>
             <input type="hidden" name="product_id" value="<?= e((string)$reviewProductId) ?>">
@@ -45,6 +54,7 @@ $currentRating = isset($item['rating']) ? (int)$item['rating'] : null;
                       maxlength="<?= e((string)ReviewService::COMMENT_MAX_LENGTH) ?>"><?= e((string)($item['comment'] ?? '')) ?></textarea>
             <button type="submit" class="btn btn-sm btn-primary mt-2">Kaydet</button>
         </form>
+        <?php endif; ?>
         <?php if ($currentRating !== null): ?>
             <form method="POST" action="<?= e(base_url('account/orders/' . $reviewOrderId . '/reviews/delete')) ?>" class="mt-2" data-confirm="Puanın ve yorumun silinsin mi?">
                 <?= Csrf::field() ?>
@@ -54,4 +64,4 @@ $currentRating = isset($item['rating']) ? (int)$item['rating'] : null;
         <?php endif; ?>
     </details>
 </div>
-<?php unset($reviewOrderId, $reviewProductId, $reviewKey, $currentRating, $star);
+<?php unset($reviewOrderId, $reviewProductId, $reviewKey, $currentRating, $reviewLocked, $star);

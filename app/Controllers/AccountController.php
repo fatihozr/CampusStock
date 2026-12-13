@@ -123,7 +123,12 @@ class AccountController
     public function saveReview(string $id = ''): void
     {
         $this->reviewAction($id, static function (ReviewService $reviews, Actor $actor, int $orderId, int $productId): string {
-            $reviews->save($actor, $orderId, $productId, ['rating' => $_POST['rating'] ?? null, 'comment' => $_POST['comment'] ?? null]);
+            $input = ['rating' => $_POST['rating'] ?? null, 'comment' => $_POST['comment'] ?? null];
+            $check = Validator::make($input, ReviewService::REVIEW_RULES, ReviewService::REVIEW_LABELS);
+            if ($check->fails()) {
+                throw new InvalidInput($check->errors());
+            }
+            $reviews->save($actor, $orderId, $productId, $input);
             return 'Değerlendirmen kaydedildi. Teşekkürler!';
         });
     }

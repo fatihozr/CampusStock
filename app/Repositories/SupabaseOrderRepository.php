@@ -280,7 +280,8 @@ final class SupabaseOrderRepository implements OrderRepository
             $names[(string)$u['kullanici_id']] = $name !== '' ? $name : null;
         }
         $stores = [];
-        foreach ($sb->select('kirtasiye', ['select' => 'kirtasiye_id,ad']) as $s) {
+        $storeIds = array_values(array_unique(array_map(static fn (array $r): int => (int)$r['kirtasiye_id'], $rows)));
+        foreach ($sb->selectIn('kirtasiye', 'kirtasiye_id,ad', 'kirtasiye_id', $storeIds) as $s) {
             $stores[(int)$s['kirtasiye_id']] = (string)($s['ad'] ?? '');
         }
 
