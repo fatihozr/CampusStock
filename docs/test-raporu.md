@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 238 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 272 test, 851 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 272 test, 852 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -191,12 +191,12 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Tür | Senaryo | Beklenen |
 |---|---|---|
 | Başarılı | KAdmin kendi kırtasiyesinin Gel-Al siparişini kodla bulur ve teslim eder | Sipariş "Teslim edildi", teslimde ödeme "Ödendi"; küçük harf ve boşluk kabul |
-| Kural | Kod biçimi ve imza | `CS-0012-XXXX`; eski `CS-0012`, imzası yanlış kod, başka `APP_KEY` ile üretilmiş kod geçmez; kısa `APP_KEY` eksik ayar sayılır |
+| Kural | Kod biçimi ve imza | `CS-0012-XXXX-XXXX` (8 karakter imza, ortadaki tiresiz yazım da kabul); eski `CS-0012` ve kısa kod, imzası yanlış kod, başka `APP_KEY` ile üretilmiş kod geçmez; kısa `APP_KEY` eksik ayar sayılır |
 | Kural | Durum formu ve `PUT .../status` Gel-Al siparişini teslim etmek ister | `422`; formda "Teslim edildi" seçeneği yok, kod panelde görünmez |
 | Hatalı girdi | Boş kod, 30 karakterden uzun kod, yanlış kod, kargolu siparişin kimliğiyle imzalanmış kod | `422`, `422`, `404`, `404`; sipariş değişmez |
 | Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | `404` (siparişin varlığı söylenmez), `403`; API'de oturumsuz `401` |
-| API | `GET /api/v1/orders/pickup/{code}`, `POST /api/v1/orders/verify-pickup` | `200`; gövdesiz `422` (`errors.pickup_code`); yönetici sipariş listesinde `pickup_code` yok, öğrencininkinde var |
-| Ekran | `/orders/pickup` | Etiketli kod kutusu; bulunan siparişte CSRF'li "Teslim et" formu; yanlış kodda alan hatası, çıktı kaçışlı; kodsuz boş durum |
+| API | `POST /api/v1/orders/pickup/lookup`, `POST /api/v1/orders/verify-pickup` (kod gövdede) | `200`; yanlış kod `404`; gövdesiz veya dizi kod `422` (`errors.pickup_code`); kodu adreste taşıyan rota yok; yönetici sipariş listesinde `pickup_code` yok, öğrencininkinde var |
+| Ekran | `/orders/pickup`, `POST /orders/pickup/find` | Arama formu POST (kod adrese yazılmaz, `GET ?code=` yok sayılır); etiketli kod kutusu; bulunan siparişte CSRF'li "Teslim et" formu; yanlış veya boş kodda alan hatası, çıktı kaçışlı; teslim hatasında sayfa kodla yeniden çizilir; kodsuz boş durum |
 
 ## Kargo bilgisiyle kargoya verme (`tests/Feature/ShipmentTest.php`)
 
@@ -204,9 +204,9 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 |---|---|---|
 | Başarılı | KAdmin kendi kargolu siparişini firma, takip no ve tahmini teslimle kargoya verir | Sipariş ve kargo durumu "Kargoya verildi"; takip no büyük harfe çevrilir; bilgiler sipariş satırında okunur |
 | Hatalı girdi | Boş form, listede olmayan firma, 4 karakterli, boşluklu, 31 karakterli takip no; `2026-02-30`, `13.12.2026`, dün, 61 gün sonrası | `422`, hatalı alan adıyla; sipariş değişmez |
-| Kural | Durum formu veya API'de kargo alanı olmadan "Kargoya verildi", zaten kargodaki sipariş, Gel-Al sipariş | `422`; depo da bilgisiz kargoyu reddeder (018 ile aynı kural) |
+| Kural | Durum formu veya API'de kargo alanı olmadan "Kargoya verildi", zaten kargodaki sipariş, Gel-Al sipariş, kargoya verilmemiş kargolu siparişi teslim | `422`; depo da bilgisiz kargoyu ve kargosuz teslimi reddeder (018 ile aynı kural) |
 | Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | `404`, `403` |
-| API | `PUT /api/v1/orders/{id}/status` kargo alanlarıyla / takip no olmadan | `200` ve kargo bilgisi / `422` `errors.tracking_no` |
+| API | `PUT /api/v1/orders/{id}/status` kargo alanlarıyla / takip no olmadan / dizi firma ve 31 karakterli takip no | `200` ve kargo bilgisi / `422` `errors.tracking_no` / `422` `errors.carrier`, `errors.tracking_no` (Validator) |
 | Ekran | Sipariş detayı | Etiketli, CSRF'li kargo formu; durum listesinde "Kargoya verildi" yok; hatalı gönderimde değer ve alan hatası (kaçışlı); kargodan sonra firma ve takip no görünür, form kalkar |
 
 ## Öğrencinin sipariş takibi (`tests/Feature/StudentOrderTrackingTest.php`)
@@ -225,8 +225,8 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 |---|---|---|
 | Başarılı | Öğrenci teslim edilen siparişteki ürüne puan ve yorum verir, değiştirir, siler | Satırda puan, kırpılmış yorum ve tarih; boş yorum `null`; silince üçü de `null`; ikinci silme `404` |
 | Başarılı | Ürün sayfası verisi (12 puan) | Ortalama bir ondalık, sayı 12, en yeni 10 yorum; yazar "Ali K.", kırtasiye adıyla |
-| Hatalı girdi | Puan `0`, `6`, `2.5`, metin, boş; 501 karakterlik veya metin olmayan yorum | `422`, hatalı alan adıyla (`rating`, `comment`); kayıt değişmez |
-| Kural | Teslim edilmemiş sipariş, siparişte olmayan ürün | `422`, `404` |
+| Hatalı girdi | Puan `0`, `6`, `2.5`, metin, boş, JSON `true`, `3.0`, `"3.0"`; 501 karakterlik veya metin olmayan yorum | `422`, hatalı alan adıyla (`rating`, `comment`); kayıt değişmez |
+| Kural | Teslim edilmemiş sipariş, siparişte olmayan ürün, iadesi onaylanan ürün | `422`, `404`, `422` (eski puan yalnızca silinir; Siparişlerim'de form gösterilmez) |
 | Yetkisiz | Başka öğrencinin siparişi, KAdmin | `404` (siparişin varlığı söylenmez), `403`; API'de oturumsuz `401` |
-| API | `PUT`/`DELETE /api/v1/orders/{id}/items/{productId}/review`, `GET /api/v1/products/{id}/reviews` | `200`; hatalı yol `400`; hatalı puan `422` `errors.rating` |
+| API | `PUT`/`DELETE /api/v1/orders/{id}/items/{productId}/review`, `GET /api/v1/products/{id}/reviews` | `200`; hatalı yol `400`; hatalı puan ve `true` `422` `errors.rating`; 501 karakterlik yorum `422` `errors.comment` |
 | Ekran | Siparişlerim ve ürün sayfası | `fieldset`/`legend`'lı 5 seçenekli puan, etiketli yorum, CSRF; puandan sonra yıldızlar ve silme formu; yorumlar kaçışlı; puan yoksa boş durum; okunamadıysa uyarı |

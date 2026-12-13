@@ -470,7 +470,7 @@ Kampüs içinde yer alan kırtasiye mağazalarını listeler.
 ## 📦 10. Öğrenci Siparişleri: Gel-Al ve Kargo (`/orders`)
 
 Öğrenci sipariş verirken teslimat türünü seçer (K2):
-- **Gel-Al (`pickup`):** Ücretsiz. Sipariş kırtasiyeden **teslim koduyla** (`CS-0012-7K3P`) teslim alınır. Kodun başı sipariş kimliği, sonundaki 4 karakter sunucunun `APP_KEY` anahtarıyla alınmış imzadır (`App\Services\PickupCode`); kod veritabanında tutulmaz, sipariş numarasından tahmin edilemez. Kodu yalnızca siparişin sahibi öğrenci görür (10.2).
+- **Gel-Al (`pickup`):** Ücretsiz. Sipariş kırtasiyeden **teslim koduyla** (`CS-0012-7K3P-M4QX`) teslim alınır. Kodun başı sipariş kimliği, sonundaki 8 karakter sunucunun `APP_KEY` anahtarıyla alınmış imzadır (`App\Services\PickupCode`); kod veritabanında tutulmaz, sipariş numarasından tahmin edilemez. Kodu yalnızca siparişin sahibi öğrenci görür (10.2).
 - **Kargo (`shipping`):** Kargo ücreti **49,90 TL**; ara toplam **500 TL ve üstündeyse ücretsiz**. Ücret yalnızca sunucuda belirlenir (`App\Enums\DeliveryType`). Kargolu siparişin Gel-Al kodu yoktur (`pickup_code: null`).
 
 Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün) okunur. İstekte gelen `unit_price`, `line_total`, `discount_amount`, `final_amount` gibi alanlar **yok sayılır**. Supabase'de sipariş, kalemler, stok düşme, kargo kaydı ve ödeme `campusstock_create_student_order` RPC'sinde (008) tek işlemde yazılır; RPC fiyatı kilit altında yeniden okur ve fiyat bu arada değiştiyse siparişi reddeder (`409`).
@@ -523,19 +523,23 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 ```
 - `total_amount` kalemlerin toplamıdır, `final_amount` = `total_amount` + `shipping_fee`. Gel-Al'da `shipping_fee` `0`. Kargo ücreti bilinmeyen (eski) bir kargo kaydında `null`.
 - Sipariş listesi ve detayı (`GET /api/v1/orders`, `GET /api/v1/orders/{id}`) da aynı `delivery_type` ve `shipping_fee` alanlarını döner. `pickup_code` yalnızca öğrencinin kendi siparişinde döner; KAdmin ve Genel Admin yanıtında bu alan yoktur.
-- **Yanıt değişikliği (2026-12-13):** `pickup_code` biçimi `CS-0012` yerine imzalı `CS-0012-7K3P` oldu; eski kodlar geçersizdir. Yönetici yanıtlarından `pickup_code` kaldırıldı.
+- **Yanıt değişikliği (2026-12-13):** `pickup_code` biçimi `CS-0012` yerine imzalı `CS-0012-7K3P-M4QX` oldu (ortadaki tire yazılmasa da kabul edilir); eski kodlar geçersizdir. Yönetici yanıtlarından `pickup_code` kaldırıldı.
 - **Yanıt değişikliği (2026-12-11):** Kalemlerde ürün kimliğini tekrar eden `id` alanı kaldırıldı; ürün kimliği yalnızca `product_id`'dedir.
 - **Yanıt değişikliği (2026-12-11):** Bilinmeyen alan uydurulmaz, `null` döner: ödeme kaydı yoksa `payment_method`/`payment_status` (önceden "Nakit"/"Bekliyor"), öğrencisi bulunamayan siparişte `student_id`, `student_full_name` (önceden "Misafir Kullanıcı"), `student_phone`, `student_email`; kırtasiye adı bulunamazsa `store_name` (önceden "Şube #id").
 - **Yanıt değişikliği (2026-12-12):** Ürünü artık bulunamayan bir kalemde `product_name` `null` döner (önceden "Ürün #id").
 ### 10.2 Gel-Al Teslim Kodu
 Öğrenci kasada teslim kodunu söyler; kırtasiye kodu girer, siparişi görür ve teslim eder. Gel-Al siparişi **yalnızca bu yolla** `Teslim edildi` olur; durum ucu (10.4) Gel-Al siparişinde `Teslim edildi` isteğini `422` ile reddeder.
 
+Kod hiçbir uçta adreste (URL) taşınmaz; tarayıcı geçmişine ve sunucu loglarına düşmesin diye her zaman istek gövdesinde gelir.
+
 **Kodla bul**
-- **Metot:** `GET`
-- **Endpoint:** `/api/v1/orders/pickup/{code}` (ör. `/api/v1/orders/pickup/CS-0012-7K3P`; küçük harf kabul)
+- **Metot:** `POST` (durum değiştirmez)
+- **Endpoint:** `/api/v1/orders/pickup/lookup`
+- **Request Body:** `{ "pickup_code": "CS-0012-7K3P-M4QX" }` (küçük harf ve baştaki/sondaki boşluk kabul). Bearer token yoksa `X-CSRF-Token` zorunlu.
 - **Yetki:** `admin` veya `kadmin`. KAdmin yalnızca atandığı kırtasiyenin siparişini bulur. Öğrenci `403`, oturumsuz `401`.
 - **200:** sipariş (10.1'deki alanlar, kalemlerle). Siparişin durumu ne olursa olsun döner; teslim edilip edilmediği `order_status`'tan görülür.
-- **404:** kod yanlış, imza tutmuyor, sipariş kargolu ya da başka kırtasiyenin. Hangisi olduğu söylenmez. **422:** kod 30 karakterden uzun.
+- **404:** kod yanlış, imza tutmuyor, sipariş kargolu ya da başka kırtasiyenin. Hangisi olduğu söylenmez. **422:** `pickup_code` yok, metin değil ya da 30 karakterden uzun (`errors.pickup_code`).
+- **Değişiklik (2026-12-13):** Önceki `GET /api/v1/orders/pickup/{code}` kaldırıldı (kod adreste taşınıyordu).
 
 **Kodla teslim et**
 - **Metot:** `POST`
@@ -543,11 +547,11 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - **Yetki:** Bulma ile aynı. Bearer token yoksa `X-CSRF-Token` zorunlu.
 - **Request Body:**
 ```json
-{ "pickup_code": "CS-0012-7K3P" }
+{ "pickup_code": "CS-0012-7K3P-M4QX" }
 ```
 - **200:** `data: {"id": 12, "order_no": "SIP-00012", "order_status": "Teslim edildi"}`. Teslimde ödenecek siparişin ödemesi aynı işlemde `Ödendi` olur (013).
 - **422:** `pickup_code` yok veya boş (`errors.pickup_code`), ya da sipariş teslim edilebilecek durumda değil (zaten teslim edildi, iptal edildi). **404** ve **403** bulma ile aynı.
-- **Web:** `GET /orders/pickup?code=...` (panelde "Teslim Kodu" sayfası) ve `POST /orders/pickup` (`code` alanı, CSRF zorunlu).
+- **Web:** `GET /orders/pickup` (panelde "Teslim Kodu" sayfası, boş form), `POST /orders/pickup/find` (`code` alanı; siparişi gösterir) ve `POST /orders/pickup` (`code` alanı; teslim eder). İkisinde de CSRF zorunlu. Teslim başarılıysa sayfa boş forma döner; hata olursa yönlendirme yapılmadan kodla yeniden çizilir.
 - **Değişiklik (2026-12-13):** Bu uç önceden herkese `403` dönüyordu; artık çalışıyor.
 ### 10.3 Siparişleri Listele & Filtrele
 - **Metot:** `GET`
@@ -569,9 +573,9 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - **200:** `{"id": 12, "order_status": "Kargoya verildi", "carrier": "Yurtiçi Kargo", "tracking_no": "YK-1234567", "estimated_delivery": "2026-12-18"}`; diğer durumlarda yalnızca `id` ve `order_status`. · **422** geçersiz durum, izin verilmeyen geçiş ya da hatalı kargo alanı (`errors.carrier`, `errors.tracking_no`, `errors.estimated_delivery`).
 - Kargo bilgisi ve durum tek işlemde yazılır (`campusstock_ship_order`, 018); veritabanı da kargo bilgisi olmadan "Kargoya verildi"yi reddeder. Panel: sipariş detayındaki "Kargoya ver" formu (`POST /orders/ship`: `id`, `carrier`, `tracking_no`, `estimated_delivery`, CSRF zorunlu); durum listesinde "Kargoya verildi" yoktur.
 - Sipariş satırında (10.1, 10.3) kargo alanları da döner: `carrier`, `tracking_no`, `estimated_delivery`, `shipment_status` (`kargo.kargo_durumu`). Gel-Al siparişinde ve girilmemişse `null`.
-- **Değişiklik (2026-12-13):** `{"status": "Kargoya verildi"}` kargo alanları olmadan artık `422` döner.
+- **Değişiklik (2026-12-13):** `{"status": "Kargoya verildi"}` kargo alanları olmadan artık `422` döner. Kargolu sipariş artık yalnızca `Kargoya verildi` durumundan `Teslim edildi` olur; `Hazırlanıyor`'dan doğrudan teslim `422` ("Kargolu sipariş önce kargoya verilir, sonra teslim edilir."). Veritabanı da (018) aynı kuralı uygular.
 - **Durumlar** (Supabase `siparis_durum_check`): `Beklemede`, `Onaylandı`, `Hazırlanıyor`, `Kargoya verildi`, `Teslim edildi`, `İptal edildi`. Yeni siparişler `Hazırlanıyor` ile başlar.
-- **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir. Gel-Al siparişi (kargo kaydı olmayan) `Kargoya verildi` yapılamaz (`422`); `Teslim edildi` de yalnızca teslim koduyla yapılır (10.2), bu uçtan `422`.
+- **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi (yalnızca Gel-Al, teslim koduyla) / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir. Gel-Al siparişi (kargo kaydı olmayan) `Kargoya verildi` yapılamaz (`422`); `Teslim edildi` de yalnızca teslim koduyla yapılır (10.2), bu uçtan `422`.
 - **Aynı işlemde (012, 013):** kargolu siparişte `kargo.kargo_durumu` güncellenir (Kargoya verildi → `Kargoya verildi`, Teslim edildi → `Teslim edildi`, İptal edildi → `Teslim edilemedi`; kargo kaydı `Hazırlanıyor` ile başlar). Ödeme: Teslim edildi + `Bekliyor` → `Ödendi`; İptal edildi + `Ödendi` → `İade edildi`.
 
 ### 10.4b Mağaza formu (`POST /shop/checkout`, web)
@@ -663,8 +667,8 @@ Sepetin tamamından, her kırtasiye için ayrı sipariş oluşturur. Bütün sip
   "message": "Her kırtasiye için ayrı sipariş oluşturuldu.",
   "data": {
     "orders": [
-      {"id": 41, "order_no": "SIP-00041", "store_id": 1, "store_name": "Merkez Kırtasiye", "final_amount": 25.0, "pickup_code": "CS-0041-7K3P"},
-      {"id": 42, "order_no": "SIP-00042", "store_id": 2, "store_name": "Kuzey Kırtasiye", "final_amount": 40.0, "pickup_code": "CS-0042-M4QX"}
+      {"id": 41, "order_no": "SIP-00041", "store_id": 1, "store_name": "Merkez Kırtasiye", "final_amount": 25.0, "pickup_code": "CS-0041-7K3P-M4QX"},
+      {"id": 42, "order_no": "SIP-00042", "store_id": 2, "store_name": "Kuzey Kırtasiye", "final_amount": 40.0, "pickup_code": "CS-0042-H8ZD-2WQR"}
     ]
   }
 }
@@ -744,7 +748,7 @@ Web karşılıkları: öğrenci `GET/POST /store-application`, `POST /store-appl
 
 - **PUT** aynı satırda daha önce puan varsa onu değiştirir (oluşturma ve güncelleme aynı uçtur). `comment` isteğe bağlı, en fazla 500 karakter; baştaki ve sondaki boşluk kırpılır, boş yorum `null` olur. Yanıt: `data: {"order_id": 1, "product_id": 5, "rating": 5, "comment": "Çok iyi yazıyor"}`.
 - **GET** yanıtı: `data: {"average": 4.5, "count": 2, "reviews": [{"rating": 5, "comment": "...", "reviewed_at": "2026-12-13T10:00:00+03:00", "author": "Ali K.", "store_name": "Merkez Kırtasiye"}]}`. `average` bir ondalıklıdır, puan yoksa `null`; `reviews` en yeni 10 değerlendirmedir. Yazarın yalnızca adı ve soyadının baş harfi döner; bilinmiyorsa `null`.
-- **400:** yoldaki kimlik pozitif tam sayı değil. **401:** oturum yok. **403:** öğrenci olmayan hesap puan veremez. **404:** sipariş yok ya da başkasının, ürün siparişte yok, silinecek değerlendirme yok. **422:** sipariş teslim edilmemiş; alan hataları (`errors.rating`: 1-5 tam sayı, `errors.comment`: metin, en fazla 500 karakter).
+- **400:** yoldaki kimlik pozitif tam sayı değil. **401:** oturum yok. **403:** öğrenci olmayan hesap puan veremez. **404:** sipariş yok ya da başkasının, ürün siparişte yok, silinecek değerlendirme yok. **422:** sipariş teslim edilmemiş; ürünün iadesi onaylanmış ("İade edilen ürün değerlendirilemez."; var olan puan yalnızca silinebilir); alan hataları (`errors.rating`: 1-5 arası JSON tam sayı ya da `"3"` gibi rakam; `true`, `3.0`, `"3.0"` kabul edilmez; `errors.comment`: metin, en fazla 500 karakter).
 - Bearer token yoksa (oturumla çağrılıyorsa) yazma uçlarında `X-CSRF-Token` zorunludur.
 - **Web:** `POST /account/orders/{id}/reviews` (`product_id`, `rating`, `comment`) ve `POST /account/orders/{id}/reviews/delete` (`product_id`); CSRF zorunlu. Formlar "Siparişlerim" sayfasında teslim edilen ürün satırlarındadır; ortalama ve yorumlar ürün sayfasında (`/shop/products/{id}`) görünür.
 
