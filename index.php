@@ -7,14 +7,6 @@ declare(strict_types=1);
  * Front Controller (Giriş Noktası)
  */
 
-// OWASP Temel Güvenlik Başlıkları
-if (!headers_sent()) {
-    header('X-Content-Type-Options: nosniff');
-    header('X-Frame-Options: SAMEORIGIN');
-    header('Referrer-Policy: strict-origin-when-cross-origin');
-    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-}
-
 // Autoloader setup
 $autoloadPath = __DIR__ . '/vendor/autoload.php';
 
@@ -49,6 +41,16 @@ if (file_exists($autoloadPath)) {
 // Initialize Application Configuration & Environment
 \App\Config\App::init();
 
+$secure = filter_var(\App\Config\App::get('SESSION_SECURE', false), FILTER_VALIDATE_BOOLEAN)
+          || (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on');
+
+// OWASP güvenlik başlıkları: CSP, HSTS (yalnızca HTTPS), nosniff, çerçeve ve yönlendiren bilgisi.
+// Ürün görselleri Supabase Storage'dan geldiği için CSP'de o köken de izinlidir.
+\App\Helpers\SecurityHeaders::send(
+    $secure,
+    \App\Helpers\SecurityHeaders::originOf((string)\App\Config\App::get('SUPABASE_URL', ''))
+);
+
 // Uygulama yalnızca Supabase ile çalışır; ayar eksikse açılmaz (yerel mod yok).
 // APP_KEY Gel-Al teslim kodlarını imzalar (PickupCode); o da zorunludur.
 $missingSettings = array_merge(
@@ -81,9 +83,6 @@ if ($missingSettings !== []) {
         . '</body></html>';
     exit;
 }
-
-$secure = filter_var(\App\Config\App::get('SESSION_SECURE', false), FILTER_VALIDATE_BOOLEAN)
-          || (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on');
 
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([

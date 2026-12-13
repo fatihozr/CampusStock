@@ -25,7 +25,7 @@ foreach (glob(dirname(__DIR__, 3) . '/public/assets/js/*.js') ?: [] as $moduleFi
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE" crossorigin="anonymous" defer></script>
     <?php endif; ?>
 
-    <script type="importmap"><?= json_encode(['imports' => $moduleImports], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+    <script type="importmap" nonce="<?= e(\App\Helpers\SecurityHeaders::nonce()) ?>"><?= json_encode(['imports' => $moduleImports], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
     <?php if (($loadAppScript ?? true) !== false): ?>
         <script type="module" src="<?= e($versionedAsset('js/app.js')) ?>"></script>
     <?php endif; ?>
