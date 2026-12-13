@@ -22,11 +22,11 @@ Bu liste dosya, rota ve geçmiş taramasına dayanır; ekranlar tek tek elle den
 
 ## Bekleyenler (7. aşama, 13.12.2026)
 - **Şifremi unuttum:** bu aşamada yapılmayacak (kullanıcı kararı); `docs/requirements.md`'de "planlanıyor" olarak kalır.
-- **Canlı yayın:** altyapı hazır (`Dockerfile`, `render.yaml`, README); Render'a yayını kullanıcı yapar.
+- **Canlı yayın (Render):** 13.12.2026'da kullanıcı kararıyla atlandı. Altyapı hazır (`Dockerfile`, `render.yaml`, README); istenirse sonra Render'a bağlanır. Teslim için yerel `php -S` + Supabase yeterli sayılır.
 
 ## Teslimden önce
 - [x] Temiz bir bilgisayarda README'deki adımlarla kurulum denendi (13.12.2026: boş klon; Composer/`zip` gereksinimi eklendi)
-- [ ] Canlı sunucu veya çalıştırılabilir paket hazır (altyapı hazır, yayını kullanıcı yapacak)
+- [x] Canlı sunucu veya çalıştırılabilir paket: altyapı hazır; Render yayını 13.12.2026'da atlandı (yerel sunucu + Docker paketi var)
 - [x] Panel formları elle denendi (13.12.2026: bellek içi sunucu + CSRF'li HTTP; kategori/üniversite/kırtasiye/ürün/stok/sipariş/iade; ayrıntı test raporunda)
 - [x] Gereksinim belgesi ile uygulama karşılaştırıldı (işlev, senaryo ve UML güncellendi)
 - [x] Test raporu güncel (288 test; temiz kurulum ve panel form sonuçları)

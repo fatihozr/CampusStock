@@ -24,7 +24,7 @@ Tarih: 12.12.2026. Durum: öneri; onaylanınca geçerli olur.
 | 4 | Kırtasiye başvurusu | Öğrenci formu (ayrı sayfa değil, aynı ekranda açılan pencere), Genel Admin onayı ve reddi, yönetici ataması; çoklu kırtasiye seçimi hatasının düzeltilmesi | Başvuru tablosu ve fonksiyonu | Onaylanan hesap kendi panelini görüyor |
 | 5 | Paneller ✔ (main'e birleştirildi, 028d16d) | Genel Admin: üniversite, kırtasiye, stok hareketi süzme ve karşılaştırma. Kırtasiye: bugünkü siparişler, azalan stok, satış özeti | Yok | İki rol kendi işini menüden bulabiliyor |
 | 6 | Sipariş ve teslimat ✔ (main'e birleşti, 8fe9aac) | Teslim koduyla sipariş bulma, kargo firması ve takip no, öğrenciye sipariş adımları, puan ve yorum | Gerekirse fonksiyon | Sipariş verilişten teslime izlenebiliyor |
-| 7 | Sertleştirme ve teslim ✔ (`sertlestirme-teslim`) | Aşağıdaki açıkların kapatılması, erişilebilirlik ve hız turu, yedek, test raporu, sunum | Yok | Teslim kontrol listesi (canlı yayın kullanıcıda) |
+| 7 | Sertleştirme ve teslim ✔ (`sertlestirme-teslim`) | Aşağıdaki açıkların kapatılması, erişilebilirlik ve hız turu, yedek, test raporu, sunum | Yok | Teslim kontrol listesi tamam; Render yayını 13.12.2026'da atlandı |
 
 Her aşama ayrı bir dalda yapılır; küçük commit'lerle ilerlenir ve `composer check` geçmeden birleştirilmez.
 
