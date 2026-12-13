@@ -26,9 +26,9 @@ Bu liste dosya, rota ve geçmiş taramasına dayanır; ekranlar tek tek elle den
 - **Canlı yayın:** altyapı hazır (`Dockerfile`, `render.yaml`, README); Render'a yayını kullanıcı yapar.
 
 ## Teslimden önce
-- [ ] Temiz bir bilgisayarda README'deki adımlarla kurulum denendi
+- [x] Temiz bir bilgisayarda README'deki adımlarla kurulum denendi (13.12.2026: boş klon; Composer/`zip` gereksinimi eklendi)
 - [ ] Canlı sunucu veya çalıştırılabilir paket hazır (altyapı hazır, yayını kullanıcı yapacak)
-- [ ] Panel formları elle denendi
-- [ ] Gereksinim belgesi ile uygulama karşılaştırıldı
-- [ ] Test raporu güncel
-- [ ] Sunum hazır; mimari, veritabanı ve giriş akışı anlatılabiliyor
+- [ ] Panel formları elle denendi (bellek içi deneme sunucusunda sürüyor)
+- [x] Gereksinim belgesi ile uygulama karşılaştırıldı (işlev maddeleri ve senaryolar güncellendi; UML ayrıntısı devam ediyor)
+- [x] Test raporu güncel (288 test; temiz kurulum sonuçları eklendi)
+- [ ] Sunum hazır; mimari, veritabanı ve giriş akışı anlatılabiliyor (`notlarım/sunum-notlari.md` güncelleniyor, commit edilmez)
