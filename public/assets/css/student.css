@@ -204,3 +204,130 @@
         border: 0 !important;
     }
 }
+
+/* Siparişlerim (account/orders.php): her sipariş bir kart; adımlar, teslimat ve ödeme. */
+.order-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.order-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: 1rem 1rem .75rem;
+    border-bottom: 1px solid #e8ece8;
+}
+
+.order-steps {
+    display: flex;
+    gap: .25rem;
+    padding: 0;
+    margin: 0 0 1rem;
+    list-style: none;
+}
+
+.order-step {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    min-width: 0;
+    text-align: center;
+    font-size: .8rem;
+    color: #5d6b66;
+}
+
+/* Adımları birleştiren çizgi: noktanın ortasından bir sonraki adıma. */
+.order-step:not(:last-child)::after {
+    position: absolute;
+    top: .7rem;
+    left: calc(50% + .85rem);
+    width: calc(100% - 1.45rem);
+    height: 2px;
+    background: #d5ddd9;
+    content: "";
+}
+
+.order-step-done:not(:last-child)::after {
+    background: var(--student-teal);
+}
+
+.order-step-dot {
+    display: grid;
+    width: 1.4rem;
+    height: 1.4rem;
+    place-items: center;
+    border: 2px solid #c3ccc8;
+    border-radius: 50%;
+    background: #fff;
+    color: #fff;
+    font-size: .8rem;
+}
+
+.order-step-done .order-step-dot {
+    border-color: var(--student-teal);
+    background: var(--student-teal);
+}
+
+.order-step-current .order-step-dot {
+    border-color: var(--student-teal);
+    box-shadow: 0 0 0 4px var(--student-mint);
+}
+
+.order-step-current .order-step-label {
+    color: var(--student-ink);
+    font-weight: 700;
+}
+
+.order-step-label {
+    overflow-wrap: anywhere;
+}
+
+.order-cancelled {
+    padding: .6rem .8rem;
+    border-radius: 8px;
+    background: #fdecec;
+    color: #8a1f1f;
+    font-weight: 600;
+}
+
+.order-card-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: .5rem 1.5rem;
+}
+
+.order-facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .2rem .75rem;
+    margin: 0;
+    font-size: .875rem;
+}
+
+.order-facts dt {
+    color: #5d6b66;
+    font-weight: 400;
+}
+
+.order-facts dd {
+    margin: 0;
+}
+
+/* Teslim kodu kasada okunur: büyük, aralıklı ve karışmayan yazı. */
+.pickup-code {
+    display: inline-block;
+    padding: .15rem .5rem;
+    border: 1px dashed var(--student-teal);
+    border-radius: 6px;
+    background: var(--student-mint);
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+}

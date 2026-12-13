@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 230 dosya temiz |
+| Söz dizimi (`composer lint`) | 233 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 261 test, 832 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 264 test, 839 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -208,3 +208,13 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | `404`, `403` |
 | API | `PUT /api/v1/orders/{id}/status` kargo alanlarıyla / takip no olmadan | `200` ve kargo bilgisi / `422` `errors.tracking_no` |
 | Ekran | Sipariş detayı | Etiketli, CSRF'li kargo formu; durum listesinde "Kargoya verildi" yok; hatalı gönderimde değer ve alan hatası (kaçışlı); kargodan sonra firma ve takip no görünür, form kalkar |
+
+## Öğrencinin sipariş takibi (`tests/Feature/StudentOrderTrackingTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Gel-Al ve kargo adımları, her durumda | Gel-Al 3, kargo 4 adım; şu anki adım `aria-current="step"` ve "(şu an)" metniyle; teslimde hepsi tamam |
+| Başarılı | Hazırlanan Gel-Al siparişi, kargodaki sipariş | Teslim kodu görünür; kargoda firma, takip no, tahmini teslim |
+| Kural | Teslim edilmiş Gel-Al siparişi, başka öğrencinin siparişi | Kod gösterilmez; başkasının siparişi ve kodu hiç görünmez |
+| Hatalı veri | Kargo bilgisi girilmemiş kargolu sipariş, `<` içeren takip no | "—"; çıktı kaçışlı |
+| Ekran | İptal edilen sipariş, siparişi olmayan öğrenci | Adım yerine uyarı; boş durum ve mağaza bağlantısı |
