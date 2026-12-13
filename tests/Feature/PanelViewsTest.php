@@ -15,6 +15,7 @@ use App\Controllers\ReturnController;
 use App\Controllers\ShopController;
 use App\Controllers\StockController;
 use App\Controllers\StoreController;
+use App\Controllers\StoreApplicationController;
 use App\Controllers\UserController;
 use App\Helpers\Auth;
 use App\Models\User;
@@ -30,7 +31,7 @@ final class PanelViewsTest extends TestCase
     private const SMOKE_PAGES = [
         ''      => [['/login', AuthController::class, 'login', []], ['/register', AuthController::class, 'register', []]],
         'uye'   => [
-            ['/dashboard', DashboardController::class, 'index', []], ['/shop', ShopController::class, 'index', ['store_id' => '1']],
+            ['/store-application', StoreApplicationController::class, 'form', []], ['/shop', ShopController::class, 'index', ['store_id' => '1']],
             ['/account/orders', AccountController::class, 'orders', []], ['/account/university', AccountController::class, 'university', []],
             ['/account/email', AccountController::class, 'email', []],
         ],

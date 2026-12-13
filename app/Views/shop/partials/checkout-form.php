@@ -7,7 +7,7 @@ declare(strict_types=1);
  * demo kart alanları ve ödenecek tutar. Tutarlar ve kargo ücreti sunucudan (ShopService::deliveryOptions)
  * gelir; sepet değişince shop.js bunları /api/v1/cart yanıtındaki değerlerle günceller.
  *
- * @var array $selectedStore
+ * @var int|null $returnProductId ürün detayındaysa hata olursa dönülecek ürün
  * @var list<array> $deliveryOptions
  * @var bool $canCheckout
  */
@@ -20,7 +20,7 @@ declare(strict_types=1);
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
     </div>
     <?= \App\Helpers\Csrf::field() ?>
-    <input type="hidden" name="store_id" value="<?= (int)$selectedStore['id'] ?>">
+    <?php if (!empty($returnProductId)): ?><input type="hidden" name="return_product_id" value="<?= (int)$returnProductId ?>"><?php endif; ?>
     <input type="hidden" name="demo_payment_confirmed" id="demo-payment-confirmed" value="0">
     <input type="hidden" name="card_last4" id="demo-card-last4" value="">
     <div class="modal-body">
@@ -39,10 +39,10 @@ declare(strict_types=1);
                                     <span class="fw-semibold d-block"><?= e($option['label']) ?></span>
                                     <small class="text-muted">
                                         <?php if ($option['type'] === \App\Enums\DeliveryType::Pickup->value): ?>
-                                            Siparişini kırtasiyeden Gel-Al koduyla teslim al. Ücretsiz.
+                                            Her kırtasiyeden siparişini kendi Gel-Al koduyla teslim al. Ücretsiz.
                                         <?php else: ?>
                                             <span data-delivery-fee="<?= e($option['type']) ?>"><?= $option['fee'] > 0 ? 'Kargo ücreti ' . e(number_format($option['fee'], 2, ',', '.')) . ' ₺.' : 'Bu siparişte kargo ücretsiz.' ?></span>
-                                            <?= e(number_format(\App\Enums\DeliveryType::FREE_SHIPPING_THRESHOLD, 2, ',', '.')) ?> ₺ ve üstü siparişlerde ücretsiz.
+                                            Kargo ücreti her kırtasiyenin siparişi için ayrı hesaplanır; <?= e(number_format(\App\Enums\DeliveryType::FREE_SHIPPING_THRESHOLD, 2, ",", ".")) ?> ₺ ve üstü siparişlerde ücretsiz.
                                         <?php endif; ?>
                                     </small>
                                 </span>

@@ -2,13 +2,9 @@
 
 declare(strict_types=1);
 
+$pageStyles = ['css/student.css'];
 include dirname(__DIR__) . '/partials/header.php'; ?>
-<?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
-
-<div class="app-wrapper">
-    <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
-
-    <main class="main-content">
+<?php include dirname(__DIR__) . '/partials/page-start.php'; ?>
         <div class="container-fluid p-0">
             <?php include dirname(__DIR__) . '/partials/flash.php'; ?>
 
@@ -70,7 +66,4 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                 </div>
             </div>
         </div>
-    </main>
-</div>
-
-<?php include dirname(__DIR__) . '/partials/footer.php'; ?>
+<?php include dirname(__DIR__) . '/partials/page-end.php'; ?>

@@ -50,16 +50,24 @@ final class HomePageTest extends TestCase
         ]]];
         $vars = ['campuses' => $campuses, 'storeCount' => 1, 'loadError' => null];
 
+        $vars += ['homePath' => '/dashboard', 'homeLabel' => 'Panele git'];
         [$guest, $guestWarnings] = self::renderPanelView('home/index', $vars + ['isLoggedIn' => false]);
-        [$member, $memberWarnings] = self::renderPanelView('home/index', $vars + ['isLoggedIn' => true]);
+        [$member, $memberWarnings] = self::renderPanelView('home/index', ['isLoggedIn' => true] + $vars);
+        [$student, $studentWarnings] = self::renderPanelView('home/index', ['isLoggedIn' => true, 'homePath' => '/shop', 'homeLabel' => 'Mağazaya git'] + $vars);
 
-        $this->assertSame([], array_merge($guestWarnings, $memberWarnings));
+        $this->assertSame([], array_merge($guestWarnings, $memberWarnings, $studentWarnings));
         $this->assertSame(1, substr_count($guest, '<h1'));
         $this->assertStringContainsString('Kayıt ol', $guest);
         $this->assertStringContainsString('Giriş yap', $guest);
         $this->assertStringNotContainsString('Panele git', $guest);
         $this->assertStringContainsString('Panele git', $member);
+        $this->assertStringContainsString('href="' . base_url('dashboard') . '"', $member);
         $this->assertStringNotContainsString('Öğrenci olarak kayıt ol', $member);
+        // Öğrencinin panosu yok: ana sayfadaki düğme mağazaya götürür
+        $this->assertStringContainsString('Mağazaya git', $student);
+        $this->assertStringContainsString('href="' . base_url('shop') . '"', $student);
+        $this->assertStringNotContainsString('Panele git', $student);
+        $this->assertStringContainsString("'homePath'        => Auth::homePath()", self::source('app/Controllers/HomeController.php'));
         $this->assertStringContainsString('Kampüs &lt;b&gt;', $guest);
         $this->assertStringContainsString('Kırtasiye &lt;script&gt;', $guest);
         $this->assertStringNotContainsString('<script>', $guest);

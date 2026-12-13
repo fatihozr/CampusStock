@@ -13,8 +13,9 @@ use DomainException;
 use Exception;
 
 /**
- * Siparişler Supabase'de. Yazma RPC'lerle atomiktir: campusstock_create_student_order (009)
- * ve campusstock_update_order_status (007, 012, 013).
+ * Siparişler Supabase'de. Yazma RPC'lerle atomiktir: campusstock_create_student_order (009),
+ * sepetten çok kırtasiyeli sipariş campusstock_create_student_orders (017) ve
+ * campusstock_update_order_status (007, 012, 013).
  */
 final class SupabaseOrderRepository implements OrderRepository
 {
@@ -43,10 +44,45 @@ final class SupabaseOrderRepository implements OrderRepository
             throw new Exception('Supabase sipariş işlemi geçerli bir sipariş kimliği döndürmedi.');
         }
 
-        foreach (['siparis', 'siparis_detay', 'odeme', 'kargo', 'stok', 'stok_hareket', 'siparis_hareket', 'sepet_urun'] as $table) {
-            $sb->clearCache($table);
-        }
+        $this->clearOrderCaches();
         return $orderId;
+    }
+
+    public function createMany(array $orders): array
+    {
+        if ($orders === []) {
+            return [];
+        }
+        $first = $orders[0]['order'];
+        $rpcResult = $this->client()->rpc('campusstock_create_student_orders', self::withCardDetails($first, [
+            'p_kullanici_id'   => $this->requireUuid($first['student_id']),
+            'p_orders'         => array_map(static fn (array $entry): array => [
+                'store_id'          => (int)$entry['order']['store_id'],
+                'items'             => array_map(static fn (array $item): array => [
+                    'product_id' => (int)$item['product_id'],
+                    'quantity'   => (int)$item['quantity'],
+                ], $entry['items']),
+                'expected_subtotal' => $entry['order']['subtotal'],
+                'shipping_fee'      => $entry['order']['shipping_fee'],
+            ], $orders),
+            'p_delivery_type'  => $first['delivery_type']->value,
+            'p_payment_method' => $first['payment_method']->value,
+        ]));
+
+        $orderIds = is_array($rpcResult) ? array_values(array_map('intval', $rpcResult)) : [];
+        if (count($orderIds) !== count($orders) || in_array(0, $orderIds, true)) {
+            throw new Exception('Supabase sipariş işlemi geçerli sipariş kimlikleri döndürmedi.');
+        }
+
+        $this->clearOrderCaches();
+        return $orderIds;
+    }
+
+    private function clearOrderCaches(): void
+    {
+        foreach (['siparis', 'siparis_detay', 'odeme', 'kargo', 'stok', 'stok_hareket', 'siparis_hareket', 'sepet_urun'] as $table) {
+            $this->client()->clearCache($table);
+        }
     }
 
     public function findAll(array $filters, int $limit, int $offset): array

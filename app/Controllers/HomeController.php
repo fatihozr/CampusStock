@@ -11,7 +11,7 @@ use RuntimeException;
 /**
  * GET /: herkese açık ana sayfa. Siteyi tanıtır, kırtasiyesi olan kampüsleri listeler ve
  * ziyaretçiyi girişe, kayda ya da kırtasiye başvurusuna yönlendirir. Oturum açmış kullanıcıya
- * giriş/kayıt yerine "Panele git" bağlantısı gösterilir.
+ * giriş/kayıt yerine başlangıç sayfası bağlantısı (öğrenciye "Mağazaya git", yöneticiye "Panele git") gösterilir.
  */
 final class HomeController
 {
@@ -36,6 +36,9 @@ final class HomeController
             'pageDescription' => 'CampusStock ile üniversitendeki kırtasiyelerin ürünlerini gör, sepetine ekle ve '
                                . 'siparişini çevrim içi ver. Kırtasiye işletenler stoklarını aynı yerden yönetir.',
             'isLoggedIn'      => Auth::check(),
+            // Öğrenci mağazaya, yöneticiler panoya gider (Auth::homePath).
+            'homePath'        => Auth::homePath(),
+            'homeLabel'       => Auth::hasRole('uye') ? 'Mağazaya git' : 'Panele git',
             'campuses'        => $overview['campuses'],
             'storeCount'      => $overview['store_count'],
             'loadError'       => $loadError,

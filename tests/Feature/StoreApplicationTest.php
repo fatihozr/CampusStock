@@ -199,9 +199,9 @@ final class StoreApplicationTest extends TestCase
         ] as $route) {
             $this->assertContains($route, $routes);
         }
-        $sidebar = self::source('app/Views/partials/sidebar.php');
-        $this->assertStringContainsString("base_url('store-application')", $sidebar);
-        $this->assertStringContainsString("base_url('store-applications')", $sidebar);
+        // Öğrenci başvuruya üst çubuktaki hesap menüsünden, Genel Admin kenar menüden ulaşır.
+        $this->assertStringContainsString("'/store-application'", self::source('app/Views/partials/student-topbar.php'));
+        $this->assertStringContainsString("base_url('store-applications')", self::source('app/Views/partials/sidebar.php'));
 
         $application = ['id' => 1, 'user_id' => '3', 'university_id' => 1, 'university_name' => 'İTÜ', 'store_name' => '<b>Kırtasiye</b>',
             'address' => 'Adres', 'phone' => '0212', 'tax_number' => '5555555555', 'opens_at' => null, 'closes_at' => null,

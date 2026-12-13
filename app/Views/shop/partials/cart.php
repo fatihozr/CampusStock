@@ -4,32 +4,34 @@ declare(strict_types=1);
 
 /**
  * Sepet şeridi: geniş ekranda ürünlerin sağında sabit durur, dar ekranda sağdan açılan paneldir
- * (Bootstrap offcanvas-lg). İçerik shop.js tarafından her sepet işleminden sonra yeniden çizilir;
- * kalem satırının tek kaynağı cart-item.php'dir (<template> da aynı dosyadan üretilir).
+ * (Bootstrap offcanvas-lg). Kalemler kırtasiyeye göre gruplanır; her grup ayrı sipariş olur.
+ * İçerik shop.js tarafından her sepet işleminden sonra yeniden çizilir; grubun tek kaynağı
+ * cart-group.php, kalemin tek kaynağı cart-item.php'dir (<template>'ler de aynı dosyalardan üretilir).
  *
- * @var array $cart
- * @var array $selectedStore
+ * @var array $cart ShopService::cartState() sepeti: groups, total, quantity
  * @var bool $canCheckout
+ * @var int|null $returnProductId ürün detayındaysa JS yokken formların döneceği ürün
  */
-$hasItems = !empty($cart['items']);
+$hasItems = !empty($cart['groups']);
+$groupCount = count($cart['groups'] ?? []);
 ?>
 <aside id="cart" class="offcanvas-lg offcanvas-end shop-cart-panel" tabindex="-1" aria-labelledby="cart-heading">
 <div class="shop-cart-inner">
     <div class="shop-cart-header">
         <div>
             <h2 id="cart-heading" class="h5 mb-0" tabindex="-1">Sepetim</h2>
-            <small class="text-muted"><?= e($selectedStore['name']) ?></small>
+            <small id="cart-store-count" class="text-muted" <?= $groupCount > 1 ? '' : 'hidden' ?>><?= $groupCount ?> kırtasiye, her biri ayrı sipariş</small>
         </div>
         <span id="cart-count-badge" class="badge rounded-pill text-bg-light border ms-auto"><?= (int)($cart['quantity'] ?? 0) ?> ürün</span>
         <button type="button" class="btn-close d-lg-none ms-2" data-bs-dismiss="offcanvas" data-bs-target="#cart" aria-label="Sepeti kapat"></button>
     </div>
 
     <div class="shop-cart-body">
-        <ul id="cart-items" class="shop-cart-items" aria-label="Sepetteki ürünler">
-            <?php foreach ($cart['items'] ?? [] as $cartItem): ?>
-                <?php include __DIR__ . '/cart-item.php'; ?>
+        <div id="cart-groups">
+            <?php foreach ($cart['groups'] ?? [] as $cartGroup): ?>
+                <?php include __DIR__ . '/cart-group.php'; ?>
             <?php endforeach; ?>
-        </ul>
+        </div>
         <p id="cart-empty" class="shop-cart-empty" <?= $hasItems ? 'hidden' : '' ?>>
             <i class="bi bi-bag" aria-hidden="true"></i>
             Sepetin boş. Ürün kartlarındaki <strong>Sepete ekle</strong> düğmesiyle başla.
@@ -49,8 +51,11 @@ $hasItems = !empty($cart['items']);
         </button>
     </div>
 
+    <template id="cart-group-template">
+        <?php $cartGroup = null; include __DIR__ . '/cart-group.php'; ?>
+    </template>
     <template id="cart-item-template">
-        <?php $cartItem = null; include __DIR__ . '/cart-item.php'; ?>
+        <?php $cartItem = null; $cartItemStoreId = 0; include __DIR__ . '/cart-item.php'; ?>
     </template>
 </div>
 </aside>

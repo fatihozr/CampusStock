@@ -503,7 +503,7 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - **Aynı işlemde (012, 013):** kargolu siparişte `kargo.kargo_durumu` güncellenir (Kargoya verildi → `Kargoya verildi`, Teslim edildi → `Teslim edildi`, İptal edildi → `Teslim edilemedi`; kargo kaydı `Hazırlanıyor` ile başlar). Ödeme: Teslim edildi + `Bekliyor` → `Ödendi`; İptal edildi + `Ödendi` → `İade edildi`.
 
 ### 10.4b Mağaza formu (`POST /shop/checkout`, web)
-`/shop` sayfasındaki sipariş formu öğrencinin sunucudaki sepetinden sipariş verir. Alanlar: `store_id`, `delivery_type` (`pickup` | `shipping`), `payment_method` (`pay_on_delivery` | `online_card_demo`; eski `cash_pickup` kodu kaldırıldı), demo kartta `demo_payment_confirmed=1`, `card_holder` (1-100 karakter) ve `card_last4` (4 rakam; tarayıcı kart numarasından yalnızca son 4 haneyi gönderir). Teslimde ödemede kart alanları yok sayılır. Tam kart numarası ve CVV sunucuya gönderilmez. Sipariş edilen ürünler sepetten aynı işlemde silinir.
+`/shop` ve `/shop/products/{id}` sayfalarındaki sipariş formu öğrencinin sunucudaki sepetinin **tamamından** sipariş verir. Sepetteki her kırtasiye için ayrı sipariş oluşur ve ya hepsi oluşur ya hiçbiri (`POST /api/v1/cart/checkout` ile aynı kural, bkz. 10.6). Alanlar: `delivery_type` (`pickup` | `shipping`), `payment_method` (`pay_on_delivery` | `online_card_demo`; eski `cash_pickup` kodu kaldırıldı), demo kartta `demo_payment_confirmed=1`, `card_holder` (1-100 karakter) ve `card_last4` (4 rakam; tarayıcı kart numarasından yalnızca son 4 haneyi gönderir). İsteğe bağlı `return_product_id` alanı, hata olursa dönülecek ürün sayfasını belirtir. `store_id` alanı artık yoktur. Teslimde ödemede kart alanları yok sayılır. Tam kart numarası ve CVV sunucuya gönderilmez. Sipariş edilen ürünler sepetten aynı işlemde silinir. Eski tek kırtasiyeli form (`POST /shop/orders`) kaldırıldı ve artık 404 döner.
 
 Ödeme kaydı (`odeme.odeme_yontemi`): Gel-Al + teslimde → `Gel-Al (Teslimde)`, kargo + teslimde → `Kapıda Ödeme`, demo kart → `Kart (Demo)` (durum `Ödendi`; `kart_sahibi` ve `kart_son4` dolu). Teslimde ödemede durum `Bekliyor`.
 
@@ -525,40 +525,109 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - İade durumları (Supabase `iade_durumu_check`): `Talep edildi`, `Onaylandı`, `Reddedildi`, `Tamamlandı`. Onay/ret panelden (`POST /returns/status`) yapılır; onayda ürünler stoğa geri eklenir.
 
 ### 10.6 Sepet (`/cart`)
-Öğrencinin kırtasiye başına ayrı, sunucuda tutulan sepeti. `/shop` sayfası sepeti bu uçlarla sayfa yenilenmeden değiştirir (kartlardaki **Sepete ekle** ve **− adet +** düğmeleri, sepet şeridi). JS çalışmazsa aynı formlar `POST /shop/cart/add|update|remove` web rotalarına gider.
+Öğrencinin sunucuda tutulan tek sepeti. Sepet kırtasiyeye göre gruplanır ve her grup ayrı sipariş olur. Aynı ürün iki farklı kırtasiyeden sepette bulunabilir; bu yüzden kalem işlemleri `store_id` alır. `/shop` ve `/shop/products/{id}` sayfaları sepeti bu uçlarla sayfa yenilenmeden değiştirir (kartlardaki ve satıcı satırlarındaki **Sepete ekle** ve **− adet +** düğmeleri, sepet şeridi). JS çalışmazsa aynı formlar `POST /shop/cart/add|update|remove` web rotalarına gider.
 
 - **Yetki:** Yalnızca `uye`. Oturumsuz `401`; KAdmin ve Genel Admin `403`. Üniversitesi seçilmemiş öğrenci `422`. Geçerli Bearer token yoksa (oturumla çağrılıyorsa) `X-CSRF-Token` başlığı zorunludur.
-- Kırtasiye öğrencinin üniversitesinde değilse `403`. Fiyat ve stok her yanıtta `stok` tablosundan okunur.
+- Kırtasiye öğrencinin üniversitesinde değilse `403`. Fiyat ve stok her yanıtta `stok` tablosundan okunur. Başka üniversitedeki bir kırtasiyeden kalan sepet satırı (öğrenci üniversitesini değiştirdiyse) yanıtta yer almaz ve siparişe girmez.
 
 | Metot | Endpoint | Gövde / sorgu | Başarı |
 |---|---|---|---|
-| `GET` | `/api/v1/cart?store_id=1` | — | `200` |
-| `POST` | `/api/v1/cart/items` | `{"store_id": 1, "product_id": 5, "quantity": 1}` (ürün sepette varsa adet artar) | `201` |
+| `GET` | `/api/v1/cart` | — | `200` |
+| `POST` | `/api/v1/cart/items` | `{"store_id": 1, "product_id": 5, "quantity": 1}` (ürün o kırtasiyeden sepette varsa adet artar) | `201` |
 | `PUT` | `/api/v1/cart/items/{productId}` | `{"store_id": 1, "quantity": 3}` (`0` ürünü çıkarır) | `200` |
 | `DELETE` | `/api/v1/cart/items/{productId}?store_id=1` | — | `200` |
+| `POST` | `/api/v1/cart/checkout` | `{"delivery_type": "pickup", "payment_method": "pay_on_delivery"}` | `201` |
 
-Her başarılı yanıt sepetin son hâlini döner:
+Sepet uçlarının her başarılı yanıtı sepetin son hâlini döner:
 ```json
 {
   "success": true,
   "message": "Ürün sepete eklendi.",
   "data": {
-    "items": [
-      {"product_id": 5, "name": "Kurşun Kalem", "image_url": "", "unit_price": 12.5, "quantity": 2, "line_total": 25.0, "stock": 40, "available": true}
+    "groups": [
+      {
+        "store_id": 1,
+        "store_name": "Merkez Kırtasiye",
+        "items": [
+          {"product_id": 5, "store_id": 1, "name": "Kurşun Kalem", "image_url": "", "unit_price": 12.5, "quantity": 2, "line_total": 25.0, "stock": 40, "available": true}
+        ],
+        "quantity": 2,
+        "total": 25.0
+      },
+      {
+        "store_id": 2,
+        "store_name": "Kuzey Kırtasiye",
+        "items": [
+          {"product_id": 8, "store_id": 2, "name": "Klasör", "image_url": "", "unit_price": 40.0, "quantity": 1, "line_total": 40.0, "stock": 12, "available": true}
+        ],
+        "quantity": 1,
+        "total": 40.0
+      }
     ],
-    "quantity": 2,
-    "total": 25.0,
+    "quantity": 3,
+    "total": 65.0,
     "can_checkout": true,
     "delivery_options": [
-      {"type": "pickup", "label": "Gel-Al", "fee": 0, "total": 25.0},
-      {"type": "shipping", "label": "Kargo", "fee": 39.9, "total": 64.9}
+      {"type": "pickup", "label": "Gel-Al", "fee": 0, "total": 65.0},
+      {"type": "shipping", "label": "Kargo", "fee": 99.8, "total": 164.8}
     ]
   }
 }
 ```
-- `can_checkout`: sepet boş değil ve her kalem satışta ve stokta yeterli. Sipariş anında sunucu yeniden denetler.
+- `groups`: kırtasiye kimliğine göre artan sırada. Her grup sipariş anında ayrı bir sipariş olur.
+- `delivery_options[].fee`: kargo ücreti her grubun kendi ara toplamıyla hesaplanır ve toplanır. Örnekteki iki grubun ikisi de ücretsiz kargo eşiğinin altında olduğu için ücret iki kez alınır. Tutarları sunucu hesaplar.
+- `can_checkout`: sepet boş değil ve her gruptaki her kalem satışta ve stokta yeterli. Sipariş anında sunucu yeniden denetler.
 - **400:** Yoldaki ürün kimliği geçersiz.
 - **422:** Alan hataları (`errors`: `store_id`, `product_id`, `quantity`), stoğu aşan adet ("Yetersiz stok: … en fazla N adet eklenebilir.") veya satışta olmayan ürün. Hata durumunda sepete hiçbir şey yazılmaz.
+
+#### Sepetten sipariş (`POST /api/v1/cart/checkout`)
+Sepetin tamamından, her kırtasiye için ayrı sipariş oluşturur. Bütün siparişler tek veritabanı işleminde yazılır (`campusstock_create_student_orders`, 017): biri reddedilirse (fiyat değişti, stok yetmedi) hiçbir sipariş, stok hareketi, ödeme veya kargo kaydı yazılmaz ve sepet değişmez. Teslimat türü, ödeme yöntemi ve demo kart bilgisi bütün siparişlerde aynıdır.
+
+- **Gövde:** `delivery_type` (`pickup` | `shipping`), `payment_method` (`pay_on_delivery` | `online_card_demo`), demo kartta `card_holder` (1-100 karakter) ve `card_last4` (4 rakam). Tam kart numarası ve CVV gönderilmez.
+- **201:**
+```json
+{
+  "success": true,
+  "message": "Her kırtasiye için ayrı sipariş oluşturuldu.",
+  "data": {
+    "orders": [
+      {"id": 41, "order_no": "SIP-00041", "store_id": 1, "store_name": "Merkez Kırtasiye", "final_amount": 25.0, "pickup_code": "CS-0041"},
+      {"id": 42, "order_no": "SIP-00042", "store_id": 2, "store_name": "Kuzey Kırtasiye", "final_amount": 40.0, "pickup_code": "CS-0042"}
+    ]
+  }
+}
+```
+- **403:** Öğrenci değil, ya da sepette üniversite dışı bir kırtasiye var (veritabanı da denetler: `CS_STORE_OUTSIDE_UNIVERSITY`).
+- **409:** Sepetteki bir ürünün fiyatı sipariş anında değişmiş. Hiçbir sipariş oluşmaz.
+- **422:** Sepet boş, stok yetersiz, geçersiz teslimat türü veya ödeme yöntemi, kart bilgisi hatalı.
+
+### 10.6b Ürünü satan kırtasiyeler (`GET /api/v1/products/{id}/stores`)
+Öğrencinin üniversitesinde ürünü **stokta** tutan kırtasiyeler: fiyata göre artan, fiyat eşitse stoğu çok olan önce, o da eşitse kırtasiye adına göre. Stoğu 0 olan kırtasiye listelenmez. Fiyat ve stok yalnızca `stok` tablosundan okunur. Mağazadaki ürün kartının "en düşük fiyatı" bu listenin ilk satırıdır.
+
+- **Yetki:** Yalnızca `uye`. Oturumsuz `401`; KAdmin ve Genel Admin `403`. Üniversitesi seçilmemiş öğrenci `422`.
+- **200:**
+```json
+{
+  "success": true,
+  "message": "Ürünü satan kırtasiyeler getirildi.",
+  "data": {
+    "product": {"id": 1, "name": "Kurşun Kalem", "description": "HB", "category_name": "Kalem & Yazı Gereçleri", "image_url": ""},
+    "stores": [
+      {"store_id": 2, "store_name": "Kuzey Kırtasiye", "store_address": "B Blok", "price": 11.0, "stock": 10},
+      {"store_id": 1, "store_name": "Merkez Kırtasiye", "store_address": null, "price": 12.5, "stock": 40}
+    ]
+  }
+}
+```
+- Ürün katalogda var ama kampüste stokta değilse `stores` boş dizidir (`200`).
+- **400:** Yoldaki ürün kimliği geçersiz. **404:** Ürün bulunamadı.
+
+### 10.6c Mağaza web adresleri (`/shop`)
+| Adres | Ne yapar |
+|---|---|
+| `GET /shop` | Öğrencinin girişten sonraki başlangıç sayfası. Kampüsteki bütün kırtasiyelerin stoktaki ürünleri; her kartta kampüsteki en ucuz fiyat, onu veren kırtasiye ve bağlantısız satıcı sayısı ("2 kırtasiyede") görünür. Kartın tamamı ürün detayına gider; karttaki sepet düğmeleri gitmez. `?store_id=` verilirse yalnızca o kırtasiyenin ürünleri, o kırtasiyenin fiyatıyla listelenir (başka üniversitenin kırtasiyesiyse mesajla `/shop`'a döner). |
+| `GET /shop/products/{id}` | Ürün detayı ve satıcı listesi (10.6b ile aynı sıra); her satırdan o kırtasiyeden sepete eklenir. Ürün yoksa "Ürün bulunamadı." mesajıyla `/shop`'a döner. |
+| `GET /shop/stock-snapshot` | Kartlar için her ürünün güncel en uygun teklifi: `{"products": [{"id", "price", "store_id", "store_name", "stock", "seller_count"}], "updated_at"}`. Stoğu biten ürün listede yer almaz. `?store_id=` süzgeci `/shop` ile aynıdır. Sayfa 15 saniyede bir çağırır. |
 
 ### 10.7 Kırtasiye başvuruları (`/store-applications`)
 Öğrenci kendi üniversitesinde kırtasiye açmak için başvurur; Genel Admin onaylar veya gerekçesiyle reddeder. Onayda kırtasiye öğrencinin üniversitesinde açılır ve öğrencinin hesabı (aynı e-posta ve şifre) o kırtasiyenin KAdmin'i olur. Kırtasiye, yönetici ve atama tek veritabanı fonksiyonunda yazılır (`campusstock_approve_store_application`, 016). Başvurular şimdilik sunucuda geçici bir dosyada tutulur; Supabase'de tablo planlanıyor.
@@ -739,7 +808,19 @@ async function submitCampusOrder(storeId, cartItems) {
 
 ## 🗑️ 13. Kaldırılan Web Adresleri
 
-**Değişen web adresi (2026-12-12):** `GET /` artık girişe veya panele yönlendirmez; herkese açık ana sayfayı (`HomeController::index`) **200** ile döndürür. Oturum açmış kullanıcı sayfada "Panele git" bağlantısını görür. `/api/v1` uçlarında değişiklik yok.
+**Değişen web adresi (2026-12-12):** `GET /` artık girişe veya panele yönlendirmez; herkese açık ana sayfayı (`HomeController::index`) **200** ile döndürür. Oturum açmış kullanıcı sayfada başlangıç sayfasının bağlantısını görür (öğrenci "Mağazaya git", yönetici "Panele git"). `/api/v1` uçlarında değişiklik yok.
+
+**Değişen web adresleri (2026-12-13), öğrencinin panosu kaldırıldı:**
+
+| Adres | Önce | Şimdi |
+|---|---|---|
+| `POST /login` (başarılı) | Herkes `/dashboard`'a gider | Öğrenci `/shop`'a, KAdmin ve Genel Admin `/dashboard`'a gider (`Auth::homePath()`) |
+| `GET /login`, `GET /register` (oturum açıkken) | `/dashboard` | Kullanıcının başlangıç sayfası |
+| `GET /dashboard` (öğrenci) | Öğrenci panosu (kırtasiyeler, son siparişler) | **302** → `/shop`. KAdmin ve Genel Admin için değişmedi |
+| `POST /account/university` (başarılı) | `/dashboard` | `/shop` |
+| Yetkisiz sayfa (`requirePermission`) | `/dashboard` ve hata mesajı | Başlangıç sayfası ve hata mesajı |
+
+Öğrenci sayfaları (`/shop`, `/shop/products/{id}`, `/account/orders`, `/account/university`, `/account/email`, `/store-application`) kenar menü yerine üst çubukla açılır. `/api/v1` uçlarında değişiklik yok.
 
 Temizlik planının 2. aşamasında eski öğrenci mağazası (`MagazaController`) silindi. Aşağıdaki web adresleri eskiden `/shop`, `/account/orders` veya `/dashboard`'a yönlendiriyordu; artık **404** döner. Öğrenci mağazası `/shop`, sipariş geçmişi `/account/orders` adresindedir.
 

@@ -36,20 +36,64 @@ class Order
     public function createOrder(array $orderData, array $items): array
     {
         try {
-            $orderId = $this->repository->create($orderData, array_map(static fn (array $item): array => [
-                'product_id' => (int)$item['product_id'],
-                'quantity'   => (int)$item['quantity'],
-            ], $items));
+            $orderId = $this->repository->create($orderData, self::itemIds($items));
         } catch (RuntimeException $e) {
-            if (str_contains($e->getMessage(), 'CS_PRICE_CHANGED')) {
-                throw new DomainException('Sepetinizdeki bazı ürünlerin fiyatı değişti. Sepeti kontrol edip tekrar deneyin.', 409, $e);
-            }
-            if (str_contains($e->getMessage(), 'Yetersiz stok')) {
-                throw new DomainException('Sepetinizdeki bir ürünün stoğu yetersiz. Sepeti güncelleyip tekrar deneyin.', 422, $e);
-            }
-            throw $e;
+            throw self::userFacingError($e);
         }
 
+        return $this->readCreated($orderId);
+    }
+
+    /**
+     * Sepetten her kırtasiye için ayrı sipariş yazar; hepsi tek işlemdir. Biri reddedilirse hiçbiri
+     * yazılmaz ve createOrder() ile aynı kullanıcı mesajı döner.
+     *
+     * @param list<array{order: array, items: list<array{product_id: int, quantity: int}>}> $orders createOrder() biçiminde
+     * @return list<array<string, mixed>> oluşan siparişler, verilen sırayla
+     */
+    public function createOrders(array $orders): array
+    {
+        try {
+            $orderIds = $this->repository->createMany(array_map(static fn (array $entry): array => [
+                'order' => $entry['order'],
+                'items' => self::itemIds($entry['items']),
+            ], $orders));
+        } catch (RuntimeException $e) {
+            throw self::userFacingError($e);
+        }
+
+        return array_map(fn (int $orderId): array => $this->readCreated($orderId), $orderIds);
+    }
+
+    /**
+     * @param list<array> $items
+     * @return list<array{product_id: int, quantity: int}>
+     */
+    private static function itemIds(array $items): array
+    {
+        return array_map(static fn (array $item): array => [
+            'product_id' => (int)$item['product_id'],
+            'quantity'   => (int)$item['quantity'],
+        ], $items);
+    }
+
+    /** RPC'nin işaretli hatalarını kullanıcıya gösterilebilir mesaja çevirir; diğerlerini olduğu gibi bırakır. */
+    private static function userFacingError(RuntimeException $e): \Exception
+    {
+        if (str_contains($e->getMessage(), 'CS_PRICE_CHANGED')) {
+            return new DomainException('Sepetinizdeki bazı ürünlerin fiyatı değişti. Sepeti kontrol edip tekrar deneyin.', 409, $e);
+        }
+        if (str_contains($e->getMessage(), 'Yetersiz stok')) {
+            return new DomainException('Sepetinizdeki bir ürünün stoğu yetersiz. Sepeti güncelleyip tekrar deneyin.', 422, $e);
+        }
+        if (str_contains($e->getMessage(), 'CS_STORE_OUTSIDE_UNIVERSITY')) {
+            return new DomainException('Sepetinizde üniversitenizde olmayan bir kırtasiyenin ürünü var.', 403, $e);
+        }
+        return $e;
+    }
+
+    private function readCreated(int $orderId): array
+    {
         // Sipariş yazıldı; bundan sonraki okuma hatası siparişi başarısız göstermemeli (öğrenci tekrar sipariş vermesin).
         try {
             $order = $this->findById($orderId);

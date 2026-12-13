@@ -12,16 +12,23 @@ use App\Models\Store;
 use DomainException;
 
 /**
- * Öğrenci mağazası (/shop) iş kuralları. Öğrenci yalnızca kendi üniversitesindeki aktif
- * kırtasiyelerle işlem yapar ve yalnızca kendi sepetini değiştirir: sepet her zaman parametre
- * olarak gelen öğrenci kimliğiyle açılır, istekten gelen bir sepet veya kullanıcı kimliği kullanılmaz.
+ * Öğrenci mağazası (/shop) iş kuralları. Mağaza ürün merkezlidir: öğrenci kendi üniversitesindeki
+ * bütün kırtasiyelerin ürünlerini tek listede görür. Kartta stokta olan en düşük fiyat, ürün
+ * detayında o ürünü stokta tutan kırtasiyeler fiyata göre artan sırada gösterilir. Fiyat ve stok
+ * yalnızca stok tablosundan (kırtasiye × ürün) okunur; en düşük fiyat burada, sunucuda hesaplanır.
  *
- * İstek ve oturum süper globalleri okunmaz; her şey parametreyle gelir. DomainException mesajları kullanıcıya gösterilebilir;
- * kod 403 kırtasiye yetkisi, 422 geçersiz girdi veya sepet durumudur.
+ * Sepet öğrenci başına tektir ve kırtasiyeye göre gruplanır; tek onayla her kırtasiyeye ayrı
+ * sipariş oluşur, ya hepsi ya hiçbiri (OrderService::createOrders).
+ *
+ * Öğrenci yalnızca kendi üniversitesindeki kırtasiyelerle işlem yapar ve yalnızca kendi sepetini
+ * değiştirir: sepet her zaman parametre olarak gelen öğrenci kimliğiyle açılır. İstek ve oturum
+ * süper globalleri okunmaz. DomainException mesajları kullanıcıya gösterilebilir; kod 403 kırtasiye
+ * yetkisi, 404 bulunamayan ürün, 422 geçersiz girdi veya sepet durumudur.
  */
 final class ShopService
 {
     public const STORE_FORBIDDEN = 'Bu kırtasiyeye erişim yetkiniz bulunmuyor.';
+    public const PRODUCT_NOT_FOUND = 'Ürün bulunamadı.';
 
     private Store $stores;
     private Product $products;
@@ -36,120 +43,188 @@ final class ShopService
         $this->orders = $orders ?? new OrderService();
     }
 
-    /** Öğrencinin üniversitesindeki aktif kırtasiye; değilse null. */
+    /** Öğrencinin üniversitesindeki kırtasiye; değilse null. */
     public function authorizedStore(int $universityId, int $storeId): ?array
     {
         if ($universityId <= 0 || $storeId <= 0) {
             return null;
         }
-        $store = $this->stores->find($storeId);
-        if (
-            !$store ||
-            (int)($store['university_id'] ?? 0) !== $universityId
-        ) {
-            return null;
-        }
-        return $store;
+        return $this->universityStores($universityId)[$storeId] ?? null;
     }
 
     /**
-     * Mağaza sayfasının verisi: üniversitedeki kırtasiyeler, seçili kırtasiyenin stoktaki ürünleri
-     * ve öğrencinin o kırtasiyedeki sepeti.
+     * Mağaza sayfasının verisi: kampüsteki ürünler en düşük fiyatlarıyla ve öğrencinin sepeti.
+     * $storeFilter verilirse yalnızca o kırtasiyenin stoktaki ürünleri, o kırtasiyenin fiyatıyla listelenir.
      *
      * @return array{stores: list<array>, selectedStore: ?array, products: list<array>, cart: array, deliveryOptions: list<array>, canCheckout: bool}
      */
-    public function storefront(string $userId, int $universityId, int $requestedStoreId): array
+    public function catalog(string $userId, int $universityId, int $storeFilter = 0): array
     {
-        $stores = $universityId > 0 ? $this->stores->getAll($universityId) : [];
+        $stores = $this->universityStores($universityId);
         $selectedStore = null;
-        foreach ($stores as $store) {
-            if ((int)$store['id'] === $requestedStoreId) {
-                $selectedStore = $store;
-                break;
-            }
-        }
-        if ($requestedStoreId > 0 && $selectedStore === null) {
-            throw new DomainException(self::STORE_FORBIDDEN, 403);
+        if ($storeFilter > 0) {
+            $selectedStore = $stores[$storeFilter] ?? throw new DomainException(self::STORE_FORBIDDEN, 403);
         }
 
+        $offersByProduct = $this->offersByProduct($stores);
         $products = [];
-        $cart = ['cart_id' => null, 'items' => [], 'total' => 0.0, 'quantity' => 0];
-        if ($selectedStore !== null) {
-            $storeId = (int)$selectedStore['id'];
-            $products = array_values(array_filter(
-                $this->products->getAll(['store_id' => $storeId]),
-                static fn (array $product): bool => (float)($product['current_stock'] ?? 0) > 0
-            ));
-            $cart = $this->cart->getForStore($userId, $storeId);
+        foreach ($this->products->getAll() as $product) {
+            $offers = $offersByProduct[(int)$product['id']] ?? [];
+            $shown = self::shownOffer($offers, $storeFilter);
+            if ($shown !== null) {
+                $products[] = self::catalogEntry($product, $shown, count($offers));
+            }
         }
 
         return [
-            'stores'          => $stores,
-            'selectedStore'   => $selectedStore,
-            'products'        => $products,
-            'cart'            => $cart,
-            'deliveryOptions' => $this->deliveryOptions((float)$cart['total']),
-            'canCheckout'     => self::canCheckout($cart),
+            'stores'        => array_values($stores),
+            'selectedStore' => $selectedStore,
+            'products'      => $products,
+        ] + $this->cartState($userId, $universityId);
+    }
+
+    /**
+     * Ürün detayı: ürün bilgisi ve ürünü stokta tutan kampüs kırtasiyeleri; fiyata göre artan,
+     * fiyat eşitse stoğu çok olan önce. Stoğu 0 olan kırtasiye listelenmez.
+     *
+     * @return array{product: array, offers: list<array{store_id: int, store_name: string, store_address: ?string, price: float, stock: int}>}
+     */
+    public function productOffers(int $universityId, int $productId): array
+    {
+        $product = $productId > 0 ? $this->products->find($productId) : null;
+        if ($product === null) {
+            throw new DomainException(self::PRODUCT_NOT_FOUND, 404);
+        }
+
+        return [
+            'product' => [
+                'id'            => (int)$product['id'],
+                'name'          => $product['name'],
+                'description'   => $product['description'] ?? null,
+                'category_name' => $product['category_name'] ?? null,
+                'image_url'     => (string)($product['image_url'] ?? ''),
+            ],
+            'offers'  => $this->offersByProduct($this->universityStores($universityId))[$productId] ?? [],
         ];
     }
 
     /**
-     * Öğrencinin bu kırtasiyedeki sepeti, teslimat seçenekleri ve sipariş verilebilir olup olmadığı.
-     * Sepet her değiştiğinde tarayıcıya bu döner; sayfa yenilenmeden sepet ve tutarlar güncellenir.
+     * Ürün detay sayfasının verisi: productOffers() ve öğrencinin sepeti.
      *
-     * @return array{cart: array, deliveryOptions: list<array>, canCheckout: bool}
+     * @return array{product: array, offers: list<array>, cart: array, deliveryOptions: list<array>, canCheckout: bool}
      */
-    public function cartState(string $userId, int $universityId, int $storeId): array
+    public function productDetail(string $userId, int $universityId, int $productId): array
     {
-        $this->requireStore($universityId, $storeId);
-        $cart = $this->cart->getForStore($userId, $storeId);
+        return $this->productOffers($universityId, $productId) + $this->cartState($userId, $universityId);
+    }
+
+    /**
+     * Öğrencinin sepeti (kırtasiyeye göre gruplu), teslimat seçenekleri ve sipariş verilebilir olup olmadığı.
+     * Yalnızca öğrencinin üniversitesindeki kırtasiyelerin grupları döner.
+     *
+     * @return array{cart: array{groups: list<array>, total: float, quantity: int}, deliveryOptions: list<array>, canCheckout: bool}
+     */
+    public function cartState(string $userId, int $universityId): array
+    {
+        $stores = $this->universityStores($universityId);
+        $groups = [];
+        $total = 0.0;
+        $quantity = 0;
+        foreach ($this->cart->getAll($userId)['groups'] as $storeId => $group) {
+            if (!isset($stores[$storeId]) || $group['items'] === []) {
+                continue;
+            }
+            $group['store_name'] = (string)$stores[$storeId]['name'];
+            $groups[] = $group;
+            $total += $group['total'];
+            $quantity += $group['quantity'];
+        }
+        $cart = ['groups' => $groups, 'total' => round($total, 2), 'quantity' => $quantity];
 
         return [
             'cart'            => $cart,
-            'deliveryOptions' => $this->deliveryOptions((float)$cart['total']),
+            'deliveryOptions' => $this->deliveryOptions($cart),
             'canCheckout'     => self::canCheckout($cart),
         ];
     }
 
-    /** Sepet boş değilse ve her kalem satışta ve stokta yeterliyse sipariş verilebilir. */
+    /** Sepet boş değilse ve her gruptaki her kalem satışta ve stokta yeterliyse sipariş verilebilir. */
     public static function canCheckout(array $cart): bool
     {
-        if (empty($cart['items'])) {
+        if (empty($cart['groups'])) {
             return false;
         }
-        foreach ($cart['items'] as $item) {
-            if (empty($item['available']) || (int)$item['quantity'] > (int)$item['current_stock']) {
-                return false;
+        foreach ($cart['groups'] as $group) {
+            foreach ($group['items'] as $item) {
+                if (empty($item['available']) || (int)$item['quantity'] > (int)$item['current_stock']) {
+                    return false;
+                }
             }
         }
         return true;
     }
 
     /**
-     * Teslimat seçenekleri ve sepet toplamına göre ücretleri. Tutarlar burada (sunucuda) hesaplanır;
+     * Teslimat seçenekleri ve ücretleri. Her kırtasiye ayrı sipariş olduğu için kargo ücreti
+     * her grubun kendi ara toplamıyla hesaplanıp toplanır. Tutarlar burada (sunucuda) hesaplanır;
      * tarayıcı yalnızca gösterir. Sipariş anında OrderService aynı kuralla yeniden hesaplar.
      *
+     * @param array{groups: list<array{total: float}>, total: float} $cart
      * @return list<array{type: string, label: string, fee: float, total: float}>
      */
-    public function deliveryOptions(float $subtotal): array
+    public function deliveryOptions(array $cart): array
     {
-        return array_map(static fn (DeliveryType $type): array => [
-            'type'  => $type->value,
-            'label' => $type->label(),
-            'fee'   => $type->feeFor($subtotal),
-            'total' => round($subtotal + $type->feeFor($subtotal), 2),
-        ], DeliveryType::cases());
+        return array_map(static function (DeliveryType $type) use ($cart): array {
+            $fee = 0.0;
+            foreach ($cart['groups'] as $group) {
+                $fee += $type->feeFor((float)$group['total']);
+            }
+            return [
+                'type'  => $type->value,
+                'label' => $type->label(),
+                'fee'   => round($fee, 2),
+                'total' => round((float)$cart['total'] + $fee, 2),
+            ];
+        }, DeliveryType::cases());
     }
 
-    /** @return list<array{id: int, stock: int}> */
-    public function stockSnapshot(int $universityId, int $storeId): array
+    /**
+     * Kartlardaki fiyat ve stok için: her ürünün kampüsteki en uygun teklifi (süzgeç verildiyse o
+     * kırtasiyenin teklifi). Stoğu biten ürün listede yer almaz; kart "Tükendi" gösterir.
+     *
+     * @return list<array{id: int, price: float, store_id: int, store_name: string, stock: int, seller_count: int}>
+     */
+    public function stockSnapshot(int $universityId, int $storeFilter = 0): array
     {
-        $this->requireStore($universityId, $storeId);
+        $stores = $this->universityStores($universityId);
+        if ($storeFilter > 0 && !isset($stores[$storeFilter])) {
+            throw new DomainException(self::STORE_FORBIDDEN, 403);
+        }
+
         $snapshot = [];
-        foreach ($this->products->getStoreStockSnapshot($storeId) as $productId => $stock) {
-            $snapshot[] = ['id' => (int)$productId, 'stock' => (int)$stock];
+        foreach ($this->offersByProduct($stores) as $productId => $offers) {
+            $shown = self::shownOffer($offers, $storeFilter);
+            if ($shown !== null) {
+                $snapshot[] = ['id' => $productId] + $shown + ['seller_count' => count($offers)];
+            }
         }
         return $snapshot;
+    }
+
+    /**
+     * Kartta gösterilecek teklif: süzgeç yoksa en ucuzu, varsa o kırtasiyeninki.
+     *
+     * @param list<array{store_id: int, store_name: string, price: float, stock: int}> $offers fiyata göre sıralı
+     * @return array{price: float, store_id: int, store_name: string, stock: int}|null
+     */
+    private static function shownOffer(array $offers, int $storeFilter): ?array
+    {
+        foreach ($offers as $offer) {
+            if ($storeFilter === 0 || $offer['store_id'] === $storeFilter) {
+                return ['price' => $offer['price'], 'store_id' => $offer['store_id'], 'store_name' => $offer['store_name'], 'stock' => $offer['stock']];
+            }
+        }
+        return null;
     }
 
     public function addToCart(string $userId, int $universityId, int $storeId, int $productId, int $quantity): void
@@ -181,57 +256,98 @@ final class ShopService
     }
 
     /**
-     * Öğrencinin bu kırtasiyedeki sepetinden sipariş oluşturur. Fiyat ve stok sunucuda stok
-     * tablosundan okunur; sipariş edilen ürünler sepetten aynı işlemde silinir.
+     * Sepetin tamamından, her kırtasiye için ayrı sipariş oluşturur (tek işlem). Fiyat ve stok
+     * sunucuda stok tablosundan okunur; sipariş edilen ürünler sepetten aynı işlemde silinir.
+     *
+     * @return list<array<string, mixed>> oluşan siparişler
      */
     public function checkout(
         string $userId,
         int $universityId,
-        int $storeId,
         DeliveryType $delivery,
         PaymentMethod $payment,
         ?string $cardHolder = null,
         ?string $cardLast4 = null
     ): array {
-        $this->requireStore($universityId, $storeId);
-
-        $cartSummary = $this->cart->getForStore($userId, $storeId);
-        if (empty($cartSummary['items'])) {
+        $cart = $this->cartState($userId, $universityId)['cart'];
+        if ($cart['groups'] === []) {
             throw new DomainException('Sepetiniz boş. Önce ürün ekleyin.', 422);
         }
-
-        if (!self::canCheckout($cartSummary)) {
+        if (!self::canCheckout($cart)) {
             throw new DomainException('Sepetinizde stokta olmayan veya miktarı yetersiz bir ürün var. Sepeti güncelleyip tekrar deneyin.', 422);
         }
-        $items = [];
-        foreach ($cartSummary['items'] as $item) {
-            $items[] = ['product_id' => (int)$item['id'], 'quantity' => (int)$item['quantity']];
-        }
 
-        return $this->orders->createOrder($userId, $storeId, $items, $delivery, $payment, true, $cardHolder, $cardLast4);
-    }
-
-    /**
-     * Eski sipariş formu (/shop/orders): sepeti gönderilen miktarlarla eşitler (0 = çıkar),
-     * sonra Gel-Al ve teslimde ödemeyle sipariş verir.
-     *
-     * @param array<int, int> $quantities ürün kimliği => adet
-     */
-    public function replaceCartAndCheckout(string $userId, int $universityId, int $storeId, array $quantities): array
-    {
-        $this->requireStore($universityId, $storeId);
-        $existing = $this->cart->getForStore($userId, $storeId);
-        foreach ($quantities as $productId => $quantity) {
-            if ($quantity === 0) {
-                $this->cart->removeItem($userId, $storeId, $productId);
-            } elseif (isset($existing['items'][$productId])) {
-                $this->cart->setQuantity($userId, $storeId, $productId, $quantity);
-            } else {
-                $this->cart->addItem($userId, $storeId, $productId, $quantity);
+        $itemsByStore = [];
+        foreach ($cart['groups'] as $group) {
+            foreach ($group['items'] as $item) {
+                $itemsByStore[(int)$group['store_id']][] = ['product_id' => (int)$item['id'], 'quantity' => (int)$item['quantity']];
             }
         }
 
-        return $this->checkout($userId, $universityId, $storeId, DeliveryType::Pickup, PaymentMethod::PayOnDelivery);
+        return $this->orders->createOrders($userId, $itemsByStore, $delivery, $payment, $cardHolder, $cardLast4);
+    }
+
+    /** @return array<int, array> kırtasiye kimliği => kırtasiye (öğrencinin üniversitesindekiler) */
+    private function universityStores(int $universityId): array
+    {
+        $stores = [];
+        foreach ($universityId > 0 ? $this->stores->getAll($universityId) : [] as $store) {
+            if ((int)($store['university_id'] ?? 0) === $universityId) {
+                $stores[(int)$store['id']] = $store;
+            }
+        }
+        return $stores;
+    }
+
+    /**
+     * Kırtasiyelerin stokta olan satırları ürüne göre gruplu; her grupta fiyata göre artan,
+     * fiyat eşitse stoğu çok olan, o da eşitse kırtasiye adı önce.
+     *
+     * @param array<int, array> $stores kırtasiye kimliği => kırtasiye
+     * @return array<int, list<array{store_id: int, store_name: string, store_address: ?string, price: float, stock: int}>>
+     */
+    private function offersByProduct(array $stores): array
+    {
+        $offers = [];
+        foreach ($this->products->stockRows(array_keys($stores)) as $row) {
+            if ($row['quantity'] <= 0 || !isset($stores[$row['store_id']])) {
+                continue;
+            }
+            $store = $stores[$row['store_id']];
+            $offers[$row['product_id']][] = [
+                'store_id'      => $row['store_id'],
+                'store_name'    => (string)$store['name'],
+                'store_address' => $store['address'] ?? null,
+                'price'         => $row['price'],
+                'stock'         => $row['quantity'],
+            ];
+        }
+        foreach ($offers as &$productOffers) {
+            usort($productOffers, static fn (array $a, array $b): int => [$a['price'], $b['stock'], $a['store_name']] <=> [$b['price'], $a['stock'], $b['store_name']]);
+        }
+        unset($productOffers);
+        return $offers;
+    }
+
+    /**
+     * Ürün kartı: ürün bilgisi ve gösterilen teklif (kırtasiye, fiyat, stok).
+     *
+     * @param array{price: float, store_id: int, store_name: string, stock: int} $offer
+     */
+    private static function catalogEntry(array $product, array $offer, int $sellerCount): array
+    {
+        return [
+            'id'            => (int)$product['id'],
+            'name'          => $product['name'],
+            'description'   => $product['description'] ?? null,
+            'category_name' => $product['category_name'] ?? null,
+            'image_url'     => (string)($product['image_url'] ?? ''),
+            'price'         => $offer['price'],
+            'store_id'      => $offer['store_id'],
+            'store_name'    => $offer['store_name'],
+            'stock'         => $offer['stock'],
+            'seller_count'  => $sellerCount,
+        ];
     }
 
     private function requireStore(int $universityId, int $storeId): array

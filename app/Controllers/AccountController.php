@@ -52,7 +52,7 @@ class AccountController
 
         $_SESSION['user']['university_id'] = $universityId;
         $_SESSION['flash_success'] = 'Üniversite seçiminiz kaydedildi. Mağaza ve stok listeleri buna göre güncellendi.';
-        redirect('/dashboard');
+        redirect('/shop');
     }
 
     public function orders(): void

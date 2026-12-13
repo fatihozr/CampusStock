@@ -33,9 +33,9 @@ final class CardPaymentTest extends TestCase
     private function cardAndCashOrders(): array
     {
         $this->shop->addToCart('3', 1, 1, 1, 1);
-        $cardOrder = $this->shop->checkout('3', 1, 1, DeliveryType::Shipping, PaymentMethod::CardDemo, ' Ali Kaya ', '4242');
+        $cardOrder = $this->shop->checkout('3', 1, DeliveryType::Shipping, PaymentMethod::CardDemo, ' Ali Kaya ', '4242')[0];
         $this->shop->addToCart('3', 1, 1, 1, 1);
-        $cashOrder = $this->shop->checkout('3', 1, 1, DeliveryType::Pickup, PaymentMethod::PayOnDelivery, 'Ali Kaya', '4242');
+        $cashOrder = $this->shop->checkout('3', 1, DeliveryType::Pickup, PaymentMethod::PayOnDelivery, 'Ali Kaya', '4242')[0];
         return [$cardOrder, $cashOrder];
     }
 
@@ -46,8 +46,8 @@ final class CardPaymentTest extends TestCase
         $shop->addToCart('3', 1, 1, 1, 1);
         $nameError = 'Kart üzerindeki adı girin (en fazla 100 karakter).';
         $numberError = 'Kart numarasını kontrol edin.';
-        $checkout = fn (?string $holder = null, ?string $last4 = null) => $shop->checkout('3', 1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, $holder, $last4);
-        $rejected = self::expectDomainError(fn () => $shop->checkout('3', 1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo), 422, $nameError) &&
+        $checkout = fn (?string $holder = null, ?string $last4 = null) => $shop->checkout('3', 1, DeliveryType::Pickup, PaymentMethod::CardDemo, $holder, $last4);
+        $rejected = self::expectDomainError(fn () => $shop->checkout('3', 1, DeliveryType::Pickup, PaymentMethod::CardDemo), 422, $nameError) &&
             self::expectDomainError(fn () => $checkout('  ', '1111'), 422, $nameError) &&
             self::expectDomainError(fn () => $checkout('Ali Kaya', '4111111111111111'), 422, $numberError) &&
             self::expectDomainError(fn () => $checkout('Ali Kaya', null), 422, $numberError) &&

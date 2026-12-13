@@ -55,23 +55,80 @@ final class OrderService
         }
 
         [$cardHolder, $cardLast4] = $this->cardDetails($payment, $cardHolder, $cardLast4);
+        $order = $this->buildOrder($studentId, $storeId, $items, $delivery, $payment, $clearCart, $cardHolder, $cardLast4);
+
+        return $this->orderModel->createOrder($order['order'], $order['items']);
+    }
+
+    /**
+     * Sepetten tek onayla her kırtasiyeye ayrı sipariş. Her siparişin fiyatı kendi kırtasiyesinin
+     * stok satırından, kargo ücreti kendi ara toplamından hesaplanır. Teslimat, ödeme ve kart bilgisi
+     * bütün siparişlerde aynıdır. Siparişler tek işlemde yazılır: biri reddedilirse hiçbiri oluşmaz;
+     * sipariş edilen ürünler sepetten aynı işlemde silinir.
+     *
+     * @param array<int, list<mixed>> $itemsByStore kırtasiye kimliği => kalemler (createOrder() biçiminde)
+     * @return list<array<string, mixed>> oluşan siparişler
+     */
+    public function createOrders(
+        string $studentId,
+        array $itemsByStore,
+        DeliveryType $delivery,
+        PaymentMethod $payment,
+        ?string $cardHolder = null,
+        ?string $cardLast4 = null
+    ): array {
+        if (trim($studentId) === '') {
+            throw new DomainException('Oturum açmış öğrenci bulunamadı.', 403);
+        }
+        if ($itemsByStore === []) {
+            throw new DomainException('Siparişte en az bir ürün bulunmalıdır.', 422);
+        }
+
+        [$cardHolder, $cardLast4] = $this->cardDetails($payment, $cardHolder, $cardLast4);
+        $orders = [];
+        foreach ($itemsByStore as $storeId => $items) {
+            if ((int)$storeId <= 0) {
+                throw new DomainException('Sipariş için geçerli bir kırtasiye seçilmelidir.', 422);
+            }
+            $orders[] = $this->buildOrder($studentId, (int)$storeId, $items, $delivery, $payment, true, $cardHolder, $cardLast4);
+        }
+
+        return $this->orderModel->createOrders($orders);
+    }
+
+    /**
+     * Kalemleri doğrular, fiyatı stok tablosundan okur, kargo ücretini ara toplama göre belirler.
+     *
+     * @param list<mixed> $items
+     * @return array{order: array<string, mixed>, items: list<array<string, mixed>>}
+     */
+    private function buildOrder(
+        string $studentId,
+        int $storeId,
+        array $items,
+        DeliveryType $delivery,
+        PaymentMethod $payment,
+        bool $clearCart,
+        ?string $cardHolder,
+        ?string $cardLast4
+    ): array {
         $validatedItems = $this->priceItems($this->normalizeItems($items), $storeId);
         $subtotal = round(array_sum(array_column($validatedItems, 'line_total')), 2);
-        $shippingFee = $delivery->feeFor($subtotal);
 
-        $orderPayload = [
-            'student_id'     => $studentId,
-            'store_id'       => $storeId,
-            'subtotal'       => $subtotal,
-            'shipping_fee'   => $shippingFee,
-            'delivery_type'  => $delivery,
-            'payment_method' => $payment,
-            'clear_cart'     => $clearCart,
-            'card_holder'    => $cardHolder,
-            'card_last4'     => $cardLast4,
+        return [
+            'order' => [
+                'student_id'     => $studentId,
+                'store_id'       => $storeId,
+                'subtotal'       => $subtotal,
+                'shipping_fee'   => $delivery->feeFor($subtotal),
+                'delivery_type'  => $delivery,
+                'payment_method' => $payment,
+                'clear_cart'     => $clearCart,
+                'card_holder'    => $cardHolder,
+                'card_last4'     => $cardLast4,
+            ],
+            'items' => $validatedItems,
         ];
-
-        return $this->orderModel->createOrder($orderPayload, $validatedItems);
     }
 
     /**

@@ -55,14 +55,14 @@ final class ShopServiceTest extends TestCase
     private function shippingOrder(): array
     {
         $this->shop->addToCart(self::STUDENT_A, self::UNI_1, 1, 1, 2);
-        return $this->shop->checkout(self::STUDENT_A, self::UNI_1, 1, DeliveryType::Shipping, PaymentMethod::PayOnDelivery);
+        return $this->shop->checkout(self::STUDENT_A, self::UNI_1, DeliveryType::Shipping, PaymentMethod::PayOnDelivery)[0];
     }
 
     /** @return array<string, mixed> A öğrencisinin 1 kalemle verdiği Gel-Al, demo kartlı sipariş. */
     private function pickupCardOrder(): array
     {
         $this->shop->addToCart(self::STUDENT_A, self::UNI_1, 1, 1, 1);
-        return $this->shop->checkout(self::STUDENT_A, self::UNI_1, 1, DeliveryType::Pickup, PaymentMethod::CardDemo, '  Ali Kaya ', '1111');
+        return $this->shop->checkout(self::STUDENT_A, self::UNI_1, DeliveryType::Pickup, PaymentMethod::CardDemo, '  Ali Kaya ', '1111')[0];
     }
 
     #[TestDox('Kargo ücreti sunucuda: Gel-Al ücretsiz, kargo 49,90 TL, 500 TL ve üstü ücretsiz')]
@@ -88,17 +88,17 @@ final class ShopServiceTest extends TestCase
     }
 
     // Kırtasiye yetkisi: başka üniversitenin kırtasiyesi (3, üniversite 2) ve var olmayan kırtasiye
-    #[TestDox('Öğrenci başka üniversitenin kırtasiyesinde sepete ekleyemez, sipariş veremez, stok göremez, mağazasını açamaz')]
+    #[TestDox('Öğrenci başka üniversitenin kırtasiyesinde sepete ekleyemez, stok göremez, o kırtasiyeye süzülmüş mağazayı açamaz')]
     public function testStudentLimitedToOwnUniversity(): void
     {
         $shop = $this->shop;
         $this->assertTrue(
             self::expectDomainError(fn () => $shop->addToCart(self::STUDENT_A, self::UNI_2, 1, 1, 1), 403) &&
             self::expectDomainError(fn () => $shop->addToCart(self::STUDENT_A, self::UNI_1, 3, 1, 1), 403) &&
-            self::expectDomainError(fn () => $shop->checkout(self::STUDENT_A, self::UNI_1, 3, DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 403) &&
             self::expectDomainError(fn () => $shop->stockSnapshot(self::UNI_1, 3), 403) &&
             self::expectDomainError(fn () => $shop->stockSnapshot(self::UNI_1, 999), 403) &&
-            self::expectDomainError(fn () => $shop->storefront(self::STUDENT_A, self::UNI_1, 3), 403) &&
+            self::expectDomainError(fn () => $shop->catalog(self::STUDENT_A, self::UNI_1, 3), 403) &&
+            self::expectDomainError(fn () => $shop->updateCart(self::STUDENT_A, self::UNI_1, 3, 1, 1), 403) &&
             $shop->authorizedStore(0, 1) === null && $shop->authorizedStore(self::UNI_1, 1) !== null
         );
     }
@@ -114,7 +114,7 @@ final class ShopServiceTest extends TestCase
         $cartB = (new Cart())->getForStore(self::STUDENT_B, 1);
         $this->assertTrue(
             (int)($cartA['items'][1]['quantity'] ?? 0) === 2 && (int)($cartB['items'][1]['quantity'] ?? 0) === 1 &&
-            (int)($this->shop->storefront(self::STUDENT_B, self::UNI_1, 1)['cart']['items'][1]['quantity'] ?? 0) === 1
+            (int)($this->shop->cartState(self::STUDENT_B, self::UNI_1)['cart']['groups'][0]['items'][1]['quantity'] ?? 0) === 1
         );
     }
 
@@ -125,7 +125,7 @@ final class ShopServiceTest extends TestCase
         $this->shop->updateCart(self::STUDENT_B, self::UNI_1, 1, 1, 1);
         $this->shop->removeFromCart(self::STUDENT_B, self::UNI_1, 1, 1);
         $this->assertTrue(
-            self::expectDomainError(fn () => $this->shop->checkout(self::STUDENT_B, self::UNI_1, 1, DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
+            self::expectDomainError(fn () => $this->shop->checkout(self::STUDENT_B, self::UNI_1, DeliveryType::Pickup, PaymentMethod::PayOnDelivery), 422) &&
             (int)((new Cart())->getForStore(self::STUDENT_A, 1)['items'][1]['quantity'] ?? 0) === 2
         );
     }

@@ -78,6 +78,17 @@ class Product
         return $this->repository->stockSnapshot($storeId);
     }
 
+    /**
+     * Kırtasiyelerin stok satırları: fiyat ve miktar (stoğu 0 olanlar dahil).
+     *
+     * @param list<int> $storeIds
+     * @return list<array{product_id: int, store_id: int, price: float, quantity: int}>
+     */
+    public function stockRows(array $storeIds): array
+    {
+        return $this->repository->stockRows($storeIds);
+    }
+
     public function getCriticalStock(int $limit = 50, ?int $storeId = null): array
     {
         $filters = ['low_stock' => true, 'limit' => $limit];

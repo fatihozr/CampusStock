@@ -2,14 +2,14 @@
 
 Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` altındaki bellek içi depolar). Tüm kontroller: `composer check`.
 
-## Son sonuç (12.12.2026)
+## Son sonuç (13.12.2026)
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 205 dosya temiz |
+| Söz dizimi (`composer lint`) | 212 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 204 test, 532 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 229 test, 780 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -29,7 +29,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | API | `POST`, `PUT`, `DELETE` ve kırtasiye ürün uçları | `201`, `200`, `400`, `404` doğru döner |
 | Ekran | Form ve katalog sayfası | PHP uyarısı yok, çıktı kaçışlı, alanlar role göre |
 
-## Mağaza ve sepet senaryoları (`tests/Feature/CartApiTest.php`, `tests/Feature/ShopViewTest.php`)
+## Mağaza ve sepet senaryoları (`tests/Feature/CartApiTest.php`, `tests/Feature/ShopViewTest.php`, `tests/Feature/CartTest.php`)
 
 | Tür | Senaryo | Beklenen |
 |---|---|---|
@@ -42,6 +42,25 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Ekran | Afiş kaldırıldı; sepet şeridi, kalem şablonu ve sipariş penceresi çiziliyor | PHP uyarısı yok, gerekli kimlikler var |
 | Ekran | Sepetteki ürünün kartında − adet +, olmayanda "Sepete ekle"; stok sınırında + kapalı | Formlar JS olmadan da `/shop/cart/*`'e gider |
 | Ekran | `shop.js` sepeti yalnızca `api.js` ile değiştirir | `fetch` ve sayfa yenileme yok |
+| Başarılı | İki kırtasiyeden ürün eklenir | Tek sepet, kırtasiyeye göre iki grup; kargo ücreti kırtasiye başına toplanır |
+| Hatalı girdi | Ürünü satmayan kırtasiyeden ekleme; kalem silmede kırtasiye yok | `422` |
+| Ekran | Gruplu sepet şeridi, kalem anahtarı ürün:kırtasiye; ürün detay sayfası ve boş durumu | PHP uyarısı yok, satıcılar verilen sırada, en ucuzda "En uygun" |
+
+## Fiyat karşılaştırma ve çok kırtasiyeli sipariş (`tests/Feature/MultiStoreShopTest.php`, `tests/Feature/CartApiTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Kartta en düşük fiyat | Stokta olan en ucuz kırtasiye; stoğu 0 olan ve başka üniversitedeki kırtasiye hesaba girmez |
+| Başarılı | Fiyat eşitliği | Stoğu çok olan kırtasiye önce |
+| Başarılı | Ürün detayı ve `GET /api/v1/products/{id}/stores` | Satıcılar fiyata göre artan, fiyat ve stokla; stoğu 0 olan listede yok |
+| Başarılı | Kırtasiye süzgeci (`/shop?store_id=`) | Yalnızca o kırtasiyenin ürünleri ve fiyatı; stok yenilemesi de aynı süzgeçle |
+| Başarılı | İki kırtasiyeli sepetten tek onay (`POST /api/v1/cart/checkout`) | `201`, iki sipariş, her biri kendi fiyatı ve kargo ücretiyle; sepet boşalır, iki stok da düşer |
+| Hatalı durum | İkinci kırtasiyenin siparişinde fiyat değişmiş | `409`; ilk sipariş, stok düşüşü ve sepet temizliği geri alınır (hepsi ya da hiçbiri) |
+| Hatalı durum | Bir gruptaki kalem stok üstünde | `422`, hiçbir sipariş yok, sepet olduğu gibi |
+| Hatalı girdi | Boş sepet, geçersiz teslimat türü; bilinmeyen ürün; yolda harfli kimlik | `422`; `404`; `400` |
+| Yetkisiz | Başka üniversitenin kırtasiyesine süzme veya stok görme; yöneticinin satıcı listesi veya sipariş isteği; oturumsuz | `403`; oturumsuz `401` |
+| Kural | Başka üniversitedeki kırtasiyeden kalan sepet satırı | Gösterilmez ve siparişe girmez |
+| Veritabanı | 017 betiği | Tek fonksiyon, her kırtasiye için 009 fonksiyonunu çağırır, üniversite denetler; yalnızca `service_role` çalıştırır; tablo değiştirmez |
 
 ## Kırtasiye başvurusu senaryoları (`tests/Feature/StoreApplicationTest.php`, `tests/Feature/UserAccountTest.php`)
 
@@ -66,7 +85,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 |---|---|---|
 | Başarılı | Ana sayfa verisi | Yalnızca kırtasiyesi olan üniversiteler, Türkçe sırayla; kırtasiyede yalnızca ad, adres, saat (vergi no ve telefon yok) |
 | Başarılı | `GET /` | Oturum istemez, `HomeController::index`'e gider |
-| Ekran | Ziyaretçi ve oturum açmış kullanıcı | Ziyaretçi giriş/kayıt, kullanıcı "Panele git" görür; tek `<h1>`; adlar kaçışlı |
+| Ekran | Ziyaretçi ve oturum açmış kullanıcı | Ziyaretçi giriş/kayıt, öğrenci "Mağazaya git" (`/shop`), yönetici "Panele git" (`/dashboard`) görür; tek `<h1>`; adlar kaçışlı |
 | Hatalı durum | Kırtasiye yok / Supabase hatası | Boş durum; hata olursa sayfa açılır, kısa uyarı çıkar, teknik ayrıntı yalnızca loga yazılır |
 | Kural | Tek iskelet | `<!DOCTYPE>` yalnızca `partials/header.php` ve bağımsız hata sayfalarında |
 | Güvenlik | CDN dosyaları | Her jsdelivr dosyası sabit sürümlü, `sha384` bütünlük kontrollü ve `crossorigin`; Chart.js yalnızca panoda |
@@ -74,6 +93,48 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Kural | Kopya yok | Hiçbir sayfa flash mesajını kendisi basmaz; durum rozetleri ortak bileşenden gelir |
 
 375 px ve 1280 px ekran görüntüleriyle elle bakıldı: ana sayfada yatay kaydırma yok, menü düğmeleri tek satırda.
+
+## Öğrencinin başlangıç sayfası ve üst çubuk (`tests/Feature/StudentLandingTest.php`, `tests/Feature/ShopViewTest.php`, `tests/Feature/PanelViewsTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Girişten sonraki başlangıç sayfası | Öğrenci `/shop`, KAdmin ve Genel Admin `/dashboard` (`Auth::homePath()`) |
+| Kural | Giriş, oturum açıkken giriş sayfası, yetkisiz sayfa, üniversite seçimi | Hepsi başlangıç sayfasına gider; kodda öğrenciyi `/dashboard`'a gönderen yönlendirme kalmadı |
+| Yetkisiz | Öğrenci `/dashboard` açar | Mağazaya yönlenir; öğrenci panosu (`dashboard/student.php`) yok; öğrencinin `dashboard` izni yok |
+| Ekran | Öğrenci sayfaları (mağaza, ürün detayı, siparişler, üniversite, e-posta, başvuru) | Üst çubuk var, kenar menü ve panoya bağlantı yok; bulunulan sayfa `aria-current="page"`; ad kaçışlı; çıkış CSRF'li form |
+| Ekran | Yönetici aynı sayfayı (`/account/email`) açar | Panel düzeni: kenar menü var, öğrenci üst çubuğu yok |
+| Ekran | Ürün kartı | Kartın tek bağlantısı ad (stretched-link); satıcı sayısı bağlantısız "N kırtasiyede"; sepet formu bağlantının dışında ve üstünde (`z-index`); sayfada ve `shop.js`'te "en düşük" ve "karşılaştır" yok |
+
+**Tarayıcıda elle denetim (13.12.2026).** Uygulama bellek içi test verisiyle yerelde çalıştırıldı (Supabase'e yazılmadı), Edge ile 28 madde denendi, hepsi geçti:
+
+- Kartta görselin ve metnin üstüne tıklamak ürün detayını açtı; "Sepete ekle" ve "+" tıklaması sayfayı değiştirmedi, kartta − 1 + göründü, adet 2 oldu.
+- Tab ile karttaki bağlantıya gelindi; odak çerçevesi bütün kartın çevresinde göründü; Enter ürün detayını açtı.
+- "2 kırtasiyede" ve "1 kırtasiyede" düz metin olarak göründü; süzgeç "Bütün kırtasiyeler"; mağazada ve ürün detayında "en düşük" yok.
+- Öğrenci `/dashboard` → `/shop`; oturum açıkken `/login` öğrenciyi `/shop`'a, KAdmin'i `/dashboard`'a götürdü; KAdmin panosu ve kenar menüsü yerinde.
+- 375 px'te mağaza, ürün detayı, siparişler ve başvuru sayfasında yatay kaydırma yok; üst çubukta yalnız ikonlar.
+- Tarayıcı konsolunda JS hatası yok.
+
+## Adet seçimi, anında güncellenen sepet ve hesap menüsü (`tests/Feature/ShopViewTest.php`, `tests/Feature/StudentLandingTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Ekran | Kart ve satıcı satırı | Sepete eklemeden önce `− 1 +` adet seçici ve "Sepete ekle"; en çok "stok − sepetteki" seçilebilir; stok yoksa seçici ve düğme kapalı |
+| Kural | Sepet şeridinde − / + | Adet ve tutar anında değişir; istek 400 ms bekleyip tek PUT olarak gider; bekleyen istek varken sipariş düğmesi kapalı ve form gönderilmez |
+| Hata | İstek başarısız | Adet sunucunun son onayladığı değere döner, uyarı gösterilir |
+| Kural | `SupabaseCartRepository::setQuantity` | Satır tek upsert isteğiyle yazılır (önce okuyup sonra güncelleme yok); sepet kimliği aynı istekte bir kez okunur |
+| Ekran | Hesap menüsü | Baş harfli avatar, ad (kaçışlı) ve e-posta; öğe sırası aynı; "Kırtasiye başvurusu" ayrı grupta; "Çıkış yap" en altta |
+
+**Tarayıcıda elle denetim (13.12.2026).** Bellek içi veriyle yerelde, Edge ile 20 madde denendi, hepsi geçti:
+
+- Kartta + iki kez, − bir kez: seçim 2 oldu, sayfa değişmedi, sepete istek gitmedi; "Sepete ekle" 2 adet ekledi (istek gövdesinde `quantity: 2`), seçim 1'e döndü, kartta "Sepette: 2 adet".
+- Şeritte üç hızlı +: adet hemen 5 oldu, sipariş düğmesi kapandı; bekleme bitene kadar istek yok, sonra tek PUT (`quantity: 5`); satır yeniden kurulmadı (aynı DOM öğesi).
+- İstek ağda düşürüldü: adet önce 4 göründü, sonra 5'e döndü ve "Bağlantı kurulamadı" uyarısı çıktı.
+- Ürünü çıkarınca satır kalktı, boş sepet göründü, klavye odağı "Sepetim" başlığına geçti.
+- Ürün detayında satıcı satırından 2 adet eklendi; kalan seçim sınırı stoğa göre 2 oldu.
+- Menü 260 px genişlikte, 12 px köşeli, düğmenin 8 px altında; açık düğme "Mağaza" ile aynı açık yeşil; satır hover'ı açık yeşil, "Çıkış yap" hover'ı açık kırmızı.
+- 375 px'te yatay kaydırma yok; konsolda JS hatası yok.
+- Adet seçici ve "Sepete ekle" 320–1920 px arasında 14 genişlikte ölçüldü: kart dar kaldığında (içerik 280 px altı) seçici üstte, düğme altta tam genişlikte; hiçbir genişlikte taşma yok. Telefonda düğme ve seçici 44 px.
+
 
 ## Testlerin kapsamadıkları
 

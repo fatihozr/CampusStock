@@ -7,6 +7,8 @@ declare(strict_types=1);
  * kırtasiyesi olan kampüslerin listesi. JavaScript gerekmez; bağlantılar ve bölüm çapaları yeterlidir.
  *
  * @var bool        $isLoggedIn
+ * @var string      $homePath   oturum açıksa başlangıç sayfası (öğrenci /shop, yönetici /dashboard)
+ * @var string      $homeLabel  o bağlantının metni
  * @var list<array{id: int, name: string, stores: list<array{id: int, name: string, address: string|null, opens_at: string|null, closes_at: string|null}>}> $campuses
  * @var int         $storeCount
  * @var string|null $loadError
@@ -31,7 +33,7 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
             <li class="d-none d-md-block"><a href="#nasil-calisir">Nasıl çalışır?</a></li>
             <li class="d-none d-md-block"><a href="#kampusler">Kırtasiyeler</a></li>
             <?php if ($isLoggedIn): ?>
-                <li><a href="<?= e(base_url('dashboard')) ?>" class="btn btn-primary btn-sm">Panele git</a></li>
+                <li><a href="<?= e(base_url($homePath)) ?>" class="btn btn-primary btn-sm"><?= e($homeLabel) ?></a></li>
             <?php else: ?>
                 <li><a href="<?= e(base_url('login')) ?>" class="btn btn-outline-primary btn-sm">Giriş yap</a></li>
                 <li><a href="<?= e(base_url('register')) ?>" class="btn btn-primary btn-sm">Kayıt ol</a></li>
@@ -51,7 +53,7 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
             </p>
             <div class="home-eylemler">
                 <?php if ($isLoggedIn): ?>
-                    <a href="<?= e(base_url('dashboard')) ?>" class="btn btn-primary btn-lg">Panele git</a>
+                    <a href="<?= e(base_url($homePath)) ?>" class="btn btn-primary btn-lg"><?= e($homeLabel) ?></a>
                 <?php else: ?>
                     <a href="<?= e(base_url('register')) ?>" class="btn btn-primary btn-lg">Öğrenci olarak kayıt ol</a>
                     <a href="<?= e(base_url('login')) ?>" class="btn btn-outline-primary btn-lg">Giriş yap</a>

@@ -2,13 +2,9 @@
 
 declare(strict_types=1);
 
+$pageStyles = ['css/student.css'];
 include dirname(__DIR__) . '/partials/header.php'; ?>
-<?php include dirname(__DIR__) . '/partials/navbar.php'; ?>
-
-<div class="app-wrapper">
-    <?php include dirname(__DIR__) . '/partials/sidebar.php'; ?>
-
-    <main class="main-content" id="main-content">
+<?php include dirname(__DIR__) . '/partials/page-start.php'; ?>
         <div class="container-fluid p-0">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
                 <div>
@@ -88,7 +84,4 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                 <?php endif; ?>
             </section>
         </div>
-    </main>
-</div>
-
-<?php include dirname(__DIR__) . '/partials/footer.php'; ?>
+<?php include dirname(__DIR__) . '/partials/page-end.php'; ?>

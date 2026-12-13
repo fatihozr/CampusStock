@@ -21,6 +21,7 @@ use App\Controllers\StoreApplicationController;
 // API Controllers
 use App\Controllers\Api\ProductApiController;
 use App\Controllers\Api\CartApiController;
+use App\Controllers\Api\ShopApiController;
 use App\Controllers\Api\CategoryApiController;
 use App\Controllers\Api\CustomerApiController;
 use App\Controllers\Api\ReportApiController;
@@ -58,8 +59,8 @@ Router::get('/', [HomeController::class, 'index']);
 Router::get('/dashboard', [DashboardController::class, 'index']);
 Router::get('/api/global-search', [DashboardController::class, 'globalSearch']);
 Router::get('/shop', [ShopController::class, 'index']);
+Router::get('/shop/products/{id}', [ShopController::class, 'product']);
 Router::get('/shop/stock-snapshot', [ShopController::class, 'stockSnapshot']);
-Router::post('/shop/orders', [ShopController::class, 'placeOrder']);
 Router::post('/shop/cart/add', [ShopController::class, 'addToCart']);
 Router::post('/shop/cart/update', [ShopController::class, 'updateCart']);
 Router::post('/shop/cart/remove', [ShopController::class, 'removeFromCart']);
@@ -190,6 +191,10 @@ Router::get('/api/v1/cart', [CartApiController::class, 'index']);
 Router::post('/api/v1/cart/items', [CartApiController::class, 'store']);
 Router::put('/api/v1/cart/items/{productId}', [CartApiController::class, 'update']);
 Router::delete('/api/v1/cart/items/{productId}', [CartApiController::class, 'destroy']);
+Router::post('/api/v1/cart/checkout', [CartApiController::class, 'checkout']);
+
+// Öğrenci mağazası: ürünü stokta tutan kampüs kırtasiyeleri, fiyata göre artan
+Router::get('/api/v1/products/{id}/stores', [ShopApiController::class, 'productStores']);
 
 // Kırtasiye başvuruları
 Router::get('/api/v1/store-applications', [StoreApplicationApiController::class, 'index']);

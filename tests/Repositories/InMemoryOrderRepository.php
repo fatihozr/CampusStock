@@ -75,15 +75,29 @@ final class InMemoryOrderRepository implements OrderRepository
 
         if ($order['clear_cart']) {
             foreach ($this->db->carts as $cartId => $cart) {
-                if ($cart['user_id'] === $order['student_id'] && $cart['store_id'] === $storeId) {
+                if ($cart['user_id'] === $order['student_id']) {
                     foreach ($lines as $line) {
-                        unset($this->db->carts[$cartId]['lines'][$line['product_id']]);
+                        unset($this->db->carts[$cartId]['lines'][$storeId][$line['product_id']]);
                     }
                 }
             }
         }
 
         return $id;
+    }
+
+    /** RPC gibi tek işlem: bir sipariş reddedilirse bellek içi veri başlangıç hâline döner. */
+    public function createMany(array $orders): array
+    {
+        $before = get_object_vars($this->db);
+        try {
+            return array_map(fn (array $entry): int => $this->create($entry['order'], $entry['items']), $orders);
+        } catch (RuntimeException $e) {
+            foreach ($before as $table => $rows) {
+                $this->db->$table = $rows;
+            }
+            throw $e;
+        }
     }
 
     public function findAll(array $filters, int $limit, int $offset): array

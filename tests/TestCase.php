@@ -135,7 +135,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         });
         $viewFile = self::root() . '/app/Views/' . $view . '.php';
         $code = preg_replace(
-            "#<\?php include dirname\(__DIR__\) \. '/partials/(?!flash\.)[a-z]+\.php'; \?>|include dirname\(__DIR__\) \. '/partials/(?!flash\.)[a-z]+\.php';#",
+            "#<\?php include dirname\(__DIR__\) \. '/partials/(?!flash\.)(?:[a-z]+|page-start|page-end)\.php'; \?>|include dirname\(__DIR__\) \. '/partials/(?!flash\.)(?:[a-z]+|page-start|page-end)\.php';#",
             '',
             (string)file_get_contents($viewFile)
         );

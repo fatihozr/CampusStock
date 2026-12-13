@@ -33,6 +33,21 @@ interface OrderRepository
     public function create(array $order, array $items): int;
 
     /**
+     * Sepetten, her kırtasiye için ayrı sipariş yazar; hepsi tek işlemdir (Supabase:
+     * campusstock_create_student_orders, 017). Siparişlerden biri reddedilirse (fiyat değişti,
+     * stok yetmedi) hiçbiri yazılmaz; hata create() ile aynı işaretleri taşır. Sipariş edilen
+     * ürünler sepetten aynı işlemde silinir. Öğrenci, teslimat, ödeme ve kart bilgisi her
+     * siparişte aynıdır.
+     *
+     * @param list<array{order: array{student_id: string, store_id: int, subtotal: float, shipping_fee: float,
+     *              delivery_type: \App\Enums\DeliveryType, payment_method: \App\Enums\PaymentMethod,
+     *              clear_cart: bool, card_holder: ?string, card_last4: ?string},
+     *              items: list<array{product_id: int, quantity: int}>}> $orders
+     * @return list<int> sipariş kimlikleri, verilen sırayla
+     */
+    public function createMany(array $orders): array;
+
+    /**
      * Siparişler, en yeniden eskiye.
      *
      * @param array{order_id?: int, student_id?: string, store_id?: int, store_ids?: list<int>, order_status?: string} $filters

@@ -112,7 +112,7 @@ final class ComponentsTest extends TestCase
             $this->assertStringNotContainsString('text-bg-secondary', $src, $name . ' durum için gri rozet kullanıyor');
         }
 
-        foreach (['account/orders', 'dashboard/student', 'orders/index', 'orders/detail', 'returns/index', 'account/partials/return-item', 'store-applications/index', 'store-applications/apply'] as $view) {
+        foreach (['account/orders', 'orders/index', 'orders/detail', 'returns/index', 'account/partials/return-item', 'store-applications/index', 'store-applications/apply'] as $view) {
             $this->assertStringContainsString("/partials/status-badge.php'", self::source('app/Views/' . $view . '.php'), $view);
         }
     }
