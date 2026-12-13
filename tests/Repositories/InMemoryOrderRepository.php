@@ -139,6 +139,10 @@ final class InMemoryOrderRepository implements OrderRepository
                 'payment_method'    => $o['payment_method'],
                 'order_status'      => $o['order_status'],
                 'created_at'        => $o['created_at'],
+                'carrier'            => $o['carrier'] ?? null,
+                'tracking_no'        => $o['tracking_no'] ?? null,
+                'estimated_delivery' => $o['estimated_delivery'] ?? null,
+                'shipment_status'    => $o['shipment_status'] ?? null,
             ];
         }, array_slice($rows, $offset, $limit));
     }
@@ -166,6 +170,9 @@ final class InMemoryOrderRepository implements OrderRepository
         if ($next === OrderStatus::Shipped && $order['shipping_fee'] === null) {
             throw new RuntimeException('Gel-Al siparişi kargoya verilemez.');
         }
+        if ($next === OrderStatus::Shipped && ($order['tracking_no'] ?? null) === null) {
+            throw new RuntimeException('Kargo firması ve takip numarası girilmeden sipariş kargoya verilemez.');
+        }
 
         if ($next === OrderStatus::Cancelled) {
             foreach ($order['items'] as $line) {
@@ -186,6 +193,25 @@ final class InMemoryOrderRepository implements OrderRepository
         if ($order['shipment_status'] !== null) {
             $this->db->orders[$id]['shipment_status'] = $next === OrderStatus::Cancelled ? 'Teslim edilemedi' : $next->value;
         }
+    }
+
+    /** campusstock_ship_order (018) gibi: önce kargo bilgisi, sonra durum; kural ihlalinde hiçbir şey değişmez. */
+    public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void
+    {
+        $order = $this->db->orders[$id] ?? throw new RuntimeException('Sipariş bulunamadı.');
+        if ($order['order_status'] !== OrderStatus::Preparing->value) {
+            throw new RuntimeException('Sipariş durumu "' . $order['order_status'] . '" iken "Kargoya verildi" yapılamaz.');
+        }
+        if ($order['shipping_fee'] === null) {
+            throw new RuntimeException('Gel-Al siparişi kargoya verilemez.');
+        }
+        if (trim($carrier) === '' || preg_match('/^[A-Z0-9-]{5,30}$/', strtoupper(trim($trackingNo))) !== 1) {
+            throw new RuntimeException('Kargo firması ve takip numarası girilmeden sipariş kargoya verilemez.');
+        }
+        $this->db->orders[$id]['carrier'] = trim($carrier);
+        $this->db->orders[$id]['tracking_no'] = strtoupper(trim($trackingNo));
+        $this->db->orders[$id]['estimated_delivery'] = $estimatedDelivery;
+        $this->changeStatus($id, OrderStatus::Shipped, $managerId);
     }
 
     public function summaries(?int $storeId, ?DateTimeImmutable $from, ?DateTimeImmutable $toExclusive, ?int $limit, int $offset): array

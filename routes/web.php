@@ -75,6 +75,7 @@ Router::get('/orders/detail', [OrderController::class, 'detail']);
 Router::get('/orders/pickup', [OrderController::class, 'pickup']);
 Router::post('/orders/pickup', [OrderController::class, 'deliverPickup']);
 Router::post('/orders/status', [OrderController::class, 'updateStatus']);
+Router::post('/orders/ship', [OrderController::class, 'ship']);
 
 // ==========================================================
 // 4. KIRTASİYE ÜRÜN VE STOK YÖNETİMİ ROTALARI

@@ -6,6 +6,10 @@ namespace App\Services;
 
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
+use App\Enums\ShippingCarrier;
+use App\Config\App;
+use DateTimeImmutable;
+use DateTimeZone;
 use App\Helpers\Actor;
 use App\Models\Order;
 use DomainException;
@@ -16,13 +20,16 @@ use DomainException;
  * Supabase'de 007 RPC'si aynı kuralları kilit altında yeniden uygular; iptalde stok geri eklenir.
  *
  * Gel-Al siparişi yalnızca öğrencinin teslim koduyla (PickupCode) teslim edilir: kasada kodu
- * soran kırtasiye, siparişi doğru kişiye verdiğinden emin olur.
+ * soran kırtasiye, siparişi doğru kişiye verdiğinden emin olur. Kargolu sipariş yalnızca kargo
+ * firması ve takip numarasıyla kargoya verilir (ship; Supabase 018 aynı kuralı uygular).
  *
  * DomainException mesajları kullanıcıya gösterilebilir.
  */
 final class OrderStatusService
 {
     public const PICKUP_CODE_MAX_LENGTH = 30;
+    /** Tahmini teslim en fazla bu kadar gün sonrası olabilir (018 ile aynı). */
+    public const MAX_DELIVERY_DAYS = 60;
 
     private ?Order $orders;
 
@@ -46,8 +53,69 @@ final class OrderStatusService
         if ($next === OrderStatus::Delivered && self::isPickup($order)) {
             throw new DomainException('Gel-Al siparişi öğrencinin teslim koduyla teslim edilir (Siparişler > Teslim kodu).', 422);
         }
+        if ($next === OrderStatus::Shipped && !self::isPickup($order)) {
+            throw new DomainException('Sipariş kargo firması ve takip numarasıyla kargoya verilir.', 422);
+        }
 
         return $this->transition($actor, $order, $next);
+    }
+
+    /**
+     * Kargolu siparişi kargo bilgisiyle "Kargoya verildi" yapar. Girdi: carrier (ShippingCarrier değeri),
+     * tracking_no (5-30 harf, rakam, tire; büyük harfe çevrilir), estimated_delivery (boş ya da Y-m-d,
+     * bugünden MAX_DELIVERY_DAYS gün sonrasına kadar). Alan hatalarında InvalidInput (422).
+     *
+     * @param array<string, mixed> $input
+     * @return array{carrier: string, tracking_no: string, estimated_delivery: ?string}
+     */
+    public function ship(Actor $actor, int $orderId, array $input): array
+    {
+        $this->requirePermission($actor);
+        $shipment = self::validateShipment($input);
+
+        $order = $orderId > 0 ? $this->orders()->findById($orderId) : null;
+        if (!$order || !$actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null)) {
+            throw new DomainException('Sipariş bulunamadı.', 404);
+        }
+        $this->assertTransition($order, OrderStatus::Shipped);
+
+        $this->orders()->ship($orderId, $shipment['carrier'], $shipment['tracking_no'], $shipment['estimated_delivery'], $actor->managerIdForRpc());
+        return $shipment;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array{carrier: string, tracking_no: string, estimated_delivery: ?string}
+     */
+    private static function validateShipment(array $input): array
+    {
+        $errors = [];
+        $carrier = is_string($input['carrier'] ?? null) ? ShippingCarrier::tryFrom($input['carrier']) : null;
+        if ($carrier === null) {
+            $errors['carrier'] = 'Listeden bir kargo firması seçin.';
+        }
+        $tracking = is_string($input['tracking_no'] ?? null) ? strtoupper(trim($input['tracking_no'])) : '';
+        if (preg_match('/^[A-Z0-9-]{5,30}$/', $tracking) !== 1) {
+            $errors['tracking_no'] = 'Takip numarası 5-30 karakter olmalı; yalnızca harf, rakam ve tire içerebilir.';
+        }
+        $rawDate = $input['estimated_delivery'] ?? null;
+        $date = null;
+        if ($rawDate !== null && $rawDate !== '') {
+            $timezone = new DateTimeZone(App::TIMEZONE);
+            $parsed = is_string($rawDate) ? DateTimeImmutable::createFromFormat('!Y-m-d', $rawDate, $timezone) : false;
+            $today = new DateTimeImmutable('today', $timezone);
+            if ($parsed === false || $parsed->format('Y-m-d') !== $rawDate) {
+                $errors['estimated_delivery'] = 'Tahmini teslim tarihi YYYY-AA-GG biçiminde geçerli bir tarih olmalıdır.';
+            } elseif ($parsed < $today || $parsed > $today->modify('+' . self::MAX_DELIVERY_DAYS . ' days')) {
+                $errors['estimated_delivery'] = 'Tahmini teslim tarihi bugünden önce veya ' . self::MAX_DELIVERY_DAYS . ' günden sonra olamaz.';
+            } else {
+                $date = $rawDate;
+            }
+        }
+        if ($errors !== []) {
+            throw new InvalidInput($errors);
+        }
+        return ['carrier' => $carrier->value, 'tracking_no' => $tracking, 'estimated_delivery' => $date];
     }
 
     /**
@@ -90,6 +158,14 @@ final class OrderStatusService
     /** @param array<string, mixed> $order */
     private function transition(Actor $actor, array $order, OrderStatus $next): OrderStatus
     {
+        $this->assertTransition($order, $next);
+        $this->orders()->changeStatus((int)$order['id'], $next, $actor->managerIdForRpc());
+        return $next;
+    }
+
+    /** @param array<string, mixed> $order */
+    private function assertTransition(array $order, OrderStatus $next): void
+    {
         $current = OrderStatus::tryFrom((string)($order['order_status'] ?? ''));
         if ($current === null) {
             throw new DomainException('Siparişin mevcut durumu tanınmıyor.', 422);
@@ -102,9 +178,6 @@ final class OrderStatusService
         if ($next === OrderStatus::Shipped && self::isPickup($order)) {
             throw new DomainException('Gel-Al siparişi kargoya verilemez.', 422);
         }
-
-        $this->orders()->changeStatus((int)$order['id'], $next, $actor->managerIdForRpc());
-        return $next;
     }
 
     private function requirePermission(Actor $actor): void

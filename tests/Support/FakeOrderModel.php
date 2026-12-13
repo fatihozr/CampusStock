@@ -28,4 +28,10 @@ final class FakeOrderModel extends Order
         $this->orders[$id]['order_status'] = $next->value;
         $this->changes[] = [$id, $next, $managerId];
     }
+
+    public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void
+    {
+        $this->orders[$id] = ['carrier' => $carrier, 'tracking_no' => $trackingNo, 'estimated_delivery' => $estimatedDelivery] + $this->orders[$id];
+        $this->changeStatus($id, OrderStatus::Shipped, $managerId);
+    }
 }

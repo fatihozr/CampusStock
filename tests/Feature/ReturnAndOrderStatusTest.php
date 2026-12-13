@@ -264,8 +264,8 @@ final class ReturnAndOrderStatusTest extends TestCase
     public function testAdminChangesAnyStoreWithoutManagerId(): void
     {
         $this->orders->orders[14] = ['id' => 14, 'student_id' => '3', 'store_id' => 2, 'order_status' => 'Hazırlanıyor', 'delivery_type' => 'shipping', 'items' => []];
-        $this->statusService()->changeStatus($this->admin, 14, 'Kargoya verildi');
-        $this->assertTrue(end($this->orders->changes) == [14, OrderStatus::Shipped, null]);
+        $this->statusService()->ship($this->admin, 14, ['carrier' => 'Aras Kargo', 'tracking_no' => 'ar-12345']);
+        $this->assertTrue(end($this->orders->changes) == [14, OrderStatus::Shipped, null] && ($this->orders->findById(14)['tracking_no'] ?? null) === 'AR-12345');
     }
 
     #[TestDox("PHP'deki sipariş geçişleri 007 betiğindeki SQL fonksiyonuyla aynı")]

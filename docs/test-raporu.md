@@ -6,10 +6,10 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 226 dosya temiz |
+| Söz dizimi (`composer lint`) | 230 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 255 test, 824 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 261 test, 832 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -141,6 +141,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 - `015` betiğindeki veritabanı fonksiyonları ve Supabase Storage yüklemesi gerçek Supabase'de elle denenmelidir.
 - `016` betiğindeki onay fonksiyonu gerçek Supabase'de elle denenmelidir; testler onu bellek içi depoyla taklit eder.
 - Tarayıcı doğrulaması (`product-form.js`) için otomatik test yoktur.
+- `018` betiği (`campusstock_ship_order`) gerçek Supabase'de elle denenmelidir; testler kuralı bellek içi depoyla taklit eder ve betiğin kaynağını denetler.
 - `APP_KEY` olmadan uygulamanın 503 vermesi `index.php` kaynağı denetlenerek sınanır; gerçek sunucuda elle denenmelidir.
 - Mağazadaki tarayıcı davranışı (sayfanın kaymaması, sepet şeridinin telefonda panel olarak açılması, odak) elle denenmelidir; `shop.js` için yalnızca söz dizimi denetimi (`node --check`) yapıldı.
 
@@ -196,3 +197,14 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | `404` (siparişin varlığı söylenmez), `403`; API'de oturumsuz `401` |
 | API | `GET /api/v1/orders/pickup/{code}`, `POST /api/v1/orders/verify-pickup` | `200`; gövdesiz `422` (`errors.pickup_code`); yönetici sipariş listesinde `pickup_code` yok, öğrencininkinde var |
 | Ekran | `/orders/pickup` | Etiketli kod kutusu; bulunan siparişte CSRF'li "Teslim et" formu; yanlış kodda alan hatası, çıktı kaçışlı; kodsuz boş durum |
+
+## Kargo bilgisiyle kargoya verme (`tests/Feature/ShipmentTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | KAdmin kendi kargolu siparişini firma, takip no ve tahmini teslimle kargoya verir | Sipariş ve kargo durumu "Kargoya verildi"; takip no büyük harfe çevrilir; bilgiler sipariş satırında okunur |
+| Hatalı girdi | Boş form, listede olmayan firma, 4 karakterli, boşluklu, 31 karakterli takip no; `2026-02-30`, `13.12.2026`, dün, 61 gün sonrası | `422`, hatalı alan adıyla; sipariş değişmez |
+| Kural | Durum formu veya API'de kargo alanı olmadan "Kargoya verildi", zaten kargodaki sipariş, Gel-Al sipariş | `422`; depo da bilgisiz kargoyu reddeder (018 ile aynı kural) |
+| Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | `404`, `403` |
+| API | `PUT /api/v1/orders/{id}/status` kargo alanlarıyla / takip no olmadan | `200` ve kargo bilgisi / `422` `errors.tracking_no` |
+| Ekran | Sipariş detayı | Etiketli, CSRF'li kargo formu; durum listesinde "Kargoya verildi" yok; hatalı gönderimde değer ve alan hatası (kaçışlı); kargodan sonra firma ve takip no görünür, form kalkar |

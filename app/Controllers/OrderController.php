@@ -6,11 +6,13 @@ namespace App\Controllers;
 
 use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
+use App\Enums\ShippingCarrier;
 use App\Helpers\Actor;
 use App\Helpers\Auth;
 use App\Helpers\Validator;
 use App\Models\Order;
 use App\Models\Store;
+use App\Services\InvalidInput;
 use App\Services\OrderStatusService;
 use DomainException;
 use Throwable;
@@ -61,16 +63,23 @@ final class OrderController
 
         $current = OrderStatus::tryFrom((string)($order['order_status'] ?? ''));
         $isPickup = ($order['delivery_type'] ?? null) !== DeliveryType::Shipping->value;
-        // Gel-Al siparişi bu formdan değil, teslim koduyla teslim edilir (OrderStatusService).
+        // Gel-Al siparişi bu formdan değil teslim koduyla teslim edilir; kargolu sipariş de kargo formuyla
+        // kargoya verilir (OrderStatusService).
         $nextStatuses = array_values(array_filter(
             $current?->allowedNext() ?? [],
-            static fn (OrderStatus $next): bool => !($isPickup && $next === OrderStatus::Delivered)
+            static fn (OrderStatus $next): bool => !($isPickup && $next === OrderStatus::Delivered) && $next !== OrderStatus::Shipped
         ));
+        $shipForm = $_SESSION['ship_form'] ?? null;
+        unset($_SESSION['ship_form']);
         view('orders.detail', [
             'pageTitle'    => 'Sipariş ' . ($order['order_no'] ?? ''),
             'order'        => $order,
             'nextStatuses' => $nextStatuses,
             'awaitsPickup' => $isPickup && ($current?->canTransitionTo(OrderStatus::Delivered) ?? false),
+            'canShip'      => !$isPickup && ($current?->canTransitionTo(OrderStatus::Shipped) ?? false),
+            'carriers'     => ShippingCarrier::cases(),
+            'shipInput'    => is_array($shipForm) ? ($shipForm['input'] ?? []) : [],
+            'shipErrors'   => is_array($shipForm) ? ($shipForm['errors'] ?? []) : [],
             'statusKnown'  => $current !== null,
             'canWrite'     => $actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null),
         ]);
@@ -96,6 +105,39 @@ final class OrderController
         } catch (Throwable $e) {
             error_log('Sipariş durumu güncellenemedi: ' . $e->getMessage());
             $this->flash('danger', 'Sipariş durumu güncellenemedi. Lütfen daha sonra tekrar deneyin.', $back);
+        }
+    }
+
+    /**
+     * POST /orders/ship: kargolu siparişi kargo firması, takip numarası ve isteğe bağlı tahmini teslimle
+     * "Kargoya verildi" yapar. Alan hatasında form girilen değerlerle ve hatalarla yeniden gösterilir.
+     */
+    public function ship(): void
+    {
+        $v = Validator::make(['id' => $_POST['id'] ?? null], ['id' => 'required|int']);
+        $actor = Actor::fromAuth();
+        if ($v->fails() || $actor === null) {
+            $this->flash('danger', 'Geçersiz sipariş işlemi.', '/orders');
+        }
+        $orderId = (int)$_POST['id'];
+        $back = '/orders/detail?id=' . $orderId;
+        $input = [
+            'carrier'            => is_string($_POST['carrier'] ?? null) ? $_POST['carrier'] : '',
+            'tracking_no'        => is_string($_POST['tracking_no'] ?? null) ? mb_substr($_POST['tracking_no'], 0, 60) : '',
+            'estimated_delivery' => is_string($_POST['estimated_delivery'] ?? null) ? mb_substr($_POST['estimated_delivery'], 0, 20) : '',
+        ];
+
+        try {
+            $shipment = (new OrderStatusService())->ship($actor, $orderId, $input);
+            $this->flash('success', 'Sipariş kargoya verildi: ' . $shipment['carrier'] . ', takip no ' . $shipment['tracking_no'] . '.', $back);
+        } catch (InvalidInput $e) {
+            $_SESSION['ship_form'] = ['input' => $input, 'errors' => $e->fieldErrors];
+            $this->flash('danger', $e->getMessage(), $back . '#ship-form');
+        } catch (DomainException $e) {
+            $this->flash('danger', $e->getMessage(), $back);
+        } catch (Throwable $e) {
+            error_log('Sipariş kargoya verilemedi: ' . $e->getMessage());
+            $this->flash('danger', 'Sipariş kargoya verilemedi. Lütfen daha sonra tekrar deneyin.', $back);
         }
     }
 

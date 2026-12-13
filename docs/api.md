@@ -561,8 +561,15 @@ Birim fiyat ve stok her zaman sunucuda `stok` tablosundan (kırtasiye × ürün)
 - **Endpoint:** `/api/v1/orders/{id}/status`
 - **Yetki:** `admin` veya `kadmin` (`order_management` yetkisi). KAdmin yalnızca atandığı kırtasiyenin siparişini, Genel Admin hepsini değiştirir. Öğrenci `403`; atanmadığı kırtasiyenin siparişi `404`. Panel (`/orders/detail` → `POST /orders/status`) aynı kuralları kullanır (`OrderStatusService`).
 - Geçerli Bearer token yoksa (oturumla çağrılıyorsa) `X-CSRF-Token` başlığı zorunludur.
-- **Request Body:** `{"status": "Kargoya verildi"}`
-- **200:** `{"id": 12, "order_status": "Kargoya verildi"}` · **422** geçersiz durum veya izin verilmeyen geçiş.
+- **Request Body:** `{"status": "İptal edildi"}`. Kargoya verirken kargo bilgisi de gönderilir:
+```json
+{ "status": "Kargoya verildi", "carrier": "Yurtiçi Kargo", "tracking_no": "YK-1234567", "estimated_delivery": "2026-12-18" }
+```
+- `carrier`: `Yurtiçi Kargo`, `Aras Kargo`, `MNG Kargo`, `PTT Kargo`, `Sürat Kargo`, `Diğer` (`App\Enums\ShippingCarrier`). `tracking_no`: 5-30 karakter, harf, rakam, tire; büyük harfe çevrilir. `estimated_delivery`: isteğe bağlı, `YYYY-AA-GG`, bugünden (İstanbul) 60 gün sonrasına kadar.
+- **200:** `{"id": 12, "order_status": "Kargoya verildi", "carrier": "Yurtiçi Kargo", "tracking_no": "YK-1234567", "estimated_delivery": "2026-12-18"}`; diğer durumlarda yalnızca `id` ve `order_status`. · **422** geçersiz durum, izin verilmeyen geçiş ya da hatalı kargo alanı (`errors.carrier`, `errors.tracking_no`, `errors.estimated_delivery`).
+- Kargo bilgisi ve durum tek işlemde yazılır (`campusstock_ship_order`, 018); veritabanı da kargo bilgisi olmadan "Kargoya verildi"yi reddeder. Panel: sipariş detayındaki "Kargoya ver" formu (`POST /orders/ship`: `id`, `carrier`, `tracking_no`, `estimated_delivery`, CSRF zorunlu); durum listesinde "Kargoya verildi" yoktur.
+- Sipariş satırında (10.1, 10.3) kargo alanları da döner: `carrier`, `tracking_no`, `estimated_delivery`, `shipment_status` (`kargo.kargo_durumu`). Gel-Al siparişinde ve girilmemişse `null`.
+- **Değişiklik (2026-12-13):** `{"status": "Kargoya verildi"}` kargo alanları olmadan artık `422` döner.
 - **Durumlar** (Supabase `siparis_durum_check`): `Beklemede`, `Onaylandı`, `Hazırlanıyor`, `Kargoya verildi`, `Teslim edildi`, `İptal edildi`. Yeni siparişler `Hazırlanıyor` ile başlar.
 - **İzinli geçişler:** Beklemede → Onaylandı / İptal edildi; Onaylandı → Hazırlanıyor / İptal edildi; Hazırlanıyor → Kargoya verildi / Teslim edildi / İptal edildi; Kargoya verildi → Teslim edildi. Teslim edildi ve İptal edildi son durumdur. İptalde stok geri eklenir. Gel-Al siparişi (kargo kaydı olmayan) `Kargoya verildi` yapılamaz (`422`); `Teslim edildi` de yalnızca teslim koduyla yapılır (10.2), bu uçtan `422`.
 - **Aynı işlemde (012, 013):** kargolu siparişte `kargo.kargo_durumu` güncellenir (Kargoya verildi → `Kargoya verildi`, Teslim edildi → `Teslim edildi`, İptal edildi → `Teslim edilemedi`; kargo kaydı `Hazırlanıyor` ile başlar). Ödeme: Teslim edildi + `Bekliyor` → `Ödendi`; İptal edildi + `Ödendi` → `İade edildi`.

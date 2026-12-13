@@ -117,10 +117,10 @@ final class OrderRepositoryTest extends TestCase
         $created = self::createPickupOrder();
         $unknownStatusOrder = ['order_status' => 'Kayıp Durum', 'payment_method' => null, 'payment_status' => null, 'store_name' => null] + $created;
         [$unknownStatusHtml, $unknownStatusWarnings] = self::renderPanelView('orders/detail', [
-            'order' => $unknownStatusOrder, 'nextStatuses' => [], 'statusKnown' => false, 'canWrite' => true, 'awaitsPickup' => false,
+            'order' => $unknownStatusOrder, 'nextStatuses' => [], 'statusKnown' => false, 'canWrite' => true, 'awaitsPickup' => false, 'canShip' => false, 'carriers' => [], 'shipInput' => [], 'shipErrors' => [],
         ]);
         [$finalStatusHtml] = self::renderPanelView('orders/detail', [
-            'order' => ['order_status' => 'Teslim edildi'] + $created, 'nextStatuses' => [], 'statusKnown' => true, 'canWrite' => true, 'awaitsPickup' => false,
+            'order' => ['order_status' => 'Teslim edildi'] + $created, 'nextStatuses' => [], 'statusKnown' => true, 'canWrite' => true, 'awaitsPickup' => false, 'canShip' => false, 'carriers' => [], 'shipInput' => [], 'shipErrors' => [],
         ]);
         $supabaseRepoSources = implode("\n", array_map(
             fn (string $f): string => self::source('app/Repositories/' . $f . '.php'),

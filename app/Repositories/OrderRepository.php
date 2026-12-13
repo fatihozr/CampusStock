@@ -13,8 +13,9 @@ use DateTimeImmutable;
  *
  * Sipariş satırı (findAll): id, delivery_type, shipping_fee, student_id, student_full_name,
  * student_phone, student_email, store_id, store_name, total_amount, payment_status,
- * payment_method, order_status, created_at. Bilinmeyen alan (ödeme kaydı, öğrenci, kırtasiye adı)
- * null döner.
+ * payment_method, order_status, created_at, carrier, tracking_no, estimated_delivery (Y-m-d),
+ * shipment_status. Bilinmeyen alan (ödeme kaydı, öğrenci, kırtasiye adı, girilmemiş kargo bilgisi)
+ * null döner; Gel-Al siparişinde kargo alanları null'dır.
  */
 interface OrderRepository
 {
@@ -69,6 +70,15 @@ interface OrderRepository
      * @param string|null $managerId KAdmin kimliği; Genel Admin için null
      */
     public function changeStatus(int $id, OrderStatus $next, ?string $managerId): void;
+
+    /**
+     * Kargo firmasını, takip numarasını ve tahmini teslimi yazar, siparişi "Kargoya verildi" yapar;
+     * ikisi tek işlemdir (Supabase: campusstock_ship_order, 018).
+     *
+     * @param string|null $estimatedDelivery Y-m-d
+     * @param string|null $managerId KAdmin kimliği; Genel Admin için null
+     */
+    public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void;
 
     /**
      * Raporlar için hafif sipariş satırları, en yeniden eskiye: id, student_name, store_id,

@@ -191,6 +191,16 @@ class Order
         $this->repository->changeStatus($id, $next, $managerId);
     }
 
+    /**
+     * Kargo bilgisini yazar ve siparişi "Kargoya verildi" yapar (tek işlem). Kurallar OrderStatusService'tedir.
+     *
+     * @param string|null $managerId KAdmin kimliği; Genel Admin için null
+     */
+    public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void
+    {
+        $this->repository->ship($id, $carrier, $trackingNo, $estimatedDelivery, $managerId);
+    }
+
     /** @return list<int> */
     private static function positiveIds(mixed $ids): array
     {

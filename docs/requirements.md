@@ -37,7 +37,7 @@
 6. **Stok Hareket Verisi:** Kırtasiye × ürün için her değişiklikte `tarih`, `miktar`, `hareket_tipi` (sipariş hareketi veya admin giriş/çıkışı) ve `aciklama` tutulmalıdır. Stok miktarı yalnızca bu kayıtla değişir.
 7. **Sepet Verisi:** Öğrenci başına tek sepet (`sepet_id`, `kullanici_id`, `olusturma_tarihi`) ve kırtasiye × ürün adetleri (`sepet_urun`: `urun_id`, `kirtasiye_id`, `adet`) saklanmalıdır; tutar stok fiyatından sunucuda hesaplanır.
 8. **Sipariş & Sipariş Detayı Verisi:** `siparis_id`, `kullanici_id`, `kirtasiye_id`, `tarih`, `siparis_durum`; kalemlerde `adet`, `birim_fiyat`, `puan` ve `yorum` tutulmalıdır. Toplam tutar kalemlerden hesaplanır.
-9. **Ödeme & Kargo Verisi:** `odeme_yontemi`, `odeme_durumu`, `odeme_tutar`, `kart_sahibi`, `kart_son4` (tam kart numarası ve CVV saklanmaz), `kargo_firmasi`, `takip_no`, `kargo_durumu`, `kargo_ucreti` takip edilmelidir.
+9. **Ödeme & Kargo Verisi:** `odeme_yontemi`, `odeme_durumu`, `odeme_tutar`, `kart_sahibi`, `kart_son4` (tam kart numarası ve CVV saklanmaz), `kargo_firmasi`, `takip_no`, `tahmini_teslim`, `kargo_durumu`, `kargo_ucreti` takip edilmelidir.
 10. **İade Verisi:** `iade_id`, `siparis_id`, `urun_id`, `iade_nedeni`, `iade_tarihi`, `iade_durumu`, `iade_tutari` kayıt altına alınmalıdır.
 
 ---
@@ -48,7 +48,7 @@
 3. Arama kutusu ile ürün saniyeler içinde bulunabilmelidir.
 4. Kritik stok seviyesinin altına düşen ürünler sistem tarafından otomatik işaretlenip bildirim üretmelidir. Stok hareketleri (`/products/movements`, `GET /api/v1/stock-movements`) kırtasiye (yalnızca Genel Admin), ürün, giriş/çıkış, hareket türü ve tarih aralığına göre süzülebilmeli ve sayfa sayfa (25 kayıt) listelenmelidir; KAdmin yalnızca kendi kırtasiyesinin hareketlerini görür.
 5. Öğrenci mağazada (`/shop`) kendi üniversitesindeki bütün kırtasiyelerin stoktaki ürünlerini tek listede görmelidir. Her üründe kampüste stokta olan en düşük fiyat ve o fiyatı veren kırtasiye gösterilmelidir. Ürün detayında (`/shop/products/{id}`) ürünü stokta tutan kırtasiyeler fiyata göre artan sırada, fiyat ve stokla listelenmelidir. Sepet öğrenci başına tektir ve kırtasiyeye göre gruplanır. Fiyat, miktar, grup ve sepet toplamı Supabase stok kayıtlarından sunucuda hesaplanmalıdır. Ürün eklemek ve adet değiştirmek sayfayı yenilemeden yapılmalıdır.
-6. Öğrenci sepetteki bütün kırtasiyelerin ürünlerini tek onayla sipariş edebilmelidir: her kırtasiye için ayrı sipariş oluşur ve ya hepsi oluşur ya hiçbiri. Kargo ücreti her kırtasiyenin siparişi için ayrı hesaplanır. Sipariş verildiğinde ürün stoğu düşmeli ve stok hareketi kaydedilmelidir; sipariş durumu yalnızca izinli geçişlerle değişmelidir. Gel-Al siparişinin teslim kodu (`CS-0012-7K3P`) yalnızca öğrenciye gösterilir; kırtasiye siparişi bu kodla bulur ve yalnızca kodla teslim edebilir (`/orders/pickup`). Kod, sunucudaki gizli anahtarla imzalanır; sipariş numarasından tahmin edilemez.
+6. Öğrenci sepetteki bütün kırtasiyelerin ürünlerini tek onayla sipariş edebilmelidir: her kırtasiye için ayrı sipariş oluşur ve ya hepsi oluşur ya hiçbiri. Kargo ücreti her kırtasiyenin siparişi için ayrı hesaplanır. Sipariş verildiğinde ürün stoğu düşmeli ve stok hareketi kaydedilmelidir; sipariş durumu yalnızca izinli geçişlerle değişmelidir. Gel-Al siparişinin teslim kodu (`CS-0012-7K3P`) yalnızca öğrenciye gösterilir; kırtasiye siparişi bu kodla bulur ve yalnızca kodla teslim edebilir (`/orders/pickup`). Kod, sunucudaki gizli anahtarla imzalanır; sipariş numarasından tahmin edilemez. Kargolu sipariş yalnızca kargo firması (listeden) ve takip numarasıyla, isteğe bağlı tahmini teslim tarihiyle kargoya verilir; bilgi ve durum tek veritabanı işleminde yazılır.
 7. Öğrenci teslim edilmiş siparişindeki bir ürün satırı için iade talebi açabilmeli; kırtasiye onayladığında ürün stoğu geri yüklenmelidir.
 8. Üniversite ve kampüs kırtasiye şubeleri yönetim panelinden eklenip listelenebilmeli, düzenlenebilmeli ve bağlı verisi yoksa silinebilmelidir. Öğrenci kendi üniversitesinde kırtasiye açmak için başvurabilmeli, bekleyen başvurusunu geri çekebilmelidir. Genel Admin başvuruyu onaylayınca kırtasiye açılmalı ve öğrencinin hesabı aynı e-posta ve şifreyle o kırtasiyenin yöneticisi (KAdmin) olmalıdır; reddederken yazdığı gerekçe öğrenciye gösterilmelidir. Bir yönetici yalnızca bir kırtasiyeyi, bir kırtasiye yalnızca bir yöneticiyi alır. Başvurular şimdilik sunucuda geçici bir dosyada tutulur; Supabase'de başvuru tablosu planlanıyor.
 9. Üye kayıtları adres detaylarıyla (il, ilçe, mahalle, sokak, zip) panelde listelenebilmeli; kullanıcılar Genel Admin tarafından eklenip düzenlenebilmelidir.
@@ -152,6 +152,7 @@ classDiagram
         +changeStatus(Actor actor, int orderId, string newStatus) OrderStatus
         +findPickup(Actor actor, string code) array
         +deliverPickup(Actor actor, string code) array
+        +ship(Actor actor, int orderId, array input) array
     }
 
     class PickupCode {
@@ -229,6 +230,7 @@ classDiagram
         +getOrderItems(int orderId) array
         +getAll(array filters) array
         +changeStatus(int id, OrderStatus next, string managerId) void
+        +ship(int id, string carrier, string trackingNo, string estimatedDelivery, string managerId) void
     }
 
     class StockMovement {
@@ -312,6 +314,7 @@ classDiagram
         +updateStatus() void
         +pickup() void
         +deliverPickup() void
+        +ship() void
     }
 
     class ReturnController {

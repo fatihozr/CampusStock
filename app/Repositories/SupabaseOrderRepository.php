@@ -15,7 +15,7 @@ use Exception;
 /**
  * Siparişler Supabase'de. Yazma RPC'lerle atomiktir: campusstock_create_student_order (009),
  * sepetten çok kırtasiyeli sipariş campusstock_create_student_orders (017) ve
- * campusstock_update_order_status (007, 012, 013).
+ * campusstock_update_order_status (007, 012, 013, 018); kargo bilgisiyle kargoya verme campusstock_ship_order (018).
  */
 final class SupabaseOrderRepository implements OrderRepository
 {
@@ -141,7 +141,7 @@ final class SupabaseOrderRepository implements OrderRepository
             $payMap[(int)$p['siparis_id']] = $p;
         }
         $shipmentMap = [];
-        foreach ($this->client()->selectIn('kargo', 'siparis_id,kargo_ucreti', 'siparis_id', $orderIds) as $k) {
+        foreach ($this->client()->selectIn('kargo', 'siparis_id,kargo_ucreti,kargo_firmasi,takip_no,tahmini_teslim,kargo_durumu', 'siparis_id', $orderIds) as $k) {
             $shipmentMap[(int)$k['siparis_id']] = $k;
         }
 
@@ -151,6 +151,7 @@ final class SupabaseOrderRepository implements OrderRepository
             $sid = isset($o['kirtasiye_id']) ? (int)$o['kirtasiye_id'] : null;
             $u = $userMap[$uid] ?? null;
             $p = $payMap[$id] ?? null;
+            $k = $shipmentMap[$id] ?? null;
             $delivery = isset($shipmentMap[$id]) ? DeliveryType::Shipping : DeliveryType::Pickup;
             $shippingFee = $delivery === DeliveryType::Shipping
                 ? (isset($shipmentMap[$id]['kargo_ucreti']) ? (float)$shipmentMap[$id]['kargo_ucreti'] : null)
@@ -171,6 +172,10 @@ final class SupabaseOrderRepository implements OrderRepository
                 'payment_method'    => $p['odeme_yontemi'] ?? null,
                 'order_status'      => $o['siparis_durum'] ?? null,
                 'created_at'        => $o['tarih'] ?? null,
+                'carrier'            => self::nonEmpty($k['kargo_firmasi'] ?? null),
+                'tracking_no'        => self::nonEmpty($k['takip_no'] ?? null),
+                'estimated_delivery' => self::nonEmpty($k['tahmini_teslim'] ?? null),
+                'shipment_status'    => self::nonEmpty($k['kargo_durumu'] ?? null),
             ];
         }, $orders);
     }
@@ -212,6 +217,26 @@ final class SupabaseOrderRepository implements OrderRepository
         foreach (['siparis', 'stok', 'stok_hareket', 'siparis_hareket', 'kargo', 'odeme'] as $table) {
             $sb->clearCache($table);
         }
+    }
+
+    public function ship(int $id, string $carrier, string $trackingNo, ?string $estimatedDelivery, ?string $managerId): void
+    {
+        $sb = $this->client();
+        $sb->rpc('campusstock_ship_order', [
+            'p_siparis_id'     => $id,
+            'p_kargo_firmasi'  => $carrier,
+            'p_takip_no'       => $trackingNo,
+            'p_tahmini_teslim' => $estimatedDelivery,
+            'p_yonetici_id'    => $managerId,
+        ]);
+        foreach (['siparis', 'kargo', 'odeme'] as $table) {
+            $sb->clearCache($table);
+        }
+    }
+
+    private static function nonEmpty(mixed $value): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? $value : null;
     }
 
     public function summaries(?int $storeId, ?DateTimeImmutable $from, ?DateTimeImmutable $toExclusive, ?int $limit, int $offset): array

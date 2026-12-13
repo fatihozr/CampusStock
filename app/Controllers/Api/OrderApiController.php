@@ -9,6 +9,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\ReturnStatus;
 use App\Helpers\Validator;
+use App\Services\InvalidInput;
 use App\Services\OrderService;
 use App\Services\OrderStatusService;
 use App\Services\ReturnService;
@@ -229,6 +230,7 @@ class OrderApiController extends BaseApiController
      * PUT /api/v1/orders/{id}/status
      * Gövde: {"status": "Kargoya verildi"}. Kurallar panelle aynıdır (OrderStatusService): KAdmin yalnızca
      * atandığı kırtasiyenin siparişini, Genel Admin hepsini değiştirir; öğrenci 403 alır. İptalde stok geri eklenir.
+     * "Kargoya verildi" için gövdede carrier, tracking_no ve isteğe bağlı estimated_delivery de gelir (OrderStatusService::ship).
      * Oturumla (Bearer token olmadan) gelen isteklerde X-CSRF-Token zorunludur (merkezi CSRF kontrolü).
      */
     public function updateStatus(mixed $id = null): void
@@ -241,8 +243,16 @@ class OrderApiController extends BaseApiController
             $this->error('Sipariş kimliği ve yeni durum (status) gerekli.', 422);
         }
 
+        $shipment = null;
         try {
-            $next = (new OrderStatusService())->changeStatus($this->actor($authUser), $orderId, $status);
+            if ($status === OrderStatus::Shipped->value) {
+                $shipment = (new OrderStatusService())->ship($this->actor($authUser), $orderId, $body);
+                $next = OrderStatus::Shipped;
+            } else {
+                $next = (new OrderStatusService())->changeStatus($this->actor($authUser), $orderId, $status);
+            }
+        } catch (InvalidInput $e) {
+            $this->error($e->getMessage(), 422, $e->fieldErrors);
         } catch (DomainException $e) {
             $code = in_array($e->getCode(), [403, 404, 422], true) ? $e->getCode() : 422;
             $this->error($e->getMessage(), $code);
@@ -251,7 +261,7 @@ class OrderApiController extends BaseApiController
             $this->error('Sipariş durumu güncellenemedi. Lütfen daha sonra tekrar deneyin.', 500);
         }
 
-        $this->success(['id' => $orderId, 'order_status' => $next->value], 'Sipariş durumu "' . $next->value . '" olarak güncellendi.');
+        $this->success(['id' => $orderId, 'order_status' => $next->value] + ($shipment ?? []), 'Sipariş durumu "' . $next->value . '" olarak güncellendi.');
     }
 
     /**
