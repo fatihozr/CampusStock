@@ -84,7 +84,8 @@ final class SupabaseAuthServer implements AuthServer
         return isset($session['access_token']) ? $session : null;
     }
 
-    private static function isRejection(RuntimeException $e): bool
+    /** Supabase isteği "bilgi kabul edilmedi" diye mi reddetti (yanlış şifre, geçersiz token)? Değilse hizmet hatasıdır. */
+    public static function isRejection(RuntimeException $e): bool
     {
         return in_array($e->getCode(), self::REJECTION_CODES, true);
     }
