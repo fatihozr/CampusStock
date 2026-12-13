@@ -57,6 +57,7 @@ Uygulama MVC düzeninde yapılandırılmıştır. Gerçek veri Supabase'te durur
 - PHP 8.2 veya üzeri
 - Supabase bağlantısı için `curl` eklentisi (yoksa PHP akışlarıyla bağlanılır)
 - Proje kökünde `.env` yapılandırma dosyası
+- Testler ve kontrol araçları için [Composer](https://getcomposer.org/) 2. Uygulamayı çalıştırmak için gerekmez: `vendor/` yoksa `index.php` sınıfları kendisi yükler. `composer install` paketleri açmak için PHP'nin `zip` eklentisini (ya da `unzip`/7-Zip) ister. Windows'ta "The zip extension and unzip/7z commands are both missing" hatası alınırsa `php.ini` içinde `extension=zip` satırının başındaki `;` kaldırılır.
 
 ### Yerel başlatma
 
