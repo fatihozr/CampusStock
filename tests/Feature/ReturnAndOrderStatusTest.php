@@ -307,7 +307,7 @@ final class ReturnAndOrderStatusTest extends TestCase
     public function testReturnFormHasTokenAndLabel(): void
     {
         $csrfToken = Csrf::token();
-        $formHtml = self::renderReturnItem(['id' => 10], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], null);
+        $formHtml = self::renderReturnItem(['id' => 10, 'order_status' => 'Teslim edildi'], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], null);
         $this->assertTrue(
             str_contains($formHtml, 'name="_csrf_token" value="' . $csrfToken . '"') &&
             str_contains($formHtml, 'account/orders/10/returns') &&
@@ -319,7 +319,7 @@ final class ReturnAndOrderStatusTest extends TestCase
     #[TestDox('İade talebi açılmış satırda buton yerine iade durumu gösterilir')]
     public function testOpenReturnShowsStatusInsteadOfForm(): void
     {
-        $statusHtml = self::renderReturnItem(['id' => 10], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], 'Talep edildi');
+        $statusHtml = self::renderReturnItem(['id' => 10, 'order_status' => 'Teslim edildi'], ['product_id' => 1, 'product_name' => 'Kalem', 'quantity' => 2, 'line_total' => 370], 'Talep edildi');
         $this->assertTrue(
             str_contains($statusHtml, 'İade: Talep edildi') && !str_contains($statusHtml, 'account/orders/10/returns') && !str_contains($statusHtml, 'İade talebi</summary>')
         );

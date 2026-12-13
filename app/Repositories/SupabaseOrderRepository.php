@@ -180,33 +180,49 @@ final class SupabaseOrderRepository implements OrderRepository
         }, $orders);
     }
 
-    public function findItems(int $orderId): array
+    public function findItems(array $orderIds): array
     {
+        $orderIds = array_values(array_filter($orderIds, static fn (int $id): bool => $id > 0));
+        if ($orderIds === []) {
+            return [];
+        }
         $sb = $this->client();
-        $lines = $sb->select('siparis_detay', ['siparis_id' => 'eq.' . $orderId], false);
+        $lines = $sb->selectIn('siparis_detay', '*', 'siparis_id', $orderIds, 'siparis_id.asc,urun_id.asc');
         $productIds = array_values(array_unique(array_map(static fn (array $d): int => (int)$d['urun_id'], $lines)));
         $products = [];
         foreach ($this->client()->selectIn('urun', 'urun_id,urun_adi,gorsel_url', 'urun_id', $productIds) as $u) {
             $products[(int)$u['urun_id']] = $u;
         }
 
-        return array_map(static function (array $d) use ($products): array {
-            $pid = (int)$d['urun_id'];
-            $qty = (int)($d['adet'] ?? 0);
-            $price = (float)($d['birim_fiyat'] ?? 0);
-            return [
-                'order_id'     => (int)$d['siparis_id'],
-                'product_id'   => $pid,
-                'product_name' => $products[$pid]['urun_adi'] ?? null,
-                'quantity'     => $qty,
-                'unit_price'   => $price,
-                'line_total'   => round($qty * $price, 2),
-                'image_url'    => $products[$pid]['gorsel_url'] ?? '',
-                'rating'       => isset($d['puan']) ? (int)$d['puan'] : null,
-                'comment'      => self::nonEmpty($d['yorum'] ?? null),
-                'reviewed_at'  => $d['yorum_tarihi'] ?? null,
-            ];
-        }, $lines);
+        $items = [];
+        foreach ($lines as $d) {
+            $items[(int)$d['siparis_id']][] = self::itemRow($d, $products);
+        }
+        return $items;
+    }
+
+    /**
+     * @param array<string, mixed>             $d        siparis_detay satırı
+     * @param array<int, array<string, mixed>> $products urun_id => urun satırı
+     * @return array<string, mixed>
+     */
+    private static function itemRow(array $d, array $products): array
+    {
+        $pid = (int)$d['urun_id'];
+        $qty = (int)($d['adet'] ?? 0);
+        $price = (float)($d['birim_fiyat'] ?? 0);
+        return [
+            'order_id'     => (int)$d['siparis_id'],
+            'product_id'   => $pid,
+            'product_name' => $products[$pid]['urun_adi'] ?? null,
+            'quantity'     => $qty,
+            'unit_price'   => $price,
+            'line_total'   => round($qty * $price, 2),
+            'image_url'    => $products[$pid]['gorsel_url'] ?? '',
+            'rating'       => isset($d['puan']) ? (int)$d['puan'] : null,
+            'comment'      => self::nonEmpty($d['yorum'] ?? null),
+            'reviewed_at'  => $d['yorum_tarihi'] ?? null,
+        ];
     }
 
     public function changeStatus(int $id, OrderStatus $next, ?string $managerId): void

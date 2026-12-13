@@ -66,17 +66,11 @@ class AccountController
         unset($_SESSION['orders_flash']);
 
         $orderModel = new Order();
-        $orders = $orderModel->getAll([
+        // Her siparişin içeriği gösterilir; iade ve puan formları yalnızca teslim edilmiş siparişte çıkar (return-item.php).
+        $orders = $orderModel->withItems($orderModel->getAll([
             'student_id' => $user['id'] ?? '',
             'per_page'   => 100,
-        ]);
-        // İade yalnızca teslim edilmiş siparişlerin ürün satırlarından başlatılır
-        foreach ($orders as &$order) {
-            $order['items'] = ($order['order_status'] ?? null) === OrderStatus::Delivered->value
-                ? $orderModel->getOrderItems((int)$order['id'])
-                : [];
-        }
-        unset($order);
+        ]));
 
         view('account.orders', [
             'pageTitle'      => 'Siparişlerim | CampusStock',

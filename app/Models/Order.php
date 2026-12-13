@@ -135,7 +135,19 @@ class Order
 
     public function getOrderItems(int $orderId): array
     {
-        return $this->repository->findItems($orderId);
+        return $this->repository->findItems([$orderId])[$orderId] ?? [];
+    }
+
+    /**
+     * Listedeki her siparişe kalemlerini ekler ("items"); kalemler tek seferde okunur.
+     *
+     * @param list<array<string, mixed>> $orders
+     * @return list<array<string, mixed>>
+     */
+    public function withItems(array $orders): array
+    {
+        $items = $this->repository->findItems(array_map(static fn (array $o): int => (int)($o['id'] ?? 0), $orders));
+        return array_map(static fn (array $o): array => ['items' => $items[(int)($o['id'] ?? 0)] ?? []] + $o, $orders);
     }
 
     /**

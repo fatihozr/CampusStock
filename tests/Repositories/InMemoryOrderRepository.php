@@ -147,7 +147,20 @@ final class InMemoryOrderRepository implements OrderRepository
         }, array_slice($rows, $offset, $limit));
     }
 
-    public function findItems(int $orderId): array
+    public function findItems(array $orderIds): array
+    {
+        $items = [];
+        foreach ($orderIds as $orderId) {
+            $lines = $this->orderLines($orderId);
+            if ($lines !== []) {
+                $items[$orderId] = $lines;
+            }
+        }
+        return $items;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function orderLines(int $orderId): array
     {
         $order = $this->db->orders[$orderId] ?? null;
         if ($order === null) {

@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 238 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 272 test, 852 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 273 test, 853 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -215,6 +215,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 |---|---|---|
 | Başarılı | Gel-Al ve kargo adımları, her durumda | Gel-Al 3, kargo 4 adım; şu anki adım `aria-current="step"` ve "(şu an)" metniyle; teslimde hepsi tamam |
 | Başarılı | Hazırlanan Gel-Al siparişi, kargodaki sipariş | Teslim kodu görünür; kargoda firma, takip no, tahmini teslim |
+| Başarılı | Teslim edilmemiş siparişin içeriği | Ürün, adet ve tutar görünür; iade ve puan formu yalnızca teslim edilmiş siparişte |
 | Kural | Teslim edilmiş Gel-Al siparişi, başka öğrencinin siparişi | Kod gösterilmez; başkasının siparişi ve kodu hiç görünmez |
 | Hatalı veri | Kargo bilgisi girilmemiş kargolu sipariş, `<` içeren takip no | "—"; çıktı kaçışlı |
 | Ekran | İptal edilen sipariş, siparişi olmayan öğrenci | Adım yerine uyarı; boş durum ve mağaza bağlantısı |

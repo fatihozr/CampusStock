@@ -78,6 +78,23 @@ final class StudentOrderTrackingTest extends TestCase
         );
     }
 
+    #[TestDox('Teslim edilmemiş siparişin içeriği (ürün, adet, tutar) görünür; iade ve puan formu yalnızca teslim edilmiş siparişte çıkar')]
+    public function testItemsVisibleBeforeDelivery(): void
+    {
+        $preparing = $this->renderOrdersAs('4');
+        $delivered = $this->renderOrdersAs('3');
+        $productName = $this->data->products[9]['name'];
+
+        $this->assertSame(
+            ['içerik' => true, 'form yok' => true, 'teslimde form' => true],
+            [
+                'içerik'        => str_contains($preparing, e($productName)) && str_contains($preparing, '1 adet') && str_contains($preparing, 'aria-label="SIP-00002 ürünleri"'),
+                'form yok'      => !str_contains($preparing, 'account/orders/2/returns') && !str_contains($preparing, 'account/orders/2/reviews'),
+                'teslimde form' => str_contains($delivered, 'account/orders/1/returns') || str_contains($delivered, 'account/orders/1/reviews'),
+            ]
+        );
+    }
+
     #[TestDox('Kargodaki siparişte firma, takip no ve tahmini teslim; bilgisi girilmemiş kargoda "—"; iptal edilen siparişte uyarı; siparişi olmayana boş durum')]
     public function testShippingCancelledAndEmpty(): void
     {

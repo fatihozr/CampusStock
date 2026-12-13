@@ -60,10 +60,12 @@ interface OrderRepository
     /**
      * Sipariş kalemleri: order_id, product_id, product_name, quantity, unit_price, line_total, image_url,
      * rating (1-5), comment, reviewed_at. Ürün bulunamazsa product_name, değerlendirme yoksa son üçü null olur.
+     * Birden çok siparişin kalemleri tek seferde okunur (sipariş listesinde sipariş başına ayrı istek atılmaz).
      *
-     * @return list<array<string, mixed>>
+     * @param list<int> $orderIds
+     * @return array<int, list<array<string, mixed>>> [sipariş id] => kalemler; kalemi olmayan sipariş anahtarda yoktur
      */
-    public function findItems(int $orderId): array;
+    public function findItems(array $orderIds): array;
 
     /**
      * Durumu değiştirir; iptalde stok geri eklenir, ödeme ve kargo durumu aynı işlemde güncellenir.

@@ -3,19 +3,22 @@
 declare(strict_types=1);
 
 /**
- * Teslim edilmiş bir siparişin tek ürün satırı: iade durumu / iade talebi formu ve puan / yorum (review-form.php).
+ * Siparişin tek ürün satırı: ürün, adet ve tutar her siparişte görünür. Teslim edilmiş siparişte ayrıca iade durumu /
+ * iade talebi formu ve puan / yorum (review-form.php) çıkar.
  *
  * @var array<string, mixed> $order
  * @var array<string, mixed> $item
  * @var string|null          $returnStatus Bu satır için açılmış iadenin durumu; yoksa null
  */
 
+use App\Enums\OrderStatus;
 use App\Helpers\Csrf;
 use App\Services\ReturnService;
 
 $orderId = (int)($order['id'] ?? 0);
 $productId = (int)($item['product_id'] ?? 0);
 $fieldId = 'return-reason-' . $orderId . '-' . $productId;
+$isDelivered = ($order['order_status'] ?? null) === OrderStatus::Delivered->value;
 ?>
 <li class="list-group-item d-flex flex-wrap justify-content-between align-items-start gap-2">
     <div>
@@ -25,9 +28,9 @@ $fieldId = 'return-reason-' . $orderId . '-' . $productId;
             <?= e(number_format((float)($item['line_total'] ?? 0), 2, ',', '.')) ?> ₺
         </small>
     </div>
-    <?php if ($returnStatus !== null): ?>
+    <?php if ($isDelivered && $returnStatus !== null): ?>
         <?php $status = $returnStatus; $statusPrefix = 'İade: '; include dirname(__DIR__, 2) . '/partials/status-badge.php'; ?>
-    <?php else: ?>
+    <?php elseif ($isDelivered): ?>
         <details class="return-request">
             <summary class="btn btn-sm btn-outline-danger">İade talebi</summary>
             <form method="POST" action="<?= e(base_url('account/orders/' . $orderId . '/returns')) ?>" class="mt-2">
@@ -41,7 +44,9 @@ $fieldId = 'return-reason-' . $orderId . '-' . $productId;
             </form>
         </details>
     <?php endif; ?>
-    <div class="w-100">
-        <?php include __DIR__ . '/review-form.php'; ?>
-    </div>
+    <?php if ($isDelivered): ?>
+        <div class="w-100">
+            <?php include __DIR__ . '/review-form.php'; ?>
+        </div>
+    <?php endif; ?>
 </li>
