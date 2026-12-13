@@ -448,21 +448,55 @@
     font-weight: 800;
 }
 
-/* Sepete eklemeden önce adet seçimi: − adet + ve "Sepete ekle" yan yana */
+/* Sepete eklemeden önce adet seçimi: − adet + ve "Sepete ekle". Kontrol kendi genişliğine bakar
+   (container query): yer varsa ikisi yan yana, dar kartta seçici üstte, düğme altta, ikisi de tam
+   genişlikte. Böylece kart hangi ekran genişliğinde daralırsa daralsın düğme taşmaz. */
+.shop-card-cart {
+    container-type: inline-size;
+}
+
 .shop-add-form {
     display: flex;
-    align-items: center;
+    align-items: stretch;
     gap: .5rem;
 }
 
 .shop-add-form .js-stock-add {
     flex: 1 1 auto;
+    min-height: 2.6rem;
     white-space: nowrap;
 }
 
 .shop-qty-picker {
     flex: 0 0 auto;
+    justify-content: space-between;
     padding: .15rem;
+}
+
+/* Telefonda dokunma hedefi 44 px (style.css .btn kuralıyla aynı); seçici de düğmeyle aynı boyda. */
+@media (max-width: 767.98px) {
+    .shop-add-form .js-stock-add {
+        min-height: 44px;
+    }
+
+    .shop-qty-picker {
+        padding: 0;
+    }
+
+    .shop-qty-picker .shop-qty-btn {
+        width: 42px;
+        height: 42px;
+    }
+}
+
+@container (max-width: 279.98px) {
+    .shop-add-form {
+        flex-direction: column;
+    }
+
+    .shop-qty-picker .shop-qty-input {
+        flex: 1 1 auto;
+    }
 }
 
 .shop-qty-picker .shop-qty-btn {

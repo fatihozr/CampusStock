@@ -211,6 +211,9 @@ final class ShopViewTest extends TestCase
         $this->assertMatchesRegularExpression('#</a>\s*</h3>.*?data-card-cart="1:2"[^>]*>.*?name="store_id" value="2"#s', $html);
         $this->assertMatchesRegularExpression('#\.shop-product-card \.shop-card-cart \{\s*position: relative;\s*z-index: 2;#', self::source('public/assets/css/shop.css'));
         $this->assertStringContainsString('.shop-product-link:focus-visible::after', self::source('public/assets/css/shop.css'));
+        // Dar kartta adet seçici ve "Sepete ekle" alt alta dizilir, düğme kartın dışına taşmaz.
+        $this->assertMatchesRegularExpression('#\.shop-card-cart \{\s*container-type: inline-size;#', self::source('public/assets/css/shop.css'));
+        $this->assertMatchesRegularExpression('#@container \(max-width: [0-9.]+px\) \{\s*\.shop-add-form \{\s*flex-direction: column;#', self::source('public/assets/css/shop.css'));
         $this->assertStringContainsString('Kampüsündeki ürünler', $html);
 
         // Ürün detayı ve shop.js'teki metinler de "en düşük" ve "karşılaştır" demez

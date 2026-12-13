@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 212 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 229 test, 778 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 229 test, 780 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -133,6 +133,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 - Ürün detayında satıcı satırından 2 adet eklendi; kalan seçim sınırı stoğa göre 2 oldu.
 - Menü 260 px genişlikte, 12 px köşeli, düğmenin 8 px altında; açık düğme "Mağaza" ile aynı açık yeşil; satır hover'ı açık yeşil, "Çıkış yap" hover'ı açık kırmızı.
 - 375 px'te yatay kaydırma yok; konsolda JS hatası yok.
+- Adet seçici ve "Sepete ekle" 320–1920 px arasında 14 genişlikte ölçüldü: kart dar kaldığında (içerik 280 px altı) seçici üstte, düğme altta tam genişlikte; hiçbir genişlikte taşma yok. Telefonda düğme ve seçici 44 px.
 
 
 ## Testlerin kapsamadıkları
