@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 244 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 294 test, 974 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 298 test, 994 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -208,6 +208,16 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | `404`, `403` |
 | API | `PUT /api/v1/orders/{id}/status` kargo alanlarıyla / takip no olmadan / dizi firma ve 31 karakterli takip no | `200` ve kargo bilgisi / `422` `errors.tracking_no` / `422` `errors.carrier`, `errors.tracking_no` (Validator) |
 | Ekran | Sipariş detayı | Etiketli, CSRF'li kargo formu; durum listesinde "Kargoya verildi" yok; hatalı gönderimde değer ve alan hatası (kaçışlı); kargodan sonra firma ve takip no görünür, form kalkar |
+
+## Kargolu siparişte teslimat adresi (`tests/Feature/ShippingAddressTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Öğrenci kargolu sipariş verir, sipariş okunur | `shipping_address` öğrencinin profilindeki sokak, mahalle, ilçe, il ve posta koduyla gelir; `student_phone` dolu |
+| Kural | Gel-Al siparişi | `shipping_address` `null`; detayda telefon ve adres satırı yok |
+| Ekran | Kargolu sipariş detayı | "Telefon" satırında `tel:` bağlantısı, "Teslimat adresi" satırında adres; eksik telefon ve adreste "—" |
+| Güvenlik | Adreste `<script>`, telefonda `<b>` | Kaçışlı basılır (`&lt;script&gt;`) |
+| Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | Siparişi yönetemez (`canManageStore` false); detay sayfası "Sipariş bulunamadı" der |
 
 ## Öğrencinin sipariş takibi (`tests/Feature/StudentOrderTrackingTest.php`)
 

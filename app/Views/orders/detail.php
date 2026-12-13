@@ -89,6 +89,36 @@ include dirname(__DIR__) . '/partials/header.php';
                                 <?php endif; ?>
                             </dd>
                             <?php if ($delivery === \App\Enums\DeliveryType::Shipping): ?>
+                                <?php
+                                // Kargolu siparişte kırtasiye paketi gönderebilmek için öğrencinin telefonunu ve adresini görür.
+                                $address = is_array($order['shipping_address'] ?? null) ? $order['shipping_address'] : [];
+                                $region = implode(' / ', array_filter([$address['district'] ?? null, $address['city'] ?? null]));
+                                $addressLines = array_filter([
+                                    $address['street'] ?? null,
+                                    $address['neighborhood'] ?? null,
+                                    trim($region . ' ' . ($address['zip_code'] ?? '')),
+                                ]);
+                                ?>
+                                <dt class="col-5 text-muted fw-normal">Telefon</dt>
+                                <dd class="col-7">
+                                    <?php if (!empty($order['student_phone'])): ?>
+                                        <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string)$order['student_phone'])) ?>"><?= e($order['student_phone']) ?></a>
+                                    <?php else: ?>
+                                        —
+                                    <?php endif; ?>
+                                </dd>
+                                <dt class="col-5 text-muted fw-normal">Teslimat adresi</dt>
+                                <dd class="col-7">
+                                    <?php if ($addressLines === []): ?>
+                                        —
+                                    <?php else: ?>
+                                        <address class="mb-0">
+                                            <?php foreach ($addressLines as $line): ?>
+                                                <span class="d-block"><?= e($line) ?></span>
+                                            <?php endforeach; ?>
+                                        </address>
+                                    <?php endif; ?>
+                                </dd>
                                 <dt class="col-5 text-muted fw-normal">Kargo</dt>
                                 <dd class="col-7">
                                     <?= e($order['carrier'] ?? '—') ?>
