@@ -8,8 +8,9 @@ use App\Config\App;
 use RuntimeException;
 
 /**
- * Gel-Al teslim kodu: CS-0012-7K3P. Baştaki sayı sipariş kimliğidir; sondaki 4 karakter
- * sipariş kimliğinin .env'deki APP_KEY ile alınmış HMAC imzasıdır. Kod veritabanında tutulmaz,
+ * Gel-Al teslim kodu: CS-0012-7K3P-M4QX. Baştaki sayı sipariş kimliğidir; sondaki 8 karakter (4+4)
+ * sipariş kimliğinin .env'deki APP_KEY ile alınmış HMAC imzasıdır. 8 karakter 32 harflik alfabede
+ * yaklaşık 10^12 olasılıktır: deneme yanılmayla bulunamaz. Kod veritabanında tutulmaz,
  * her seferinde yeniden hesaplanır. İmzayı yalnızca sunucu bilir; bu yüzden sipariş numarasını
  * bilen biri kodu tahmin edemez. APP_KEY değişirse eski kodlar geçersiz olur.
  */
@@ -20,7 +21,7 @@ final class PickupCode
 
     /** Karışabilen karakterler (0/O, 1/I) yok: kod kasada sesli okunabilir. */
     private const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    private const SIGNATURE_LENGTH = 4;
+    private const SIGNATURE_LENGTH = 8;
 
     /** @return list<string> eksikse ['APP_KEY'], ayar yeterliyse boş liste */
     public static function missingSettings(): array
@@ -30,24 +31,25 @@ final class PickupCode
 
     public static function for(int $orderId): string
     {
-        return 'CS-' . str_pad((string)$orderId, 4, '0', STR_PAD_LEFT) . '-' . self::signature($orderId);
+        $signature = self::signature($orderId);
+        return 'CS-' . str_pad((string)$orderId, 4, '0', STR_PAD_LEFT) . '-' . substr($signature, 0, 4) . '-' . substr($signature, 4);
     }
 
     /**
      * Kodun ait olduğu sipariş kimliği; biçim veya imza yanlışsa null.
-     * Küçük harf ve baştaki/sondaki boşluk kabul edilir (cs-0012-7k3p).
+     * Küçük harf, baştaki/sondaki boşluk ve imzanın ortasındaki tirenin yazılmaması kabul edilir (cs-0012-7k3pm4qx).
      */
     public static function orderIdFrom(string $code): ?int
     {
         $normalized = strtoupper(trim($code));
-        if (preg_match('/^CS-(\d{1,10})-([A-Z0-9]{' . self::SIGNATURE_LENGTH . '})$/', $normalized, $m) !== 1) {
+        if (preg_match('/^CS-(\d{1,10})-([A-Z0-9]{4})-?([A-Z0-9]{4})$/', $normalized, $m) !== 1) {
             return null;
         }
         $orderId = (int)$m[1];
         if ($orderId <= 0) {
             return null;
         }
-        return hash_equals(self::signature($orderId), $m[2]) ? $orderId : null;
+        return hash_equals(self::signature($orderId), $m[2] . $m[3]) ? $orderId : null;
     }
 
     private static function signature(int $orderId): string

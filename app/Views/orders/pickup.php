@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Gel-Al teslimi (OrderController::pickup). Öğrenci kasada teslim kodunu söyler; kırtasiye kodu girer,
- * siparişin ürünlerini ve öğrenciyi görür, "Teslim et" ile siparişi kapatır.
+ * siparişin ürünlerini ve öğrenciyi görür, "Teslim et" ile siparişi kapatır. Kod adrese yazılmaz: arama da teslim de POST'tur.
  *
  * @var string                    $code
  * @var array<string, mixed>|null $order
@@ -30,12 +30,13 @@ include dirname(__DIR__) . '/partials/header.php';
             include dirname(__DIR__) . '/partials/flash.php';
             ?>
 
-            <form method="GET" action="<?= e(base_url('orders/pickup')) ?>" class="card border-0 shadow-sm p-3 mb-4" role="search">
+            <form method="POST" action="<?= e(base_url('orders/pickup/find')) ?>" class="card border-0 shadow-sm p-3 mb-4" role="search">
+                <?= Csrf::field() ?>
                 <label for="pickup-code" class="form-label fw-semibold">Teslim kodu</label>
                 <div class="d-flex flex-wrap gap-2">
                     <input type="text" id="pickup-code" name="code" class="form-control font-monospace text-uppercase pickup-code-input<?= $lookupError !== null ? ' is-invalid' : '' ?>"
-                           value="<?= e($code) ?>" placeholder="CS-0012-7K3P" required autocomplete="off" autocapitalize="characters" spellcheck="false"
-                           maxlength="<?= OrderStatusService::PICKUP_CODE_MAX_LENGTH ?>" pattern="\s*[Cc][Ss]-\d{1,10}-[A-Za-z0-9]{4}\s*"
+                           value="<?= e($code) ?>" placeholder="CS-0012-7K3P-M4QX" required autocomplete="off" autocapitalize="characters" spellcheck="false"
+                           maxlength="<?= OrderStatusService::PICKUP_CODE_MAX_LENGTH ?>" pattern="\s*[Cc][Ss]-\d{1,10}-[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}\s*"
                            aria-describedby="pickup-code-help<?= $lookupError !== null ? ' pickup-code-error' : '' ?>">
                     <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>Bul</button>
                 </div>

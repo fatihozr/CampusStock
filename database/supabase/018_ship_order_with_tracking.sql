@@ -11,8 +11,9 @@
 --      - tahmini teslim boş olabilir; doluysa bugünden (İstanbul) önce ve 60 günden sonra olamaz.
 --    Firma listesi uygulamadadır (App\Enums\ShippingCarrier); veritabanı yalnızca boş olmamasını denetler.
 -- 2. campusstock_update_order_status (013'ün yerine): "Kargoya verildi" ancak kargo firması ve takip
---    numarası yazılmışsa yapılabilir. Böylece durum fonksiyonu doğrudan çağrılsa da bilgisiz kargo
---    olmaz. Geri kalan her şey 013 ile aynıdır.
+--    numarası yazılmışsa yapılabilir; kargolu sipariş "Kargoya verildi" olmadan "Teslim edildi" yapılamaz
+--    (önceden Hazırlanıyor → Teslim edildi kargo bilgisi hiç girilmeden yapılabiliyordu). Böylece durum
+--    fonksiyonu doğrudan çağrılsa da bilgisiz kargo olmaz. Geri kalan her şey 013 ile aynıdır.
 --
 -- Mevcut kayıtlara dokunulmaz. Betik tekrar çalıştırılabilir.
 begin;
@@ -88,6 +89,10 @@ begin
            and nullif(btrim(takip_no), '') is not null
     ) then
         raise exception 'Kargo firması ve takip numarası girilmeden sipariş kargoya verilemez.';
+    end if;
+    -- 018: kargolu sipariş kargoya verilmeden teslim edilmez.
+    if p_yeni_durum = 'Teslim edildi' and v_kargolu and v_durum <> 'Kargoya verildi' then
+        raise exception 'Kargolu sipariş önce kargoya verilir, sonra teslim edilir.';
     end if;
 
     if p_yeni_durum = 'İptal edildi' then

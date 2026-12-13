@@ -17,7 +17,8 @@ use Tests\TestCase;
 
 /**
  * Gel-Al teslim kodu: imzalı kod (PickupCode), kodla sipariş bulma ve teslim (OrderStatusService),
- * panel sayfası (/orders/pickup) ve API (GET /api/v1/orders/pickup/{code}, POST /api/v1/orders/verify-pickup).
+ * panel sayfası (/orders/pickup, /orders/pickup/find) ve API (POST /api/v1/orders/pickup/lookup, POST /api/v1/orders/verify-pickup).
+ * Kod hiçbir zaman adreste taşınmaz.
  * Tohum veride 2 numaralı sipariş 1 numaralı kırtasiyenin Gel-Al siparişidir ve "Hazırlanıyor"dadır.
  */
 final class PickupDeliveryTest extends TestCase
@@ -69,7 +70,7 @@ final class PickupDeliveryTest extends TestCase
         }
     }
 
-    #[TestDox('Teslim kodu: CS-0012-XXXX biçiminde, imzası APP_KEY ile; küçük harf ve boşluk kabul, eski CS-0012 ve yanlış imza reddedilir')]
+    #[TestDox('Teslim kodu: CS-0012-XXXX-XXXX biçiminde, 8 karakterlik imzası APP_KEY ile; küçük harf, boşluk ve ortadaki tiresiz yazım kabul; eski kısa kod ve yanlış imza reddedilir')]
     public function testCodeFormatAndSignature(): void
     {
         $code = PickupCode::for(12);
@@ -82,14 +83,16 @@ final class PickupDeliveryTest extends TestCase
         $wrongSignature = substr($code, 0, -1) . (str_ends_with($code, 'A') ? 'B' : 'A');
 
         $this->assertSame(
-            [true, 12, 12, null, null, null, null, true, ['APP_KEY'], []],
+            [true, 12, 12, 12, null, null, null, null, null, true, ['APP_KEY'], []],
             [
-                preg_match('/^CS-0012-[A-HJ-NP-Z2-9]{4}$/', $code) === 1,
+                preg_match('/^CS-0012-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/', $code) === 1,
                 PickupCode::orderIdFrom($code),
                 PickupCode::orderIdFrom('  ' . strtolower($code) . ' '),
+                PickupCode::orderIdFrom(substr($code, 0, 12) . substr($code, 13)),
                 PickupCode::orderIdFrom('CS-0012'),
+                PickupCode::orderIdFrom(substr($code, 0, 12)),
                 PickupCode::orderIdFrom($wrongSignature),
-                PickupCode::orderIdFrom('CS-0000-' . substr($code, -4)),
+                PickupCode::orderIdFrom('CS-0000-' . substr($code, -9)),
                 PickupCode::orderIdFrom(''),
                 $codeWithOtherKey !== $code,
                 $missing,
@@ -162,40 +165,49 @@ final class PickupDeliveryTest extends TestCase
         );
     }
 
-    #[TestDox('Teslim kodu sayfası: kodla sipariş ve "Teslim et" formu (CSRF, gizli kod); yanlış kodda alan hatası; kodsuz boş durum')]
+    #[TestDox('Teslim kodu sayfası: arama POST ile (kod adrese yazılmaz); kodla sipariş ve "Teslim et" formu; yanlış kodda alan hatası; teslim hatası sayfayı kodla yeniden çizer; kodsuz boş durum')]
     public function testPickupPage(): void
     {
         Auth::login(self::API_USERS['kadmin']);
-        $render = function (array $query): string {
-            $_GET = $query;
+        $render = function (string $method, array $post = []): string {
+            $_POST = $post;
             ob_start();
             try {
-                (new OrderController())->pickup();
+                (new OrderController())->$method();
             } finally {
-                $_GET = [];
+                $_POST = [];
             }
             return (string)ob_get_clean();
         };
         $code = PickupCode::for(2);
-        $found = $render(['code' => $code]);
-        $wrong = $render(['code' => 'CS-0002-<b>']);
-        $empty = $render([]);
+        $found = $render('findPickup', ['code' => $code]);
+        $wrong = $render('findPickup', ['code' => 'CS-0002-<b>']);
+        $blank = $render('findPickup', []);
+        $_GET = ['code' => $code];
+        $empty = $render('pickup');
+        $_GET = [];
+        Auth::logout();
+        Auth::login(['id' => '7', 'email' => 'baska@kampus.test', 'role_slug' => 'kadmin', 'store_ids' => [2]]);
+        $failed = $render('deliverPickup', ['code' => $code]);
         Auth::logout();
 
         $this->assertSame(
-            ['bulundu' => true, 'form' => true, 'yanlış' => true, 'kaçış' => true, 'boş' => true],
+            ['arama' => true, 'bulundu' => true, 'form' => true, 'yanlış' => true, 'kaçış' => true, 'kodsuz' => true, 'boş' => true, 'teslim hatası' => true],
             [
+                'arama'   => str_contains($empty, '<form method="POST" action="' . base_url('orders/pickup/find') . '"') && !str_contains($empty, 'method="GET"'),
                 'bulundu' => str_contains($found, 'SIP-00002') && str_contains($found, '<label for="pickup-code"'),
                 'form'    => str_contains($found, 'action="' . base_url('orders/pickup') . '" data-confirm=')
                     && str_contains($found, 'name="_csrf_token"') && str_contains($found, '<input type="hidden" name="code" value="' . $code . '">'),
                 'yanlış'  => str_contains($wrong, 'is-invalid') && str_contains($wrong, 'Bu teslim koduna ait bir Gel-Al siparişi bulunamadı.') && !str_contains($wrong, 'Teslim et</button>'),
                 'kaçış'   => !str_contains($wrong, 'CS-0002-<b>') && str_contains($wrong, 'CS-0002-&lt;b&gt;'),
-                'boş'     => str_contains($empty, 'Kod bekleniyor') && !str_contains($empty, 'is-invalid'),
+                'kodsuz'  => str_contains($blank, 'is-invalid') && str_contains($blank, 'Teslim kodunu girin'),
+                'boş'     => str_contains($empty, 'Kod bekleniyor') && !str_contains($empty, 'is-invalid') && !str_contains($empty, 'SIP-00002'),
+                'teslim hatası' => str_contains($failed, 'value="' . $code . '"') && str_contains($failed, 'bulunamadı') && self::statusOf(2) === 'Hazırlanıyor',
             ]
         );
     }
 
-    #[TestDox('API: kodla bulma 200/404, verify-pickup teslim eder (200), kodsuz 422, öğrenci 403, oturumsuz 401; yönetici listesinde kod yok')]
+    #[TestDox('API: kodla bulma (POST lookup) 200/404/422, verify-pickup teslim eder (200), kodsuz 422, öğrenci 403, oturumsuz 401; yönetici listesinde kod yok')]
     public function testApi(): void
     {
         $code = PickupCode::for(2);
@@ -206,20 +218,21 @@ final class PickupDeliveryTest extends TestCase
         [, $studentList] = self::api('index');
         Auth::logout();
         Auth::login(self::API_USERS['kadmin']);
-        [$findStatus, $findBody] = self::api('findPickup', $code);
-        [$wrongStatus] = self::api('findPickup', 'CS-0002-AAAA');
+        [$findStatus, $findBody] = self::api('findPickup', null, ['pickup_code' => $code]);
+        [$wrongStatus] = self::api('findPickup', null, ['pickup_code' => 'CS-0002-AAAA-AAAA']);
+        [$arrayStatus] = self::api('findPickup', null, ['pickup_code' => [$code]]);
         [, $managerList] = self::api('index');
         [$missingStatus, $missingBody] = self::api('verifyPickup', null, []);
         [$deliverStatus, $deliverBody] = self::api('verifyPickup', null, ['pickup_code' => $code]);
         Auth::logout();
 
         $this->assertSame(
-            [401, 403, true, 200, 2, 404, false, 422, 'pickup_code', 200, 'Teslim edildi', 'Teslim edildi'],
+            [401, 403, true, 200, 2, 404, 422, false, 422, 'pickup_code', 200, 'Teslim edildi', 'Teslim edildi'],
             [
                 $anonStatus, $studentStatus,
                 ($studentList['data'][0]['pickup_code'] ?? null) === $code,
                 $findStatus, $findBody['data']['id'] ?? null,
-                $wrongStatus,
+                $wrongStatus, $arrayStatus,
                 array_key_exists('pickup_code', $managerList['data'][0] ?? []),
                 $missingStatus, array_key_first($missingBody['errors'] ?? []),
                 $deliverStatus, $deliverBody['data']['order_status'] ?? null,
@@ -228,14 +241,16 @@ final class PickupDeliveryTest extends TestCase
         );
     }
 
-    #[TestDox('Rotalar ve açılış: /orders/pickup GET ve POST, API uçları var; APP_KEY eksikse uygulama açılmaz')]
+    #[TestDox('Rotalar ve açılış: /orders/pickup GET ve POST, /orders/pickup/find POST, API uçları POST; kodu adreste taşıyan rota yok; APP_KEY eksikse uygulama açılmaz')]
     public function testRoutesAndBootCheck(): void
     {
         $routes = self::routeKeys();
         $index = self::source('index.php');
         $this->assertTrue(
             in_array('GET /orders/pickup', $routes, true) && in_array('POST /orders/pickup', $routes, true) &&
-            in_array('GET /api/v1/orders/pickup/{code}', $routes, true) && in_array('POST /api/v1/orders/verify-pickup', $routes, true) &&
+            in_array('POST /orders/pickup/find', $routes, true) &&
+            in_array('POST /api/v1/orders/pickup/lookup', $routes, true) && in_array('POST /api/v1/orders/verify-pickup', $routes, true) &&
+            !in_array('GET /api/v1/orders/pickup/{code}', $routes, true) &&
             str_contains($index, 'PickupCode::missingSettings()') &&
             str_contains(self::source('.env.example'), "\nAPP_KEY=")
         );

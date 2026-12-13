@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Enums\DeliveryType;
 use App\Enums\OrderStatus;
 use App\Enums\ShippingCarrier;
 use App\Helpers\Actor;
@@ -61,26 +60,16 @@ final class OrderController
             $this->flash('danger', 'Sipariş bulunamadı.', '/orders');
         }
 
-        $current = OrderStatus::tryFrom((string)($order['order_status'] ?? ''));
-        $isPickup = ($order['delivery_type'] ?? null) !== DeliveryType::Shipping->value;
-        // Gel-Al siparişi bu formdan değil teslim koduyla teslim edilir; kargolu sipariş de kargo formuyla
-        // kargoya verilir (OrderStatusService).
-        $nextStatuses = array_values(array_filter(
-            $current?->allowedNext() ?? [],
-            static fn (OrderStatus $next): bool => !($isPickup && $next === OrderStatus::Delivered) && $next !== OrderStatus::Shipped
-        ));
         $shipForm = $_SESSION['ship_form'] ?? null;
         unset($_SESSION['ship_form']);
-        view('orders.detail', [
+        // Hangi geçişin formdan, hangisinin teslim kodu veya kargo formuyla yapıldığı OrderStatusService'tedir.
+        view('orders.detail', (new OrderStatusService())->panelOptions($order) + [
             'pageTitle'    => 'Sipariş ' . ($order['order_no'] ?? ''),
             'order'        => $order,
-            'nextStatuses' => $nextStatuses,
-            'awaitsPickup' => $isPickup && ($current?->canTransitionTo(OrderStatus::Delivered) ?? false),
-            'canShip'      => !$isPickup && ($current?->canTransitionTo(OrderStatus::Shipped) ?? false),
             'carriers'     => ShippingCarrier::cases(),
             'shipInput'    => is_array($shipForm) ? ($shipForm['input'] ?? []) : [],
             'shipErrors'   => is_array($shipForm) ? ($shipForm['errors'] ?? []) : [],
-            'statusKnown'  => $current !== null,
+            'statusKnown'  => OrderStatus::tryFrom((string)($order['order_status'] ?? '')) !== null,
             'canWrite'     => $actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null),
         ]);
     }
@@ -121,11 +110,15 @@ final class OrderController
         }
         $orderId = (int)$_POST['id'];
         $back = '/orders/detail?id=' . $orderId;
-        $input = [
-            'carrier'            => is_string($_POST['carrier'] ?? null) ? $_POST['carrier'] : '',
-            'tracking_no'        => is_string($_POST['tracking_no'] ?? null) ? mb_substr($_POST['tracking_no'], 0, 60) : '',
-            'estimated_delivery' => is_string($_POST['estimated_delivery'] ?? null) ? mb_substr($_POST['estimated_delivery'], 0, 20) : '',
-        ];
+        $input = [];
+        foreach (array_keys(OrderStatusService::SHIPMENT_RULES) as $key) {
+            $input[$key] = is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+        }
+        $check = Validator::make($_POST, OrderStatusService::SHIPMENT_RULES, OrderStatusService::SHIPMENT_LABELS);
+        if ($check->fails()) {
+            $_SESSION['ship_form'] = ['input' => array_map(static fn (string $v): string => mb_substr($v, 0, 60), $input), 'errors' => $check->errors()];
+            $this->flash('danger', 'Formdaki işaretli alanları düzeltin.', $back . '#ship-form');
+        }
 
         try {
             $shipment = (new OrderStatusService())->ship($actor, $orderId, $input);
@@ -142,40 +135,20 @@ final class OrderController
     }
 
     /**
-     * GET /orders/pickup: kasada öğrencinin söylediği teslim koduyla Gel-Al siparişini bulur.
-     * Kod yoksa yalnızca form; kod yanlışsa veya başka kırtasiyenin siparişiyse "bulunamadı".
+     * GET /orders/pickup: teslim kodu formu. Kod adrese hiç yazılmaz (tarayıcı geçmişi ve sunucu logları);
+     * arama da teslim de POST'tur.
      */
     public function pickup(): void
     {
-        $actor = Actor::fromAuth();
-        if ($actor === null) {
-            redirect('/login');
-        }
-        $code = is_string($_GET['code'] ?? null) ? trim($_GET['code']) : '';
-        $order = null;
-        $error = null;
-        if ($code !== '') {
-            try {
-                $order = (new OrderStatusService())->findPickup($actor, $code);
-            } catch (DomainException $e) {
-                $error = $e->getMessage();
-            }
-        }
-
-        $current = $order !== null ? OrderStatus::tryFrom((string)($order['order_status'] ?? '')) : null;
         $flashSuccess = $_SESSION['flash_success'] ?? null;
-        $flashError = $_SESSION['flash_error'] ?? null;
-        unset($_SESSION['flash_success'], $_SESSION['flash_error']);
+        unset($_SESSION['flash_success']);
+        $this->renderPickup('', false, null, is_string($flashSuccess) ? $flashSuccess : null);
+    }
 
-        view('orders.pickup', [
-            'pageTitle'    => 'Teslim kodu',
-            'code'         => $code,
-            'order'        => $order,
-            'lookupError'  => $error,
-            'canDeliver'   => $current?->canTransitionTo(OrderStatus::Delivered) ?? false,
-            'flashSuccess' => $flashSuccess,
-            'flashError'   => $flashError,
-        ]);
+    /** POST /orders/pickup/find: kasada öğrencinin söylediği koda ait Gel-Al siparişini gösterir. */
+    public function findPickup(): void
+    {
+        $this->renderPickup(self::postedCode(), true);
     }
 
     /** POST /orders/pickup: koddaki Gel-Al siparişini "Teslim edildi" yapar. */
@@ -185,19 +158,57 @@ final class OrderController
         if ($actor === null) {
             redirect('/login');
         }
-        $code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
+        $code = self::postedCode();
 
         try {
             $order = (new OrderStatusService())->deliverPickup($actor, $code);
             $_SESSION['flash_success'] = ($order['order_no'] ?? 'Sipariş') . ' teslim edildi.';
             redirect('/orders/pickup');
         } catch (DomainException $e) {
-            $_SESSION['flash_error'] = $e->getMessage();
+            $error = $e->getMessage();
         } catch (Throwable $e) {
             error_log('Gel-Al siparişi teslim edilemedi: ' . $e->getMessage());
-            $_SESSION['flash_error'] = 'Sipariş teslim edilemedi. Lütfen daha sonra tekrar deneyin.';
+            $error = 'Sipariş teslim edilemedi. Lütfen daha sonra tekrar deneyin.';
         }
-        redirect('/orders/pickup' . ($code !== '' && mb_strlen($code) <= OrderStatusService::PICKUP_CODE_MAX_LENGTH ? '?code=' . rawurlencode($code) : ''));
+        // Hata: yönlendirmeden aynı sayfa kodla yeniden çizilir (kod adrese yazılmaz).
+        $this->renderPickup($code, true, $error);
+    }
+
+    /** Formdan gelen teslim kodu; metin değilse ya da uzunsa boş (servis "kodu girin" der). */
+    private static function postedCode(): string
+    {
+        $v = Validator::make(['code' => $_POST['code'] ?? null], ['code' => 'max:' . OrderStatusService::PICKUP_CODE_MAX_LENGTH], ['code' => 'Teslim kodu']);
+        return $v->fails() ? '' : trim((string)($_POST['code'] ?? ''));
+    }
+
+    private function renderPickup(string $code, bool $searched, ?string $flashError = null, ?string $flashSuccess = null): void
+    {
+        $actor = Actor::fromAuth();
+        if ($actor === null) {
+            redirect('/login');
+        }
+        $order = null;
+        $lookupError = null;
+        if ($code !== '') {
+            try {
+                $order = (new OrderStatusService())->findPickup($actor, $code);
+            } catch (DomainException $e) {
+                $lookupError = $e->getMessage();
+            }
+        } elseif ($searched) {
+            $lookupError = 'Teslim kodunu girin (en fazla ' . OrderStatusService::PICKUP_CODE_MAX_LENGTH . ' karakter).';
+        }
+
+        $current = $order !== null ? OrderStatus::tryFrom((string)($order['order_status'] ?? '')) : null;
+        view('orders.pickup', [
+            'pageTitle'    => 'Teslim kodu',
+            'code'         => $code,
+            'order'        => $order,
+            'lookupError'  => $lookupError,
+            'canDeliver'   => $current?->canTransitionTo(OrderStatus::Delivered) ?? false,
+            'flashSuccess' => $flashSuccess,
+            'flashError'   => $flashError,
+        ]);
     }
 
     private function resolveStoreId(): ?int

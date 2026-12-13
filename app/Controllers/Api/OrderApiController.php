@@ -183,15 +183,17 @@ class OrderApiController extends BaseApiController
     }
 
     /**
-     * GET /api/v1/orders/pickup/{code}
-     * Teslim koduna ait Gel-Al siparişi. KAdmin yalnızca atandığı kırtasiyenin siparişini bulur;
-     * kod yanlışsa veya sipariş başka kırtasiyenin ise 404.
+     * POST /api/v1/orders/pickup/lookup
+     * Gövde: {"pickup_code": "CS-0012-7K3P-M4QX"}. Teslim koduna ait Gel-Al siparişini döndürür, durum değiştirmez.
+     * Kod adreste (URL) taşınmaz; sunucu loglarına ve geçmişe düşmesin diye gövdede gelir.
+     * KAdmin yalnızca atandığı kırtasiyenin siparişini bulur; kod yanlışsa veya sipariş başka kırtasiyenin ise 404.
      */
-    public function findPickup(mixed $code = null): void
+    public function findPickup(): void
     {
         $authUser = $this->requireRoleUser(['admin', 'kadmin']);
+        $code = $this->pickupCodeFromBody();
         try {
-            $order = (new OrderStatusService())->findPickup($this->actor($authUser), is_string($code) ? $code : '');
+            $order = (new OrderStatusService())->findPickup($this->actor($authUser), $code);
         } catch (DomainException $e) {
             $this->error($e->getMessage(), in_array($e->getCode(), [403, 404, 422], true) ? $e->getCode() : 422);
         }
@@ -200,16 +202,13 @@ class OrderApiController extends BaseApiController
 
     /**
      * POST /api/v1/orders/verify-pickup
-     * Gövde: {"pickup_code": "CS-0012-7K3P"}. Kodu doğrular ve Gel-Al siparişini "Teslim edildi" yapar.
+     * Gövde: {"pickup_code": "CS-0012-7K3P-M4QX"}. Kodu doğrular ve Gel-Al siparişini "Teslim edildi" yapar.
      * Oturumla (Bearer token olmadan) gelen isteklerde X-CSRF-Token zorunludur.
      */
     public function verifyPickup(): void
     {
         $authUser = $this->requireRoleUser(['admin', 'kadmin']);
-        $code = $this->getJsonBody()['pickup_code'] ?? null;
-        if (!is_string($code) || trim($code) === '') {
-            $this->error('Teslim kodu (pickup_code) gerekli.', 422, ['pickup_code' => 'Teslim kodunu girin.']);
-        }
+        $code = $this->pickupCodeFromBody();
 
         try {
             $order = (new OrderStatusService())->deliverPickup($this->actor($authUser), $code);
@@ -224,6 +223,21 @@ class OrderApiController extends BaseApiController
             ['id' => (int)$order['id'], 'order_no' => $order['order_no'] ?? null, 'order_status' => OrderStatus::Delivered->value],
             ($order['order_no'] ?? 'Sipariş') . ' teslim edildi.'
         );
+    }
+
+    /** Gövdedeki pickup_code; yoksa, metin değilse veya uzunsa 422. */
+    private function pickupCodeFromBody(): string
+    {
+        $body = $this->getJsonBody();
+        $v = Validator::make(
+            ['pickup_code' => $body['pickup_code'] ?? null],
+            ['pickup_code' => 'required|max:' . OrderStatusService::PICKUP_CODE_MAX_LENGTH],
+            ['pickup_code' => 'Teslim kodu']
+        );
+        if ($v->fails() || !is_string($body['pickup_code'])) {
+            $this->error('Teslim kodu (pickup_code) gerekli.', 422, $v->fails() ? $v->errors() : ['pickup_code' => 'Teslim kodunu girin.']);
+        }
+        return trim($body['pickup_code']);
     }
 
     /**
@@ -246,6 +260,10 @@ class OrderApiController extends BaseApiController
         $shipment = null;
         try {
             if ($status === OrderStatus::Shipped->value) {
+                $check = Validator::make($body, OrderStatusService::SHIPMENT_RULES, OrderStatusService::SHIPMENT_LABELS);
+                if ($check->fails()) {
+                    throw new InvalidInput($check->errors());
+                }
                 $shipment = (new OrderStatusService())->ship($this->actor($authUser), $orderId, $body);
                 $next = OrderStatus::Shipped;
             } else {
@@ -266,7 +284,7 @@ class OrderApiController extends BaseApiController
 
     /**
      * Teslim kodu öğrencinin teslim alırken söylediği kanıttır; yöneticiye dönmez, yoksa kasada
-     * sormadan girilebilirdi. Kırtasiye kodu yalnızca öğrenciden duyar (GET .../pickup/{code}).
+     * sormadan girilebilirdi. Kırtasiye kodu yalnızca öğrenciden duyar (POST .../pickup/lookup).
      *
      * @param array<string, mixed> $order
      * @return array<string, mixed>

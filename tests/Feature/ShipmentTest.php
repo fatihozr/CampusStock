@@ -112,13 +112,14 @@ final class ShipmentTest extends TestCase
         );
     }
 
-    #[TestDox('Kural: durum formu kargoya veremez; Gel-Al, zaten kargodaki sipariş 422; başka kırtasiye 404; öğrenci 403; depo da bilgisiz kargoyu reddeder')]
+    #[TestDox('Kural: durum formu kargoya veremez, kargolu siparişi kargodan önce teslim edemez; Gel-Al, zaten kargodaki sipariş 422; başka kırtasiye 404; öğrenci 403; depo da reddeder')]
     public function testShipmentRules(): void
     {
         $service = new OrderStatusService();
         $input = ['carrier' => 'PTT Kargo', 'tracking_no' => 'PTT-55555'];
         $rejectedBeforeShipping =
             self::expectDomainError(fn () => $service->changeStatus($this->kadmin, 2, 'Kargoya verildi'), 422, 'Sipariş kargo firması ve takip numarasıyla kargoya verilir.') &&
+            self::expectDomainError(fn () => $service->changeStatus($this->kadmin, 2, 'Teslim edildi'), 422, 'Kargolu sipariş önce kargoya verilir, sonra teslim edilir.') &&
             self::expectDomainError(fn () => $service->ship(new Actor('7', 'kadmin', [2]), 2, $input), 404) &&
             self::expectDomainError(fn () => $service->ship(new Actor('4', 'uye'), 2, $input), 403) &&
             $this->data->orders[2]['order_status'] === 'Hazırlanıyor';
@@ -126,6 +127,8 @@ final class ShipmentTest extends TestCase
         // 1 numaralı sipariş Gel-Al'dır; kargoya verilebilecek duruma getirilir ki yalnızca Gel-Al kuralı denensin.
         $this->data->orders[1]['order_status'] = 'Hazırlanıyor';
 
+        $shipAgainRejected = self::expectDomainError(fn () => $service->ship($this->kadmin, 2, $input), 422, 'Sipariş durumu "Kargoya verildi" iken "Kargoya verildi" yapılamaz.');
+        $deliveredAfterShipping = $service->changeStatus($this->kadmin, 2, 'Teslim edildi') === OrderStatus::Delivered;
         $repositoryRejects = false;
         $this->data->orders[3] = ['id' => 3, 'tracking_no' => null, 'shipping_fee' => 49.9] + $this->data->orders[2];
         $this->data->orders[3]['order_status'] = 'Hazırlanıyor';
@@ -136,10 +139,10 @@ final class ShipmentTest extends TestCase
         }
 
         $this->assertTrue(
-            $rejectedBeforeShipping &&
-            self::expectDomainError(fn () => $service->ship($this->kadmin, 2, $input), 422, 'Sipariş durumu "Kargoya verildi" iken "Kargoya verildi" yapılamaz.') &&
-            self::expectDomainError(fn () => $service->ship($this->kadmin, 1, $input), 422, 'Gel-Al siparişi kargoya verilemez.') &&
-            $repositoryRejects
+            $rejectedBeforeShipping && $shipAgainRejected &&
+            // Alanlar boş olsa da önce siparişin kargoya verilemeyeceği söylenir (alan hatası değil).
+            self::expectDomainError(fn () => $service->ship($this->kadmin, 1, []), 422, 'Gel-Al siparişi kargoya verilemez.') &&
+            $repositoryRejects && $deliveredAfterShipping
         );
     }
 
@@ -151,6 +154,7 @@ final class ShipmentTest extends TestCase
             str_contains($sql, 'create or replace function public.campusstock_ship_order(') &&
             str_contains($sql, "return public.campusstock_update_order_status(p_siparis_id, 'Kargoya verildi', p_yonetici_id);") &&
             str_contains($sql, "raise exception 'Kargo firması ve takip numarası girilmeden sipariş kargoya verilemez.';") &&
+            str_contains($sql, "if p_yeni_durum = 'Teslim edildi' and v_kargolu and v_durum <> 'Kargoya verildi' then") &&
             str_contains($sql, "'^[A-Z0-9-]{5,30}$'") && str_contains($sql, 'v_bugun + 60') &&
             str_contains($sql, 'perform public.campusstock_assert_kadmin_store(p_yonetici_id, v_kirtasiye_id);') &&
             str_contains($sql, 'grant execute on function public.campusstock_ship_order(bigint, text, text, date, uuid) to service_role;') &&
@@ -160,7 +164,7 @@ final class ShipmentTest extends TestCase
         );
     }
 
-    #[TestDox('Sipariş detayı: kargo formu etiketli ve CSRF\'li; durum listesinde "Kargoya verildi" yok; hatalı gönderimde değerler ve alan hataları; kargodan sonra firma ve takip no görünür')]
+    #[TestDox('Sipariş detayı: kargo formu etiketli ve CSRF\'li; durum listesinde "Kargoya verildi" ve (kargodan önce) "Teslim edildi" yok; hatalı gönderimde değerler ve alan hataları; kargodan sonra firma ve takip no görünür')]
     public function testDetailPage(): void
     {
         $before = $this->renderDetail();
@@ -174,7 +178,7 @@ final class ShipmentTest extends TestCase
             [
                 'form'      => str_contains($before, 'action="' . base_url('orders/ship') . '"') && str_contains($before, 'name="_csrf_token"'),
                 'etiketler' => str_contains($before, '<label for="ship-carrier"') && str_contains($before, '<label for="ship-tracking"') && str_contains($before, '<label for="ship-estimated"'),
-                'liste'     => !str_contains($before, '<option value="Kargoya verildi">') && str_contains($before, '<option value="Teslim edildi">'),
+                'liste'     => !str_contains($before, '<option value="Kargoya verildi">') && !str_contains($before, '<option value="Teslim edildi">') && str_contains($before, '<option value="İptal edildi">'),
                 'hata'      => str_contains($withErrors, 'id="ship-tracking_no-error"') && str_contains($withErrors, '<option value="MNG Kargo" selected>'),
                 'kaçış'     => !str_contains($withErrors, 'value="<b>x"') && str_contains($withErrors, '&lt;b&gt;x'),
                 'sonra'     => str_contains($after, 'Sürat Kargo') && str_contains($after, 'SR-777777') && !str_contains($after, 'id="ship-form"'),
@@ -183,7 +187,7 @@ final class ShipmentTest extends TestCase
         );
     }
 
-    #[TestDox('API: PUT .../status "Kargoya verildi" kargo alanlarıyla 200 ve bilgiyi döner; alan eksikse 422 ve alan hataları')]
+    #[TestDox('API: PUT .../status "Kargoya verildi" kargo alanlarıyla 200 ve bilgiyi döner; alan eksikse, dizi ya da uzunsa 422 ve alan hataları (Validator)')]
     public function testApi(): void
     {
         $call = function (array $body): array {
@@ -205,12 +209,13 @@ final class ShipmentTest extends TestCase
         };
         Auth::login(self::KADMIN);
         [$badStatus, $badBody] = $call(['status' => 'Kargoya verildi', 'carrier' => 'Aras Kargo']);
+        [$arrayStatus, $arrayBody] = $call(['status' => 'Kargoya verildi', 'carrier' => ['Aras Kargo'], 'tracking_no' => str_repeat('A', 31)]);
         [$okStatus, $okBody] = $call(['status' => 'Kargoya verildi', 'carrier' => 'Aras Kargo', 'tracking_no' => 'ar-998877']);
         Auth::logout();
 
         $this->assertSame(
-            [422, ['tracking_no'], 200, 'Kargoya verildi', 'AR-998877', 'Aras Kargo'],
-            [$badStatus, array_keys($badBody['errors'] ?? []), $okStatus, $okBody['data']['order_status'] ?? null, $okBody['data']['tracking_no'] ?? null, $okBody['data']['carrier'] ?? null]
+            [422, ['tracking_no'], 422, ['carrier', 'tracking_no'], 200, 'Kargoya verildi', 'AR-998877', 'Aras Kargo'],
+            [$badStatus, array_keys($badBody['errors'] ?? []), $arrayStatus, array_keys($arrayBody['errors'] ?? []), $okStatus, $okBody['data']['order_status'] ?? null, $okBody['data']['tracking_no'] ?? null, $okBody['data']['carrier'] ?? null]
         );
     }
 }

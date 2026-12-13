@@ -176,6 +176,9 @@ final class InMemoryOrderRepository implements OrderRepository
         if ($next === OrderStatus::Shipped && ($order['tracking_no'] ?? null) === null) {
             throw new RuntimeException('Kargo firması ve takip numarası girilmeden sipariş kargoya verilemez.');
         }
+        if ($next === OrderStatus::Delivered && $order['shipping_fee'] !== null && $order['order_status'] !== OrderStatus::Shipped->value) {
+            throw new RuntimeException('Kargolu sipariş önce kargoya verilir, sonra teslim edilir.');
+        }
 
         if ($next === OrderStatus::Cancelled) {
             foreach ($order['items'] as $line) {

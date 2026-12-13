@@ -31,6 +31,10 @@ final class OrderStatusService
     /** Tahmini teslim en fazla bu kadar gün sonrası olabilir (018 ile aynı). */
     public const MAX_DELIVERY_DAYS = 60;
 
+    /** Kargo formunun ilk denetimi (Validator, controller'da): tür ve uzunluk. Biçim ve liste kuralı validateShipment'tadır. */
+    public const SHIPMENT_RULES = ['carrier' => 'required|max:30', 'tracking_no' => 'required|max:30', 'estimated_delivery' => 'max:10'];
+    public const SHIPMENT_LABELS = ['carrier' => 'Kargo firması', 'tracking_no' => 'Takip numarası', 'estimated_delivery' => 'Tahmini teslim'];
+
     private ?Order $orders;
 
     public function __construct(?Order $orders = null)
@@ -50,14 +54,51 @@ final class OrderStatusService
         if (!$order || !$actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null)) {
             throw new DomainException('Sipariş bulunamadı.', 404);
         }
-        if ($next === OrderStatus::Delivered && self::isPickup($order)) {
-            throw new DomainException('Gel-Al siparişi öğrencinin teslim koduyla teslim edilir (Siparişler > Teslim kodu).', 422);
-        }
-        if ($next === OrderStatus::Shipped && !self::isPickup($order)) {
-            throw new DomainException('Sipariş kargo firması ve takip numarasıyla kargoya verilir.', 422);
+        $reason = self::statusFormRejection($order, $next);
+        if ($reason !== null) {
+            throw new DomainException($reason, 422);
         }
 
         return $this->transition($actor, $order, $next);
+    }
+
+    /**
+     * Sipariş detayındaki seçenekler: durum formunda sunulacak geçişler, Gel-Al siparişi teslim kodunu mu
+     * bekliyor, kargolu sipariş kargoya verilebilir mi. Kurallar changeStatus ve ship ile aynıdır.
+     *
+     * @param array<string, mixed> $order
+     * @return array{nextStatuses: list<OrderStatus>, awaitsPickup: bool, canShip: bool}
+     */
+    public function panelOptions(array $order): array
+    {
+        $current = OrderStatus::tryFrom((string)($order['order_status'] ?? ''));
+        $allowed = $current?->allowedNext() ?? [];
+        return [
+            'nextStatuses' => array_values(array_filter($allowed, static fn (OrderStatus $next): bool => self::statusFormRejection($order, $next) === null)),
+            'awaitsPickup' => self::isPickup($order) && in_array(OrderStatus::Delivered, $allowed, true),
+            'canShip'      => !self::isPickup($order) && in_array(OrderStatus::Shipped, $allowed, true),
+        ];
+    }
+
+    /**
+     * Durum formundan (ve PUT .../status'tan) yapılamayan geçişin nedeni; yapılabiliyorsa null.
+     * Gel-Al teslimi koda, kargoya verme kargo bilgisine bağlıdır; kargolu sipariş kargoya verilmeden
+     * teslim edilemez (018 aynı kuralı veritabanında uygular).
+     *
+     * @param array<string, mixed> $order
+     */
+    private static function statusFormRejection(array $order, OrderStatus $next): ?string
+    {
+        $pickup = self::isPickup($order);
+        return match (true) {
+            $next === OrderStatus::Delivered && $pickup
+                => 'Gel-Al siparişi öğrencinin teslim koduyla teslim edilir (Siparişler > Teslim kodu).',
+            $next === OrderStatus::Shipped && !$pickup
+                => 'Sipariş kargo firması ve takip numarasıyla kargoya verilir.',
+            $next === OrderStatus::Delivered && ($order['order_status'] ?? null) !== OrderStatus::Shipped->value
+                => 'Kargolu sipariş önce kargoya verilir, sonra teslim edilir.',
+            default => null,
+        };
     }
 
     /**
@@ -71,13 +112,13 @@ final class OrderStatusService
     public function ship(Actor $actor, int $orderId, array $input): array
     {
         $this->requirePermission($actor);
-        $shipment = self::validateShipment($input);
-
         $order = $orderId > 0 ? $this->orders()->findById($orderId) : null;
         if (!$order || !$actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null)) {
             throw new DomainException('Sipariş bulunamadı.', 404);
         }
+        // Önce siparişin kargoya verilebilir olduğu, sonra alanlar: Gel-Al siparişine alan hatası dönmez.
         $this->assertTransition($order, OrderStatus::Shipped);
+        $shipment = self::validateShipment($input);
 
         $this->orders()->ship($orderId, $shipment['carrier'], $shipment['tracking_no'], $shipment['estimated_delivery'], $actor->managerIdForRpc());
         return $shipment;
