@@ -39,8 +39,8 @@ class DashboardController
     }
 
     /**
-     * Kırtasiye karşılaştırması (?month=YYYY-MM&university_id=); geçersiz süzgeçte bu ayın
-     * bütün kırtasiyeleri uyarıyla gösterilir.
+     * Kırtasiye karşılaştırması (?month=YYYY-MM&university_id=); geçersiz alan atılır (ay yerine
+     * bu ay, üniversite yerine hepsi), doğru olan alan korunur ve uyarı gösterilir.
      *
      * @return array{comparison: array<string, mixed>, comparisonErrors: array<string, string>}
      */
@@ -51,7 +51,13 @@ class DashboardController
         try {
             return ['comparison' => $service->storeComparison($month, $universityId), 'comparisonErrors' => []];
         } catch (InvalidFilter $e) {
-            return ['comparison' => $service->storeComparison(null, null), 'comparisonErrors' => $e->fieldErrors];
+            return [
+                'comparison'       => $service->storeComparison(
+                    isset($e->fieldErrors['month']) ? null : $month,
+                    isset($e->fieldErrors['university_id']) ? null : $universityId
+                ),
+                'comparisonErrors' => $e->fieldErrors,
+            ];
         }
     }
 

@@ -83,6 +83,30 @@ final class StoreComparisonTest extends TestCase
         $this->assertSame([], $service->storeComparison(null, '4')['rows']);
     }
 
+    #[TestDox('Pano: geçersiz ay atılır ama seçilen üniversite korunur ve uyarı gösterilir')]
+    public function testInvalidMonthKeepsUniversity(): void
+    {
+        Auth::login(['id' => '1', 'email' => 'admin@kampus.test', 'role_slug' => 'admin']);
+        $_GET = ['month' => '2026-13', 'university_id' => '2'];
+        ob_start();
+        try {
+            (new \App\Controllers\DashboardController())->index();
+        } finally {
+            $html = (string)ob_get_clean();
+            $_GET = [];
+            Auth::logout();
+        }
+
+        $this->assertSame(
+            [true, true, true],
+            [
+                str_contains($html, 'Süzgeç uygulanmadı.'),
+                str_contains($html, 'id="comparison-month" name="month" value="' . date('Y-m') . '"'),
+                str_contains($html, '<option value="2" selected>'),
+            ]
+        );
+    }
+
     #[TestDox('Pano: karşılaştırma tablosu, etiketli süzgeç ve grafik çizilir; hatalı süzgeçte uyarı, boş üniversitede boş durum')]
     public function testDashboardRendersComparison(): void
     {

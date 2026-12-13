@@ -19,6 +19,18 @@ final class InMemoryReturnRepository implements ReturnRepository
     {
     }
 
+    public function pendingCountsByStore(): array
+    {
+        $counts = [];
+        foreach ($this->db->returns as $r) {
+            $storeId = $this->db->orders[$r['order_id']]['store_id'] ?? null;
+            if ($r['status'] === ReturnStatus::Requested->value && $storeId !== null) {
+                $counts[$storeId] = ($counts[$storeId] ?? 0) + 1;
+            }
+        }
+        return $counts;
+    }
+
     public function findAll(?int $storeId = null): array
     {
         $rows = [];

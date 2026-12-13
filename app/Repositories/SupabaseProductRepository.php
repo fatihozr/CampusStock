@@ -126,15 +126,17 @@ final class SupabaseProductRepository implements ProductRepository
             return [];
         }
 
-        $query = $this->stockQuery('urun_id,kirtasiye_id,fiyat,mevcut_miktar', null);
-        $query['kirtasiye_id'] = 'in.(' . implode(',', $storeIds) . ')';
-
-        return array_map(fn (array $row): array => [
+        // selectIn kimlikleri URL sınırını aşmayacak parçalara böler ve her parçayı sayfalayarak okur;
+        // parçalar ayrı sıralandığı için sonuç yeniden ürün ve kırtasiyeye göre sıralanır.
+        $rows = array_map(fn (array $row): array => [
             'product_id' => (int)$row['urun_id'],
             'store_id'   => (int)$row['kirtasiye_id'],
             'price'      => (float)$row['fiyat'],
             'quantity'   => max(0, (int)$row['mevcut_miktar']),
-        ], $this->client()->selectAllPages('stok', $query));
+        ], $this->client()->selectIn('stok', 'urun_id,kirtasiye_id,fiyat,mevcut_miktar', 'kirtasiye_id', $storeIds, 'urun_id.asc,kirtasiye_id.asc'));
+        usort($rows, static fn (array $a, array $b): int => [$a['product_id'], $a['store_id']] <=> [$b['product_id'], $b['store_id']]);
+
+        return $rows;
     }
 
     public function inventoryValue(?int $storeId = null): float

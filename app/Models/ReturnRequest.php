@@ -29,6 +29,12 @@ class ReturnRequest
         );
     }
 
+    /** @return array<int, int> kırtasiye kimliği => yanıt bekleyen iade sayısı */
+    public function pendingCountsByStore(): array
+    {
+        return $this->repository->pendingCountsByStore();
+    }
+
     /** @return array{id:int, order_id:int, product_id:int, store_id:int|null, status:string|null}|null */
     public function findById(int $id): ?array
     {

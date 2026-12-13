@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\OrderStatus;
-use App\Enums\ReturnStatus;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\OrderSummary;
@@ -74,12 +73,7 @@ final class DashboardService
             }
         }
         $orderTotals = $this->orderSummary->getMonthlyTotalsByStore($month);
-        $pendingReturns = [];
-        foreach ($this->returns->getAll() as $return) {
-            if (($return['status'] ?? null) === ReturnStatus::Requested->value && isset($return['store_id'])) {
-                $pendingReturns[(int)$return['store_id']] = ($pendingReturns[(int)$return['store_id']] ?? 0) + 1;
-            }
-        }
+        $pendingReturns = $this->returns->pendingCountsByStore();
 
         $rows = [];
         foreach ($stores as $store) {
