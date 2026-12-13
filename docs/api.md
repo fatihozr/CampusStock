@@ -338,10 +338,11 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
   "district": "Merkez",
   "neighborhood": "Kampüs Mahallesi",
   "street": "Cumhuriyet Üniversitesi Yerleşkesi",
-  "zipcode": "58140"
+  "zipcode": "58140",
+  "privacy_consent": true
 }
 ```
-- **Kurallar:** Tüm alanlar zorunludur. Parola 8–72 karakter, en az bir harf ve bir rakam. Telefon `05XX XXX XX XX` (boşluk ve `+90` kabul edilir, `05XXXXXXXXX` olarak saklanır). Posta kodu 5 hane. Üniversite listede olmalıdır.
+- **Kurallar:** Tüm alanlar zorunludur. `privacy_consent` aydınlatma metninin (`GET /kvkk`) okunduğunun onayıdır; `true`, `1`, `"1"`, `"on"` veya `"true"` olmalıdır, değilse `422` ve `errors.privacy_consent` döner (2026-12-13; onay veritabanına yazılmaz). Parola 8–72 karakter, en az bir harf ve bir rakam. Telefon `05XX XXX XX XX` (boşluk ve `+90` kabul edilir, `05XXXXXXXXX` olarak saklanır). Posta kodu 5 hane. Üniversite listede olmalıdır.
 - **201:** Hesap oluşturulur, oturum açılmaz.
 ```json
 { "success": true, "message": "Hesabınız oluşturuldu, giriş yapabilirsiniz.", "data": { "id": "<uuid>", "email": "ali.kaya@itu.edu.tr", "first_name": "Ali" } }
@@ -901,6 +902,8 @@ async function submitCampusOrder(storeId, cartItems) {
 ## 🗑️ 13. Kaldırılan Web Adresleri
 
 **Değişen web adresi (2026-12-12):** `GET /` artık girişe veya panele yönlendirmez; herkese açık ana sayfayı (`HomeController::index`) **200** ile döndürür. Oturum açmış kullanıcı sayfada başlangıç sayfasının bağlantısını görür (öğrenci "Mağazaya git", yönetici "Panele git"). `/api/v1` uçlarında değişiklik yok.
+
+**Yeni web adresi (2026-12-13):** `GET /kvkk` kişisel verilerin işlenmesine ilişkin aydınlatma metnini (`HomeController::privacy`) herkese açık olarak **200** ile döndürür. Kayıt formundaki zorunlu onay kutusu ve ana sayfanın alt bilgisi buraya bağlanır. Kayıt ucunun yeni zorunlu alanı `privacy_consent` için bkz. 7.2.
 
 **Değişen web adresleri (2026-12-13), öğrencinin panosu kaldırıldı:**
 

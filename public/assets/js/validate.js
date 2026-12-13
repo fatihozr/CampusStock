@@ -113,7 +113,10 @@ export function formDogrulayici(form, tanimlar, ozet) {
         const kurallar = tanim.kurallar.split("|");
         // Parola ve parola tekrarı (same:) kırpılmaz; sunucudaki Validator ile aynı
         const hamKalsin = kurallar.includes("password") || kurallar.some((k) => k.startsWith("same:"));
-        const deger = hamKalsin ? alan.value : alan.value.trim();
+        // Onay kutusunun değeri işaretliyse "1", değilse boştur (required: "... zorunludur")
+        const deger = alan.type === "checkbox"
+            ? (alan.checked ? "1" : "")
+            : (hamKalsin ? alan.value : alan.value.trim());
 
         if (deger === "") {
             return kurallar.includes("required") ? `${tanim.etiket} zorunludur.` : null;
@@ -146,7 +149,7 @@ export function formDogrulayici(form, tanimlar, ozet) {
             alan.classList.remove("is-invalid");
             alan.removeAttribute("aria-invalid");
             // Doldurulmuş ve geçerli alanda yeşil onay (UI 9.1)
-            alan.classList.toggle("is-valid", alan.value.trim() !== "");
+            alan.classList.toggle("is-valid", alan.type === "checkbox" ? alan.checked : alan.value.trim() !== "");
             if (hata) {
                 hata.textContent = "";
                 hata.hidden = true;

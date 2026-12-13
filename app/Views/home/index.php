@@ -158,7 +158,10 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
 <footer class="home-alt">
     <div class="container">
         <span>CampusStock — kampüs kırtasiyeleri için sipariş ve stok platformu</span>
-        <a href="<?= e(base_url('login')) ?>">Giriş</a>
+        <span class="d-inline-flex gap-3">
+            <a href="<?= e(base_url('kvkk')) ?>">Aydınlatma metni</a>
+            <a href="<?= e(base_url('login')) ?>">Giriş</a>
+        </span>
     </div>
 </footer>
 <?php include dirname(__DIR__) . '/partials/scripts.php'; ?>

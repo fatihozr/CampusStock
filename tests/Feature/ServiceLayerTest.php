@@ -122,7 +122,7 @@ final class ServiceLayerTest extends TestCase
             'first_name' => 'Deniz', 'last_name' => 'Kaya', 'email' => 'deniz@kampus.test',
             'password' => 'abc12345', 'password_confirmation' => 'abc12345', 'phone' => '05321234568',
             'university_id' => '1', 'city' => 'Ankara', 'district' => 'Çankaya',
-            'neighborhood' => 'Merkez', 'street' => 'Bir sokak', 'zipcode' => '06100',
+            'neighborhood' => 'Merkez', 'street' => 'Bir sokak', 'zipcode' => '06100', 'privacy_consent' => '1',
         ];
         $rejection = static function (array $input): ?RegistrationRejected {
             try {

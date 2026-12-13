@@ -244,6 +244,22 @@
     color: var(--auth-hata);
 }
 
+/* KVKK onay kutusu: dokunma alanı büyük, bağlantı metinle aynı satırda kırılabilir */
+.kayit-onay {
+    margin-bottom: 1.25rem;
+}
+
+.kayit-onay .form-check-input {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.125rem;
+}
+
+.kayit-onay .form-check-label {
+    padding-left: 0.375rem;
+    overflow-wrap: anywhere;
+}
+
 .kayit-gonder {
     min-height: 48px;
     border: 0;

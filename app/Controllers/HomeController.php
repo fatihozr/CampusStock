@@ -44,4 +44,16 @@ final class HomeController
             'loadError'       => $loadError,
         ]);
     }
+
+    /** GET /kvkk: kişisel verilerin işlenmesine ilişkin aydınlatma metni; kayıt formu buraya bağlanır. */
+    public function privacy(): void
+    {
+        view('home.kvkk', [
+            'pageTitle'       => 'Aydınlatma metni | CampusStock',
+            'pageDescription' => 'CampusStock\'un hangi kişisel verileri hangi amaçla işlediğini ve KVKK kapsamındaki haklarınızı açıklar.',
+            'isLoggedIn'      => Auth::check(),
+            'homePath'        => Auth::homePath(),
+            'homeLabel'       => Auth::hasRole('uye') ? 'Mağazaya git' : 'Panele git',
+        ]);
+    }
 }
