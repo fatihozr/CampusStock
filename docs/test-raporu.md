@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 244 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 288 test, 934 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 294 test, 974 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -249,13 +249,16 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Hatalı durum | Aynı e-posta ve IP'den 6. deneme | İlk 5 geçer; 6. en eski deneme pencereden çıkana kadar bekletilir ve sayılmaz; süre dolunca açılır |
 | Kural | E-postayı büyük harf ve boşlukla yazmak | Aynı sayaç; sınır atlatılamaz |
 | Kural | Başka IP, başka e-posta | Kilitten etkilenmez |
-| Başarılı | Doğru şifre | Sayaç silinir; dosya adı SHA-256, içinde e-posta yok |
-| Kural | İstemci IP'si | Varsayılan `REMOTE_ADDR`; `TRUST_PROXY` açıkken `True-Client-IP`, sonra `CF-Connecting-IP`; `X-Forwarded-For` hiç okunmaz; geçersiz değerde `REMOTE_ADDR` |
+| Başarılı | Doğru şifre | Sayaç kilit altında boşaltılır; dosya adı SHA-256, içinde e-posta yok |
+| Kural | İstemci IP'si | Varsayılan `REMOTE_ADDR`; `TRUST_PROXY` açıkken yalnızca `CF-Connecting-IP`; `True-Client-IP` ve `X-Forwarded-For` okunmaz; geçersiz değerde `REMOTE_ADDR` |
 | Hatalı durum | Supabase'e ulaşılamıyor (5 kez) | Deneme geri alınır, kilit oluşmaz; web girişi istisnayı "şu anda yapılamıyor" diye gösterir |
+| Kural | Hangi hata geri alınır | Şifrenin denetlenmediği hatalar: bağlantı, 408, Supabase'in kendi 429'u ve 5xx; diğer 4xx sayılır; sarılmış istisnada asıl kod belirler |
+| Kural | Aynı anahtarda iki istek, biri geri alınır | Yalnızca geri alan isteğin denemesi silinir, diğeri sayılır |
 | Hatalı durum | Sayaç klasörü yazılamıyor | Giriş engellenmez, durum loglanır (500 yok) |
 | Kural | Süresi geçmiş sayaç dosyaları | Silinir; API'de bozuk e-posta dosya açmaz |
 | API | Web ve API girişi | İkisi de şifreyi Supabase'e göndermeden önce sınırı sorar; API `429` ve `Retry-After` |
 | Elle | `php -S` ile var olmayan hesaba 6 kez `POST /api/v1/auth/login` | 5 kez `401`, 6.'da `429` ve `Retry-After: 899` |
+| Elle | Her istekte farklı `True-Client-IP` gönderilerek 6 deneme; bozuk e-posta | Sahte başlık işe yaramaz, 6.'da `429`; bozuk e-posta `422` ve sayaç açılmaz |
 
 ## Aydınlatma metni ve kayıt onayı (`tests/Feature/PrivacyNoticeTest.php`)
 
@@ -304,3 +307,6 @@ Bazı düzenle/sil adımlarında HTML'den kayıt kimliği çıkarılamadığı i
 - CSP'nin tarayıcıda hiçbir dosyayı engellemediği her sayfa türünde (ana sayfa, kayıt, mağaza, Siparişlerim, Chart.js panosu) konsoldan bir kez daha bakılmalıdır.
 - 375 px genişlik ve klavyeyle kullanım bu aşamada ağırlıklı olarak statik tarandı; telefonda son bir geçiş önerilir.
 - Büyük katalogda mağaza ve panel ürün listesi sayfalanmıyor (yol haritasında bilinen sınır).
+- Giriş sınırının bilinen iki sınırı (code-review, bilerek bırakıldı):
+  - Disk dolarsa sayaç dosyası yazılamaz; sınır o anahtar için sıfırdan saymaya başlar ve durum loglanır (fail-open). Disk dolduğunda zaten uygulamanın geri kalanı da çalışmaz.
+  - `TRUST_PROXY=true` iken IP `CF-Connecting-IP` başlığından okunur. Sunucuya Cloudflare'i atlayarak doğrudan ulaşılabiliyorsa bu başlık sahte gönderilebilir. Bu yüzden ayar yalnızca Cloudflare arkasında açılır (Render). Daha sıkı çözüm, `REMOTE_ADDR`'ın Cloudflare IP aralıklarında olduğunu denetlemektir.

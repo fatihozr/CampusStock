@@ -98,7 +98,7 @@ final class SupabaseUserRepository implements UserRepository
             $auth = $this->client()->authSignInWithPassword($email, $password);
         } catch (\RuntimeException $e) {
             // 400/401/422...: e-posta veya şifre yanlış. Diğerleri (5xx, bağlantı) hizmet hatasıdır ve yukarı gider.
-            if (in_array($e->getCode(), SupabaseAuthServer::REJECTION_CODES, true)) {
+            if (SupabaseAuthServer::isRejection($e)) {
                 return null;
             }
             throw $e;

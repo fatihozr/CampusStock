@@ -48,7 +48,8 @@ $secure = filter_var(\App\Config\App::get('SESSION_SECURE', false), FILTER_VALID
 // Sayfa adresleri APP_URL'den üretildiği için CSP'de APP_URL kökeni de sitenin kendisi sayılır.
 \App\Helpers\SecurityHeaders::send(
     $secure,
-    \App\Helpers\SecurityHeaders::originOf((string)\App\Config\App::get('APP_URL', ''))
+    \App\Helpers\SecurityHeaders::originOf((string)\App\Config\App::get('APP_URL', '')),
+    \App\Helpers\SecurityHeaders::originOf((string)\App\Config\App::get('SUPABASE_URL', ''))
 );
 
 // Uygulama yalnızca Supabase ile çalışır; ayar eksikse açılmaz (yerel mod yok).

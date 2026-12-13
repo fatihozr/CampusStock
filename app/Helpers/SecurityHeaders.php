@@ -38,11 +38,12 @@ final class SecurityHeaders
     }
 
     /**
-     * Gönderilecek başlıklar. $appOrigin APP_URL'nin kökenidir (ör. http://localhost:8000); boş olabilir.
+     * Gönderilecek başlıklar. $appOrigin APP_URL'nin, $storageOrigin SUPABASE_URL'nin kökenidir; boş olabilir.
+     * Supabase kökeni img-src'ye ayrıca yazılır: yerel Supabase http üzerinden çalışabilir.
      *
      * @return array<string, string>
      */
-    public static function headers(bool $https, string $appOrigin = ''): array
+    public static function headers(bool $https, string $appOrigin = '', string $storageOrigin = ''): array
     {
         $self = trim("'self' " . $appOrigin);
 
@@ -51,7 +52,7 @@ final class SecurityHeaders
             "script-src $self 'nonce-" . self::nonce() . "' " . self::CDN,
             "style-src $self 'unsafe-inline' " . self::CDN . ' ' . self::FONT_CSS,
             "font-src $self " . self::CDN . ' ' . self::FONT_FILES,
-            "img-src $self data: https:",
+            trim("img-src $self data: https: " . $storageOrigin),
             "connect-src " . $self,
             "object-src 'none'",
             "base-uri 'self'",
@@ -86,12 +87,12 @@ final class SecurityHeaders
         return isset($parts['port']) ? $origin . ':' . $parts['port'] : $origin;
     }
 
-    public static function send(bool $https, string $appOrigin = ''): void
+    public static function send(bool $https, string $appOrigin = '', string $storageOrigin = ''): void
     {
         if (headers_sent()) {
             return;
         }
-        foreach (self::headers($https, $appOrigin) as $name => $value) {
+        foreach (self::headers($https, $appOrigin, $storageOrigin) as $name => $value) {
             header($name . ': ' . $value);
         }
     }

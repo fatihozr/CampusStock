@@ -54,6 +54,11 @@ final class SecurityHeadersTest extends TestCase
         $csp = SecurityHeaders::headers(false)['Content-Security-Policy'];
         $this->assertStringContainsString("img-src 'self' data: https:;", $csp);
         $this->assertStringNotContainsString('http:', str_replace('https:', '', $csp));
+
+        // Yerel Supabase http üzerinden çalışabilir: SUPABASE_URL kökeni img-src'ye ayrıca eklenir.
+        $local = SecurityHeaders::headers(false, '', SecurityHeaders::originOf('http://127.0.0.1:54321/rest/v1/'))['Content-Security-Policy'];
+        $this->assertStringContainsString("img-src 'self' data: https: http://127.0.0.1:54321;", $local);
+        $this->assertStringContainsString('SUPABASE_URL', self::source('index.php'));
     }
 
     #[TestDox('HSTS yalnızca HTTPS bağlantıda gönderilir; diğer temel başlıklar her zaman vardır')]

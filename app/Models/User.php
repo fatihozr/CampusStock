@@ -27,6 +27,13 @@ class User
         $this->repository = $repository ?? Repositories::users();
     }
 
+    /**
+     * E-posta ve şifreyle giriş: profil döner; e-posta biçimi bozuk ya da bilgiler yanlışsa null.
+     *
+     * @return array<string, mixed>|null
+     * @throws RuntimeException Supabase Auth'a ulaşılamadı veya yanıt vermedi (yanlış şifre değildir;
+     *                          önceki istisna asıl kodu taşır, bkz. LoginThrottle::isServiceOutage)
+     */
     public function authenticate(string $email, string $password): ?array
     {
         $email = trim($email);

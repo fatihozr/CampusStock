@@ -84,9 +84,12 @@ class AuthController
 
         try {
             $user = $this->userModel->authenticate($identifier, $password);
-        } catch (RuntimeException) {
-            // Supabase'e ulaşılamadı: şifre denenemedi, deneme geri alınır (ayrıntı User'da loglandı).
-            $throttle->release($identifier, $clientIp);
+        } catch (RuntimeException $e) {
+            // Supabase şifreyi hiç denetlemediyse (bağlantı, zaman aşımı, kendi 429 sınırı, 5xx) deneme
+            // geri alınır; yanlış bilgi (diğer 4xx) zaten null döner. Ayrıntı User'da loglandı.
+            if (LoginThrottle::isServiceOutage($e)) {
+                $throttle->release($identifier, $clientIp);
+            }
             $_SESSION['flash_error'] = 'Giriş şu anda yapılamıyor. Lütfen biraz sonra tekrar deneyin.';
             redirect('/login');
         }

@@ -152,7 +152,7 @@ classDiagram
         +nonce()$ string
         +headers(bool https, string imageOrigin)$ array
         +originOf(string url)$ string
-        +send(bool https, string imageOrigin)$ void
+        +send(bool https, string appOrigin, string storageOrigin)$ void
     }
 
     class LoginThrottle {
@@ -160,6 +160,7 @@ classDiagram
         +WINDOW_SECONDS = 900
         +fromEnvironment()$ LoginThrottle
         +clientIp(array server, bool trustProxy)$ string
+        +isServiceOutage(Throwable e)$ bool
         +attempt(string email, string ip) int
         +release(string email, string ip) void
         +clear(string email, string ip) void
