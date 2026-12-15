@@ -9,6 +9,9 @@ declare(strict_types=1);
  * @var string $message kullanıcıya gösterilen mesaj
  * @var string $backUrl aynı sunucudaki önceki sayfa ya da ana sayfa
  */
+// Öğrenci oturumunda Defter teması; oturum yalnızca okunur.
+$defter = session_status() === PHP_SESSION_ACTIVE
+    && strtolower((string)($_SESSION['user']['role_slug'] ?? '')) === 'uye';
 ?>
 <!doctype html>
 <html lang="tr">
@@ -18,8 +21,11 @@ declare(strict_types=1);
     <meta name="robots" content="noindex, nofollow">
     <title>Güvenlik doğrulaması | CampusStock Kırtasiye</title>
     <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
+<?php if ($defter): ?>
+    <link rel="stylesheet" href="<?= e(asset('css/defter.css')) ?>">
+<?php endif; ?>
 </head>
-<body class="hata-sayfasi-govde">
+<body class="hata-sayfasi-govde<?= $defter ? ' defter' : '' ?>">
     <main class="hata-sayfasi">
         <p class="hata-sayfasi__kod" aria-hidden="true">403</p>
         <h1><?= e($message) ?></h1>

@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 $pageStyles = ['css/home.css'];
+$defterTheme = true;
 $bodyClass = 'home-govde';
 $loadAppScript = false;
 include dirname(__DIR__) . '/partials/header.php';

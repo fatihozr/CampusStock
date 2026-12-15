@@ -59,6 +59,7 @@ $parolaAlani = static function (string $ad, string $etiket, ?string $ipucu = nul
 };
 
 $pageStyles = ['css/auth.css'];
+$defterTheme = true;
 $pageModules = ['js/register.js'];
 $loadAppScript = false;
 $bodyClass = 'auth-govde';
@@ -66,9 +67,10 @@ include dirname(__DIR__) . '/partials/header.php';
 ?>
     <main id="main-content" class="kayit-kap" tabindex="-1">
         <div class="auth-kart">
+            <span class="defter-bant" aria-hidden="true"></span>
             <header class="auth-baslik">
                 <div class="auth-marka" aria-hidden="true"><i class="bi bi-book-half"></i></div>
-                <h1>Kayıt Ol</h1>
+                <h1><mark>Kayıt</mark> Ol</h1>
                 <p>Üniversitenizdeki kampüs kırtasiyelerinden sipariş vermek için hesap oluşturun.</p>
             </header>
 

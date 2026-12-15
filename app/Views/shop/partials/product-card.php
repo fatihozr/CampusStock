@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Ürün kartı: görsel, ad, kampüsteki en ucuz fiyat ve onu veren kırtasiye, stok, satıcı sayısı
+ * Ürün kartı (Defter temasında üstü bantlı dizin kartı): görsel, ad, kampüsteki en ucuz fiyat ve onu veren kırtasiye, stok, satıcı sayısı
  * ("2 kırtasiyede", bağlantı değil) ve sepet düğmesi.
  * Kartın tamamı ürün detayına (satıcı listesi) gider: ürün adındaki bağlantı stretched-link ile kartı
  * kaplar, klavyede de Tab ile bu bağlantıya gelinip Enter ile açılır. Sepet düğmeleri bağlantının
@@ -28,6 +28,7 @@ $detailUrl = base_url('shop/products/' . $productId);
      data-product-name="<?= e($product['name']) ?>"
      data-product-category="<?= e($categoryName) ?>">
     <article class="card shop-product-card h-100" data-stock-product="<?= $productId ?>">
+        <span class="defter-bant" aria-hidden="true"></span>
         <div class="shop-product-image-frame bg-light rounded-top overflow-hidden">
             <?php if ($imageUrl !== ''): ?>
                 <img src="<?= e($imageUrl) ?>"
@@ -48,7 +49,7 @@ $detailUrl = base_url('shop/products/' . $productId);
         </div>
         <div class="card-body d-flex flex-column">
             <?php if ($categoryName !== ''): ?>
-                <small class="text-uppercase fw-semibold text-muted mb-1"><?= e($categoryName) ?></small>
+                <small class="shop-product-category text-uppercase fw-semibold text-muted mb-1"><?= e($categoryName) ?></small>
             <?php endif; ?>
             <h3 class="shop-product-name mb-2" data-sesli>
                 <a class="shop-product-link stretched-link" href="<?= e($detailUrl) ?>"><?= e($product['name']) ?></a>

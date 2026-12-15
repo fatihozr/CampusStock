@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 $pageStyles = ['css/student.css'];
+$defterTheme = true;
 include dirname(__DIR__) . '/partials/header.php'; ?>
 <?php include dirname(__DIR__) . '/partials/page-start.php'; ?>
         <div class="container-fluid p-0">

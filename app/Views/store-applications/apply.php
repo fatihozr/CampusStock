@@ -9,6 +9,7 @@ declare(strict_types=1);
 use App\Enums\StoreApplicationStatus;
 
 $pageStyles = ['css/student.css'];
+$defterTheme = true;
 $pageModules = ['js/store-application.js'];
 include dirname(__DIR__) . '/partials/header.php';
 

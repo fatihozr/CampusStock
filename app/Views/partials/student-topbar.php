@@ -7,7 +7,8 @@ declare(strict_types=1);
  * başvurusu. Öğrencinin ayrı bir panosu ve kenar menüsü yoktur; başlangıç sayfası mağazadır
  * (Auth::homePath). Sağda Mağaza ve Siparişlerim düğmeleri, hesap menüsünde üniversite, başvuru,
  * e-posta ve çıkış vardır. Telefonda düğme metinleri gizlenir ama ekran okuyucu için durur.
- * Bulunulan sayfa aria-current="page" ile işaretlenir. Stil public/assets/css/student.css.
+ * Bulunulan sayfa aria-current="page" ile işaretlenir. Stil public/assets/css/student.css; Defter
+ * temasında (defter.css) çubuk koyu defter kapağı gibi görünür, marka el yazısıyla yazılır.
  *
  * @var array $currentUser
  */
@@ -41,7 +42,7 @@ $topbarInitials = implode('', array_map($topbarInitial, array_slice(preg_split('
 <header class="student-topbar">
     <a class="student-brand" href="<?= e(base_url('shop')) ?>" aria-label="CampusStock kampüs mağazası">
         <span class="student-brand-mark" aria-hidden="true"><i class="bi bi-journal-richtext"></i></span>
-        <span>CampusStock</span>
+        <span class="student-brand-text">CampusStock<span class="student-brand-dot" aria-hidden="true">.</span></span>
     </a>
     <nav class="student-nav" aria-label="Öğrenci menüsü">
         <a class="btn btn-light border" href="<?= e(base_url('shop')) ?>"<?php if ($topbarIsCurrent('/shop')): ?> aria-current="page"<?php endif; ?>>
