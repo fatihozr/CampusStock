@@ -12,7 +12,7 @@ declare(strict_types=1);
         <i class="bi bi-volume-up" aria-hidden="true"></i> <span data-dugme-metin>Sesli Oku</span>
     </button>
     <label class="gorsel-gizli" for="sesli-hiz">Okuma hızı</label>
-    <select class="form-select" id="sesli-hiz" data-sesli-hiz>
+    <select class="form-select no-autocomplete" id="sesli-hiz" data-sesli-hiz>
         <option value="0.75">0,75×</option>
         <option value="1" selected>1×</option>
         <option value="1.25">1,25×</option>
