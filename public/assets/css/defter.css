@@ -1376,7 +1376,65 @@
     color: #fff;
 }
 
-/* ---------- 17. Hareket azaltma ---------- */
+/* ---------- 17. Telefonda dokunma alanı ve yazı boyutu ---------- */
+@media (max-width: 767.98px) {
+    /* iOS Safari, yazısı 16 px'ten küçük bir alana dokunulunca sayfayı yakınlaştırır. */
+    .defter input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+    .defter select,
+    .defter textarea {
+        font-size: 1rem;
+    }
+
+    /* Dokunma hedefi en az 44 px (UI 8). Küçük düğmelerde yazı dikeyde ortada kalsın diye flex. */
+    .defter .form-control:not(textarea),
+    .defter .form-select {
+        min-height: 44px;
+    }
+
+    /* Flex'te simge ile yazı arasındaki boşluk karakteri düşer; gap onun yerini tutar. */
+    .defter .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .375rem;
+        min-height: 44px;
+    }
+
+    .defter .btn > .bi.me-1,
+    .defter .btn > .bi.me-2 {
+        margin-right: 0 !important;
+    }
+
+    .defter .btn.w-100,
+    .defter .btn.d-block {
+        display: flex;
+    }
+
+    .defter .return-request summary,
+    .defter .review-request summary {
+        min-height: 44px;
+    }
+
+    /* Yalnızca simgeli, dolgusuz düğmeler (sepetten çıkar): genişlik de 44 px. */
+    .defter .btn.p-0 {
+        min-width: 44px;
+    }
+
+    /* Simge 1em kalır, çevresindeki dokunma alanı büyür. */
+    .defter .btn-close {
+        padding: .875rem;
+    }
+
+    /* shop.css'teki telefon kuralı (42 px) dosyada sonra gelen genel 2.2rem kuralına yeniliyor;
+       burada daha belirgin seçiciyle geri getirilir. Sepet satırındaki − / + da aynı boyda. */
+    .defter .shop-qty-btn,
+    .defter .shop-qty-picker .shop-qty-btn {
+        width: 42px;
+        height: 42px;
+    }
+}
+
+/* ---------- 18. Hareket azaltma ---------- */
 @media (prefers-reduced-motion: reduce) {
     .defter .shop-product-card:hover,
     .defter .shop-product-col .shop-product-card:hover {
