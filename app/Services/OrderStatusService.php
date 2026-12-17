@@ -168,7 +168,7 @@ final class OrderStatusService
      */
     public function findPickup(Actor $actor, string $code): array
     {
-        $this->requirePermission($actor);
+        $this->requirePickupAccess($actor);
         $code = trim($code);
         if ($code === '') {
             throw new DomainException('Teslim kodunu girin.', 422);
@@ -218,6 +218,18 @@ final class OrderStatusService
         // Gel-Al siparişinin kargo kaydı yoktur; kargoya verilemez (K2).
         if ($next === OrderStatus::Shipped && self::isPickup($order)) {
             throw new DomainException('Gel-Al siparişi kargoya verilemez.', 422);
+        }
+    }
+
+    /**
+     * Teslim kodu kasada, kırtasiyenin kendisi tarafından girilir: yalnızca KAdmin kullanır.
+     * Genel Admin siparişleri görür ama teslim kodu ekranı ona kapalıdır (403).
+     */
+    public function requirePickupAccess(Actor $actor): void
+    {
+        $this->requirePermission($actor);
+        if (!$actor->isStoreManager()) {
+            throw new DomainException('Teslim kodu yalnızca kırtasiye yöneticisi tarafından kullanılır.', 403);
         }
     }
 

@@ -71,6 +71,7 @@ final class OrderController
             'shipErrors'   => is_array($shipForm) ? ($shipForm['errors'] ?? []) : [],
             'statusKnown'  => OrderStatus::tryFrom((string)($order['order_status'] ?? '')) !== null,
             'canWrite'     => $actor->canManageOrders(isset($order['store_id']) ? (int)$order['store_id'] : null),
+            'canPickup'    => $actor->isStoreManager(),
         ]);
     }
 
@@ -186,6 +187,11 @@ final class OrderController
         $actor = Actor::fromAuth();
         if ($actor === null) {
             redirect('/login');
+        }
+        try {
+            (new OrderStatusService())->requirePickupAccess($actor);
+        } catch (DomainException $e) {
+            $this->flash('danger', $e->getMessage(), '/orders');
         }
         $order = null;
         $lookupError = null;
