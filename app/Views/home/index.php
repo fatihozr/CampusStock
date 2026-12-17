@@ -15,6 +15,7 @@ declare(strict_types=1);
  */
 
 $pageStyles = ['css/home.css'];
+$defterTheme = true;
 $bodyClass = 'home-govde';
 $loadAppScript = false;
 include dirname(__DIR__) . '/partials/header.php';
@@ -45,8 +46,8 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
 <main id="main-content" tabindex="-1">
     <section class="home-giris" aria-labelledby="home-baslik">
         <div class="container">
-            <p class="home-ust-baslik">Üniversite öğrencileri için</p>
-            <h1 id="home-baslik" class="home-baslik">Kampüsündeki kırtasiyeden çevrim içi sipariş ver</h1>
+            <p class="home-ust-baslik el-yazisi">Üniversite öğrencileri için</p>
+            <h1 id="home-baslik" class="home-baslik">Kampüsündeki kırtasiyeden <mark>çevrim içi</mark> sipariş ver</h1>
             <p class="home-aciklama">
                 Üniversitendeki kırtasiyelerin ürünlerini, fiyatlarını ve stoklarını gör; sepetine ekle, siparişini ver
                 ve durumunu hesabından takip et.
@@ -80,7 +81,7 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
                 <li class="home-adim">
                     <span class="home-adim-no" aria-hidden="true">2</span>
                     <h3>Ürünleri seç</h3>
-                    <p>Kırtasiyeyi seç, ürünleri kategoriye göre süz ve sepetine ekle. Fiyat ve stok kırtasiyenin güncel bilgisidir.</p>
+                    <p>Kırtasiyeyi seç, ürünleri kategoriye göre filtrele ve sepetine ekle. Fiyat ve stok kırtasiyenin güncel bilgisidir.</p>
                 </li>
                 <li class="home-adim">
                     <span class="home-adim-no" aria-hidden="true">3</span>

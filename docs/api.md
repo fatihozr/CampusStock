@@ -119,7 +119,7 @@ Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CS
 - `PUT` tam güncellemedir: gönderilmeyen `description` boşalır. Görsel yalnızca `POST` ile yüklenebilir (JPEG, PNG, WebP; en fazla 2 MB); var olan ürünün görseli panelden değiştirilir.
 - Hata kodları: `400` yoldaki kimlik geçersiz, `403` yetki yok, `404` ürün yok veya kırtasiyede satılmıyor, `409` aynı adda ürün var, ürün zaten satışta veya geçmişi olduğu için silinemiyor, `422` alan hataları (`errors`: alan adı → mesaj), `500` kayıt yazılamadı.
 
-### 2.9 Stok hareketlerini listele ve süz
+### 2.9 Stok hareketlerini listele ve filtrele
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/stock-movements`
 - **Yetki:** Genel Admin bütün kırtasiyeleri görür; KAdmin yalnızca kendi kırtasiyesini (başka bir `store_id` isterse `403`); öğrenci `403`, oturumsuz `401`. Salt okunurdur: hareket yazmak stok giriş/çıkış formunun ve sipariş işlemlerinin işidir.
@@ -131,6 +131,7 @@ Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CS
 | `product_id` | pozitif tam sayı | Ürün |
 | `direction` | `in` veya `out` | Giriş (miktar > 0) ya da çıkış (miktar < 0) |
 | `type` | `Giriş`, `Satış`, `İade`, `İptal`, `Düzeltme` | `stok_hareket.hareket_tipi` |
+| `movement` | `in`, `out` veya bir `type` değeri | Paneldeki tek "Hareket" filtresi: `in`/`out` yönü, tür adı türü seçer. Aynı istekte `direction` veya `type` de verilmişse onların üzerine yazmaz. Bilinmeyen değer `422` (`errors.movement`). Yanıttaki `filters` yine `direction` ve `type` olarak döner |
 | `from`, `to` | `YYYY-AA-GG` | Tarih aralığı, iki gün de dahil; gün sınırı Europe/Istanbul saatiyle |
 | `page` | pozitif tam sayı | Sayfa; sayfa başına 25 kayıt |
 
@@ -149,7 +150,7 @@ Oturum ya da Bearer token gerekir (yoksa `401`). Oturumla çağrılıyorsa `X-CS
 }
 ```
 - **Hatalar:** Geçersiz değerde `422` ve `errors` (ör. `"from": "Başlangıç tarihi YYYY-AA-GG biçiminde geçerli bir tarih olmalıdır."`, bitiş başlangıçtan önceyse `errors.to`). Sayfa sayısını aşan `page` son sayfayı döner (yanıttaki `page` buna göre düzelir).
-- **Web:** `GET /products/movements` aynı parametreleri alır. Geçersiz süzgeçte yalnızca hatalı alan atılır; kırtasiye ve doğru girilen alanlar korunur, uyarı gösterilir. Tarayıcı da bitiş tarihinin başlangıçtan önce seçilmesini engeller.
+- **Web:** `GET /products/movements` aynı parametreleri alır; formda yön ve tür tek "Hareket" seçimidir (`movement`), kırtasiye ve ürün normal açılır listedir. Geçersiz filtrede yalnızca hatalı alan atılır; kırtasiye ve doğru girilen alanlar korunur, uyarı gösterilir. Tarayıcı da bitiş tarihinin başlangıçtan önce seçilmesini engeller.
 
 ---
 
@@ -211,6 +212,7 @@ POS ve satış uç noktaları (`/api/v1/pos/...`) temizlik planının 4. aşamas
 ### 5.1 Üyeleri Listele & Ara
 - **Metot:** `GET`
 - **Endpoint:** `/api/v1/customers` (Filtre: `?q=ahmet` veya `?search=ahmet`; ad, soyad, e-posta, telefon ve üniversite adında arar)
+- **Web (2026-12-17):** Genel Admin'in `GET /customers` sayfası artık yalnızca öğrencileri değil, bütün hesapları (öğrenci, kırtasiye yöneticisi, Genel Admin) rolleriyle listeler; `?role=uye|kadmin|admin` ve `?search=` ile filtrelenir. Bu API uç noktası değişmedi, yalnızca öğrencileri döner.
 
 **Başarılı Yanıt Örneği (`200 OK`):**
 ```json
@@ -540,7 +542,8 @@ Kod hiçbir uçta adreste (URL) taşınmaz; tarayıcı geçmişine ve sunucu log
 - **Metot:** `POST` (durum değiştirmez)
 - **Endpoint:** `/api/v1/orders/pickup/lookup`
 - **Request Body:** `{ "pickup_code": "CS-0012-7K3P-M4QX" }` (küçük harf ve baştaki/sondaki boşluk kabul). Bearer token yoksa `X-CSRF-Token` zorunlu.
-- **Yetki:** `admin` veya `kadmin`. KAdmin yalnızca atandığı kırtasiyenin siparişini bulur. Öğrenci `403`, oturumsuz `401`.
+- **Yetki:** yalnızca `kadmin`; yalnızca atandığı kırtasiyenin siparişini bulur. Genel Admin ve öğrenci `403` ("Teslim kodu yalnızca kırtasiye yöneticisi tarafından kullanılır."), oturumsuz `401`.
+- **Değişiklik (2026-12-17):** Teslim kodu kasada kırtasiyenin işi olduğu için Genel Admin'e kapatıldı; önceden Genel Admin de kullanabiliyordu.
 - **200:** sipariş (10.1'deki alanlar, kalemlerle). Siparişin durumu ne olursa olsun döner; teslim edilip edilmediği `order_status`'tan görülür.
 - **404:** kod yanlış, imza tutmuyor, sipariş kargolu ya da başka kırtasiyenin. Hangisi olduğu söylenmez. **422:** `pickup_code` yok, metin değil ya da 30 karakterden uzun (`errors.pickup_code`).
 - **Değişiklik (2026-12-13):** Önceki `GET /api/v1/orders/pickup/{code}` kaldırıldı (kod adreste taşınıyordu).
@@ -555,7 +558,7 @@ Kod hiçbir uçta adreste (URL) taşınmaz; tarayıcı geçmişine ve sunucu log
 ```
 - **200:** `data: {"id": 12, "order_no": "SIP-00012", "order_status": "Teslim edildi"}`. Teslimde ödenecek siparişin ödemesi aynı işlemde `Ödendi` olur (013).
 - **422:** `pickup_code` yok veya boş (`errors.pickup_code`), ya da sipariş teslim edilebilecek durumda değil (zaten teslim edildi, iptal edildi). **404** ve **403** bulma ile aynı.
-- **Web:** `GET /orders/pickup` (panelde "Teslim Kodu" sayfası, boş form), `POST /orders/pickup/find` (`code` alanı; siparişi gösterir) ve `POST /orders/pickup` (`code` alanı; teslim eder). İkisinde de CSRF zorunlu. Teslim başarılıysa sayfa boş forma döner; hata olursa yönlendirme yapılmadan kodla yeniden çizilir.
+- **Web:** `GET /orders/pickup` (KAdmin panelinde "Teslim Kodu" sayfası, boş form; Genel Admin'in menüsünde yoktur, adresi açarsa uyarıyla Siparişler'e döner), `POST /orders/pickup/find` (`code` alanı; siparişi gösterir) ve `POST /orders/pickup` (`code` alanı; teslim eder). İkisinde de CSRF zorunlu. Teslim başarılıysa sayfa boş forma döner; hata olursa yönlendirme yapılmadan kodla yeniden çizilir.
 - **Değişiklik (2026-12-13):** Bu uç önceden herkese `403` dönüyordu; artık çalışıyor.
 ### 10.3 Siparişleri Listele & Filtrele
 - **Metot:** `GET`

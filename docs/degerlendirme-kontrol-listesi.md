@@ -29,6 +29,6 @@ Bu liste dosya, rota ve geçmiş taramasına dayanır; ekranlar tek tek elle den
 - [x] Canlı sunucu veya çalıştırılabilir paket: altyapı hazır; Render yayını 13.12.2026'da atlandı (yerel sunucu + Docker paketi var)
 - [x] Panel formları elle denendi (13.12.2026: bellek içi sunucu + CSRF'li HTTP; kategori/üniversite/kırtasiye/ürün/stok/sipariş/iade; ayrıntı test raporunda)
 - [x] Gereksinim belgesi ile uygulama karşılaştırıldı (işlev, senaryo ve UML güncellendi)
-- [x] Test raporu güncel (288 test; temiz kurulum ve panel form sonuçları)
+- [x] Test raporu güncel (304 test, 17.12.2026; temiz kurulum, panel form ve Genel Admin paneli tarayıcı sonuçları)
 - [x] Sunum notları hazır (`notlarım/sunum-notlari.md`; commit edilmez); mimari, veritabanı ve giriş akışı anlatılabiliyor
 - [x] Hız turu yapıldı; büyük katalog sayfalaması bilinen sınır olarak yol haritasına yazıldı (KAdmin panosunda çift ürün okuması düzeltildi)

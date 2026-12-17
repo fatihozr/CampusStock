@@ -110,6 +110,26 @@ final class StockMovementFilterTest extends TestCase
         $this->assertSame([], array_keys(array_filter($checks, fn (bool $ok): bool => !$ok)));
     }
 
+    #[TestDox('Tek "Hareket" filtresi: in/out yönü, tür adı türü seçer; ayrı yön/tür alanı varsa onu ezmez; bilinmeyen değer 422')]
+    public function testCombinedMovementFilter(): void
+    {
+        $outward = $this->service->search($this->admin, ['movement' => 'out']);
+        $this->assertSame(
+            [2, 'out', null, 2, 'in', 2, 'Satış', 0, ['movement']],
+            [
+                $outward['total'],
+                $outward['filters']['direction'],
+                $outward['filters']['type'],
+                $this->total($this->admin, ['movement' => 'in']),
+                $this->service->search($this->admin, ['movement' => 'in'])['filters']['direction'],
+                $this->total($this->admin, ['movement' => 'Satış']),
+                $this->service->search($this->admin, ['movement' => 'Satış'])['filters']['type'],
+                $this->total($this->admin, ['movement' => 'in', 'direction' => 'out', 'type' => 'Giriş']),
+                $this->invalidFields(['movement' => 'yukari']),
+            ]
+        );
+    }
+
     #[TestDox('Sayfalama: sayfa başına 25 hareket; toplam ve sayfa sayısı yanıtta, son sayfadan ötesi istenirse son sayfa döner')]
     public function testPagination(): void
     {
@@ -201,7 +221,7 @@ final class StockMovementFilterTest extends TestCase
         $this->assertSame(
             [true, true, true, true],
             [
-                str_contains($html, 'Süzgeç uygulanmadı.'),
+                str_contains($html, 'Filtre uygulanmadı.'),
                 str_contains($html, '<option value="out" selected>'),
                 str_contains($html, '<input type="hidden" name="store_id" value="1">'),
                 str_contains($html, 'id="filter-from" name="from" value=""'),
@@ -236,7 +256,7 @@ final class StockMovementFilterTest extends TestCase
 
         $checks = [
             'uyarı yok' => $warnings === [] && $emptyWarnings === [] && $pagerWarnings === [],
-            'etiketler' => substr_count($html, '<label for="filter-') === 6,
+            'etiketler' => substr_count($html, '<label for="filter-') === 5,
             'yön seçili' => str_contains($html, '<option value="out" selected>'),
             'kırtasiye seçili' => str_contains($html, '<option value="1" selected>İTÜ</option>'),
             'kaçış' => str_contains($html, 'Kalem &lt;b&gt;') && !str_contains($html, 'Kalem <b>'),
@@ -247,8 +267,8 @@ final class StockMovementFilterTest extends TestCase
                 && substr_count($beyondHtml, 'class="page-link"') === 4,
             'tarih kısıtları' => str_contains($rangeHtml, 'id="movement-filter"') && str_contains($rangeHtml, 'max="2026-12-10"')
                 && str_contains($rangeHtml, 'min="2026-12-01"') && !str_contains($rangeHtml, 'novalidate'),
-            'boş durum' => str_contains($emptyHtml, 'Süzgece uyan hareket yok'),
-            'hatalı süzgeç uyarısı' => str_contains($emptyHtml, 'Süzgeç uygulanmadı.'),
+            'boş durum' => str_contains($emptyHtml, 'Filtreye uyan hareket yok'),
+            'hatalı süzgeç uyarısı' => str_contains($emptyHtml, 'Filtre uygulanmadı.'),
         ];
         $this->assertSame([], array_keys(array_filter($checks, fn (bool $ok): bool => !$ok)));
     }

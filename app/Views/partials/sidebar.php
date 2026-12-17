@@ -55,11 +55,13 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
                     <i class="bi bi-receipt"></i><span>Siparişler</span>
                 </a>
             </li>
+            <?php if ($isStoreAdmin): ?>
             <li class="nav-item">
                 <a href="<?= e(base_url('orders/pickup')) ?>" class="nav-link <?= $currentPath === '/orders/pickup' ? 'active' : '' ?>">
                     <i class="bi bi-upc-scan"></i><span>Teslim Kodu</span>
                 </a>
             </li>
+            <?php endif; ?>
             <li class="nav-item">
                 <a href="<?= e(base_url('returns' . $storeQuery)) ?>" class="nav-link <?= str_starts_with($currentPath, '/returns') ? 'active' : '' ?> d-flex justify-content-between">
                     <span><i class="bi bi-arrow-return-left me-2"></i>İade Talepleri</span>

@@ -28,7 +28,8 @@ final class StockMovementService
     }
 
     /**
-     * @param array<string, mixed> $input store_id, product_id, direction (in|out), type, from, to (YYYY-AA-GG), page
+     * @param array<string, mixed> $input store_id, product_id, movement (in|out|tür) ya da direction (in|out) ve type,
+     *                                    from, to (YYYY-AA-GG), page
      * @return array{movements: list<array<string, mixed>>, filters: array{store_id: ?int, product_id: ?int, direction: ?string, type: ?string, from: ?string, to: ?string},
      *               page: int, per_page: int, total: int, page_count: int}
      * @throws \DomainException 403 rol veya kırtasiye yetkisi yoksa
@@ -43,6 +44,7 @@ final class StockMovementService
         ], ['store_id' => 'Kırtasiye', 'product_id' => 'Ürün', 'page' => 'Sayfa']);
         $errors = $validator->errors();
 
+        $input = self::expandMovement($input, $errors);
         $direction = self::text($input, 'direction');
         if ($direction !== null && !in_array($direction, [StockMovementFilter::DIRECTION_IN, StockMovementFilter::DIRECTION_OUT], true)) {
             $errors['direction'] = 'Yön giriş (in) veya çıkış (out) olmalıdır.';
@@ -90,6 +92,32 @@ final class StockMovementService
             'total'      => $result['total'],
             'page_count' => $lastPage,
         ];
+    }
+
+    /**
+     * Paneldeki tek "Hareket" seçimi (movement): "in" / "out" bütün girişler / çıkışlar, ya da bir hareket
+     * türü (Giriş, Satış...). Yön ve tür ayrı ayrı da gönderilebilir (API, sayfalama bağlantıları);
+     * ayrı alan da verilmişse movement onun üzerine yazmaz.
+     *
+     * @param array<string, mixed> $input
+     * @param array<string, string> $errors
+     * @return array<string, mixed>
+     */
+    private static function expandMovement(array $input, array &$errors): array
+    {
+        $movement = self::text($input, 'movement');
+        unset($input['movement']);
+        if ($movement === null) {
+            return $input;
+        }
+        if (in_array($movement, [StockMovementFilter::DIRECTION_IN, StockMovementFilter::DIRECTION_OUT], true)) {
+            $input['direction'] ??= $movement;
+        } elseif (in_array($movement, StockMovement::TYPES, true)) {
+            $input['type'] ??= $movement;
+        } else {
+            $errors['movement'] = 'Hareket, tüm girişler, tüm çıkışlar veya şu türlerden biri olmalıdır: ' . implode(', ', StockMovement::TYPES) . '.';
+        }
+        return $input;
     }
 
     /** Boş olmayan metin değeri; yoksa veya metin değilse null (dizi Validator'da reddedilir). */

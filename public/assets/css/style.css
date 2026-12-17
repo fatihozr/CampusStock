@@ -2,115 +2,128 @@
    CampusStock design system
    ========================================================================== */
 
-/* 1. ROOT VARIABLES & THEMES */
+/* 1. ROOT VARIABLES & THEMES
+   Yönetim paneli, satış tarafının "Defter" temasıyla aynı renk ailesini kullanır (defter.css):
+   mürekkep, tükenmez mavisi, kâğıt zemin, kırmızı kenar çizgisi. Panel daha sadedir: kareli zemin,
+   el yazısı, bant ve yapışkan not yoktur; kartlar düz, köşeler küçük, gölgeler hafiftir. */
 :root {
-    /* CampusStock palette */
-    --c-primary: #367f75;
-    --c-primary-hover: #28675f;
-    --c-primary-subtle: #e2f1e9;
-    --c-accent: #ed6a52;
-    
-    --c-secondary: #20302b;
-    --c-secondary-hover: #2c3d36;
-    --c-secondary-subtle: #f1f5f1;
+    /* Defter paleti (defter.css ile aynı değerler) */
+    --c-primary: #2747a6;
+    --c-primary-hover: #1c3580;
+    --c-primary-subtle: #e3ebff;
+    --c-accent: #e0574f;
 
-    --c-success: #38836a;
-    --c-success-subtle: #e2f1e9;
-    
-    --c-warning: #c47b36;
-    --c-warning-subtle: #fef3c7;
-    
-    --c-danger: #c2574d;
-    --c-danger-subtle: #fee2e2;
-    
-    --c-info: #7b78a8;
-    --c-info-subtle: #eae5ff;
+    --c-secondary: #2b2a33;
+    --c-secondary-hover: #3a3944;
+    --c-secondary-subtle: #f6f1e4;
+
+    --c-success: #1f6b4f;
+    --c-success-subtle: #e3f1ea;
+
+    --c-warning: #8a5a00;
+    --c-warning-subtle: #fff4c7;
+
+    --c-danger: #b23b34;
+    --c-danger-subtle: #fbe5e3;
+
+    --c-info: #4f5d8f;
+    --c-info-subtle: #e8ebf6;
 
     /* Backgrounds & Surfaces */
-    --bg-body: #f7f8f6;
+    --bg-body: #f8f5ee;
     --bg-surface: #ffffff;
-    --bg-surface-hover: #f2f6f2;
+    --bg-surface-hover: #f6f1e4;
     --bg-sidebar: #ffffff;
-    --bg-header: #ffffff;
-    
+    --bg-header: #2b2a33;
+
     /* Text Colors */
-    --text-main: #20302b;
-    --text-muted: #68756f;
-    --text-light: #89948e;
-    
+    --text-main: #2b2a33;
+    --text-muted: #5d5a66;
+    --text-light: #85818f;
+
     /* Borders & Shadows */
-    --border-color: #e5e9e5;
-    --shadow-sm: 0 1px 2px rgba(32, 48, 43, 0.04);
-    --shadow-md: 0 8px 20px rgba(32, 48, 43, 0.08);
-    --shadow-lg: 0 16px 34px rgba(32, 48, 43, 0.1);
-    --shadow-card: 0 8px 24px rgba(32, 48, 43, 0.045);
-    
-    /* Radius */
-    --radius-sm: 0.5rem;
-    --radius-md: 0.875rem;
-    --radius-lg: 1.125rem;
-    --radius-xl: 1.5rem;
+    --border-color: #e4dccb;
+    --shadow-sm: 0 1px 2px rgba(43, 42, 51, 0.05);
+    --shadow-md: 0 4px 12px rgba(43, 42, 51, 0.08);
+    --shadow-lg: 0 10px 24px rgba(43, 42, 51, 0.1);
+    --shadow-card: 0 2px 8px rgba(43, 42, 51, 0.06);
+
+    /* Radius: Defter'deki gibi küçük köşeler */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.625rem;
+    --radius-xl: 0.875rem;
     --radius-pill: 9999px;
 
-    /* Fonts */
-    --font-family: 'Nunito Sans', 'Trebuchet MS', system-ui, sans-serif;
+    /* Fonts: satış tarafıyla aynı yazı tipi (el yazısı Caveat panelde kullanılmaz) */
+    --font-family: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
 
-    --bs-primary: #367f75;
-    --bs-primary-rgb: 54, 127, 117;
-    --bs-primary-bg-subtle: #e2f1e9;
-    --bs-primary-text-emphasis: #28675f;
-    --bs-primary-border-subtle: #c4ddd0;
-    --bs-success: #38836a;
-    --bs-success-rgb: 56, 131, 106;
-    --bs-warning: #c47b36;
-    --bs-warning-rgb: 196, 123, 54;
-    --bs-danger: #c2574d;
-    --bs-danger-rgb: 194, 87, 77;
-    --bs-info: #7b78a8;
-    --bs-info-rgb: 123, 120, 168;
-    --bs-secondary: #68756f;
-    --bs-secondary-rgb: 104, 117, 111;
+    --bs-body-font-family: var(--font-family);
+    --bs-primary: #2747a6;
+    --bs-primary-rgb: 39, 71, 166;
+    --bs-primary-bg-subtle: #e3ebff;
+    --bs-primary-text-emphasis: #1c3580;
+    --bs-primary-border-subtle: #b9c8f2;
+    --bs-success: #1f6b4f;
+    --bs-success-rgb: 31, 107, 79;
+    --bs-warning: #8a5a00;
+    --bs-warning-rgb: 138, 90, 0;
+    --bs-danger: #b23b34;
+    --bs-danger-rgb: 178, 59, 52;
+    --bs-info: #4f5d8f;
+    --bs-info-rgb: 79, 93, 143;
+    --bs-secondary: #5d5a66;
+    --bs-secondary-rgb: 93, 90, 102;
     --bs-body-bg: var(--bg-body);
     --bs-body-color: var(--text-main);
+    --bs-secondary-color: var(--text-muted);
+    --bs-tertiary-bg: var(--bg-surface-hover);
     --bs-border-color: var(--border-color);
     --bs-link-color: var(--c-primary);
+    --bs-link-color-rgb: 39, 71, 166;
     --bs-link-hover-color: var(--c-primary-hover);
-    
+    --bs-link-hover-color-rgb: 28, 53, 128;
+
     /* Transitions */
     --trans-fast: 0.15s ease-in-out;
     --trans-normal: 0.25s ease-in-out;
     --trans-slow: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Dark Theme Variables */
+/* Dark Theme Variables: mürekkep tonları, kâğıt rengi yazı, açık tükenmez mavisi */
 [data-theme="dark"] {
-    --c-primary: #80c4b5;
-    --c-primary-hover: #a1d6c9;
-    --c-primary-subtle: rgba(128, 196, 181, 0.18);
-    --bg-body: #17211d;
-    --bg-surface: #202c27;
-    --bg-surface-hover: #2b3a33;
-    --bg-sidebar: #202c27;
-    --bg-header: #202c27;
-    
-    --text-main: #f4f6f2;
-    --text-muted: #b7c1ba;
-    --text-light: #89968f;
-    
-    --border-color: #394840;
-    
-    --c-primary-subtle: rgba(128, 196, 181, 0.18);
-    --c-success-subtle: rgba(56, 131, 106, 0.24);
-    --c-warning-subtle: rgba(196, 123, 54, 0.24);
-    --c-danger-subtle: rgba(194, 87, 77, 0.24);
-    --c-info-subtle: rgba(123, 120, 168, 0.24);
-    --bs-primary: #80c4b5;
-    --bs-primary-rgb: 128, 196, 181;
-    --bs-primary-bg-subtle: rgba(128, 196, 181, 0.18);
-    --bs-primary-text-emphasis: #a1d6c9;
-    --bs-primary-border-subtle: #42796d;
-    
-    --shadow-card: 0 4px 20px rgba(0,0,0,0.2);
+    --c-primary: #8fa8f0;
+    --c-primary-hover: #b3c3f6;
+    --c-primary-subtle: rgba(143, 168, 240, 0.16);
+    --c-secondary-subtle: rgba(255, 255, 255, 0.05);
+    --bg-body: #1c1b21;
+    --bg-surface: #25242b;
+    --bg-surface-hover: #302e37;
+    --bg-sidebar: #25242b;
+    --bg-header: #16151a;
+
+    --text-main: #f1ede4;
+    --text-muted: #bcb8c4;
+    --text-light: #8f8b99;
+
+    --border-color: #3b3944;
+
+    --c-success: #8fd6b8;
+    --c-warning: #f0c595;
+    --c-danger: #f2aaa3;
+    --c-info: #b8c1e6;
+    --c-success-subtle: rgba(31, 107, 79, 0.3);
+    --c-warning-subtle: rgba(138, 90, 0, 0.3);
+    --c-danger-subtle: rgba(178, 59, 52, 0.28);
+    --c-info-subtle: rgba(79, 93, 143, 0.3);
+    --bs-primary: #8fa8f0;
+    --bs-primary-rgb: 143, 168, 240;
+    --bs-primary-bg-subtle: rgba(143, 168, 240, 0.16);
+    --bs-primary-text-emphasis: #b3c3f6;
+    --bs-primary-border-subtle: #3c4f8f;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
 /* 2. BASE STYLES */
@@ -152,7 +165,7 @@ h1, h2, h3, h4, h5, h6 {
     --bs-btn-active-border-color: var(--c-primary-hover);
     --bs-btn-disabled-bg: var(--c-primary);
     --bs-btn-disabled-border-color: var(--c-primary);
-    --bs-btn-focus-shadow-rgb: 54, 127, 117;
+    --bs-btn-focus-shadow-rgb: 39, 71, 166;
 }
 
 .btn-outline-primary {
@@ -165,12 +178,14 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 [data-theme="dark"] .btn-primary {
-    --bs-btn-bg: #28675f;
-    --bs-btn-border-color: #28675f;
-    --bs-btn-hover-bg: #367f75;
-    --bs-btn-hover-border-color: #367f75;
-    --bs-btn-active-bg: #28675f;
-    --bs-btn-active-border-color: #28675f;
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #3557c4;
+    --bs-btn-border-color: #3557c4;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #2747a6;
+    --bs-btn-hover-border-color: #2747a6;
+    --bs-btn-active-bg: #2747a6;
+    --bs-btn-active-border-color: #2747a6;
 }
 
 .ds-btn-primary {
@@ -178,12 +193,12 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 [data-theme="dark"] .ds-btn-primary {
-    background-color: #28675f;
+    background-color: #3557c4;
     color: #fff;
 }
 
 [data-theme="dark"] .ds-btn-primary:hover {
-    background-color: #367f75;
+    background-color: #2747a6;
 }
 
 .form-control,
@@ -503,7 +518,7 @@ a:hover { color: var(--c-primary-hover); }
 }
 .ds-btn-primary:hover {
     background-color: var(--c-primary-hover);
-    box-shadow: 0 4px 12px rgba(54, 127, 117, 0.25);
+    box-shadow: 0 2px 6px rgba(39, 71, 166, 0.25);
     color: white;
 }
 .ds-btn-secondary {
@@ -527,10 +542,10 @@ a:hover { color: var(--c-primary-hover); }
     border-radius: var(--radius-pill);
     white-space: nowrap;
 }
-.ds-badge-success { background: var(--c-success-subtle); color: #065f46; }
-.ds-badge-warning { background: var(--c-warning-subtle); color: #92400e; }
-.ds-badge-danger { background: var(--c-danger-subtle); color: #991b1b; }
-.ds-badge-primary { background: var(--c-primary-subtle); color: #28675f; }
+.ds-badge-success { background: var(--c-success-subtle); color: #1f6b4f; }
+.ds-badge-warning { background: var(--c-warning-subtle); color: #7a4f00; }
+.ds-badge-danger { background: var(--c-danger-subtle); color: #9c322c; }
+.ds-badge-primary { background: var(--c-primary-subtle); color: #1c3580; }
 .ds-badge-neutral { background: var(--bg-surface-hover); color: var(--text-muted); border: 1px solid var(--border-color); }
 
 /* Progress Bars (.ds-progress) */
@@ -953,4 +968,394 @@ a:hover { color: var(--c-primary-hover); }
 .pickup-code-input {
     flex: 1 1 12rem;
     max-width: 18rem;
+}
+
+/* ==========================================================================
+   Panel: Defter temasının sade hâli. Satış tarafıyla aynı renkler ve yazı
+   tipi; üst çubuk "defter kapağı" (mürekkep zemin, kırmızı kenar çizgisi).
+   Kareli zemin, el yazısı, bant ve yapışkan not panelde kullanılmaz.
+   ========================================================================== */
+.app-header {
+    border-bottom: 3px solid var(--c-accent);
+    color: #fff;
+}
+
+.app-header :focus-visible {
+    outline-color: #ffe066 !important;
+}
+
+.app-header .header-title {
+    color: #fff;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+
+.panel-brand-mark {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 2px solid #fff;
+    border-radius: 6px;
+    color: #fff;
+    font-size: 0.95rem;
+}
+
+.panel-brand-dot {
+    color: #ffe066;
+}
+
+.panel-brand-sub,
+.panel-user-role {
+    color: #cfcbd8;
+    font-size: 0.7rem;
+}
+
+.panel-brand-sub {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.app-header .header-btn {
+    border-color: rgb(255 255 255 / 22%);
+    background: transparent;
+    color: #e9e6f2;
+}
+
+.app-header .header-btn:hover,
+.app-header .header-btn[aria-expanded="true"] {
+    background: rgb(255 255 255 / 10%);
+    color: #fff;
+}
+
+.panel-search-input.ds-input {
+    width: 250px;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+    border-color: rgb(255 255 255 / 22%);
+    background-color: rgb(255 255 255 / 8%);
+    color: #fff;
+}
+
+.panel-search-input.ds-input::placeholder {
+    color: #cfcbd8;
+    opacity: 1;
+}
+
+.panel-search-input.ds-input:focus {
+    border-color: #ffe066;
+    background-color: rgb(255 255 255 / 12%);
+    box-shadow: none;
+}
+
+.panel-search-icon {
+    color: #cfcbd8;
+    pointer-events: none;
+}
+
+.panel-search-dropdown {
+    z-index: 1020;
+}
+
+.panel-user-toggle,
+.panel-user-toggle:hover {
+    color: #fff;
+}
+
+.panel-user-avatar {
+    border: 1px solid rgb(255 255 255 / 30%);
+    background: rgb(255 255 255 / 10%);
+    color: #fff;
+    font-weight: 700;
+}
+
+.panel-user-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.panel-user-menu {
+    min-width: 210px;
+}
+
+.panel-notif-menu {
+    width: 300px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+}
+
+.panel-notif-head {
+    background: var(--bg-surface-hover);
+    font-size: 0.9rem;
+}
+
+.panel-notif-icon {
+    background: var(--c-danger-subtle);
+    color: var(--c-danger);
+}
+
+/* Pano özet kartı simgeleri: emoji yerine Bootstrap simgesi, tona göre zemin */
+.ds-stat-icon--primary { background: var(--c-primary-subtle); color: var(--c-primary); }
+.ds-stat-icon--danger { background: var(--c-danger-subtle); color: var(--c-danger); }
+.ds-stat-icon--warning { background: var(--c-warning-subtle); color: var(--c-warning); }
+.ds-stat-icon--info { background: var(--c-info-subtle); color: var(--c-info); }
+.ds-stat-icon--success { background: var(--c-success-subtle); color: var(--c-success); font-weight: 800; }
+
+/* Küçük ikincil düğme ve uyarı başlıklı kart (pano bölümleri) */
+.ds-btn-sm { padding: 0.25rem 0.75rem; font-size: 0.75rem; }
+.ds-card-header--danger { background: var(--c-danger-subtle); }
+
+/* Pano grafik kutusu (dashboard/index.php) */
+.ds-chart-box {
+    position: relative;
+    width: 100%;
+    height: 250px;
+}
+
+/* Kenar menü: sade; etkin bağlantıda defterin kırmızı kenar çizgisi */
+.sidebar-brand-icon {
+    background: var(--c-primary);
+}
+
+.sidebar-nav .nav-link:hover i {
+    transform: none;
+}
+
+.sidebar-nav .nav-link.active::before {
+    background-color: var(--c-accent);
+}
+
+/* Kartlar düz kâğıt gibi: üzerine gelince kalkmaz, gölge değişmez */
+.ds-card:hover {
+    box-shadow: var(--shadow-sm);
+}
+
+.ds-card.hover-lift:hover {
+    transform: none;
+}
+
+/* Sayfa başlığı: satış tarafındaki gibi kısa kırmızı kenar çizgisi */
+body:not(.defter) .ds-page-title::after {
+    content: "";
+    display: block;
+    width: 2.5rem;
+    height: 3px;
+    margin-top: 0.4rem;
+    border-radius: 2px;
+    background: var(--c-accent);
+}
+
+/* ==========================================================================
+   Koyu tema (yönetim paneli). Görünümlerde sabit açık renk veren Bootstrap
+   sınıfları (bg-white, bg-light, table-light, text-dark) burada tema
+   renklerine bağlanır; böylece her sayfayı ayrı ayrı düzeltmek gerekmez.
+   ========================================================================== */
+[data-theme="dark"] {
+    color-scheme: dark;
+    --bs-body-bg: var(--bg-body);
+    --bs-body-color: var(--text-main);
+    --bs-secondary-color: var(--text-muted);
+    --bs-tertiary-bg: var(--bg-surface-hover);
+    --bs-emphasis-color: var(--text-main);
+    --bs-border-color: var(--border-color);
+    --bs-link-color: var(--c-primary);
+    --bs-link-color-rgb: 143, 168, 240;
+    --bs-link-hover-color: var(--c-primary-hover);
+    --bs-link-hover-color-rgb: 179, 195, 246;
+    --bs-card-bg: var(--bg-surface);
+    --bs-success: #6fc2a1;
+    --bs-success-rgb: 111, 194, 161;
+    --bs-danger: #ec8f86;
+    --bs-danger-rgb: 236, 143, 134;
+    --bs-warning: #e8ad6f;
+    --bs-warning-rgb: 232, 173, 111;
+    --bs-success-text-emphasis: #8fd6b8;
+    --bs-danger-text-emphasis: #f2aaa3;
+    --bs-warning-text-emphasis: #f0c595;
+    --bs-primary-text-emphasis: #b3c3f6;
+    --bs-success-bg-subtle: rgba(56, 131, 106, 0.24);
+    --bs-danger-bg-subtle: rgba(194, 87, 77, 0.24);
+    --bs-warning-bg-subtle: rgba(196, 123, 54, 0.24);
+    --bs-secondary-bg-subtle: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .card:not([class*="bg-"]),
+[data-theme="dark"] .card-header.bg-white,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .list-group-item,
+[data-theme="dark"] .footer {
+    background-color: var(--bg-surface) !important;
+    color: var(--text-main);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .bg-light:not(body),
+[data-theme="dark"] .card-header:not([class*="bg-"]),
+[data-theme="dark"] .card-header.bg-light,
+[data-theme="dark"] .card-footer {
+    background-color: var(--bg-surface-hover) !important;
+    color: var(--text-main);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text-main);
+    --bs-table-border-color: var(--border-color);
+    --bs-table-hover-bg: var(--bg-surface-hover);
+    --bs-table-hover-color: var(--text-main);
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme="dark"] .table-light,
+[data-theme="dark"] .table-light > tr > th,
+[data-theme="dark"] .table-light th {
+    --bs-table-bg: var(--bg-surface-hover);
+    --bs-table-color: var(--text-muted);
+    background-color: var(--bg-surface-hover);
+    color: var(--text-muted);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .text-dark,
+[data-theme="dark"] .text-body,
+[data-theme="dark"] .text-black {
+    color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .text-muted,
+[data-theme="dark"] .text-secondary {
+    color: var(--text-muted) !important;
+}
+
+[data-theme="dark"] .border,
+[data-theme="dark"] .border-top,
+[data-theme="dark"] .border-bottom,
+[data-theme="dark"] .border-start,
+[data-theme="dark"] .border-end {
+    border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] .ds-input,
+[data-theme="dark"] .ds-select,
+[data-theme="dark"] .input-group-text {
+    background-color: var(--bg-body);
+    color: var(--text-main);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .form-control::placeholder,
+[data-theme="dark"] .ds-input::placeholder {
+    color: var(--text-light);
+}
+
+[data-theme="dark"] .form-control:disabled,
+[data-theme="dark"] .form-control[readonly],
+[data-theme="dark"] .form-select:disabled {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-muted);
+}
+
+[data-theme="dark"] .dropdown-item {
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .dropdown-item:hover,
+[data-theme="dark"] .dropdown-item:focus {
+    background-color: var(--bg-surface-hover);
+    color: var(--text-main);
+}
+
+[data-theme="dark"] .btn-light,
+[data-theme="dark"] .btn-outline-secondary {
+    --bs-btn-color: var(--text-main);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: var(--border-color);
+    --bs-btn-hover-color: var(--text-main);
+    --bs-btn-hover-bg: var(--bg-surface-hover);
+    --bs-btn-hover-border-color: var(--text-light);
+    --bs-btn-active-bg: var(--bg-surface-hover);
+    --bs-btn-active-color: var(--text-main);
+}
+
+[data-theme="dark"] .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+[data-theme="dark"] .badge.bg-light {
+    background-color: var(--bg-surface-hover) !important;
+    color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .ds-badge-success { color: #8fd6b8; }
+[data-theme="dark"] .ds-badge-warning { color: #f0c595; }
+[data-theme="dark"] .ds-badge-danger { color: #f2aaa3; }
+[data-theme="dark"] .ds-badge-primary { color: #b3c3f6; }
+
+[data-theme="dark"] .text-success { color: #8fd6b8 !important; }
+[data-theme="dark"] .text-danger { color: #f2aaa3 !important; }
+[data-theme="dark"] .text-warning { color: #f0c595 !important; }
+[data-theme="dark"] .text-primary { color: var(--c-primary) !important; }
+
+[data-theme="dark"] .alert {
+    --bs-alert-bg: var(--bg-surface-hover);
+    --bs-alert-color: var(--text-main);
+    --bs-alert-border-color: var(--border-color);
+}
+
+[data-theme="dark"] .alert-success { --bs-alert-bg: rgba(56, 131, 106, 0.2); --bs-alert-border-color: rgba(111, 194, 161, 0.35); }
+[data-theme="dark"] .alert-danger { --bs-alert-bg: rgba(194, 87, 77, 0.2); --bs-alert-border-color: rgba(236, 143, 134, 0.35); }
+[data-theme="dark"] .alert-warning { --bs-alert-bg: rgba(196, 123, 54, 0.2); --bs-alert-border-color: rgba(232, 173, 111, 0.35); }
+[data-theme="dark"] .alert-info { --bs-alert-bg: rgba(123, 120, 168, 0.2); --bs-alert-border-color: rgba(170, 167, 214, 0.35); }
+
+[data-theme="dark"] .page-link {
+    background-color: var(--bg-surface);
+    color: var(--c-primary);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .page-item.disabled .page-link {
+    background-color: var(--bg-surface);
+    color: var(--text-light);
+}
+
+[data-theme="dark"] .autocomplete-dropdown {
+    background-color: var(--bg-surface) !important;
+    border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .autocomplete-item:hover,
+[data-theme="dark"] .autocomplete-item.active {
+    background-color: var(--bg-surface-hover);
+}
+
+[data-theme="dark"] .okunuyor {
+    background: rgba(254, 249, 195, 0.18);
+    box-shadow: 0 0 0 4px rgba(254, 249, 195, 0.18);
+}
+
+[data-theme="dark"] img {
+    filter: brightness(0.92);
+}
+
+/* Tema geçişinde renkler yumuşak değişir; hareket azaltmayı seçen kullanıcıda geçiş yoktur. */
+html.tema-gecisi,
+html.tema-gecisi *,
+html.tema-gecisi *::before,
+html.tema-gecisi *::after {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.tema-gecisi,
+    html.tema-gecisi * {
+        transition: none !important;
+    }
 }

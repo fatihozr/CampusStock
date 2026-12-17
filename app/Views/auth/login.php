@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 /**
  * Giriş sayfası (AuthController::login). Ortak iskeleti (partials/header.php, partials/scripts.php) kullanır;
- * panelin ortak betiği (app.js) burada yüklenmez. Görünüm auth.css + login.css, davranış login.js.
+ * panelin ortak betiği (app.js) burada yüklenmez. Görünüm auth.css + login.css ve Defter teması
+ * (defter.css), davranış login.js.
  */
 $pageTitle = $pageTitle ?? 'Giriş Yap | CampusStock';
 $pageStyles = ['css/auth.css', 'css/login.css'];
+$defterTheme = true;
 $pageModules = ['js/login.js'];
 $loadAppScript = false;
 $bodyClass = 'auth-govde auth-giris';
@@ -16,12 +18,13 @@ include dirname(__DIR__) . '/partials/header.php';
 
     <main id="main-content" class="login-wrapper" tabindex="-1">
         <div class="glass-card">
+            <span class="defter-bant" aria-hidden="true"></span>
             <!-- Header -->
             <div class="login-header">
                 <div class="brand-icon-wrapper" aria-hidden="true">
                     <i class="bi bi-book-half"></i>
                 </div>
-                <h1 class="h4 fw-bold text-dark mb-1" style="letter-spacing: -0.5px;">CampusStock</h1>
+                <h1 class="login-marka mb-1">CampusStock<span class="marka-nokta" aria-hidden="true">.</span></h1>
                 <p class="mb-0 fs-7 text-muted">Kampüs kırtasiye yönetimine hoş geldiniz.</p>
             </div>
 

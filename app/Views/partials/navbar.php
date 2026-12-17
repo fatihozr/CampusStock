@@ -36,12 +36,12 @@ $totalNotifs = $critCount;
 
         <!-- Brand Title -->
         <div class="d-flex align-items-center">
-            <div class="ds-avatar me-2" style="background: var(--c-primary); width: 34px; height: 34px; font-size: 1rem;">
-                ✏️
+            <div class="panel-brand-mark me-2" aria-hidden="true">
+                <i class="bi bi-pencil-fill"></i>
             </div>
             <div class="d-none d-sm-block">
-                <div class="header-title lh-1">CampusStock Kırtasiye</div>
-                <small class="text-muted fw-bold" style="font-size: 0.7rem; text-transform: uppercase;">Yönetim Paneli</small>
+                <div class="header-title lh-1">CampusStock<span class="panel-brand-dot">.</span></div>
+                <small class="panel-brand-sub">Yönetim Paneli</small>
             </div>
         </div>
     </div>
@@ -49,34 +49,34 @@ $totalNotifs = $critCount;
     <div class="header-actions">
         <!-- Global Search -->
         <div class="d-none d-lg-flex position-relative">
-            <i class="bi bi-search position-absolute top-50 translate-middle-y ms-3 text-muted" aria-hidden="true"></i>
+            <i class="bi bi-search panel-search-icon position-absolute top-50 translate-middle-y ms-3" aria-hidden="true"></i>
             <label class="visually-hidden" for="globalSearchInput">Ürün ara</label>
-            <input type="search" id="globalSearchInput" class="ds-input rounded-pill ps-5" placeholder="Ürün Ara..." style="width: 250px; padding: 0.4rem 1rem;">
-            <div id="globalSearchDropdown" class="position-absolute top-100 start-0 w-100 bg-white border shadow-sm rounded mt-1 d-none" style="z-index: 1020;"></div>
+            <input type="search" id="globalSearchInput" class="ds-input panel-search-input ps-5" placeholder="Ürün ara…">
+            <div id="globalSearchDropdown" class="panel-search-dropdown position-absolute top-100 start-0 w-100 bg-white border shadow-sm rounded mt-1 d-none"></div>
         </div>
 
         <!-- Theme Toggle -->
-        <button class="header-btn" id="themeToggleBtn" type="button" title="Tema Değiştir">
-            <i class="bi bi-moon-stars" id="themeIcon"></i>
+        <button class="header-btn" id="themeToggleBtn" type="button" title="Koyu temaya geç" aria-label="Koyu temaya geç" aria-pressed="false">
+            <i class="bi bi-moon-stars" id="themeIcon" aria-hidden="true"></i>
         </button>
 
         <!-- Notifications -->
         <div class="dropdown">
-            <button class="header-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-bell"></i>
+            <button class="header-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Bildirimler">
+                <i class="bi bi-bell" aria-hidden="true"></i>
                 <?php if ($totalNotifs > 0): ?>
                     <span class="notif-indicator pulse"></span>
                 <?php endif; ?>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-0 mt-2" style="width: 300px; overflow: hidden; border-radius: var(--radius-md);">
-                <li class="p-3 border-bottom d-flex justify-content-between align-items-center" style="background: rgba(0,0,0,0.02);">
-                    <span class="fw-bold" style="font-size: 0.9rem;">Bildirimler</span>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-0 mt-2 panel-notif-menu">
+                <li class="p-3 border-bottom d-flex justify-content-between align-items-center panel-notif-head">
+                    <span class="fw-bold">Bildirimler</span>
                     <span class="ds-badge ds-badge-primary"><?= $totalNotifs ?> Yeni</span>
                 </li>
                 <?php if ($critCount > 0): ?>
                     <li>
-                        <a class="dropdown-item p-3 border-bottom d-flex align-items-start gap-3" href="<?= e(base_url('products?tab=critical')) ?>" style="white-space: normal;">
-                            <div class="ds-avatar" style="background: var(--c-danger-subtle); color: var(--c-danger);">
+                        <a class="dropdown-item p-3 border-bottom d-flex align-items-start gap-3 text-wrap" href="<?= e(base_url('products?tab=critical')) ?>">
+                            <div class="ds-avatar panel-notif-icon" aria-hidden="true">
                                 <i class="bi bi-exclamation-triangle-fill"></i>
                             </div>
                             <div>
@@ -96,16 +96,16 @@ $totalNotifs = $critCount;
 
         <!-- User Profile Dropdown -->
         <div class="dropdown">
-            <a href="#" class="d-flex align-items-center gap-2 text-decoration-none dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="color: var(--text-main);">
-                <div class="ds-avatar" style="background: var(--c-primary-subtle); color: var(--c-primary); font-weight: 700;">
+            <a href="#" class="panel-user-toggle d-flex align-items-center gap-2 text-decoration-none dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <div class="ds-avatar panel-user-avatar">
                     <?= e($initials ?: 'KY') ?>
                 </div>
                 <div class="d-none d-md-block text-start">
-                    <div class="fw-bold lh-1" style="font-size: 0.85rem;"><?= e($fullName) ?></div>
-                    <small class="text-muted" style="font-size: 0.72rem;"><?= e($roleName) ?></small>
+                    <div class="panel-user-name lh-1"><?= e($fullName) ?></div>
+                    <small class="panel-user-role"><?= e($roleName) ?></small>
                 </div>
             </a>
-            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2" style="min-width: 210px;">
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2 panel-user-menu">
                 <li class="px-3 py-2 border-bottom">
                     <div class="fw-bold fs-7"><?= e($fullName) ?></div>
                     <small class="text-muted"><?= e($email) ?></small>

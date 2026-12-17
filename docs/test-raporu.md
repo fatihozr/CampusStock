@@ -2,16 +2,18 @@
 
 Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` altındaki bellek içi depolar). Tüm kontroller: `composer check`.
 
-## Son sonuç (13.12.2026)
+## Son sonuç (17.12.2026)
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 244 dosya temiz |
+| Söz dizimi (`composer lint`) | 248 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 298 test, 994 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 304 test, 1002 doğrulama, hepsi geçti |
 
-Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
+Dört kontrol `vendor/bin` altındaki araçlarla tek tek çalıştırıldı (`composer check` ile aynı adımlar). Yerel PHP 8.4'tür; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
+
+Önceki sonuç (13.12.2026): 244 dosya, 298 test, 994 doğrulama. Aradaki 6 test bu turdaki panel düzeltmeleri içindir (Genel Admin'e kapalı teslim kodu, Üyeler sayfası, birleşik hareket filtresi, panel teması).
 
 ## Ürün yönetimi senaryoları (`tests/Feature/ProductManagementTest.php`)
 
@@ -155,17 +157,20 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Yetkisiz | KAdmin, öğrenci | `403`; API'de oturumsuz `401` |
 | Rota | `POST /categories/delete`, `/universities/delete`, `/stores/delete`, üç `DELETE /api/v1/...` ucu | Kayıtlı |
 
-## Stok hareketi süzme ve sayfalama (`tests/Feature/StockMovementFilterTest.php`)
+## Stok hareketi filtreleme ve sayfalama (`tests/Feature/StockMovementFilterTest.php`)
 
 | Tür | Senaryo | Beklenen |
 |---|---|---|
 | Başarılı | Ürün, giriş/çıkış, tür, tarih aralığı (bitiş günü dahil) ve bunların birlikte kullanımı | Yalnızca uyan hareketler, en yeni önce |
+| Başarılı | Tek "Hareket" filtresi (`movement`): `out`, `in`, `Satış` | Yön veya tür olarak uygulanır (2, 2, 2 hareket); yanıtta yine `direction` / `type` döner |
+| Kural | `movement` ile birlikte ayrı `direction` ve `type` | Ayrı alanların üzerine yazılmaz |
+| Hatalı girdi | `movement=yukari` | `422`, `errors.movement`; sayfada "Filtre uygulanmadı." uyarısı, öteki alanlar korunur |
 | Başarılı | 34 hareket | 1. sayfa 25, 2. sayfa 9 kayıt, sayfalar çakışmaz; `page=9` son sayfaya (2) iner, sayfalama ters aralık çizmez |
 | Hatalı girdi | Web sayfasında geçersiz tarih | Yalnızca o alan atılır; kırtasiye ve yön korunur, uyarı çıkar; tarayıcıda bitiş tarihi başlangıçtan önce seçilemez (`movements.js`) |
 | Hatalı girdi | Bilinmeyen yön veya tür, `2026-02-30`, `13.12.2026`, ters aralık, `page=0`, sayı olmayan kimlik, dizi | `422`, hatalı alan adıyla |
 | Yetkisiz | KAdmin başka kırtasiyeyi ister, öğrenci | `403`; API'de oturumsuz `401` |
 | API | `GET /api/v1/stock-movements` | `200`, `total`, `per_page`, `filters` yanıtta |
-| Ekran | Süzgeç formu, boş sonuç, hatalı süzgeç, sayfalama bileşeni | 6 alanın etiketi var, seçimler korunur, çıktı kaçışlı, boş durum ve uyarı çizilir, sayfalama süzgeci korur |
+| Ekran | Filtre formu, boş sonuç, hatalı filtre, sayfalama bileşeni | 5 alanın etiketi var (kırtasiye, ürün, hareket, başlangıç, bitiş); kırtasiye, ürün ve hareket normal açılır liste (`no-autocomplete`); düğme "Filtrele"; seçimler korunur, çıktı kaçışlı, boş durum ve uyarı çizilir, sayfalama filtreyi korur |
 
 ## Kırtasiye karşılaştırması (`tests/Feature/StoreComparisonTest.php`)
 
@@ -195,8 +200,26 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Kural | Durum formu ve `PUT .../status` Gel-Al siparişini teslim etmek ister | `422`; formda "Teslim edildi" seçeneği yok, kod panelde görünmez |
 | Hatalı girdi | Boş kod, 30 karakterden uzun kod, yanlış kod, kargolu siparişin kimliğiyle imzalanmış kod | `422`, `422`, `404`, `404`; sipariş değişmez |
 | Yetkisiz | Başka kırtasiyenin KAdmin'i, öğrenci | `404` (siparişin varlığı söylenmez), `403`; API'de oturumsuz `401` |
+| Yetkisiz | Genel Admin kodla bulur veya teslim eder | `403` "Teslim kodu yalnızca kırtasiye yöneticisi tarafından kullanılır."; sipariş değişmez. Panelde menüde "Teslim Kodu" yok, `/orders/pickup` uyarıyla Siparişler'e döner |
 | API | `POST /api/v1/orders/pickup/lookup`, `POST /api/v1/orders/verify-pickup` (kod gövdede) | `200`; yanlış kod `404`; gövdesiz veya dizi kod `422` (`errors.pickup_code`); kodu adreste taşıyan rota yok; yönetici sipariş listesinde `pickup_code` yok, öğrencininkinde var |
 | Ekran | `/orders/pickup`, `POST /orders/pickup/find` | Arama formu POST (kod adrese yazılmaz, `GET ?code=` yok sayılır); etiketli kod kutusu; bulunan siparişte CSRF'li "Teslim et" formu; yanlış veya boş kodda alan hatası, çıktı kaçışlı; teslim hatasında sayfa kodla yeniden çizilir; kodsuz boş durum |
+
+## Üyeler sayfası (`tests/Feature/MemberAccountsTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Başarılı | Genel Admin `/customers` açar | Bütün hesaplar rolleriyle: önce öğrenciler (ada göre), sonra kırtasiye yöneticileri, en son Genel Admin; KAdmin satırında kırtasiye ve üniversitesi |
+| Başarılı | Rol filtresi (`uye`, `kadmin`, `admin`) ve arama | 3, 1, 1 hesap; e-posta ve rol adında ("genel admin") arama; ikisi birlikte |
+| Hatalı girdi | Bilinmeyen rol (`role=hacker`) | Filtre uygulanmaz, bütün hesaplar listelenir |
+| Ekran | Rol filtresi seçili sayfa | Etiketli rol listesi seçili kalır, rol rozeti, "Filtrele" düğmesi; seçilmeyen roldeki hesap görünmez |
+| Kural | `GET /api/v1/customers` | Değişmedi: yalnızca öğrencileri döner |
+
+## Panel teması (`tests/Feature/PanelThemeTest.php`)
+
+| Tür | Senaryo | Beklenen |
+|---|---|---|
+| Kural | Genel Admin ve KAdmin sayfaları | Kayıtlı tema çizimden önce `theme-init.js` ile uygulanır |
+| Kural | Öğrenci, oturumsuz sayfa, Defter teması | `theme-init.js` eklenmez; bu sayfalar her zaman açık renklidir |
 
 ## Kargo bilgisiyle kargoya verme (`tests/Feature/ShipmentTest.php`)
 
@@ -284,7 +307,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Tür | Senaryo | Beklenen |
 |---|---|---|
 | Güvenlik | Görünümlerde `<?= base_url(` / `<?= asset(` | Hiç yok; adresler `e()` ile basılıyor (27 görünüm düzeltildi) |
-| Ekran | Panel arama kutusu, stok süzgeçleri | Ekran okuyucu etiketi (`visually-hidden`) var |
+| Ekran | Panel arama kutusu, stok filtreleri | Ekran okuyucu etiketi (`visually-hidden`) var |
 
 ## Temiz kurulum denemesi (13.12.2026, elle)
 
@@ -310,6 +333,25 @@ Bellek içi deneme sunucusu (`127.0.0.1:8020`, Supabase'e yazmadan). CSRF'li for
 | KAdmin | Gel-Al teslim koduyla sipariş bulma | Geçti |
 
 Bazı düzenle/sil adımlarında HTML'den kayıt kimliği çıkarılamadığı için HTTP turunda atlandı; ekleme ve doğrulama reddi yolları çalışıyor. Fazla/eksi stok çıkışı ve yanlış teslim kodunda flash metni yakalanamadı (yönlendirme); sunucu yanıtı 302 ve liste bozulmadı.
+
+## Genel Admin paneli düzeltmeleri (17.12.2026, elle / tarayıcı)
+
+Yerel sunucu (`localhost:8010`) gerçek Supabase verisiyle, Genel Admin hesabıyla. Yalnızca okuyan işlemler denendi; veritabanına yazılmadı.
+
+| Denenen | Sonuç |
+|---|---|
+| Üyeler (`/customers`) | Ortak panel düzeninde açılıyor; 9 hesabın hepsi listeleniyor (1 öğrenci, 7 kırtasiye yöneticisi, 1 Genel Admin). `role=admin` 1, `role=kadmin` 7, `role=uye` 1, `search=gebze` 2 hesap |
+| Stok hareketleri, filtresiz / `movement=out` / `movement=Satış` / kırtasiye 7 + `movement=in` | 89 / 9 / 9 / 12 kayıt; seçilen hareket ve kırtasiye formda seçili kalıyor; kırtasiye ve ürün normal açılır liste |
+| Stok hareketleri, `movement=yukari` | "Filtre uygulanmadı." uyarısı, liste filtresiz |
+| Teslim kodu | Kenar menüde yok; `/orders/pickup` "Teslim kodu yalnızca kırtasiye yöneticisi tarafından kullanılır." uyarısıyla `/orders`'a dönüyor |
+| Koyu tema, 13 panel sayfası (pano, siparişler, iadeler, ürünler, kategoriler, kırtasiyeler, başvurular, üyeler, yöneticiler, raporlar, e-posta ayarları, ürün detayı, stok hareketleri) | Otomatik taramada açık zeminde kalan alan ve koyu zeminde koyu yazı yok; pano grafiklerinin eksen yazıları okunuyor |
+| Açık temaya dönüş | Pano bozulmadan açık renkte; konsolda hata yok |
+
+## Testlerin kapsamadıkları (17.12.2026)
+
+- KAdmin hesabıyla teslim kodu ve stok hareketi filtresi bu turda tarayıcıda denenmedi; otomatik testlerde ve önceki HTTP turunda (13.12.2026) geçti.
+- Koyu tema 1366 px genişlikte tarandı; telefon genişliğinde koyu tema ayrıca bakılmalıdır.
+- Kontrast oranları ölçülmedi; tarama yalnızca açık zemin ve koyu yazı kalıp kalmadığına baktı.
 
 ## Testlerin kapsamadıkları (7. aşama)
 

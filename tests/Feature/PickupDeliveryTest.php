@@ -116,6 +116,19 @@ final class PickupDeliveryTest extends TestCase
         );
     }
 
+    #[TestDox('Teslim kodu Genel Admin\'e kapalı: bulma ve teslim 403, sipariş değişmez')]
+    public function testGeneralAdminCannotUsePickupCode(): void
+    {
+        $admin = new Actor('1', 'admin');
+        $service = new OrderStatusService();
+        $code = PickupCode::for(2);
+        $this->assertTrue(
+            self::expectDomainError(fn () => $service->findPickup($admin, $code), 403, 'Teslim kodu yalnızca kırtasiye yöneticisi tarafından kullanılır.') &&
+            self::expectDomainError(fn () => $service->deliverPickup($admin, $code), 403) &&
+            self::statusOf(2) === 'Hazırlanıyor'
+        );
+    }
+
     #[TestDox('Yanlış kod, kargolu sipariş, başka kırtasiyenin siparişi 404; boş veya uzun kod 422; öğrenci 403; sipariş değişmez')]
     public function testInvalidCodesAndUnauthorizedActors(): void
     {

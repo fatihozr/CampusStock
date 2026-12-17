@@ -9,6 +9,7 @@ declare(strict_types=1);
  * @var bool                         $canWrite
  * @var bool                         $awaitsPickup Gel-Al siparişi teslim kodunu bekliyor
  * @var bool                         $canShip      kargolu sipariş kargoya verilebilir
+ * @var bool                         $canPickup    teslim kodu ekranı açık (yalnızca KAdmin)
  * @var list<\App\Enums\ShippingCarrier> $carriers
  * @var array<string, string>        $shipInput
  * @var array<string, string>        $shipErrors
@@ -141,8 +142,12 @@ include dirname(__DIR__) . '/partials/header.php';
 
                     <?php if ($canWrite && $awaitsPickup): ?>
                         <p class="small mb-3" role="note">
-                            <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Gel-Al siparişi öğrencinin teslim koduyla teslim edilir:
-                            <a href="<?= e(base_url('orders/pickup')) ?>">Teslim kodu</a>.
+                            <?php if ($canPickup): ?>
+                                <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Gel-Al siparişi öğrencinin teslim koduyla teslim edilir:
+                                <a href="<?= e(base_url('orders/pickup')) ?>">Teslim kodu</a>.
+                            <?php else: ?>
+                                <i class="bi bi-upc-scan me-1" aria-hidden="true"></i>Gel-Al siparişini kırtasiye, öğrencinin teslim koduyla teslim eder.
+                            <?php endif; ?>
                         </p>
                     <?php endif; ?>
                     <?php if ($canWrite && $canShip): ?>

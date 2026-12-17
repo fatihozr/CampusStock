@@ -19,8 +19,8 @@ include dirname(__DIR__) . '/partials/header.php';
             <!-- Sayfa başlığı ve işlemler -->
             <div class="d-md-flex align-items-center justify-content-between mb-4 fade-up delay-1">
                 <div>
-                    <h4 class="fw-bold mb-1 text-dark" style="letter-spacing: -0.5px;">
-                        Günaydın 👋
+                    <h4 class="fw-bold mb-1 text-dark">
+                        Günaydın
                     </h4>
                     <p class="text-muted mb-0 fs-7">Kırtasiye stok ve siparişlerine genel bakış</p>
                 </div>
@@ -39,7 +39,7 @@ include dirname(__DIR__) . '/partials/header.php';
                             <h6 class="ds-card-title"><i class="bi bi-graph-up me-2 text-primary"></i> Aylık Stok Hareketleri</h6>
                         </div>
                         <div class="ds-card-body">
-                            <div style="position: relative; height:250px; width:100%">
+                            <div class="ds-chart-box">
                                 <canvas id="trendChart" data-labels="<?= e((string)json_encode($chartTrendLabels ?? [])) ?>" data-values="<?= e((string)json_encode($chartTrendData ?? [])) ?>"></canvas>
                             </div>
                         </div>
@@ -52,7 +52,7 @@ include dirname(__DIR__) . '/partials/header.php';
                             <h6 class="ds-card-title"><i class="bi bi-pie-chart-fill me-2 text-success"></i> Kategorilere Göre Dağılım</h6>
                         </div>
                         <div class="ds-card-body d-flex align-items-center justify-content-center">
-                            <div style="position: relative; height:250px; width:100%">
+                            <div class="ds-chart-box">
                                 <canvas id="categoryChart" data-labels="<?= e((string)json_encode($chartCategoryLabels ?? [])) ?>" data-values="<?= e((string)json_encode($chartCategoryData ?? [])) ?>"></canvas>
                             </div>
                         </div>

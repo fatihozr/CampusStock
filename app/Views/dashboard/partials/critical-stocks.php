@@ -2,7 +2,7 @@
                 <!-- Kritik stoklar (sağ sütun) -->
                 <div class="col-12 col-lg-4 fade-up delay-4">
                     <div class="ds-card h-100">
-                        <div class="ds-card-header" style="background: var(--c-danger-subtle);">
+                        <div class="ds-card-header ds-card-header--danger">
                             <h6 class="ds-card-title text-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i> Kritik Stoklar</h6>
                         </div>
                         <div class="ds-card-body p-0">
@@ -29,7 +29,7 @@
                                 <?php else: ?>
                                     <li class="list-group-item p-0 border-0">
                                         <div class="empty-state py-5">
-                                            <div class="empty-state-icon" style="color: var(--c-success);">✔️</div>
+                                            <div class="empty-state-icon text-success" aria-hidden="true"><i class="bi bi-check-circle"></i></div>
                                             <h6 class="text-success fw-bold">Tüm Stoklar Yeterli</h6>
                                             <p class="mb-0 fs-8 text-muted">Kritik seviyeye düşen ürün yok.</p>
                                         </div>

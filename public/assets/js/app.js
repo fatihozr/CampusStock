@@ -351,49 +351,54 @@ function initGlobalHeaderSearch() {
 }
 
 /**
- * Global Dark Mode / Theme Manager
+ * Açık/koyu tema (yalnızca yönetim paneli; düğme partials/navbar.php'de). Sayfa açılırken kayıtlı tema
+ * theme-init.js ile çizimden önce uygulanır; burada yalnızca düğme bağlanır. Renkler style.css'teki
+ * [data-theme="dark"] değişkenlerindedir; <body> sınıfları değiştirilmez.
  */
+const THEME_KEY = 'campusstock_theme';
+const THEME_COLORS = { light: '#2b2a33', dark: '#16151a' };
+
+function readStoredTheme() {
+    try {
+        return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+    } catch {
+        return 'light';
+    }
+}
+
+function applyTheme(theme, themeBtn, themeIcon) {
+    const isDark = theme === 'dark';
+    const root = document.documentElement;
+    root.setAttribute('data-bs-theme', theme);
+    root.setAttribute('data-theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
+    if (themeIcon) {
+        themeIcon.className = isDark ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars';
+    }
+    const label = isDark ? 'Açık temaya geç' : 'Koyu temaya geç';
+    themeBtn.setAttribute('title', label);
+    themeBtn.setAttribute('aria-label', label);
+    themeBtn.setAttribute('aria-pressed', String(isDark));
+}
+
 function initThemeManager() {
     const themeBtn = document.getElementById('themeToggleBtn');
+    if (!themeBtn) return; // Öğrenci sayfaları ve giriş her zaman açık temadır.
     const themeIcon = document.getElementById('themeIcon');
+    applyTheme(readStoredTheme(), themeBtn, themeIcon);
 
-    function applyTheme(theme) {
-        if (theme === 'dark') {
-            document.documentElement.setAttribute('data-bs-theme', 'dark');
-            document.documentElement.setAttribute('data-theme', 'dark');
-            document.body.classList.remove('bg-light');
-            document.body.classList.add('bg-dark');
-            if (themeIcon) {
-                themeIcon.className = 'bi bi-sun-fill fs-5 text-warning';
-            }
-            if (themeBtn) {
-                themeBtn.setAttribute('title', 'Açık Temaya Geç');
-            }
-        } else {
-            document.documentElement.setAttribute('data-bs-theme', 'light');
-            document.documentElement.setAttribute('data-theme', 'light');
-            document.body.classList.remove('bg-dark');
-            document.body.classList.add('bg-light');
-            if (themeIcon) {
-                themeIcon.className = 'bi bi-moon-stars fs-5';
-            }
-            if (themeBtn) {
-                themeBtn.setAttribute('title', 'Koyu Temaya Geç');
-            }
+    themeBtn.addEventListener('click', () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        try {
+            localStorage.setItem(THEME_KEY, next);
+        } catch {
+            // Depolama kapalıysa tema yalnızca bu sayfada değişir.
         }
-    }
-
-    const currentTheme = localStorage.getItem('campusstock_theme') || 'light';
-    applyTheme(currentTheme);
-
-    if (themeBtn) {
-        themeBtn.addEventListener('click', () => {
-            const activeTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-            const newTheme = activeTheme === 'dark' ? 'light' : 'dark';
-            localStorage.setItem('campusstock_theme', newTheme);
-            applyTheme(newTheme);
-        });
-    }
+        const root = document.documentElement;
+        root.classList.add('tema-gecisi');
+        applyTheme(next, themeBtn, themeIcon);
+        window.setTimeout(() => root.classList.remove('tema-gecisi'), 250);
+    });
 }
 
 // <form data-confirm="..."> gönderilmeden önce onay ister; onaylanmazsa form gitmez.

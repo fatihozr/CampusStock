@@ -1,0 +1,1447 @@
+/* ==========================================================================
+   Defter teması: satış tarafının (öğrenci mağazası, hesap sayfaları, giriş,
+   kayıt ve ana sayfa) görünümü. Kareli defter zemini, koyu "defter kapağı" üst
+   çubuk, yapışkan not, bantlı dizin kartları, el yazısı fiyatlar, fosforlu kalem
+   vurgusu ve kasa fişi görünümlü sepet toplamı.
+
+   Yalnızca <body class="defter"> olan sayfalarda geçerlidir (partials/header.php
+   $defterTheme). Yönetim paneli etkilenmez. Sayfa stillerinden sonra yüklenir;
+   davranış ve sınıf adları değişmez, yalnızca görünüm değişir.
+   Kontrast: metin renkleri zemine karşı en az 4.5:1.
+   ========================================================================== */
+
+/* ---------- 1. Renkler ve yazı tipleri ---------- */
+.defter {
+    --kagit: #fbf7ee;
+    --kare: rgb(59 104 160 / 10%);
+    --murekkep: #2b2a33;
+    --soluk: #5d5a66;
+    --tukenmez: #2747a6;
+    --tukenmez-koyu: #1c3580;
+    --tukenmez-acik: #e3ebff;
+    --kenar: #e0574f;
+    --kirmizi-yazi: #b23b34;
+    --yesil-yazi: #1f6b4f;
+    --fosforlu: #ffe066;
+    --not: #fff2a8;
+    --kart: #ffffff;
+    --cizgi: #ddd5c4;
+    --golge: 2px 3px 0 rgb(43 42 51 / 12%);
+    --el-yazisi: "Caveat", "Segoe Print", cursive;
+
+    /* style.css ve Bootstrap değişkenleri: bu temada açık renkte kalır (koyu tema seçilse de). */
+    --font-family: "Nunito", "Trebuchet MS", system-ui, sans-serif;
+    --c-primary: var(--tukenmez);
+    --c-primary-hover: var(--tukenmez-koyu);
+    --c-primary-subtle: var(--tukenmez-acik);
+    --bg-body: var(--kagit);
+    --bg-surface: var(--kart);
+    --bg-surface-hover: #f6f1e4;
+    --text-main: var(--murekkep);
+    --text-muted: var(--soluk);
+    --border-color: var(--cizgi);
+    --shadow-card: var(--golge);
+    --bs-body-font-family: var(--font-family);
+    --bs-body-bg: var(--kagit);
+    --bs-body-color: var(--murekkep);
+    --bs-secondary-color: var(--soluk);
+    --bs-tertiary-bg: #f6f1e4;
+    --bs-border-color: var(--cizgi);
+    --bs-emphasis-color: var(--murekkep);
+    --bs-link-color: var(--tukenmez);
+    --bs-link-color-rgb: 39, 71, 166;
+    --bs-link-hover-color: var(--tukenmez-koyu);
+    --bs-link-hover-color-rgb: 28, 53, 128;
+    --bs-primary: var(--tukenmez);
+    --bs-primary-rgb: 39, 71, 166;
+    --bs-secondary-rgb: 93, 90, 102;
+    --bs-primary-bg-subtle: var(--tukenmez-acik);
+    --bs-primary-text-emphasis: var(--tukenmez-koyu);
+    --bs-primary-border-subtle: #b9c8f2;
+    --auth-birincil: var(--tukenmez);
+    --auth-birincil-acik: var(--tukenmez);
+    --auth-metin: var(--murekkep);
+    --auth-soluk: var(--soluk);
+    --auth-cizgi: var(--cizgi);
+
+    color-scheme: light;
+    background-color: var(--kagit) !important;
+    background-image:
+        linear-gradient(var(--kare) 1px, transparent 1px),
+        linear-gradient(90deg, var(--kare) 1px, transparent 1px);
+    background-size: 24px 24px;
+    background-attachment: fixed;
+    color: var(--murekkep);
+    font-family: var(--font-family);
+}
+
+.defter .student-shell,
+.defter .shop-shell {
+    --student-ink: var(--murekkep);
+    --student-teal: var(--tukenmez);
+    --student-mint: var(--tukenmez-acik);
+    --shop-ink: var(--murekkep);
+    --shop-muted: var(--soluk);
+    --shop-coral: var(--kenar);
+    --shop-teal: var(--tukenmez);
+    --shop-mint: var(--tukenmez-acik);
+    font-family: var(--font-family);
+}
+
+.defter .text-muted,
+.defter .text-secondary {
+    color: var(--soluk) !important;
+}
+
+/* Yalnızca sınıfsız metin bağlantıları: sınıfı olan bileşen bağlantıları (marka, ürün adı) kendi rengini korur. */
+.defter :where(a:not([class])) {
+    color: var(--tukenmez);
+}
+
+.defter :where(a:not([class])):hover {
+    color: var(--tukenmez-koyu);
+}
+
+.defter .el-yazisi {
+    font-family: var(--el-yazisi);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+/* Fosforlu kalemle çizilmiş vurgu */
+.defter mark {
+    padding: 0 .15em;
+    background: linear-gradient(transparent 45%, var(--fosforlu) 45%, var(--fosforlu) 90%, transparent 90%);
+    color: inherit;
+}
+
+.defter .skip-link:focus {
+    background: var(--murekkep);
+}
+
+/* Okunan öğe fosforlu kalemle işaretlenir (sesli-oku.js .okunuyor ekler) */
+.defter .okunuyor {
+    background: linear-gradient(transparent 40%, var(--fosforlu) 40%);
+}
+
+/* ---------- 2. Bantlı kâğıt (dizin kartı, ürün detayı, giriş/kayıt kartı) ---------- */
+.defter-bant {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    z-index: 3;
+    width: 72px;
+    height: 20px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: rgb(39 71 166 / 25%);
+    pointer-events: none;
+}
+
+/* ---------- 3. Düğmeler ---------- */
+.defter .btn {
+    border-radius: 6px;
+    font-weight: 800;
+}
+
+.defter .btn-primary,
+.defter #checkout-modal .btn-primary,
+.defter .shop-cart-panel .btn-primary,
+.defter .shop-products .btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--tukenmez);
+    --bs-btn-border-color: var(--murekkep);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--tukenmez-koyu);
+    --bs-btn-hover-border-color: var(--murekkep);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--tukenmez-koyu);
+    --bs-btn-active-border-color: var(--murekkep);
+    --bs-btn-disabled-color: var(--soluk);
+    --bs-btn-disabled-bg: #f1efe9;
+    --bs-btn-disabled-border-color: #8d8a95;
+    --bs-btn-disabled-opacity: 1;
+    border-width: 2px;
+    background: var(--bs-btn-bg);
+    box-shadow: 3px 3px 0 var(--murekkep);
+}
+
+.defter .btn-primary:hover {
+    background: var(--bs-btn-hover-bg);
+}
+
+.defter .btn-primary:active {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+}
+
+.defter .btn-primary:disabled,
+.defter .btn-primary.disabled {
+    background: var(--bs-btn-disabled-bg);
+    box-shadow: none;
+}
+
+.defter .btn-outline-primary,
+.defter .btn-outline-secondary,
+.defter .btn-light {
+    --bs-btn-color: var(--murekkep);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--murekkep);
+    --bs-btn-hover-color: var(--murekkep);
+    --bs-btn-hover-bg: var(--fosforlu);
+    --bs-btn-hover-border-color: var(--murekkep);
+    --bs-btn-active-color: var(--murekkep);
+    --bs-btn-active-bg: var(--fosforlu);
+    --bs-btn-active-border-color: var(--murekkep);
+    border-width: 2px;
+}
+
+.defter .btn-outline-danger {
+    --bs-btn-color: var(--kirmizi-yazi);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--kirmizi-yazi);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--kirmizi-yazi);
+    --bs-btn-hover-border-color: var(--kirmizi-yazi);
+    border-width: 2px;
+}
+
+.defter .btn-danger {
+    --bs-btn-bg: var(--kirmizi-yazi);
+    --bs-btn-border-color: var(--murekkep);
+    --bs-btn-hover-bg: #932f29;
+    --bs-btn-hover-border-color: var(--murekkep);
+    border-width: 2px;
+}
+
+.defter .btn-outline-warning {
+    --bs-btn-color: #7a3f00;
+    --bs-btn-border-color: #c27c0e;
+    --bs-btn-hover-color: var(--murekkep);
+    --bs-btn-hover-bg: var(--fosforlu);
+    --bs-btn-hover-border-color: var(--murekkep);
+    --bs-btn-active-color: var(--murekkep);
+    --bs-btn-active-bg: var(--fosforlu);
+    --bs-btn-active-border-color: var(--murekkep);
+}
+
+.defter .btn-link {
+    font-weight: 700;
+}
+
+/* ---------- 4. Form alanları ---------- */
+.defter .form-control,
+.defter .form-select {
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    background-color: #fff;
+    color: var(--murekkep);
+}
+
+.defter .form-control:focus,
+.defter .form-select:focus {
+    border-color: var(--tukenmez);
+    box-shadow: 3px 3px 0 var(--tukenmez);
+}
+
+.defter .form-control.is-invalid {
+    border-color: var(--kirmizi-yazi);
+}
+
+.defter .form-check-input {
+    border: 2px solid var(--murekkep);
+}
+
+.defter .form-check-input:checked {
+    border-color: var(--tukenmez);
+    background-color: var(--tukenmez);
+}
+
+.defter .form-label,
+.defter legend {
+    font-weight: 800;
+}
+
+/* ---------- 5. Kartlar, uyarılar, rozetler, boş durum ---------- */
+.defter .card,
+.defter .ds-card {
+    position: relative;
+    border: 1px solid var(--cizgi) !important;
+    border-radius: 4px;
+    background: var(--kart);
+    box-shadow: var(--golge) !important;
+}
+
+.defter .ds-card-header,
+.defter .card-header {
+    border-bottom: 2px dashed var(--cizgi);
+    background: transparent;
+}
+
+.defter .ds-page-title {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 800;
+    color: var(--murekkep);
+}
+
+.defter .ds-page-back {
+    color: var(--tukenmez);
+    font-weight: 700;
+}
+
+.defter .alert {
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 var(--murekkep);
+    color: var(--murekkep);
+    font-weight: 600;
+}
+
+.defter .alert-success { background: #ddf3ea; }
+.defter .alert-danger { background: #ffe1dc; }
+.defter .alert-warning { background: var(--not); }
+.defter .alert-info,
+.defter .alert-light { background: #fff; }
+
+.defter .ds-badge {
+    border: 2px solid currentcolor;
+    border-radius: 4px;
+    background: #fff;
+    font-weight: 800;
+}
+
+.defter .ds-badge-primary { color: var(--tukenmez); }
+.defter .ds-badge-success { color: var(--yesil-yazi); }
+.defter .ds-badge-warning { color: #7a3f00; background: var(--not); }
+.defter .ds-badge-danger { color: var(--kirmizi-yazi); }
+.defter .ds-badge-neutral { color: var(--soluk); }
+
+.defter .empty-state {
+    border: 2px dashed var(--cizgi);
+    border-radius: 4px;
+    background: rgb(255 255 255 / 70%);
+}
+
+.defter .empty-state-icon {
+    color: var(--tukenmez);
+}
+
+.defter .empty-state .empty-state-title {
+    font-family: var(--el-yazisi);
+    font-size: 2rem;
+    line-height: 1.1;
+    color: var(--murekkep);
+}
+
+.defter .modal-content {
+    border: 2px solid var(--murekkep);
+    border-radius: 8px;
+    background: var(--kagit);
+    box-shadow: 6px 6px 0 var(--murekkep);
+}
+
+.defter .modal-header,
+.defter .modal-footer {
+    border-color: var(--cizgi);
+}
+
+.defter .modal-title {
+    font-weight: 800;
+}
+
+.defter .dropdown-menu {
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    background: var(--kagit);
+    box-shadow: 4px 4px 0 var(--murekkep);
+}
+
+/* ---------- 6. Üst çubuk: defter kapağı ---------- */
+.defter .student-shell {
+    padding-top: 0 !important;
+}
+
+.defter .student-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+    min-height: 64px;
+    margin: 0 calc(var(--bs-gutter-x, 1.5rem) * -.5) 1.5rem;
+    padding: .5rem 1rem;
+    border: 0;
+    background: var(--murekkep);
+    box-shadow: 0 3px 0 var(--kenar);
+    color: #fff;
+}
+
+.defter .student-brand {
+    gap: .5rem;
+    color: #fff;
+    font-family: var(--el-yazisi);
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1;
+}
+
+.defter .student-brand:hover {
+    color: #fff;
+}
+
+.defter .student-brand-mark {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 2px solid #fff;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 1.1rem;
+}
+
+.defter .student-brand-dot {
+    color: var(--fosforlu);
+}
+
+.defter .student-nav {
+    gap: .25rem;
+}
+
+.defter .student-nav .btn {
+    --bs-btn-color: #e9e6f2;
+    --bs-btn-bg: transparent;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: rgb(255 255 255 / 10%);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: rgb(255 255 255 / 10%);
+    min-height: 44px;
+    padding: .5rem .75rem;
+    border: 0 !important;
+    border-bottom: 3px solid transparent !important;
+    border-radius: 4px 4px 0 0;
+    background: transparent;
+    color: #e9e6f2;
+    font-size: .95rem;
+    font-weight: 800;
+}
+
+.defter .student-nav .btn:hover {
+    border-bottom-color: rgb(255 255 255 / 40%) !important;
+    color: #fff;
+}
+
+.defter .student-nav .btn[aria-current="page"],
+.defter .student-nav .btn.is-active,
+.defter .student-nav .dropdown-toggle.show,
+.defter .student-nav .dropdown-toggle:active {
+    border-bottom-color: var(--fosforlu) !important;
+    background: transparent;
+    color: #fff;
+}
+
+.defter .student-topbar :focus-visible {
+    outline-color: var(--fosforlu) !important;
+}
+
+.defter .student-menu {
+    --student-menu-muted: var(--soluk);
+}
+
+.defter .student-menu .dropdown-item:hover,
+.defter .student-menu .dropdown-item:focus-visible,
+.defter .student-menu .dropdown-item.active {
+    background: var(--not);
+    color: var(--murekkep);
+}
+
+.defter .student-menu .dropdown-item.active i,
+.defter .student-menu .dropdown-item:hover i {
+    color: var(--murekkep);
+}
+
+.defter .student-menu-avatar {
+    border: 2px solid var(--murekkep);
+    background: var(--fosforlu);
+    color: var(--murekkep);
+}
+
+.defter .student-menu .student-menu-logout,
+.defter .student-menu .student-menu-logout i {
+    color: var(--kirmizi-yazi);
+}
+
+/* Geniş ekranda defterin kırmızı kenar çizgisi */
+@media (min-width: 992px) {
+    .defter .student-main {
+        padding-left: 40px;
+        background: linear-gradient(90deg, transparent 16px, var(--kenar) 16px, var(--kenar) 18px, transparent 18px);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .defter .student-brand {
+        font-size: 1.6rem;
+    }
+
+    .defter .student-brand-mark {
+        display: none;
+    }
+}
+
+/* ---------- 7. Mağaza: karşılama ve yapışkan not ---------- */
+/* Kısa tutulur: telefonda ürün kartları ilk ekrana yakın başlar (ekip afişi bu yüzden kaldırmıştı). */
+.defter-karsilama {
+    display: grid;
+    gap: 1.25rem;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+@media (min-width: 992px) {
+    .defter-karsilama {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+        gap: 2rem;
+    }
+}
+
+.defter-baslik {
+    margin: 0;
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+}
+
+.yapiskan-not {
+    position: relative;
+    padding: 1.25rem 1.25rem .875rem;
+    background: var(--not);
+    box-shadow: 0 10px 18px -10px rgb(43 42 51 / 45%);
+    transform: rotate(.6deg);
+}
+
+.yapiskan-not::before {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    width: 96px;
+    height: 26px;
+    transform: translateX(-50%) rotate(-3deg);
+    background: rgb(233 120 99 / 55%);
+    content: "";
+}
+
+.defter .yapiskan-not .shop-store-switch {
+    margin-bottom: 0;
+}
+
+.defter .yapiskan-not .shop-store-switch-label {
+    color: var(--murekkep);
+}
+
+.defter .yapiskan-not .shop-store-switch .form-select {
+    flex: 1 1 12rem;
+}
+
+.yapiskan-not-alt {
+    margin: .5rem 0 0;
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+/* ---------- 8. Mağaza: raflar, kategori sekmeleri, arama ---------- */
+.defter .shop-section-heading h2 {
+    font-family: var(--el-yazisi);
+    font-size: clamp(2rem, 4vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.defter .shop-section-heading p {
+    color: var(--soluk);
+}
+
+.defter #shop-product-count,
+.defter #cart-count-badge {
+    border: 2px solid var(--murekkep) !important;
+    border-radius: 4px !important;
+    background: #fff !important;
+    color: var(--murekkep) !important;
+}
+
+.defter .shop-product-toolbar {
+    align-items: flex-end;
+}
+
+/* Kategoriler: defter ayraç sekmeleri */
+.defter .shop-filters {
+    flex-wrap: nowrap;
+    flex: 1 1 24rem;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 4px;
+    overflow-x: auto;
+    border-bottom: 3px solid var(--murekkep);
+    scrollbar-width: thin;
+}
+
+.defter .shop-filter {
+    flex: none;
+    min-height: 44px;
+    margin-top: 8px;
+    padding: 0 14px;
+    border: 2px solid var(--murekkep);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+    background: #f1ebdc;
+    color: var(--murekkep);
+    font-size: .9rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.defter .shop-filter:hover {
+    background: #fff;
+}
+
+.defter .shop-filter[aria-pressed="true"] {
+    min-height: 52px;
+    margin-top: 0;
+    border-color: var(--murekkep);
+    background: var(--fosforlu);
+    color: var(--murekkep);
+}
+
+.defter .shop-search input {
+    min-height: 48px;
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    box-shadow: var(--golge);
+}
+
+.defter .shop-search i {
+    color: var(--soluk);
+}
+
+/* ---------- 9. Mağaza: dizin kartı ---------- */
+.defter .shop-product-card {
+    overflow: visible;
+    border: 1px solid var(--cizgi) !important;
+    border-radius: 4px;
+    background: var(--kart);
+    box-shadow: var(--golge) !important;
+    transition: transform .2s ease;
+}
+
+.defter .shop-product-col:nth-child(odd) .shop-product-card:hover {
+    transform: rotate(-1deg) translateY(-2px);
+}
+
+.defter .shop-product-col:nth-child(even) .shop-product-card:hover {
+    transform: rotate(1deg) translateY(-2px);
+}
+
+.defter .shop-product-col:nth-child(3n + 2) .defter-bant {
+    transform: translateX(-50%) rotate(3deg);
+    background: rgb(224 87 79 / 30%);
+}
+
+.defter .shop-product-col:nth-child(3n) .defter-bant {
+    background: rgb(255 224 102 / 80%);
+}
+
+.defter .shop-product-image-frame {
+    height: 200px;
+    margin: 12px 12px 0;
+    padding: .5rem;
+    border-radius: 2px !important;
+    background: #fff2c2 !important; /* kartta Bootstrap .bg-light (!important) var */
+}
+
+.defter .shop-product-col:nth-child(4n + 2) .shop-product-image-frame { background: #e3ebff !important; }
+.defter .shop-product-col:nth-child(4n + 3) .shop-product-image-frame { background: #ffe1dc !important; }
+.defter .shop-product-col:nth-child(4n + 4) .shop-product-image-frame { background: #ddf3ea !important; }
+.defter .shop-detail .shop-product-image-frame { background: #fff2c2 !important; }
+
+/* Kartın gövdesi çizgili defter sayfası */
+.defter .shop-product-card .card-body {
+    padding: .75rem .875rem .875rem;
+    background: repeating-linear-gradient(transparent 0 27px, rgb(59 104 160 / 16%) 27px 28px);
+}
+
+.defter .shop-product-category {
+    color: var(--kirmizi-yazi) !important;
+    font-size: .75rem;
+    font-weight: 800 !important;
+    letter-spacing: .06em;
+}
+
+.defter .shop-product-card .shop-product-name {
+    font-weight: 800;
+}
+
+.defter .shop-product-card:hover .shop-product-link {
+    color: var(--murekkep);
+    text-decoration: underline wavy var(--tukenmez);
+}
+
+.defter .shop-product-link:focus-visible {
+    color: var(--murekkep);
+}
+
+.defter .shop-product-link:focus-visible::after {
+    outline-color: var(--tukenmez);
+    border-radius: 4px;
+}
+
+/* Fiyat el yazısıyla */
+.defter .shop-product-price {
+    color: var(--tukenmez-koyu);
+    font-family: var(--el-yazisi);
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* Stok: el yazısıyla düşülmüş not gibi */
+.defter .shop-stock-status {
+    padding: 0 .25rem;
+    border-radius: 0;
+    background: linear-gradient(transparent 55%, #c9ecd9 55%) !important;
+    color: var(--yesil-yazi) !important;
+    font-size: .875rem;
+    font-weight: 800;
+}
+
+.defter .shop-offer-store {
+    color: var(--soluk);
+}
+
+.defter .shop-offer-count {
+    color: var(--murekkep);
+}
+
+/* − adet + ve Sepete ekle */
+.defter .shop-qty {
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+}
+
+.defter .shop-qty-btn {
+    border-radius: 4px;
+    color: var(--murekkep);
+}
+
+.defter .shop-qty-btn:hover:not(:disabled) {
+    background: var(--fosforlu);
+}
+
+.defter .shop-qty-btn:disabled,
+.defter .shop-qty-input:disabled {
+    color: #8d8a95;
+}
+
+.defter .shop-add-form .js-stock-add {
+    box-shadow: 2px 2px 0 var(--murekkep);
+}
+
+.defter .shop-in-cart {
+    color: var(--tukenmez);
+}
+
+/* ---------- 10. Sepet: şerit, gruplar, kasa fişi toplamı ---------- */
+@media (min-width: 992px) {
+    .defter .shop-cart-panel {
+        top: 88px;
+    }
+
+    .defter .shop-cart-inner {
+        max-height: calc(100vh - 104px);
+        border: 2px solid var(--murekkep);
+        border-radius: 6px;
+        box-shadow: 4px 4px 0 var(--murekkep);
+    }
+}
+
+.defter .shop-cart-inner {
+    background: var(--kagit);
+}
+
+.defter .shop-cart-header {
+    border-bottom: 2px dashed var(--cizgi);
+}
+
+.defter #cart-heading {
+    font-family: var(--el-yazisi);
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+.defter .shop-cart-group {
+    border-bottom: 2px dashed var(--cizgi);
+}
+
+.defter .shop-cart-group-name {
+    font-weight: 800;
+}
+
+.defter .shop-cart-item {
+    border-bottom: 1px dashed var(--cizgi);
+}
+
+.defter .shop-cart-thumb {
+    border: 1px solid var(--cizgi);
+    border-radius: 4px;
+}
+
+.defter .shop-cart-item-name {
+    font-weight: 800;
+}
+
+.defter .shop-cart-item-warning {
+    color: var(--kirmizi-yazi);
+}
+
+.defter .shop-cart-empty i {
+    color: var(--tukenmez);
+}
+
+/* Toplam bölümü: kenarı tırtıklı kasa fişi */
+.defter .shop-cart-footer {
+    position: relative;
+    margin: .75rem .75rem 1.25rem;
+    padding: 1rem;
+    border: 0;
+    background: #fff;
+    box-shadow: var(--golge);
+    font-family: "Courier New", ui-monospace, monospace;
+}
+
+.defter .shop-cart-footer::after {
+    position: absolute;
+    right: 0;
+    bottom: -8px;
+    left: 0;
+    height: 8px;
+    background:
+        linear-gradient(-45deg, transparent 6px, #fff 0) 0 0 / 12px 8px,
+        linear-gradient(45deg, transparent 6px, #fff 0) 0 0 / 12px 8px;
+    content: "";
+}
+
+.defter .shop-cart-footer > .d-flex {
+    padding-top: .5rem;
+    border-top: 2px dashed var(--murekkep);
+}
+
+.defter .shop-cart-footer .text-muted {
+    color: var(--murekkep) !important;
+}
+
+.defter .shop-cart-footer .btn {
+    font-family: var(--font-family);
+}
+
+.defter .shop-cart-footer .alert {
+    font-family: var(--font-family);
+    box-shadow: none;
+}
+
+/* Telefonda sepet düğmesi */
+.defter .shop-cart-fab {
+    border: 2px solid #fff;
+    background: var(--murekkep);
+    box-shadow: 3px 3px 0 var(--kenar);
+}
+
+.defter .shop-cart-count {
+    border: 2px solid var(--murekkep);
+    background: var(--fosforlu);
+    color: var(--murekkep);
+    font-weight: 800;
+}
+
+/* Sepet bildirimi: yapışkan not */
+.defter .shop-notice {
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    background: var(--not);
+    box-shadow: 4px 4px 0 var(--murekkep);
+    color: var(--murekkep);
+    font-weight: 700;
+}
+
+.defter .shop-notice.is-error {
+    background: #ffe1dc;
+    color: var(--murekkep);
+}
+
+/* Sipariş penceresi: seçilen teslimat ve ödeme fosforlu */
+.defter #checkout-modal label.card {
+    cursor: pointer;
+}
+
+.defter #checkout-modal label.card:has(input:checked) {
+    border: 2px solid var(--murekkep) !important;
+    background: var(--not);
+}
+
+.defter #checkout-modal .modal-footer {
+    border-top: 2px dashed var(--murekkep);
+}
+
+.defter #checkout-total {
+    color: var(--tukenmez-koyu);
+    font-family: var(--el-yazisi);
+    font-size: 1.75rem;
+}
+
+/* ---------- 11. Ürün detayı ---------- */
+.defter .breadcrumb {
+    --bs-breadcrumb-divider: "›";
+    --bs-breadcrumb-item-active-color: var(--soluk);
+    font-size: .875rem;
+}
+
+.defter .shop-detail {
+    border: 2px solid var(--murekkep) !important;
+    border-radius: 8px;
+    background: var(--kagit);
+    box-shadow: 6px 6px 0 var(--murekkep) !important;
+}
+
+.defter .shop-detail .shop-detail-image {
+    height: 100%;
+    margin: 0;
+    border-right: 2px solid var(--murekkep);
+    border-radius: 6px 0 0 6px !important;
+}
+
+@media (max-width: 767.98px) {
+    .defter .shop-detail .shop-detail-image {
+        border-right: 0;
+        border-bottom: 2px solid var(--murekkep);
+        border-radius: 6px 6px 0 0 !important;
+    }
+}
+
+.defter .shop-detail h1 {
+    font-weight: 800;
+}
+
+.defter .shop-detail .text-uppercase {
+    color: var(--kirmizi-yazi) !important;
+    font-weight: 800 !important;
+    letter-spacing: .06em;
+}
+
+.defter .shop-offer {
+    border: 1px solid var(--cizgi);
+    border-radius: 4px;
+    box-shadow: var(--golge);
+}
+
+.defter .shop-offer.is-lowest {
+    border: 2px solid var(--murekkep);
+    background: #fffbe6;
+}
+
+.defter .shop-offer-badge {
+    border-radius: 0;
+    background: linear-gradient(transparent 35%, var(--fosforlu) 35%);
+    color: var(--murekkep);
+    font-weight: 800;
+}
+
+.defter .product-review {
+    border: 1px solid var(--cizgi);
+    border-radius: 4px;
+    background: repeating-linear-gradient(#fff 0 27px, rgb(59 104 160 / 12%) 27px 28px);
+    box-shadow: var(--golge);
+}
+
+.defter .review-stars {
+    color: #9a5f00;
+}
+
+/* Sesli Oku denetimi */
+.defter .sesli-oku .btn {
+    min-height: 44px;
+}
+
+/* ---------- 12. Siparişlerim, hesap ve başvuru sayfaları ---------- */
+.defter .student-main h1 {
+    font-weight: 800;
+    letter-spacing: -.02em;
+}
+
+.defter .order-card-header {
+    border-bottom: 2px dashed var(--cizgi);
+}
+
+.defter .order-card-header h2 {
+    font-family: "Courier New", ui-monospace, monospace;
+    font-weight: 700 !important;
+}
+
+.defter .order-step {
+    color: var(--soluk);
+}
+
+.defter .order-step:not(:last-child)::after {
+    background: var(--cizgi);
+}
+
+.defter .order-step-done:not(:last-child)::after {
+    background: var(--tukenmez);
+}
+
+.defter .order-step-dot {
+    border-color: var(--murekkep);
+    border-radius: 4px;
+}
+
+.defter .order-step-done .order-step-dot {
+    border-color: var(--murekkep);
+    background: var(--tukenmez);
+}
+
+.defter .order-step-current .order-step-dot {
+    border-color: var(--murekkep);
+    background: var(--fosforlu);
+    box-shadow: none;
+}
+
+.defter .order-cancelled {
+    border: 2px solid var(--kirmizi-yazi);
+    border-radius: 4px;
+    background: #ffe1dc;
+    color: #8a1f1f;
+}
+
+.defter .order-facts dt {
+    color: var(--soluk);
+}
+
+/* Gel-Al teslim kodu: yapışkan not üzerine yazılmış */
+.defter .pickup-code {
+    border: 2px dashed var(--murekkep);
+    border-radius: 4px;
+    background: var(--not);
+    color: var(--murekkep);
+}
+
+.defter .list-group-item {
+    border-color: var(--cizgi);
+    border-style: dashed;
+    background: transparent;
+}
+
+.defter .return-request summary,
+.defter .review-request summary {
+    min-height: 36px;
+}
+
+/* ---------- 13. Alt bilgi ---------- */
+.defter .footer {
+    border-top: 3px solid var(--murekkep) !important;
+    background: var(--kagit) !important;
+}
+
+.defter .footer .badge {
+    border: 2px solid var(--murekkep) !important;
+    border-radius: 4px;
+    background: #fff !important;
+    color: var(--murekkep) !important;
+}
+
+/* ---------- 14. Giriş ve kayıt ---------- */
+.defter.auth-govde,
+.defter.auth-giris {
+    background-color: var(--kagit) !important;
+}
+
+.defter .glass-card,
+.defter .auth-kart {
+    position: relative;
+    overflow: visible;
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    background:
+        linear-gradient(90deg, transparent 28px, var(--kenar) 28px, var(--kenar) 30px, transparent 30px),
+        #fff;
+    box-shadow: 6px 6px 0 var(--murekkep);
+}
+
+.defter .glass-card .defter-bant,
+.defter .auth-kart .defter-bant {
+    width: 96px;
+    height: 26px;
+    background: rgb(233 120 99 / 55%);
+}
+
+.defter .brand-icon-wrapper,
+.defter .auth-marka {
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    background: var(--fosforlu);
+    box-shadow: 3px 3px 0 var(--murekkep);
+    color: var(--murekkep);
+    font-size: 1.6rem;
+}
+
+.defter .login-marka {
+    color: var(--murekkep);
+    font-family: var(--el-yazisi);
+    font-size: 2.75rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.defter .marka-nokta {
+    color: var(--kenar);
+}
+
+.defter .auth-baslik h1 {
+    font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+
+.defter .login-wrapper .input-group {
+    border: 2px solid var(--murekkep);
+    border-radius: 6px !important;
+    background: #fff;
+    box-shadow: var(--golge) !important;
+}
+
+.defter .login-wrapper .input-group:focus-within {
+    border-color: var(--tukenmez);
+    box-shadow: 3px 3px 0 var(--tukenmez) !important;
+}
+
+.defter .login-wrapper .input-group .form-control,
+.defter .login-wrapper .input-group .input-group-text,
+.defter .login-wrapper .toggle-password {
+    border: 0 !important;
+    background: transparent;
+    box-shadow: none;
+    color: var(--soluk);
+}
+
+.defter .login-wrapper .input-group .form-control {
+    color: var(--murekkep);
+}
+
+.defter .login-wrapper .btn-primary,
+.defter .kayit-gonder {
+    min-height: 48px;
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    background: var(--tukenmez);
+    box-shadow: 3px 3px 0 var(--murekkep);
+}
+
+.defter .login-wrapper .btn-primary:hover,
+.defter .kayit-gonder:hover {
+    background: var(--tukenmez-koyu);
+    box-shadow: 3px 3px 0 var(--murekkep);
+}
+
+.defter .kayit-gonder:disabled {
+    border-color: #8d8a95;
+    background: #f1efe9;
+    box-shadow: none;
+    color: var(--soluk);
+}
+
+.defter .kayit-grup legend {
+    font-family: var(--el-yazisi);
+    font-size: 1.75rem;
+    font-weight: 700;
+    border-bottom: 2px dashed var(--cizgi);
+}
+
+.defter .form-ozet {
+    border: 2px solid var(--kirmizi-yazi);
+    border-radius: 6px;
+    background: #ffe1dc;
+    color: #8a1f1f;
+}
+
+.defter .alan-hatasi {
+    color: var(--kirmizi-yazi);
+}
+
+.defter .parola-kutusu .form-control {
+    padding-right: 3rem;
+}
+
+/* ---------- 15. Herkese açık ana sayfa ve aydınlatma metni ---------- */
+.defter .home-ust {
+    border: 0;
+    background: var(--murekkep);
+    box-shadow: 0 3px 0 var(--kenar);
+    backdrop-filter: none;
+}
+
+.defter .home-marka {
+    color: #fff;
+    font-family: var(--el-yazisi);
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.defter .home-marka:hover {
+    color: #fff;
+}
+
+.defter .home-marka-ikon {
+    border: 2px solid #fff;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 1rem;
+}
+
+.defter .home-nav-baglantilar a:not(.btn) {
+    color: #e9e6f2;
+    font-weight: 800;
+}
+
+.defter .home-nav-baglantilar a:not(.btn):hover {
+    color: #fff;
+}
+
+.defter .home-ust :focus-visible {
+    outline-color: var(--fosforlu) !important;
+}
+
+.defter .home-ust .btn-primary {
+    --bs-btn-border-color: #fff;
+    box-shadow: 2px 2px 0 var(--fosforlu);
+}
+
+.defter .home-ust .btn-outline-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: #fff;
+}
+
+.defter .home-giris {
+    background: transparent;
+}
+
+.defter .home-ust-baslik {
+    color: var(--tukenmez);
+    font-size: 1.75rem;
+    text-transform: none;
+    letter-spacing: 0;
+    transform: rotate(-2deg);
+    transform-origin: left;
+}
+
+.defter .home-baslik {
+    color: var(--murekkep);
+    font-weight: 800;
+}
+
+.defter .home-aciklama,
+.defter .home-sayac {
+    color: var(--soluk);
+}
+
+.defter .home-bolum-acik {
+    border-block: 2px dashed var(--cizgi);
+    background: rgb(255 255 255 / 60%);
+}
+
+.defter .home-bolum-baslik {
+    font-family: var(--el-yazisi);
+    font-size: clamp(2.25rem, 5vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+/* "Nasıl çalışır?" adımları yapışkan not, roller dizin kartı */
+.defter .home-adim {
+    border: 0;
+    border-radius: 0;
+    background: var(--not);
+    box-shadow: 0 10px 18px -10px rgb(43 42 51 / 45%);
+}
+
+.defter .home-adim:nth-child(odd) {
+    transform: rotate(-1deg);
+}
+
+.defter .home-adim:nth-child(even) {
+    transform: rotate(1deg);
+}
+
+.defter .home-adim-no {
+    border: 2px solid var(--murekkep);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--murekkep);
+    font-family: var(--el-yazisi);
+    font-size: 1.5rem;
+}
+
+.defter .home-rol,
+.defter .home-kampus,
+.defter .home-basvuru {
+    border: 1px solid var(--cizgi);
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: var(--golge);
+}
+
+.defter .home-rol > .bi,
+.defter .home-kampus h3 .bi {
+    color: var(--tukenmez);
+}
+
+.defter .home-basvuru {
+    border: 2px solid var(--murekkep);
+    box-shadow: 4px 4px 0 var(--murekkep);
+}
+
+.defter .btn-accent {
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    background: var(--fosforlu);
+    box-shadow: 3px 3px 0 var(--murekkep);
+    color: var(--murekkep);
+    font-weight: 800;
+}
+
+.defter .btn-accent:hover {
+    background: #ffd43b;
+    color: var(--murekkep);
+}
+
+.defter .home-kirtasiyeler li {
+    border-color: var(--cizgi);
+    border-style: dashed;
+}
+
+.defter .home-alt {
+    border-top: 3px solid var(--murekkep);
+    background: var(--kagit);
+    color: var(--soluk);
+}
+
+/* ---------- 16. Hata sayfaları (errors/500.php, errors/csrf.php; yalnızca öğrenci oturumunda) ---------- */
+.defter.hata-sayfasi-govde {
+    background-attachment: scroll;
+}
+
+.defter .hata-sayfasi {
+    position: relative;
+    padding: 2.5rem 2rem 2rem;
+    border: 1px solid var(--cizgi);
+    border-left: 4px solid var(--kenar);
+    border-radius: 4px;
+    background: var(--kart);
+    box-shadow: var(--golge);
+}
+
+.defter .hata-sayfasi::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    width: 96px;
+    height: 24px;
+    transform: translateX(-50%) rotate(-2deg);
+    background: rgb(255 224 102 / 75%);
+}
+
+.defter .hata-sayfasi__kod {
+    color: var(--kirmizi-yazi);
+    font-family: var(--el-yazisi);
+    font-size: 3.5rem;
+    font-weight: 700;
+}
+
+.defter .hata-sayfasi__dugme {
+    border: 2px solid var(--murekkep);
+    border-radius: 6px;
+    background: var(--tukenmez);
+    box-shadow: 3px 3px 0 var(--murekkep);
+    color: #fff;
+}
+
+.defter .hata-sayfasi__dugme:hover,
+.defter .hata-sayfasi__dugme:focus-visible {
+    background: var(--tukenmez-koyu);
+    color: #fff;
+}
+
+/* ---------- 17. Telefonda dokunma alanı ve yazı boyutu ---------- */
+@media (max-width: 767.98px) {
+    /* iOS Safari, yazısı 16 px'ten küçük bir alana dokunulunca sayfayı yakınlaştırır. */
+    .defter input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+    .defter select,
+    .defter textarea {
+        font-size: 1rem;
+    }
+
+    /* Dokunma hedefi en az 44 px (UI 8). Küçük düğmelerde yazı dikeyde ortada kalsın diye flex. */
+    .defter .form-control:not(textarea),
+    .defter .form-select {
+        min-height: 44px;
+    }
+
+    /* Flex'te simge ile yazı arasındaki boşluk karakteri düşer; gap onun yerini tutar. */
+    .defter .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .375rem;
+        min-height: 44px;
+    }
+
+    .defter .btn > .bi.me-1,
+    .defter .btn > .bi.me-2 {
+        margin-right: 0 !important;
+    }
+
+    .defter .btn.w-100,
+    .defter .btn.d-block {
+        display: flex;
+    }
+
+    .defter .return-request summary,
+    .defter .review-request summary {
+        min-height: 44px;
+    }
+
+    /* Yalnızca simgeli, dolgusuz düğmeler (sepetten çıkar): genişlik de 44 px. */
+    .defter .btn.p-0 {
+        min-width: 44px;
+    }
+
+    /* Simge 1em kalır, çevresindeki dokunma alanı büyür. */
+    .defter .btn-close {
+        padding: .875rem;
+    }
+
+    /* shop.css'teki telefon kuralı (42 px) dosyada sonra gelen genel 2.2rem kuralına yeniliyor;
+       burada daha belirgin seçiciyle geri getirilir. Sepet satırındaki − / + da aynı boyda. */
+    .defter .shop-qty-btn,
+    .defter .shop-qty-picker .shop-qty-btn {
+        width: 42px;
+        height: 42px;
+    }
+}
+
+/* ---------- 18. Hareket azaltma ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .defter .shop-product-card:hover,
+    .defter .shop-product-col .shop-product-card:hover {
+        transform: none !important;
+    }
+
+    .defter .btn-primary:active {
+        transform: none;
+    }
+}

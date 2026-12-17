@@ -19,6 +19,7 @@ declare(strict_types=1);
  * @var array{average: ?float, count: int, reviews: list<array<string, mixed>>}|null $reviews null: okunamadı
  */
 $pageStyles = ['css/student.css', 'css/shop.css'];
+$defterTheme = true;
 $shellClass = 'shop-shell';
 $pageModules = ['js/shop.js'];
 $returnProductId = (int)$product['id'];
@@ -45,6 +46,7 @@ include dirname(__DIR__) . '/partials/header.php';
             </nav>
 
             <article class="card shop-detail mb-4">
+                <span class="defter-bant" aria-hidden="true"></span>
                 <div class="row g-0">
                     <div class="col-12 col-md-4">
                         <div class="shop-product-image-frame shop-detail-image rounded-start overflow-hidden">
