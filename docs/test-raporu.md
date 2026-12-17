@@ -2,14 +2,14 @@
 
 Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` altındaki bellek içi depolar). Tüm kontroller: `composer check`.
 
-## Son sonuç (13.12.2026)
+## Son sonuç (17.12.2026)
 
 | Kontrol | Sonuç |
 |---|---|
-| Söz dizimi (`composer lint`) | 244 dosya temiz |
+| Söz dizimi (`composer lint`) | 246 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 298 test, 994 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 299 test, 1008 doğrulama, hepsi geçti |
 
 Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -103,6 +103,7 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 | Yetkisiz | Öğrenci `/dashboard` açar | Mağazaya yönlenir; öğrenci panosu (`dashboard/student.php`) yok; öğrencinin `dashboard` izni yok |
 | Ekran | Öğrenci sayfaları (mağaza, ürün detayı, siparişler, üniversite, e-posta, başvuru) | Üst çubuk var, kenar menü ve panoya bağlantı yok; bulunulan sayfa `aria-current="page"`; ad kaçışlı; çıkış CSRF'li form |
 | Ekran | Yönetici aynı sayfayı (`/account/email`) açar | Panel düzeni: kenar menü var, öğrenci üst çubuğu yok |
+| Hata düzeltmesi | Yönetim paneli telefonda (≤ 991 px) | Burger düğmesi `aria-controls="sidebar"` ve `aria-expanded` taşır; `app.js` kenar menüyü çekmece olarak açar (`#sidebar.show`); kapat düğmesi, karartma ve Esc kapatır; daraltma (yalnız ikonlar) yalnızca ≥ 992 px'te. Önceden düğme yalnızca masaüstü daraltma sınıfını değiştiriyordu, menü ekran dışında kalıyordu |
 | Ekran | Ürün kartı | Kartın tek bağlantısı ad (stretched-link); satıcı sayısı bağlantısız "N kırtasiyede"; sepet formu bağlantının dışında ve üstünde (`z-index`); sayfada ve `shop.js`'te "en düşük" ve "karşılaştır" yok |
 
 **Tarayıcıda elle denetim (13.12.2026).** Uygulama bellek içi test verisiyle yerelde çalıştırıldı (Supabase'e yazılmadı), Edge ile 28 madde denendi, hepsi geçti:
@@ -113,6 +114,14 @@ Yerel PHP 8.6'dır; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 - Öğrenci `/dashboard` → `/shop`; oturum açıkken `/login` öğrenciyi `/shop`'a, KAdmin'i `/dashboard`'a götürdü; KAdmin panosu ve kenar menüsü yerinde.
 - 375 px'te mağaza, ürün detayı, siparişler ve başvuru sayfasında yatay kaydırma yok; üst çubukta yalnız ikonlar.
 - Tarayıcı konsolunda JS hatası yok.
+
+**Yönetim menüsü, telefon taklidiyle denetim (17.12.2026).** Panel iskeleti bellek içi test verisiyle Genel Admin olarak çizildi (Supabase'e bağlanılmadı); Edge DevTools protokolüyle gerçek 375 px, dokunmatik:
+
+- Kapalıyken yatay kaydırma yok (`scrollWidth` 375); üst çubukta menü, tema, bildirim ve profil düğmelerinin hepsi ekranda.
+- Burger düğmesi menüyü açtı (`aria-expanded="true"`, karartma görünür); kayma bitince odak "Menüyü kapat" düğmesine geçti; marka adı kesilmeden sığdı.
+- Karartmaya dokunmak, kapat düğmesi ve Esc menüyü kapattı; üçünde de odak burger düğmesine döndü.
+- 1280 px'te kenar menü eskisi gibi tam açık; düğme menüyü ikonlara daraltıyor.
+- Bilinen, eskiden kalan kusur: daraltılmış masaüstü menüsünde "İade Talepleri" ve "Kritik Stoklar"ın ikonu görünmüyor (ikon gizlenen `<span>`'ın içinde).
 
 ## Adet seçimi, anında güncellenen sepet ve hesap menüsü (`tests/Feature/ShopViewTest.php`, `tests/Feature/StudentLandingTest.php`)
 
