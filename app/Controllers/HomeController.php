@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Config\App;
 use App\Helpers\Auth;
 use App\Services\HomeService;
 use RuntimeException;
@@ -15,6 +16,9 @@ use RuntimeException;
  */
 final class HomeController
 {
+    /** Site haritasındaki sayfalar: giriş gerektirmeyenler (ana sayfa, giriş, kayıt, aydınlatma metni). */
+    private const PUBLIC_PATHS = ['', 'login', 'register', 'kvkk'];
+
     public function __construct(private readonly HomeService $home = new HomeService())
     {
     }
@@ -55,5 +59,40 @@ final class HomeController
             'homePath'        => Auth::homePath(),
             'homeLabel'       => Auth::hasRole('uye') ? 'Mağazaya git' : 'Panele git',
         ]);
+    }
+
+    /**
+     * GET /robots.txt: arama motorlarına API uçlarını taramamasını söyler ve site haritasını gösterir.
+     * Bu bir güvenlik önlemi değildir; gizli dosyaları .htaccess ve router.php korur.
+     */
+    public function robots(): void
+    {
+        header('Content-Type: text/plain; charset=utf-8');
+        view('home.robots', [
+            'sitemapUrl' => self::hasSiteUrl() ? base_url('sitemap.xml') : null,
+        ]);
+    }
+
+    /**
+     * GET /sitemap.xml: yalnızca giriş gerektirmeyen sayfalar. Site haritası tam adres ister;
+     * APP_URL tanımlı değilse adres uydurulmaz, 404 döner.
+     */
+    public function sitemap(): void
+    {
+        if (!self::hasSiteUrl()) {
+            http_response_code(404);
+            return;
+        }
+
+        header('Content-Type: application/xml; charset=utf-8');
+        view('home.sitemap', [
+            'urls' => array_map(static fn (string $path): string => base_url($path), self::PUBLIC_PATHS),
+        ]);
+    }
+
+    /** Site haritası ve robots.txt tam adres ister; APP_URL http(s) ile başlamıyorsa kullanılmaz. */
+    private static function hasSiteUrl(): bool
+    {
+        return preg_match('#^https?://#i', (string)App::get('APP_URL', '')) === 1;
     }
 }

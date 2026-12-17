@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 248 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 304 test, 1002 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 307 test, hepsi geçti |
 
 Dört kontrol `vendor/bin` altındaki araçlarla tek tek çalıştırıldı (`composer check` ile aynı adımlar). Yerel PHP 8.4'tür; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -93,6 +93,9 @@ Dört kontrol `vendor/bin` altındaki araçlarla tek tek çalıştırıldı (`co
 | Güvenlik | CDN dosyaları | Her jsdelivr dosyası sabit sürümlü, `sha384` bütünlük kontrollü ve `crossorigin`; Chart.js yalnızca panoda |
 | Ekran | Flash, sayfa başlığı, boş durum, durum rozeti | Değerler kaçışlı; hata `role="alert"`, başarı `role="status"`; rozet rengi duruma göre; boş durumda "—" |
 | Kural | Kopya yok | Hiçbir sayfa flash mesajını kendisi basmaz; durum rozetleri ortak bileşenden gelir |
+| Başarılı | `GET /robots.txt`, `GET /sitemap.xml` | `HomeController`'ın herkese açık rotaları; kökte statik kopya ve `.htaccess`/`router.php` izin kaydı yok |
+| Başarılı | `APP_URL=https://campusstock.onrender.com` | robots.txt `Disallow: /api/` ve tam adresli `Sitemap`; site haritası geçerli XML, yalnızca `/`, `/login`, `/register`, `/kvkk`; `localhost` ve `dashboard` geçmez |
+| Hatalı durum | `APP_URL` boş | robots.txt `Sitemap` satırı yazmaz; sitemap.xml **404** ve boş gövde (adres uydurulmaz) |
 
 375 px ve 1280 px ekran görüntüleriyle elle bakıldı: ana sayfada yatay kaydırma yok, menü düğmeleri tek satırda.
 

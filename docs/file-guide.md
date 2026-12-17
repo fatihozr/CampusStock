@@ -26,7 +26,7 @@ Web ekranlarının isteklerini karşılayan denetleyiciler `Controllers/` altın
 
 Öne çıkan web denetleyicileri:
 
-- `HomeController.php`: Herkese açık ana sayfa (`GET /`): tanıtım, nasıl çalışır, roller ve kırtasiyesi olan kampüsler. Veri `HomeService`'ten gelir; liste yüklenemezse sayfa kısa bir uyarıyla açılır.
+- `HomeController.php`: Herkese açık ana sayfa (`GET /`): tanıtım, nasıl çalışır, roller ve kırtasiyesi olan kampüsler. Veri `HomeService`'ten gelir; liste yüklenemezse sayfa kısa bir uyarıyla açılır. Aydınlatma metni (`GET /kvkk`) ve arama motoru dosyaları da buradadır: `GET /robots.txt` ve `GET /sitemap.xml` adreslerini `APP_URL`'den üretir (görünümleri `home/robots.php`, `home/sitemap.php`); kökte statik kopyaları yoktur.
 - `AuthController.php`, `AccountController.php`: Giriş/çıkış ve hesap e-postası işlemleri.
 - `DashboardController.php`: Yönetim paneli.
 - `StockController.php`: Ürün listesi, ürün detayı ve stok hareketleri; yalnızca KAdmin stok giriş/çıkışı yapar.

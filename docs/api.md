@@ -843,6 +843,15 @@ async function submitCampusOrder(storeId, cartItems) {
 
 **Yeni web adresi (2026-12-13):** `GET /kvkk` kişisel verilerin işlenmesine ilişkin aydınlatma metnini (`HomeController::privacy`) herkese açık olarak **200** ile döndürür. Kayıt formundaki zorunlu onay kutusu ve ana sayfanın alt bilgisi buraya bağlanır. Kayıt ucunun yeni zorunlu alanı `privacy_consent` için bkz. 7.2.
 
+**Değişen web adresleri (2026-12-17), arama motoru dosyaları:** `GET /robots.txt` ve `GET /sitemap.xml` artık proje kökündeki statik dosyalar değil, `HomeController::robots` ve `HomeController::sitemap` rotalarıdır. Eski dosyalar `http://localhost:8000` adresini ve giriş gerektiren sayfaları taşıyordu; adresler artık `.env`'deki `APP_URL`'den üretilir.
+
+| Adres | Yanıt |
+|---|---|
+| `GET /robots.txt` | **200**, `text/plain`. `Disallow: /api/`; `APP_URL` `http(s)://` ile başlıyorsa `Sitemap: <APP_URL>/sitemap.xml` satırı da yazılır |
+| `GET /sitemap.xml` | **200**, `application/xml`: giriş gerektirmeyen sayfalar (`/`, `/login`, `/register`, `/kvkk`), tam adresle. `APP_URL` tanımlı değilse **404** ve boş gövde (adres uydurulmaz) |
+
+`robots.txt` bir güvenlik önlemi değildir; gizli dosyaları `.htaccess` ve `router.php` korur. `/api/v1` uçlarında değişiklik yok.
+
 **Değişen web adresleri (2026-12-13), öğrencinin panosu kaldırıldı:**
 
 | Adres | Önce | Şimdi |

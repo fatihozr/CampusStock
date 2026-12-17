@@ -124,4 +124,83 @@ final class HomePageTest extends TestCase
         $this->assertStringContainsString('Kırtasiye listesi şu anda yüklenemedi', $html);
         $this->assertStringNotContainsString('gizli ayrıntı', $html);
     }
+
+    #[TestDox('robots.txt ve sitemap.xml uygulamanın herkese açık rotalarıdır; kökte statik kopyası ve izin listesinde kaydı kalmaz')]
+    public function testRobotsAndSitemapAreRoutes(): void
+    {
+        $handlers = [];
+        foreach (self::routes() as $route) {
+            if ($route['method'] === 'GET' && in_array($route['path'], ['/robots.txt', '/sitemap.xml'], true)) {
+                $handlers[$route['path']] = $route['handler'];
+            }
+        }
+
+        $this->assertSame([
+            '/robots.txt'  => [HomeController::class, 'robots'],
+            '/sitemap.xml' => [HomeController::class, 'sitemap'],
+        ], $handlers);
+        // Eski statik dosyalar localhost adresi taşıyordu; rota onları gölgelemesin diye kaldırıldı.
+        $this->assertFileDoesNotExist(self::root() . '/robots.txt');
+        $this->assertFileDoesNotExist(self::root() . '/sitemap.xml');
+        $this->assertStringNotContainsString('robots\.txt', self::source('.htaccess'));
+        $this->assertStringNotContainsString("'/robots.txt'", self::source('router.php'));
+    }
+
+    #[TestDox('APP_URL canlı adresken robots.txt API\'yi kapatır ve site haritasını gösterir; site haritası yalnızca giriş gerektirmeyen sayfaları tam adresle listeler')]
+    public function testRobotsAndSitemapUseAppUrl(): void
+    {
+        [$robots, $robotsCode] = self::withAppUrl('https://campusstock.onrender.com', static fn () => (new HomeController())->robots());
+        [$sitemap, $sitemapCode] = self::withAppUrl('https://campusstock.onrender.com/', static fn () => (new HomeController())->sitemap());
+
+        $this->assertSame(200, $robotsCode);
+        $this->assertSame("User-agent: *\nDisallow: /api/\n\nSitemap: https://campusstock.onrender.com/sitemap.xml\n", $robots);
+
+        $this->assertSame(200, $sitemapCode);
+        $xml = simplexml_load_string($sitemap);
+        $this->assertNotFalse($xml, 'geçerli XML');
+        $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+        $this->assertSame([
+            'https://campusstock.onrender.com/',
+            'https://campusstock.onrender.com/login',
+            'https://campusstock.onrender.com/register',
+            'https://campusstock.onrender.com/kvkk',
+        ], array_map('strval', $xml->xpath('//s:loc') ?: []));
+        $this->assertStringNotContainsString('localhost', $robots . $sitemap);
+        $this->assertStringNotContainsString('dashboard', $sitemap, 'giriş gerektiren sayfa listelenmez');
+    }
+
+    #[TestDox('APP_URL tanımlı değilse adres uydurulmaz: robots.txt Sitemap satırı yazmaz, sitemap.xml 404 döner')]
+    public function testRobotsAndSitemapWithoutAppUrl(): void
+    {
+        [$robots, $robotsCode] = self::withAppUrl('', static fn () => (new HomeController())->robots());
+        [$sitemap, $sitemapCode] = self::withAppUrl('', static fn () => (new HomeController())->sitemap());
+
+        $this->assertSame(200, $robotsCode);
+        $this->assertSame("User-agent: *\nDisallow: /api/\n", $robots);
+        $this->assertSame(404, $sitemapCode);
+        $this->assertSame('', $sitemap);
+    }
+
+    /**
+     * Çağrıyı verilen APP_URL ile çalıştırır; çıktıyı ve durum kodunu döndürür, ayarı ve kodu eski hâline getirir.
+     *
+     * @return array{0: string, 1: int}
+     */
+    private static function withAppUrl(string $appUrl, callable $call): array
+    {
+        $saved = getenv('APP_URL');
+        putenv('APP_URL=' . $appUrl);
+        http_response_code(200);
+        try {
+            ob_start();
+            $call();
+            $output = (string)ob_get_clean();
+            $code = (int)http_response_code();
+        } finally {
+            putenv($saved === false ? 'APP_URL' : 'APP_URL=' . $saved);
+            http_response_code(200);
+        }
+
+        return [$output, $code];
+    }
 }

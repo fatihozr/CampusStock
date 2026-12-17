@@ -8,10 +8,11 @@
     RewriteRule ^index\.php$ - [L]
 
     # 3. Yalnızca izin listesindeki statik dosyalar doğrudan sunulur:
-    #    public/ altındaki görsel, stil, betik ve yazı tipleri; robots.txt ve sitemap.xml.
+    #    public/ altındaki görsel, stil, betik ve yazı tipleri.
     #    public/uploads içine .php yüklense bile uzantı listede olmadığı için çalıştırılamaz.
+    #    robots.txt ve sitemap.xml uygulamanın rotalarıdır (HomeController), 4. kurala düşer.
     RewriteCond %{REQUEST_FILENAME} -f
-    RewriteRule ^(public/.+\.(css|js|map|png|jpe?g|gif|webp|svg|ico|woff2?)|robots\.txt|sitemap\.xml)$ - [L,NC]
+    RewriteRule ^public/.+\.(css|js|map|png|jpe?g|gif|webp|svg|ico|woff2?)$ - [L,NC]
 
     # 4. Geri kalan her şey (app/, database/, docs/, tests/ ...) uygulamaya gider;
     #    orada rota olmadığı için 404 döner. Rotalar REQUEST_URI üzerinden çalışır.
