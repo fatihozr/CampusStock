@@ -25,6 +25,9 @@ if ($defterTheme) {
     $pageStyles[] = 'css/defter.css';
 }
 $bodyClass = $defterTheme ? trim(($bodyClass ?? '') . ' defter') : ($bodyClass ?? 'bg-light');
+// Açık/koyu tema yalnızca yönetim panelindedir (düğmesi panel üst çubuğunda). Öğrenci sayfaları,
+// giriş ve Defter teması her zaman açık renklidir; kayıtlı koyu tema onlara taşınmaz.
+$panelTheme = !$defterTheme && \App\Helpers\Auth::hasRole(['admin', 'kadmin']);
 ?>
 <!DOCTYPE html>
 <html lang="tr">
@@ -60,8 +63,10 @@ $bodyClass = $defterTheme ? trim(($bodyClass ?? '') . ' defter') : ($bodyClass ?
         <link rel="stylesheet" href="<?= e($versionedAsset($pageStyle)) ?>">
     <?php endforeach; ?>
 
-    <?php /* Tema, sayfa çizilmeden uygulanmalı; bu yüzden ertelenmeden yüklenir. */ ?>
-    <script src="<?= e($versionedAsset('js/theme-init.js')) ?>"></script>
+    <?php if ($panelTheme): ?>
+        <?php /* Tema, sayfa çizilmeden uygulanmalı; bu yüzden ertelenmeden yüklenir. */ ?>
+        <script src="<?= e($versionedAsset('js/theme-init.js')) ?>"></script>
+    <?php endif; ?>
 </head>
 <body class="<?= e($bodyClass) ?>">
     <a href="#main-content" class="skip-link visually-hidden-focusable">Ana içeriğe atla</a>

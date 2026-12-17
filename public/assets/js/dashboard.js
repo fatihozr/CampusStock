@@ -6,6 +6,29 @@
 const PRIMARY_COLOR = '#367f75';
 const TOOLTIP = { padding: 12, cornerRadius: 8, backgroundColor: 'rgba(15, 23, 42, 0.9)' };
 
+/** Eksen yazısı ve ızgara rengi panelin açık/koyu temasına göre (style.css ile aynı tonlar). */
+function chartColors() {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return dark
+        ? { text: '#b7c1ba', grid: 'rgba(255, 255, 255, 0.08)' }
+        : { text: '#68756f', grid: 'rgba(0, 0, 0, 0.05)' };
+}
+
+/** Tema değişince çizili grafiklerin eksen ve ızgara renklerini yeniden boyar (sayfa yenilenmeden). */
+function watchThemeForCharts() {
+    new MutationObserver(() => {
+        const colors = chartColors();
+        Chart.defaults.color = colors.text;
+        Object.values(Chart.instances).forEach((chart) => {
+            Object.values(chart.options.scales || {}).forEach((scale) => {
+                scale.ticks = { ...scale.ticks, color: colors.text };
+                if (scale.grid && scale.grid.display !== false) scale.grid.color = colors.grid;
+            });
+            chart.update('none');
+        });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+}
+
 function readJsonAttribute(element, name) {
     try {
         const value = JSON.parse(element.getAttribute(name) || '[]');
@@ -65,7 +88,7 @@ function drawTrendChart(canvas) {
             maintainAspectRatio: false,
             plugins: { legend: { display: false }, tooltip: TOOLTIP },
             scales: {
-                y: { beginAtZero: true, border: { display: false }, grid: { borderDash: [4, 4], color: 'rgba(0,0,0,0.05)' } },
+                y: { beginAtZero: true, border: { display: false }, grid: { borderDash: [4, 4], color: chartColors().grid } },
                 x: { border: { display: false }, grid: { display: false } }
             },
             animation: { duration: 2000, easing: 'easeOutQuart' }
@@ -92,7 +115,7 @@ function drawCategoryChart(canvas) {
             maintainAspectRatio: false,
             plugins: { legend: { display: false }, tooltip: TOOLTIP },
             scales: {
-                x: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { beginAtZero: true, border: { display: false }, grid: { color: chartColors().grid } },
                 y: { border: { display: false }, grid: { display: false } }
             },
             animation: { duration: 1500 }
@@ -126,7 +149,7 @@ function drawComparisonChart(canvas) {
                 }
             },
             scales: {
-                x: { beginAtZero: true, border: { display: false }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { beginAtZero: true, border: { display: false }, grid: { color: chartColors().grid } },
                 y: { border: { display: false }, grid: { display: false } }
             },
             animation: { duration: 1200 }
@@ -137,6 +160,9 @@ function drawComparisonChart(canvas) {
 animateCounters();
 
 if (typeof Chart !== 'undefined') {
+    Chart.defaults.color = chartColors().text;
+    watchThemeForCharts();
+
     const comparisonCanvas = document.getElementById('comparisonChart');
     if (comparisonCanvas) drawComparisonChart(comparisonCanvas);
 

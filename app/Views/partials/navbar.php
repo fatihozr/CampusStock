@@ -56,8 +56,8 @@ $totalNotifs = $critCount;
         </div>
 
         <!-- Theme Toggle -->
-        <button class="header-btn" id="themeToggleBtn" type="button" title="Tema Değiştir">
-            <i class="bi bi-moon-stars" id="themeIcon"></i>
+        <button class="header-btn" id="themeToggleBtn" type="button" title="Koyu temaya geç" aria-label="Koyu temaya geç" aria-pressed="false">
+            <i class="bi bi-moon-stars" id="themeIcon" aria-hidden="true"></i>
         </button>
 
         <!-- Notifications -->
