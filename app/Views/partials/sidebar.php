@@ -66,7 +66,7 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
             </li>
             <li class="nav-item">
                 <a href="<?= e(base_url('returns' . $storeQuery)) ?>" class="nav-link <?= str_starts_with($currentPath, '/returns') ? 'active' : '' ?> d-flex justify-content-between">
-                    <span><i class="bi bi-arrow-return-left me-2"></i>İade Talepleri</span>
+                    <span class="nav-label"><i class="bi bi-arrow-return-left me-2"></i><span>İade Talepleri</span></span>
                     <?php if ($returnsCount > 0): ?><span class="ds-badge ds-badge-warning"><?= $returnsCount ?></span><?php endif; ?>
                 </a>
             </li>
@@ -91,7 +91,7 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
             </li>
             <li class="nav-item">
                 <a href="<?= e(base_url('products?tab=critical' . ($storeId !== null ? '&store_id=' . $storeId : ''))) ?>" class="nav-link <?= (str_starts_with($currentPath, '/products') && str_contains($queryString, 'tab=critical')) ? 'active' : '' ?> d-flex justify-content-between">
-                    <span><i class="bi bi-exclamation-triangle me-2"></i>Kritik Stoklar</span>
+                    <span class="nav-label"><i class="bi bi-exclamation-triangle me-2"></i><span>Kritik Stoklar</span></span>
                     <?php if ($criticalCount > 0): ?><span class="ds-badge ds-badge-danger"><?= $criticalCount ?></span><?php endif; ?>
                 </a>
             </li>
