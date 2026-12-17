@@ -256,14 +256,19 @@ a:hover { color: var(--c-primary-hover); }
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
     z-index: 1000;
 }
-.sidebar-collapsed #sidebar {
-    width: 70px;
+/* Daraltılmış menü (yalnızca ikonlar) yalnızca geniş ekranda; telefonda menü her zaman tam açılır. */
+@media (min-width: 992px) {
+    .sidebar-collapsed #sidebar {
+        width: 70px;
+    }
+    .sidebar-collapsed #sidebar .nav-header { display: none; }
+    .sidebar-collapsed #sidebar .nav-link span,
+    .sidebar-collapsed #sidebar .nav-link .badge { display: none !important; }
+    /* Rozetli öğelerde ikon metinle aynı kapta: kap görünür kalır, yalnızca metin gizlenir. */
+    .sidebar-collapsed #sidebar .nav-link .nav-label { display: inline !important; }
+    .sidebar-collapsed #sidebar .nav-link { justify-content: center; padding: 0.75rem; }
+    .sidebar-collapsed #sidebar .nav-link i { margin: 0 !important; font-size: 1.25rem !important; }
 }
-.sidebar-collapsed #sidebar .nav-header { display: none; }
-.sidebar-collapsed #sidebar .nav-link span,
-.sidebar-collapsed #sidebar .nav-link .badge { display: none !important; }
-.sidebar-collapsed #sidebar .nav-link { justify-content: center; padding: 0.75rem; }
-.sidebar-collapsed #sidebar .nav-link i { margin: 0 !important; font-size: 1.25rem !important; }
 
 /* Sidebar Header / Brand */
 .sidebar-brand {
@@ -765,14 +770,35 @@ a:hover { color: var(--c-primary-hover); }
 .delay-4 { animation-delay: 0.4s; }
 
 /* 8. RESPONSIVE UTILITIES */
-@media (max-width: 991px) {
+/* Telefon ve tablet: kenar menü soldan kayan çekmecedir. Burger düğmesi #sidebar'a .show ekler (app.js).
+   Kapalıyken visibility: hidden olduğu için içindeki bağlantılara Tab ile gidilmez. */
+@media (max-width: 991.98px) {
     #sidebar {
         position: fixed;
-        left: -260px;
+        top: 0;
+        left: 0;
+        width: min(280px, 85vw); /* kapat düğmesiyle birlikte marka adı sığsın */
         height: 100vh;
+        height: 100dvh;
+        transform: translateX(-100%);
+        visibility: hidden;
+        z-index: 1040; /* üst çubuğun (1010) üstünde */
+        box-shadow: var(--shadow-md);
+        transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), visibility 0s linear 0.3s;
     }
     #sidebar.show {
-        left: 0;
+        transform: none;
+        visibility: visible;
+        transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1035;
+        background: rgba(15, 23, 42, 0.45);
+    }
+    body.sidebar-open {
+        overflow: hidden; /* menü açıkken arkadaki sayfa kaymaz */
     }
     .main-content {
         padding: 1rem;
@@ -814,6 +840,9 @@ a:hover { color: var(--c-primary-hover); }
 @media (max-width: 767.98px) {
     .ds-btn, .header-btn, .btn {
         min-height: 44px;
+    }
+    .header-btn {
+        min-width: 44px; /* yalnız ikonlu düğmenin dokunma alanı 44 × 44 */
     }
     .main-content {
         padding: 0.875rem;

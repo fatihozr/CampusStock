@@ -4,23 +4,87 @@
 
 import { api } from './api.js';
 
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Sidebar Collapse / Toggle Mechanism
-    const sidebarToggleBtn = document.getElementById('sidebarToggle');
-    const body = document.body;
+/** style.css'teki çekmece kırılımıyla aynı: bu genişlikte kenar menü soldan kayan çekmecedir. */
+const MOBILE_SIDEBAR = window.matchMedia('(max-width: 991.98px)');
 
-    // Load saved sidebar state from localStorage
+/**
+ * Kenar menünün durumunu değiştiren küçük yardımcılar: çekmece açık mı, aç/kapat, kapatıp odağı
+ * düğmeye geri ver, düğmenin aria-expanded değerini ekran genişliğine göre eşitle.
+ */
+function sidebarControls(toggle, sidebar, backdrop) {
+    const isOpen = () => sidebar.classList.contains('show');
+    const setOpen = (open) => {
+        sidebar.classList.toggle('show', open);
+        document.body.classList.toggle('sidebar-open', open);
+        if (backdrop) {
+            backdrop.hidden = !open;
+        }
+        toggle.setAttribute('aria-expanded', String(open));
+    };
+    const close = () => {
+        setOpen(false);
+        toggle.focus();
+    };
+    const syncExpanded = () => {
+        const expanded = MOBILE_SIDEBAR.matches ? isOpen() : !document.body.classList.contains('sidebar-collapsed');
+        toggle.setAttribute('aria-expanded', String(expanded));
+    };
+    return { isOpen, setOpen, close, syncExpanded };
+}
+
+/**
+ * Kenar menü düğmesi. Telefonda menüyü çekmece olarak açar/kapatır (karartmaya dokunma, kapat düğmesi
+ * ve Esc de kapatır); geniş ekranda menüyü ikonlara daraltır ve tercihi hatırlar.
+ */
+function setupSidebar() {
+    const toggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    if (!toggle || !sidebar) {
+        return;
+    }
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const closeButton = document.getElementById('sidebarClose');
+    const { isOpen, setOpen, close, syncExpanded } = sidebarControls(toggle, sidebar, backdrop);
+
     if (localStorage.getItem('sidebar-collapsed') === 'true') {
-        body.classList.add('sidebar-collapsed');
+        document.body.classList.add('sidebar-collapsed');
     }
 
-    if (sidebarToggleBtn) {
-        sidebarToggleBtn.addEventListener('click', () => {
-            body.classList.toggle('sidebar-collapsed');
-            const isCollapsed = body.classList.contains('sidebar-collapsed');
-            localStorage.setItem('sidebar-collapsed', isCollapsed);
-        });
-    }
+    // Menüdeki düğmeler görünürlüğü de geçişle aldığı için kayma bitmeden odak alamaz;
+    // odak, kayma bitince (yalnızca menü hâlâ açıksa) kapat düğmesine verilir.
+    sidebar.addEventListener('transitionend', (event) => {
+        if (event.target === sidebar && event.propertyName === 'transform' && isOpen()) {
+            closeButton?.focus();
+        }
+    });
+
+    toggle.addEventListener('click', () => {
+        if (MOBILE_SIDEBAR.matches) {
+            setOpen(!isOpen());
+            return;
+        }
+        const collapsed = document.body.classList.toggle('sidebar-collapsed');
+        localStorage.setItem('sidebar-collapsed', String(collapsed));
+        syncExpanded();
+    });
+    backdrop?.addEventListener('click', close);
+    closeButton?.addEventListener('click', close);
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && isOpen()) {
+            close();
+        }
+    });
+    // Telefon yatay çevrilip geniş ekrana geçerse açık çekmece ve kaydırma kilidi kalmasın.
+    MOBILE_SIDEBAR.addEventListener('change', () => {
+        setOpen(false);
+        syncExpanded();
+    });
+    syncExpanded();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // 1. Kenar menü (telefonda çekmece, geniş ekranda daraltma)
+    setupSidebar();
 
     // 2. Initialize Bootstrap Tooltips if any exist
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');

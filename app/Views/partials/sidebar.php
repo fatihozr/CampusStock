@@ -30,13 +30,17 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
     ? count(array_filter((new ReturnRequest())->getAll($storeId), fn(array $r): bool => ($r['status'] ?? null) === \App\Enums\ReturnStatus::Requested->value))
     : 0;
 ?>
-<aside id="sidebar">
+<aside id="sidebar" aria-label="Yönetim menüsü">
     <div class="sidebar-brand">
         <div class="sidebar-brand-icon"><i class="bi bi-book-half"></i></div>
         <div class="sidebar-brand-text">
             <div class="sidebar-brand-title">CAMPUSSTOCK</div>
             <div class="sidebar-brand-subtitle">Yönetim Paneli</div>
         </div>
+        <!-- Telefonda açılan menüyü kapatır; geniş ekranda gizlidir -->
+        <button type="button" class="header-btn d-lg-none ms-auto" id="sidebarClose" aria-label="Menüyü kapat">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
     </div>
 
     <div class="sidebar-content py-2" style="overflow-y: auto; height: calc(100vh - 75px);">
@@ -64,7 +68,7 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
             <?php endif; ?>
             <li class="nav-item">
                 <a href="<?= e(base_url('returns' . $storeQuery)) ?>" class="nav-link <?= str_starts_with($currentPath, '/returns') ? 'active' : '' ?> d-flex justify-content-between">
-                    <span><i class="bi bi-arrow-return-left me-2"></i>İade Talepleri</span>
+                    <span class="nav-label"><i class="bi bi-arrow-return-left me-2"></i><span>İade Talepleri</span></span>
                     <?php if ($returnsCount > 0): ?><span class="ds-badge ds-badge-warning"><?= $returnsCount ?></span><?php endif; ?>
                 </a>
             </li>
@@ -89,7 +93,7 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
             </li>
             <li class="nav-item">
                 <a href="<?= e(base_url('products?tab=critical' . ($storeId !== null ? '&store_id=' . $storeId : ''))) ?>" class="nav-link <?= (str_starts_with($currentPath, '/products') && str_contains($queryString, 'tab=critical')) ? 'active' : '' ?> d-flex justify-content-between">
-                    <span><i class="bi bi-exclamation-triangle me-2"></i>Kritik Stoklar</span>
+                    <span class="nav-label"><i class="bi bi-exclamation-triangle me-2"></i><span>Kritik Stoklar</span></span>
                     <?php if ($criticalCount > 0): ?><span class="ds-badge ds-badge-danger"><?= $criticalCount ?></span><?php endif; ?>
                 </a>
             </li>
@@ -128,3 +132,5 @@ $returnsCount = $isManager && (!$isStoreAdmin || $storeId !== null)
         </ul>
     </div>
 </aside>
+<!-- Telefonda menü açıkken sayfayı karartır; dokununca menü kapanır -->
+<div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
