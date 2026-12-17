@@ -8,22 +8,10 @@ import { api } from './api.js';
 const MOBILE_SIDEBAR = window.matchMedia('(max-width: 991.98px)');
 
 /**
- * Kenar menü düğmesi. Telefonda menüyü çekmece olarak açar/kapatır (karartmaya dokunma, kapat düğmesi
- * ve Esc de kapatır); geniş ekranda menüyü ikonlara daraltır ve tercihi hatırlar.
+ * Kenar menünün durumunu değiştiren küçük yardımcılar: çekmece açık mı, aç/kapat, kapatıp odağı
+ * düğmeye geri ver, düğmenin aria-expanded değerini ekran genişliğine göre eşitle.
  */
-function setupSidebar() {
-    const toggle = document.getElementById('sidebarToggle');
-    const sidebar = document.getElementById('sidebar');
-    if (!toggle || !sidebar) {
-        return;
-    }
-    const backdrop = document.getElementById('sidebarBackdrop');
-    const closeButton = document.getElementById('sidebarClose');
-
-    if (localStorage.getItem('sidebar-collapsed') === 'true') {
-        document.body.classList.add('sidebar-collapsed');
-    }
-
+function sidebarControls(toggle, sidebar, backdrop) {
     const isOpen = () => sidebar.classList.contains('show');
     const setOpen = (open) => {
         sidebar.classList.toggle('show', open);
@@ -41,6 +29,26 @@ function setupSidebar() {
         const expanded = MOBILE_SIDEBAR.matches ? isOpen() : !document.body.classList.contains('sidebar-collapsed');
         toggle.setAttribute('aria-expanded', String(expanded));
     };
+    return { isOpen, setOpen, close, syncExpanded };
+}
+
+/**
+ * Kenar menü düğmesi. Telefonda menüyü çekmece olarak açar/kapatır (karartmaya dokunma, kapat düğmesi
+ * ve Esc de kapatır); geniş ekranda menüyü ikonlara daraltır ve tercihi hatırlar.
+ */
+function setupSidebar() {
+    const toggle = document.getElementById('sidebarToggle');
+    const sidebar = document.getElementById('sidebar');
+    if (!toggle || !sidebar) {
+        return;
+    }
+    const backdrop = document.getElementById('sidebarBackdrop');
+    const closeButton = document.getElementById('sidebarClose');
+    const { isOpen, setOpen, close, syncExpanded } = sidebarControls(toggle, sidebar, backdrop);
+
+    if (localStorage.getItem('sidebar-collapsed') === 'true') {
+        document.body.classList.add('sidebar-collapsed');
+    }
 
     // Menüdeki düğmeler görünürlüğü de geçişle aldığı için kayma bitmeden odak alamaz;
     // odak, kayma bitince (yalnızca menü hâlâ açıksa) kapat düğmesine verilir.
