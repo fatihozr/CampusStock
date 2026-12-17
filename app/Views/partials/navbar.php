@@ -29,9 +29,9 @@ $totalNotifs = $critCount;
 ?>
 <header class="app-header">
     <div class="d-flex align-items-center gap-3">
-        <!-- Sidebar Toggle -->
-        <button class="header-btn" id="sidebarToggle" type="button" title="Menüyü Daralt/Genişlet">
-            <i class="bi bi-list fs-5"></i>
+        <!-- Kenar menü düğmesi: telefonda menüyü açar, geniş ekranda daraltır (app.js) -->
+        <button class="header-btn" id="sidebarToggle" type="button" title="Menü" aria-label="Menüyü aç veya kapat" aria-controls="sidebar" aria-expanded="false">
+            <i class="bi bi-list fs-5" aria-hidden="true"></i>
         </button>
 
         <!-- Brand Title -->
