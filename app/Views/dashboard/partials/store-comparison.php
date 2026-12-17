@@ -35,7 +35,7 @@ $money = static fn (float $amount): string => number_format($amount, 2, ',', '.'
     </div>
     <div class="ds-card-body">
         <?php if ($comparisonErrors !== []): ?>
-            <div class="alert alert-warning py-2" role="alert"><strong>Süzgeç uygulanmadı.</strong> <?= e(implode(' ', $comparisonErrors)) ?></div>
+            <div class="alert alert-warning py-2" role="alert"><strong>Filtre uygulanmadı.</strong> <?= e(implode(' ', $comparisonErrors)) ?></div>
         <?php endif; ?>
         <?php if ($comparisonRows === []): ?>
             <?php

@@ -15,6 +15,6 @@ final class InvalidFilter extends DomainException
     /** @param array<string, string> $fieldErrors alan adı => mesaj */
     public function __construct(public readonly array $fieldErrors)
     {
-        parent::__construct('Süzgeçteki işaretli alanları düzeltin.', 422);
+        parent::__construct('Filtredeki işaretli alanları düzeltin.', 422);
     }
 }

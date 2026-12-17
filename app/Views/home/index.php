@@ -81,7 +81,7 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
                 <li class="home-adim">
                     <span class="home-adim-no" aria-hidden="true">2</span>
                     <h3>Ürünleri seç</h3>
-                    <p>Kırtasiyeyi seç, ürünleri kategoriye göre süz ve sepetine ekle. Fiyat ve stok kırtasiyenin güncel bilgisidir.</p>
+                    <p>Kırtasiyeyi seç, ürünleri kategoriye göre filtrele ve sepetine ekle. Fiyat ve stok kırtasiyenin güncel bilgisidir.</p>
                 </li>
                 <li class="home-adim">
                     <span class="home-adim-no" aria-hidden="true">3</span>

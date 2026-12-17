@@ -100,7 +100,7 @@ final class StoreComparisonTest extends TestCase
         $this->assertSame(
             [true, true, true],
             [
-                str_contains($html, 'Süzgeç uygulanmadı.'),
+                str_contains($html, 'Filtre uygulanmadı.'),
                 str_contains($html, 'id="comparison-month" name="month" value="' . date('Y-m') . '"'),
                 str_contains($html, '<option value="2" selected>'),
             ]
@@ -125,7 +125,7 @@ final class StoreComparisonTest extends TestCase
             'etiketler' => str_contains($html, '<label for="comparison-month"') && str_contains($html, '<label for="comparison-university"'),
             'tablo satırı' => str_contains($html, 'İTÜ Ayazağa Merkez Kırtasiye') && str_contains($html, '1.050,00 ₺'),
             'grafik' => str_contains($html, 'id="comparisonChart"') && str_contains($html, 'role="img"'),
-            'hata uyarısı' => str_contains($emptyHtml, 'Süzgeç uygulanmadı.'),
+            'hata uyarısı' => str_contains($emptyHtml, 'Filtre uygulanmadı.'),
             'boş durum' => str_contains($emptyHtml, 'Bu üniversitede kırtasiye yok') && !str_contains($emptyHtml, 'id="comparisonChart"'),
         ];
         $this->assertSame([], array_keys(array_filter($checks, fn (bool $ok): bool => !$ok)));

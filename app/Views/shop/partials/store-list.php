@@ -11,7 +11,7 @@ declare(strict_types=1);
  */
 $selectedStoreId = (int)($selectedStore['id'] ?? 0);
 ?>
-<form class="shop-store-switch" method="GET" action="<?= e(base_url('shop')) ?>" aria-label="Kırtasiyeye göre süz">
+<form class="shop-store-switch" method="GET" action="<?= e(base_url('shop')) ?>" aria-label="Kırtasiyeye göre filtrele">
     <label class="shop-store-switch-label" for="store-switch"><i class="bi bi-shop-window" aria-hidden="true"></i> Kırtasiye</label>
     <select id="store-switch" class="form-select" name="store_id">
         <option value="" <?= $selectedStoreId === 0 ? 'selected' : '' ?>>Bütün kırtasiyeler</option>
