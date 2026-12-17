@@ -47,4 +47,34 @@ final class PanelThemeTest extends TestCase
             ]
         );
     }
+
+    #[TestDox('Panel satış tarafıyla aynı yazı tipini ve üst çubuk rengini kullanır')]
+    public function testPanelSharesSalesFontAndBarColor(): void
+    {
+        $html = self::headHtml(['id' => '1', 'email' => 'admin@kampus.test', 'role_slug' => 'admin']);
+
+        $this->assertStringContainsString('family=Nunito:', $html);
+        $this->assertStringNotContainsString('Nunito+Sans', $html);
+        $this->assertStringContainsString('<meta name="theme-color" content="#2b2a33">', $html);
+    }
+
+    #[TestDox('Panel üst çubuğunda ve pano kartlarında satır içi stil ve emoji yok')]
+    public function testPanelChromeHasNoInlineStyleOrEmoji(): void
+    {
+        $views = dirname(__DIR__, 2) . '/app/Views/';
+        $emoji = '/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B05}-\x{2B07}\x{FE0F}]/u';
+        $noInlineStyle = ['partials/navbar.php', 'dashboard/partials/kpi-cards.php', 'dashboard/store.php', 'dashboard/index.php', 'dashboard/partials/recent-movements.php'];
+        foreach ($noInlineStyle as $file) {
+            $this->assertStringNotContainsString('style="', (string)file_get_contents($views . $file), $file);
+        }
+        // Panel görünümlerinin hiçbirinde emoji yok (öğrenci tarafındaki puan yıldızları ★ bu aralıkta değil).
+        $panelDirs = ['partials', 'dashboard', 'orders', 'stock', 'products', 'customer', 'user', 'stores', 'category', 'report', 'returns', 'store-applications'];
+        foreach ($panelDirs as $dir) {
+            $paths = array_merge(glob($views . $dir . '/*.php') ?: [], glob($views . $dir . '/*/*.php') ?: []);
+            $this->assertNotEmpty($paths, $dir);
+            foreach ($paths as $path) {
+                $this->assertDoesNotMatchRegularExpression($emoji, (string)file_get_contents($path), $path);
+            }
+        }
+    }
 }

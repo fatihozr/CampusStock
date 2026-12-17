@@ -13,6 +13,6 @@
     document.documentElement.setAttribute('data-bs-theme', theme);
     document.documentElement.setAttribute('data-theme', theme);
     if (theme === 'dark') {
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#17211d');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#16151a');
     }
 })();

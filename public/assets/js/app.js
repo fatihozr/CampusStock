@@ -356,7 +356,7 @@ function initGlobalHeaderSearch() {
  * [data-theme="dark"] değişkenlerindedir; <body> sınıfları değiştirilmez.
  */
 const THEME_KEY = 'campusstock_theme';
-const THEME_COLORS = { light: '#367f75', dark: '#17211d' };
+const THEME_COLORS = { light: '#2b2a33', dark: '#16151a' };
 
 function readStoredTheme() {
     try {

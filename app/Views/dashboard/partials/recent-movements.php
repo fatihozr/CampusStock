@@ -4,7 +4,7 @@
                     <div class="ds-card h-100">
                         <div class="ds-card-header">
                             <h6 class="ds-card-title"><i class="bi bi-activity me-2 text-secondary"></i> Son Stok Hareketleri</h6>
-                            <a href="<?= e(base_url('products/movements')) ?>" class="ds-btn ds-btn-secondary" style="padding: 0.25rem 0.75rem; font-size: 0.75rem;">
+                            <a href="<?= e(base_url('products/movements')) ?>" class="ds-btn ds-btn-secondary ds-btn-sm">
                                 Tümünü Gör
                             </a>
                         </div>
@@ -24,9 +24,9 @@
                                             <tr>
                                                 <td>
                                                     <?php if($act['type'] === 'in'): ?>
-                                                        <span class="ds-badge ds-badge-success">⬆️ Giriş</span>
+                                                        <span class="ds-badge ds-badge-success"><i class="bi bi-arrow-up" aria-hidden="true"></i> Giriş</span>
                                                     <?php else: ?>
-                                                        <span class="ds-badge ds-badge-danger">⬇️ Çıkış</span>
+                                                        <span class="ds-badge ds-badge-danger"><i class="bi bi-arrow-down" aria-hidden="true"></i> Çıkış</span>
                                                     <?php endif; ?>
                                                 </td>
                                                 <td>
@@ -52,7 +52,7 @@
                                         <tr>
                                             <td colspan="4">
                                                 <div class="empty-state py-4">
-                                                    <div class="empty-state-icon">📋</div>
+                                                    <div class="empty-state-icon" aria-hidden="true"><i class="bi bi-clipboard"></i></div>
                                                     <h5>Hareket Bulunmuyor</h5>
                                                     <p>Sistemde kayıtlı herhangi bir stok girişi veya çıkışı yok.</p>
                                                 </div>

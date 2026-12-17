@@ -7,9 +7,7 @@
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">
-                                    <div class="ds-stat-icon" style="background: var(--c-primary-subtle); color: var(--c-primary);">
-                                        ✏️
-                                    </div>
+                                    <div class="ds-stat-icon ds-stat-icon--primary" aria-hidden="true"><i class="bi bi-box-seam"></i></div>
                                     <div class="ds-stat-info">
                                         <p>Toplam Ürün Çeşidi</p>
                                         <h3 class="counter-up" data-count="<?= (int)($stats['total_stock_items'] ?? 0) ?>">0</h3>
@@ -29,9 +27,7 @@
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">
-                                    <div class="ds-stat-icon" style="background: var(--c-danger-subtle); color: var(--c-danger);">
-                                        ⚠️
-                                    </div>
+                                    <div class="ds-stat-icon ds-stat-icon--danger" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></div>
                                     <div class="ds-stat-info">
                                         <p>Kritik Stok Uyarısı</p>
                                         <h3 class="text-danger counter-up" data-count="<?= (int)($stats['critical_stock'] ?? 0) ?>">0</h3>
@@ -51,9 +47,7 @@
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">
-                                    <div class="ds-stat-icon" style="background: var(--c-info-subtle); color: var(--c-info);">
-                                        👥
-                                    </div>
+                                    <div class="ds-stat-icon ds-stat-icon--info" aria-hidden="true"><i class="bi bi-people"></i></div>
                                     <div class="ds-stat-info">
                                         <p>Üyeler</p>
                                         <h3 class="counter-up" data-count="<?= (int)($stats['member_count'] ?? 0) ?>">0</h3>
@@ -73,9 +67,7 @@
                         <div class="ds-card h-100 hover-lift">
                             <div class="ds-card-body d-flex flex-column h-100 justify-content-between">
                                 <div class="ds-stat-card">
-                                    <div class="ds-stat-icon" style="background: var(--c-warning-subtle); color: var(--c-warning);">
-                                        🧾
-                                    </div>
+                                    <div class="ds-stat-icon ds-stat-icon--warning" aria-hidden="true"><i class="bi bi-receipt"></i></div>
                                     <div class="ds-stat-info">
                                         <p>Bugünkü siparişler</p>
                                         <h3 class="counter-up" data-count="<?= e((string)(int)($stats['daily_order_count'] ?? 0)) ?>">0</h3>

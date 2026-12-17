@@ -56,7 +56,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                         <div class="ds-card h-100">
                             <div class="ds-card-body">
                                 <div class="ds-stat-card">
-                                    <div class="ds-stat-icon" style="background: var(--c-primary-subtle); color: var(--c-primary);">✏️</div>
+                                    <div class="ds-stat-icon ds-stat-icon--primary" aria-hidden="true"><i class="bi bi-box-seam"></i></div>
                                     <div class="ds-stat-info">
                                         <p>Ürün çeşidi</p>
                                         <h3><?= (int)($stats['total_stock_items'] ?? 0) ?></h3>
@@ -71,7 +71,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                         <div class="ds-card h-100">
                             <div class="ds-card-body">
                                 <div class="ds-stat-card">
-                                    <div class="ds-stat-icon" style="background: var(--c-danger-subtle); color: var(--c-danger);">⚠️</div>
+                                    <div class="ds-stat-icon ds-stat-icon--danger" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></div>
                                     <div class="ds-stat-info">
                                         <p>Kritik stok</p>
                                         <h3 class="text-danger"><?= (int)($stats['critical_stock'] ?? 0) ?></h3>
@@ -86,7 +86,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                         <div class="ds-card h-100">
                             <div class="ds-card-body">
                                 <div class="ds-stat-card">
-                                    <div class="ds-stat-icon" style="background: var(--c-warning-subtle); color: var(--c-warning);">🧾</div>
+                                    <div class="ds-stat-icon ds-stat-icon--warning" aria-hidden="true"><i class="bi bi-receipt"></i></div>
                                     <div class="ds-stat-info">
                                         <p>Aylık sipariş (<?= e($monthlySummary['month'] ?? date('Y-m')) ?>)</p>
                                         <h3><?= (int)($monthlySummary['total_orders_count'] ?? 0) ?></h3>
@@ -100,7 +100,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     <div class="ds-card h-100">
                         <div class="ds-card-body">
                             <div class="ds-stat-card">
-                                <div class="ds-stat-icon" style="background: var(--c-success-subtle); color: var(--c-success);">₺</div>
+                                <div class="ds-stat-icon ds-stat-icon--success" aria-hidden="true">₺</div>
                                 <div class="ds-stat-info">
                                     <p>Aylık sipariş tutarı</p>
                                     <h3><?= number_format((float)($monthlySummary['total_revenue'] ?? 0), 2, ',', '.') ?> ₺</h3>

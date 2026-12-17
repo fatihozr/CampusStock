@@ -36,7 +36,7 @@ $panelTheme = !$defterTheme && \App\Helpers\Auth::hasRole(['admin', 'kadmin']);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e(\App\Helpers\Csrf::token()) ?>">
     <meta name="app-base" content="<?= e(rtrim(base_url(), '/') . '/') ?>">
-    <meta name="theme-color" content="<?= $defterTheme ? '#2b2a33' : '#367f75' ?>">
+    <meta name="theme-color" content="#2b2a33">
     <title><?= e($pageTitle ?? 'CampusStock Kırtasiye | Kampüs Stok & Sipariş Yönetim Sistemi') ?></title>
     <meta name="description" content="<?= e($pageDescription ?? 'CampusStock — Üniversite kampüs kırtasiyeleri için stok takibi, öğrenci siparişleri ve iade yönetim platformu.') ?>">
     <meta name="robots" content="<?= e($robots ?? 'index, follow') ?>">
@@ -52,7 +52,7 @@ $panelTheme = !$defterTheme && \App\Helpers\Auth::hasRole(['admin', 'kadmin']);
     <?php if ($defterTheme): ?>
         <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
     <?php else: ?>
-        <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400..900&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
     <?php endif; ?>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">

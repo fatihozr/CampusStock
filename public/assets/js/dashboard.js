@@ -3,15 +3,16 @@
  * Grafik verisi sunucudan canvas'ın data-labels ve data-values özniteliklerinde gelir.
  */
 
-const PRIMARY_COLOR = '#367f75';
-const TOOLTIP = { padding: 12, cornerRadius: 8, backgroundColor: 'rgba(15, 23, 42, 0.9)' };
+// Tükenmez mavisi: açık ve koyu zeminde okunan ara ton (defter.css --tukenmez ailesi).
+const PRIMARY_COLOR = '#4a6bd1';
+const TOOLTIP = { padding: 12, cornerRadius: 8, backgroundColor: 'rgba(43, 42, 51, 0.94)' };
 
 /** Eksen yazısı ve ızgara rengi panelin açık/koyu temasına göre (style.css ile aynı tonlar). */
 function chartColors() {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     return dark
-        ? { text: '#b7c1ba', grid: 'rgba(255, 255, 255, 0.08)' }
-        : { text: '#68756f', grid: 'rgba(0, 0, 0, 0.05)' };
+        ? { text: '#bcb8c4', grid: 'rgba(255, 255, 255, 0.08)' }
+        : { text: '#5d5a66', grid: 'rgba(0, 0, 0, 0.05)' };
 }
 
 /** Tema değişince çizili grafiklerin eksen ve ızgara renklerini yeniden boyar (sayfa yenilenmeden). */
@@ -61,8 +62,8 @@ function animateCounters() {
 function drawTrendChart(canvas) {
     const context = canvas.getContext('2d');
     const gradient = context.createLinearGradient(0, 0, 0, 400);
-    gradient.addColorStop(0, 'rgba(54, 127, 117, 0.4)');
-    gradient.addColorStop(1, 'rgba(54, 127, 117, 0.0)');
+    gradient.addColorStop(0, 'rgba(74, 107, 209, 0.35)');
+    gradient.addColorStop(1, 'rgba(74, 107, 209, 0.0)');
 
     new Chart(context, {
         type: 'line',
