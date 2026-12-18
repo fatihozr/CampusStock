@@ -11,12 +11,14 @@ declare(strict_types=1);
  */
 $logoutLabel ??= null;
 $logoutFormClass ??= 'd-inline';
+// Satış sayfaları elle çizilmiş simgeleri (icons.css), panel Bootstrap Icons'u kullanır.
+$logoutIcon = !empty($defterTheme) ? 'icon icon-box-arrow-right' : 'bi bi-box-arrow-right';
 ?>
 <form method="POST" action="<?= e(base_url('logout')) ?>" class="<?= e($logoutFormClass) ?>">
     <?= \App\Helpers\Csrf::field() ?>
     <?php if ($logoutLabel === null): ?>
-        <button type="submit" class="<?= e($logoutButtonClass) ?>" aria-label="Çıkış yap"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
+        <button type="submit" class="<?= e($logoutButtonClass) ?>" aria-label="Çıkış yap"><i class="<?= e($logoutIcon) ?>" aria-hidden="true"></i></button>
     <?php else: ?>
-        <button type="submit" class="<?= e($logoutButtonClass) ?>"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> <?= e($logoutLabel) ?></button>
+        <button type="submit" class="<?= e($logoutButtonClass) ?>"><i class="<?= e($logoutIcon) ?> me-1" aria-hidden="true"></i> <?= e($logoutLabel) ?></button>
     <?php endif; ?>
 </form>

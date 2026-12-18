@@ -56,7 +56,7 @@ $filtered = $selectedStore !== null;
             </div>
             <label class="shop-search" for="shop-search">
                 <span class="visually-hidden">Ürün ara</span>
-                <i class="bi bi-search" aria-hidden="true"></i>
+                <i class="icon icon-search" aria-hidden="true"></i>
                 <input id="shop-search" class="form-control" type="search" placeholder="Ürünlerde ara">
             </label>
         </div>
@@ -73,7 +73,7 @@ $filtered = $selectedStore !== null;
         <?php
         $emptyTitle = $filtered ? 'Bu kırtasiyede stokta ürün yok' : 'Kampüsünde şu anda stokta ürün yok';
         $emptyText = $filtered ? 'Bütün kırtasiyeleri seçerek diğer kırtasiyelerin ürünlerine bakabilirsin.' : 'Kırtasiyeler stok girdiğinde ürünler burada görünür.';
-        $emptyIcon = 'bi-box-seam';
+        $emptyIcon = 'icon-box-seam';
         include dirname(__DIR__, 2) . '/partials/empty-state.php';
         ?>
     <?php endif; ?>

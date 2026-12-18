@@ -20,7 +20,7 @@ use App\Enums\DeliveryType;
     <div class="yapiskan-not">
         <?php include __DIR__ . '/store-list.php'; ?>
         <p class="yapiskan-not-alt">
-            <i class="bi bi-truck" aria-hidden="true"></i>
+            <i class="icon icon-truck" aria-hidden="true"></i>
             <?= e(number_format(DeliveryType::FREE_SHIPPING_THRESHOLD, 2, ',', '.')) ?> ₺ ve üstü siparişlerde kargo ücretsiz
         </p>
     </div>

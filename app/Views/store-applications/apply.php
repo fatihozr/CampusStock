@@ -72,7 +72,7 @@ $invalid = fn (string $field): string => isset($fieldErrors[$field]) ? ' is-inva
                                 </div>
                             </div>
                             <p class="text-muted small mt-3 mb-3">Kırtasiye, kayıtlı olduğun üniversitede açılır. * işaretli alanlar zorunludur.</p>
-                            <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Başvur</button>
+                            <button type="submit" class="btn btn-primary"><i class="icon icon-send me-1"></i>Başvur</button>
                         </form>
                     </div>
                 </div>

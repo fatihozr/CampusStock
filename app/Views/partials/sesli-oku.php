@@ -9,7 +9,7 @@ declare(strict_types=1);
 ?>
 <div class="sesli-oku" data-sesli-oku hidden>
     <button class="btn btn-outline-primary" type="button" data-sesli-dugme aria-pressed="false">
-        <i class="bi bi-volume-up" aria-hidden="true"></i> <span data-dugme-metin>Sesli Oku</span>
+        <i class="icon icon-volume-up" aria-hidden="true"></i> <span data-dugme-metin>Sesli Oku</span>
     </button>
     <label class="gorsel-gizli" for="sesli-hiz">Okuma hızı</label>
     <select class="form-select no-autocomplete" id="sesli-hiz" data-sesli-hiz>

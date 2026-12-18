@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Sepet şeridi: geniş ekranda ürünlerin sağında sabit durur, dar ekranda sağdan açılan paneldir
- * (Bootstrap offcanvas-lg). Kalemler kırtasiyeye göre gruplanır; her grup ayrı sipariş olur.
+ * (offcanvas-lg: base.css, açma/kapama ui.js). Kalemler kırtasiyeye göre gruplanır; her grup ayrı sipariş olur.
  * İçerik shop.js tarafından her sepet işleminden sonra yeniden çizilir; grubun tek kaynağı
  * cart-group.php, kalemin tek kaynağı cart-item.php'dir (<template>'ler de aynı dosyalardan üretilir).
  *
@@ -23,7 +23,7 @@ $groupCount = count($cart['groups'] ?? []);
             <small id="cart-store-count" class="text-muted" <?= $groupCount > 1 ? '' : 'hidden' ?>><?= $groupCount ?> kırtasiye, her biri ayrı sipariş</small>
         </div>
         <span id="cart-count-badge" class="badge rounded-pill text-bg-light border ms-auto"><?= (int)($cart['quantity'] ?? 0) ?> ürün</span>
-        <button type="button" class="btn-close d-lg-none ms-2" data-bs-dismiss="offcanvas" data-bs-target="#cart" aria-label="Sepeti kapat"></button>
+        <button type="button" class="btn-close d-lg-none ms-2" data-ui-dismiss="offcanvas" data-ui-target="#cart" aria-label="Sepeti kapat"></button>
     </div>
 
     <div class="shop-cart-body">
@@ -33,7 +33,7 @@ $groupCount = count($cart['groups'] ?? []);
             <?php endforeach; ?>
         </div>
         <p id="cart-empty" class="shop-cart-empty" <?= $hasItems ? 'hidden' : '' ?>>
-            <i class="bi bi-bag" aria-hidden="true"></i>
+            <i class="icon icon-bag" aria-hidden="true"></i>
             Sepetin boş. Ürün kartlarındaki <strong>Sepete ekle</strong> düğmesiyle başla.
         </p>
     </div>
@@ -46,8 +46,8 @@ $groupCount = count($cart['groups'] ?? []);
             <span class="text-muted">Sepet toplamı</span>
             <strong id="cart-total" class="fs-5"><?= number_format((float)($cart['total'] ?? 0), 2, ',', '.') ?> ₺</strong>
         </div>
-        <button id="cart-checkout-open" class="btn btn-primary w-100" type="button" data-bs-toggle="modal" data-bs-target="#checkout-modal" <?= $canCheckout ? '' : 'disabled' ?>>
-            <i class="bi bi-bag-check me-1" aria-hidden="true"></i> Siparişi tamamla
+        <button id="cart-checkout-open" class="btn btn-primary w-100" type="button" data-ui-toggle="modal" data-ui-target="#checkout-modal" <?= $canCheckout ? '' : 'disabled' ?>>
+            <i class="icon icon-bag-check me-1" aria-hidden="true"></i> Siparişi tamamla
         </button>
     </div>
 

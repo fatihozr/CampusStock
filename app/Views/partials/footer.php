@@ -1,4 +1,14 @@
-<?php declare(strict_types=1); ?>
+<?php
+
+declare(strict_types=1);
+
+// Satış sayfaları (Defter teması) pencereleri ui.js ile açar ve elle çizilmiş simgeleri kullanır;
+// panel Bootstrap betiği ve Bootstrap Icons kullanır.
+$footerToggle = !empty($defterTheme) ? 'data-ui-toggle' : 'data-bs-toggle';
+$footerTarget = !empty($defterTheme) ? 'data-ui-target' : 'data-bs-target';
+$footerDismiss = !empty($defterTheme) ? 'data-ui-dismiss' : 'data-bs-dismiss';
+$footerIcon = static fn (string $name): string => (!empty($defterTheme) ? 'icon icon-' : 'bi bi-') . $name;
+?>
     <footer class="footer bg-white border-top py-3 mt-auto">
         <div class="container-fluid px-4">
             <div class="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2 small text-muted">
@@ -7,9 +17,9 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Kırtasiye v1.0</span>
-                    <button type="button" class="btn btn-link btn-sm text-decoration-none text-muted p-0" data-bs-toggle="modal" data-bs-target="#privacyInfoModal">Gizlilik &amp; Güvenlik</button>
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none text-muted p-0" <?= $footerToggle ?>="modal" <?= $footerTarget ?>="#privacyInfoModal">Gizlilik &amp; Güvenlik</button>
                     <span>&middot;</span>
-                    <button type="button" class="btn btn-link btn-sm text-decoration-none text-muted p-0" data-bs-toggle="modal" data-bs-target="#helpGuideModal">Kullanım Kılavuzu</button>
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none text-muted p-0" <?= $footerToggle ?>="modal" <?= $footerTarget ?>="#helpGuideModal">Kullanım Kılavuzu</button>
                 </div>
             </div>
         </div>
@@ -20,8 +30,8 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content ds-card border-0">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="privacyInfoTitle"><i class="bi bi-shield-check text-primary me-2"></i>Gizlilik ve Veri Güvenliği</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    <h5 class="modal-title fw-bold" id="privacyInfoTitle"><i class="<?= e($footerIcon('shield-check')) ?> text-primary me-2" aria-hidden="true"></i>Gizlilik ve Veri Güvenliği</h5>
+                    <button type="button" class="btn-close" <?= $footerDismiss ?>="modal" aria-label="Kapat"></button>
                 </div>
                 <div class="modal-body small text-muted">
                     <p class="mb-2"><strong>CampusStock</strong> parolaları saklamaz ve loglamaz; parolalar Supabase Auth'ta hash'lenmiş olarak tutulur.</p>
@@ -37,8 +47,8 @@
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content ds-card border-0">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="helpGuideTitle"><i class="bi bi-question-circle text-primary me-2"></i>Hızlı Kullanım Kılavuzu</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                    <h5 class="modal-title fw-bold" id="helpGuideTitle"><i class="<?= e($footerIcon('question-circle')) ?> text-primary me-2" aria-hidden="true"></i>Hızlı Kullanım Kılavuzu</h5>
+                    <button type="button" class="btn-close" <?= $footerDismiss ?>="modal" aria-label="Kapat"></button>
                 </div>
                 <div class="modal-body small text-muted">
                     <ul class="mb-0 ps-3 d-flex flex-column gap-2">

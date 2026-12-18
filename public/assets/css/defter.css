@@ -29,7 +29,7 @@
     --golge: 2px 3px 0 rgb(43 42 51 / 12%);
     --el-yazisi: "Caveat", "Segoe Print", cursive;
 
-    /* style.css ve Bootstrap değişkenleri: bu temada açık renkte kalır (koyu tema seçilse de). */
+    /* style.css ve base.css'in okuduğu değişkenler: bu temada açık renkte kalır (koyu tema seçilse de). */
     --font-family: "Nunito", "Trebuchet MS", system-ui, sans-serif;
     --c-primary: var(--tukenmez);
     --c-primary-hover: var(--tukenmez-koyu);
@@ -41,23 +41,6 @@
     --text-muted: var(--soluk);
     --border-color: var(--cizgi);
     --shadow-card: var(--golge);
-    --bs-body-font-family: var(--font-family);
-    --bs-body-bg: var(--kagit);
-    --bs-body-color: var(--murekkep);
-    --bs-secondary-color: var(--soluk);
-    --bs-tertiary-bg: #f6f1e4;
-    --bs-border-color: var(--cizgi);
-    --bs-emphasis-color: var(--murekkep);
-    --bs-link-color: var(--tukenmez);
-    --bs-link-color-rgb: 39, 71, 166;
-    --bs-link-hover-color: var(--tukenmez-koyu);
-    --bs-link-hover-color-rgb: 28, 53, 128;
-    --bs-primary: var(--tukenmez);
-    --bs-primary-rgb: 39, 71, 166;
-    --bs-secondary-rgb: 93, 90, 102;
-    --bs-primary-bg-subtle: var(--tukenmez-acik);
-    --bs-primary-text-emphasis: var(--tukenmez-koyu);
-    --bs-primary-border-subtle: #b9c8f2;
     --auth-birincil: var(--tukenmez);
     --auth-birincil-acik: var(--tukenmez);
     --auth-metin: var(--murekkep);
@@ -147,26 +130,26 @@
 .defter #checkout-modal .btn-primary,
 .defter .shop-cart-panel .btn-primary,
 .defter .shop-products .btn-primary {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: var(--tukenmez);
-    --bs-btn-border-color: var(--murekkep);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--tukenmez-koyu);
-    --bs-btn-hover-border-color: var(--murekkep);
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: var(--tukenmez-koyu);
-    --bs-btn-active-border-color: var(--murekkep);
-    --bs-btn-disabled-color: var(--soluk);
-    --bs-btn-disabled-bg: #f1efe9;
-    --bs-btn-disabled-border-color: #8d8a95;
-    --bs-btn-disabled-opacity: 1;
+    --btn-color: #fff;
+    --btn-bg: var(--tukenmez);
+    --btn-border-color: var(--murekkep);
+    --btn-hover-color: #fff;
+    --btn-hover-bg: var(--tukenmez-koyu);
+    --btn-hover-border-color: var(--murekkep);
+    --btn-active-color: #fff;
+    --btn-active-bg: var(--tukenmez-koyu);
+    --btn-active-border-color: var(--murekkep);
+    --btn-disabled-color: var(--soluk);
+    --btn-disabled-bg: #f1efe9;
+    --btn-disabled-border-color: #8d8a95;
+    --btn-disabled-opacity: 1;
     border-width: 2px;
-    background: var(--bs-btn-bg);
+    background: var(--btn-bg);
     box-shadow: 3px 3px 0 var(--murekkep);
 }
 
 .defter .btn-primary:hover {
-    background: var(--bs-btn-hover-bg);
+    background: var(--btn-hover-bg);
 }
 
 .defter .btn-primary:active {
@@ -176,52 +159,52 @@
 
 .defter .btn-primary:disabled,
 .defter .btn-primary.disabled {
-    background: var(--bs-btn-disabled-bg);
+    background: var(--btn-disabled-bg);
     box-shadow: none;
 }
 
 .defter .btn-outline-primary,
 .defter .btn-outline-secondary,
 .defter .btn-light {
-    --bs-btn-color: var(--murekkep);
-    --bs-btn-bg: #fff;
-    --bs-btn-border-color: var(--murekkep);
-    --bs-btn-hover-color: var(--murekkep);
-    --bs-btn-hover-bg: var(--fosforlu);
-    --bs-btn-hover-border-color: var(--murekkep);
-    --bs-btn-active-color: var(--murekkep);
-    --bs-btn-active-bg: var(--fosforlu);
-    --bs-btn-active-border-color: var(--murekkep);
+    --btn-color: var(--murekkep);
+    --btn-bg: #fff;
+    --btn-border-color: var(--murekkep);
+    --btn-hover-color: var(--murekkep);
+    --btn-hover-bg: var(--fosforlu);
+    --btn-hover-border-color: var(--murekkep);
+    --btn-active-color: var(--murekkep);
+    --btn-active-bg: var(--fosforlu);
+    --btn-active-border-color: var(--murekkep);
     border-width: 2px;
 }
 
 .defter .btn-outline-danger {
-    --bs-btn-color: var(--kirmizi-yazi);
-    --bs-btn-bg: #fff;
-    --bs-btn-border-color: var(--kirmizi-yazi);
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: var(--kirmizi-yazi);
-    --bs-btn-hover-border-color: var(--kirmizi-yazi);
+    --btn-color: var(--kirmizi-yazi);
+    --btn-bg: #fff;
+    --btn-border-color: var(--kirmizi-yazi);
+    --btn-hover-color: #fff;
+    --btn-hover-bg: var(--kirmizi-yazi);
+    --btn-hover-border-color: var(--kirmizi-yazi);
     border-width: 2px;
 }
 
 .defter .btn-danger {
-    --bs-btn-bg: var(--kirmizi-yazi);
-    --bs-btn-border-color: var(--murekkep);
-    --bs-btn-hover-bg: #932f29;
-    --bs-btn-hover-border-color: var(--murekkep);
+    --btn-bg: var(--kirmizi-yazi);
+    --btn-border-color: var(--murekkep);
+    --btn-hover-bg: #932f29;
+    --btn-hover-border-color: var(--murekkep);
     border-width: 2px;
 }
 
 .defter .btn-outline-warning {
-    --bs-btn-color: #7a3f00;
-    --bs-btn-border-color: #c27c0e;
-    --bs-btn-hover-color: var(--murekkep);
-    --bs-btn-hover-bg: var(--fosforlu);
-    --bs-btn-hover-border-color: var(--murekkep);
-    --bs-btn-active-color: var(--murekkep);
-    --bs-btn-active-bg: var(--fosforlu);
-    --bs-btn-active-border-color: var(--murekkep);
+    --btn-color: #7a3f00;
+    --btn-border-color: #c27c0e;
+    --btn-hover-color: var(--murekkep);
+    --btn-hover-bg: var(--fosforlu);
+    --btn-hover-border-color: var(--murekkep);
+    --btn-active-color: var(--murekkep);
+    --btn-active-bg: var(--fosforlu);
+    --btn-active-border-color: var(--murekkep);
 }
 
 .defter .btn-link {
@@ -365,7 +348,7 @@
     top: 0;
     z-index: 1020;
     min-height: 64px;
-    margin: 0 calc(var(--bs-gutter-x, 1.5rem) * -.5) 1.5rem;
+    margin: 0 calc(var(--gutter-x, 1.5rem) * -.5) 1.5rem;
     padding: .5rem 1rem;
     border: 0;
     background: var(--murekkep);
@@ -405,12 +388,12 @@
 }
 
 .defter .student-nav .btn {
-    --bs-btn-color: #e9e6f2;
-    --bs-btn-bg: transparent;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: rgb(255 255 255 / 10%);
-    --bs-btn-active-color: #fff;
-    --bs-btn-active-bg: rgb(255 255 255 / 10%);
+    --btn-color: #e9e6f2;
+    --btn-bg: transparent;
+    --btn-hover-color: #fff;
+    --btn-hover-bg: rgb(255 255 255 / 10%);
+    --btn-active-color: #fff;
+    --btn-active-bg: rgb(255 255 255 / 10%);
     min-height: 44px;
     padding: .5rem .75rem;
     border: 0 !important;
@@ -652,7 +635,7 @@
     margin: 12px 12px 0;
     padding: .5rem;
     border-radius: 2px !important;
-    background: #fff2c2 !important; /* kartta Bootstrap .bg-light (!important) var */
+    background: #fff2c2 !important; /* kartta .bg-light yardımcı sınıfı (!important) var */
 }
 
 .defter .shop-product-col:nth-child(4n + 2) .shop-product-image-frame { background: #e3ebff !important; }
@@ -896,8 +879,8 @@
 
 /* ---------- 11. Ürün detayı ---------- */
 .defter .breadcrumb {
-    --bs-breadcrumb-divider: "›";
-    --bs-breadcrumb-item-active-color: var(--soluk);
+    --breadcrumb-divider: "›";
+    --breadcrumb-active-color: var(--soluk);
     font-size: .875rem;
 }
 
@@ -1215,14 +1198,14 @@
 }
 
 .defter .home-ust .btn-primary {
-    --bs-btn-border-color: #fff;
+    --btn-border-color: #fff;
     box-shadow: 2px 2px 0 var(--fosforlu);
 }
 
 .defter .home-ust .btn-outline-primary {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: transparent;
-    --bs-btn-border-color: #fff;
+    --btn-color: #fff;
+    --btn-bg: transparent;
+    --btn-border-color: #fff;
 }
 
 .defter .home-giris {
@@ -1294,8 +1277,8 @@
     box-shadow: var(--golge);
 }
 
-.defter .home-rol > .bi,
-.defter .home-kampus h3 .bi {
+.defter .home-rol > .icon,
+.defter .home-kampus h3 .icon {
     color: var(--tukenmez);
 }
 
@@ -1400,8 +1383,8 @@
         min-height: 44px;
     }
 
-    .defter .btn > .bi.me-1,
-    .defter .btn > .bi.me-2 {
+    .defter .btn > .icon.me-1,
+    .defter .btn > .icon.me-2 {
         margin-right: 0 !important;
     }
 

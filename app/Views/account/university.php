@@ -45,7 +45,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                                     </div>
 
                                     <button type="submit" class="btn btn-primary">
-                                        <i class="bi bi-check2-circle me-1"></i> Üniversiteyi kaydet
+                                        <i class="icon icon-check2-circle me-1"></i> Üniversiteyi kaydet
                                     </button>
                                     <?php if (!empty($currentUser['university_id'])): ?>
                                         <a class="btn btn-outline-secondary ms-2" href="<?= e(base_url('shop')) ?>">Mağazaya dön</a>

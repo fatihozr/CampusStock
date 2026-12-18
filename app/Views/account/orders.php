@@ -22,7 +22,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     <p class="text-muted mb-0">Siparişinin hangi adımda olduğunu, teslim kodunu ve kargo bilgisini buradan takip edebilirsin.</p>
                 </div>
                 <a class="btn btn-primary" href="<?= e(base_url('shop')) ?>">
-                    <i class="bi bi-bag me-1" aria-hidden="true"></i> Mağazaya dön
+                    <i class="icon icon-bag me-1" aria-hidden="true"></i> Mağazaya dön
                 </a>
             </div>
 
@@ -80,7 +80,7 @@ include dirname(__DIR__) . '/partials/header.php'; ?>
                     <?php
                     $emptyTitle = 'Henüz siparişin yok';
                     $emptyText = 'Mağazadan ürün ekleyip siparişini tamamladığında burada görünür.';
-                    $emptyIcon = 'bi-receipt';
+                    $emptyIcon = 'icon-receipt';
                     $emptyActionUrl = 'shop';
                     $emptyActionLabel = 'Mağazaya git';
                     include dirname(__DIR__) . '/partials/empty-state.php';

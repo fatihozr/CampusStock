@@ -35,7 +35,7 @@ include dirname(__DIR__) . '/partials/header.php';
         <?php
         $emptyTitle = 'Üniversitende henüz kırtasiye yok';
         $emptyText = 'Kampüsüne bir kırtasiye katıldığında ürünleri burada görebilirsin.';
-        $emptyIcon = 'bi-shop-window';
+        $emptyIcon = 'icon-shop-window';
         include dirname(__DIR__) . '/partials/empty-state.php';
         ?>
     <?php else: ?>

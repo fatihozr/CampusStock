@@ -53,11 +53,11 @@ include dirname(__DIR__) . '/partials/header.php';
                             <?php if ($imageUrl !== ''): ?>
                                 <img src="<?= e($imageUrl) ?>" alt="<?= e($product['name']) ?>" class="w-100 h-100 object-fit-contain p-3 js-product-image" loading="lazy" decoding="async">
                                 <div class="d-none w-100 h-100 align-items-center justify-content-center text-secondary js-product-image-fallback" aria-hidden="true">
-                                    <i class="bi bi-image fs-1"></i>
+                                    <i class="icon icon-image fs-1"></i>
                                 </div>
                             <?php else: ?>
                                 <div class="d-flex w-100 h-100 align-items-center justify-content-center text-secondary" aria-hidden="true">
-                                    <i class="bi bi-image fs-1"></i>
+                                    <i class="icon icon-image fs-1"></i>
                                 </div>
                             <?php endif; ?>
                         </div>
@@ -118,7 +118,7 @@ include dirname(__DIR__) . '/partials/header.php';
                     <?php
                     $emptyTitle = 'Bu ürün kampüsünde şu anda stokta yok';
                     $emptyText = 'Kırtasiyeler stok girdiğinde burada görünür. Mağazadaki diğer ürünlere bakabilirsin.';
-                    $emptyIcon = 'bi-box-seam';
+                    $emptyIcon = 'icon-box-seam';
                     $emptyActionUrl = 'shop';
                     $emptyActionLabel = 'Mağazaya dön';
                     include dirname(__DIR__) . '/partials/empty-state.php';
