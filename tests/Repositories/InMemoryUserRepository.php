@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Repositories;
 
 use App\Repositories\UserRepository;
+use DomainException;
 use RuntimeException;
 
 /** Testler için bellek içi kullanıcılar; Supabase Auth'u e-posta + şifre eşleşmesiyle taklit eder. */
@@ -72,8 +73,10 @@ final class InMemoryUserRepository implements UserRepository
             throw new RuntimeException('Bu e-posta adresiyle kayıtlı bir hesap var.');
         }
 
-        $id = (string)(max(array_map('intval', array_keys($this->db->users)) ?: [0]) + 1);
+        $this->ensurePostalCode($user);
+
         $isManager = $user['role_id'] === 1 || $user['role_id'] === 2;
+        $id = (string)(max(array_map('intval', array_keys($this->db->users)) ?: [0]) + 1);
         $this->db->users[$id] = [
             'id'               => $id,
             'is_manager'       => $isManager,
@@ -92,6 +95,35 @@ final class InMemoryUserRepository implements UserRepository
             'university_id'    => $isManager ? null : $user['university_id'],
         ];
         return $id;
+    }
+
+    /**
+     * Supabase'deki campusstock_ensure_posta_kodu'nun taklidi: üyenin posta kodunu ekler, kayıtlı il/ilçeyle
+     * çelişiyorsa reddeder. Yöneticilerin adresi yoktur.
+     *
+     * @param array<string, mixed> $user create() ile aynı biçim
+     */
+    private function ensurePostalCode(array $user): void
+    {
+        if ($user['role_id'] === 1 || $user['role_id'] === 2) {
+            return;
+        }
+        $zipCode = (string)$user['zip_code'];
+        $existing = $this->db->postalCodes[$zipCode] ?? null;
+        if ($existing === null) {
+            $this->db->postalCodes[$zipCode] = ['il' => (string)$user['city'], 'ilce' => (string)$user['district']];
+            return;
+        }
+        if (self::fold($existing['il']) !== self::fold((string)$user['city']) || self::fold($existing['ilce']) !== self::fold((string)$user['district'])) {
+            throw new DomainException(self::POSTAL_CODE_MISMATCH, 422);
+        }
+    }
+
+    /** campusstock_fold_tr ile aynı: büyük-küçük harf ve Türkçe karakter farkını siler. */
+    private static function fold(string $text): string
+    {
+        return strtolower(strtr(trim($text), ['İ' => 'i', 'I' => 'i', 'ı' => 'i', 'Ç' => 'c', 'ç' => 'c', 'Ğ' => 'g', 'ğ' => 'g',
+            'Ö' => 'o', 'ö' => 'o', 'Ş' => 's', 'ş' => 's', 'Ü' => 'u', 'ü' => 'u']));
     }
 
     public function emailExists(string $email): bool

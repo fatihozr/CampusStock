@@ -193,4 +193,33 @@ final class StudentLandingTest extends TestCase
         $this->assertStringContainsString('<main class="main-content" id="main-content">', $html);
         $this->assertStringNotContainsString('student-topbar', $html);
     }
+
+    #[TestDox('Telefonda yönetim menüsü açılır: burger düğmesi #sidebar\'ı çekmece olarak açar (.show), kapat düğmesi, karartma ve Esc kapatır; daraltma yalnızca geniş ekranda')]
+    public function testPanelMenuOpensOnPhone(): void
+    {
+        $users = self::usersByRole();
+        Auth::login($users['admin']);
+        [$html, $warnings] = self::renderPageStart(Auth::user() ?? [], '/dashboard');
+        Auth::logout();
+
+        // Düğme hangi menüyü açtığını ve durumunu ekran okuyucuya bildirir; kapat düğmesi ve karartma sayfada.
+        $this->assertSame([], $warnings);
+        $this->assertMatchesRegularExpression('/<button[^>]*id="sidebarToggle"[^>]*aria-controls="sidebar"[^>]*aria-expanded="false"/', $html);
+        $this->assertStringContainsString('id="sidebarClose" aria-label="Menüyü kapat"', $html);
+        $this->assertStringContainsString('<div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>', $html);
+
+        // Eski hata: düğme yalnızca masaüstü daraltma sınıfını değiştiriyordu, telefonda menü ekran dışında kalıyordu.
+        $js = self::source('public/assets/js/app.js');
+        $this->assertStringContainsString("window.matchMedia('(max-width: 991.98px)')", $js);
+        $this->assertStringContainsString("sidebar.classList.toggle('show', open)", $js);
+        $this->assertStringContainsString("event.key === 'Escape'", $js);
+        $this->assertStringContainsString("backdrop?.addEventListener('click', close)", $js);
+
+        $css = self::source('public/assets/css/style.css');
+        $this->assertMatchesRegularExpression('/@media \(max-width: 991\.98px\) \{\s*#sidebar \{[^}]*transform: translateX\(-100%\);[^}]*visibility: hidden;/', $css);
+        $this->assertMatchesRegularExpression('/#sidebar\.show \{[^}]*transform: none;[^}]*visibility: visible;/', $css);
+        // Masaüstünde daraltılmış menü telefonda yazısız açılmasın: daraltma kuralları geniş ekrana özel.
+        $this->assertMatchesRegularExpression('/@media \(min-width: 992px\) \{\s*\.sidebar-collapsed #sidebar \{\s*width: 70px;/', $css);
+        $this->assertSame(1, substr_count($css, '.sidebar-collapsed #sidebar {'), 'daraltma kuralı medya sorgusu dışında tekrar etmez');
+    }
 }

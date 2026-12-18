@@ -6,7 +6,8 @@ declare(strict_types=1);
  * PHP yerel geliştirme sunucusu yönlendiricisi: php -S 127.0.0.1:8000 router.php
  *
  * Proje kökü web kökü olduğu için yalnızca izin listesindeki statik dosyalar doğrudan sunulur:
- * public/ altındaki görsel, stil ve betik dosyaları ile robots.txt ve sitemap.xml.
+ * public/ altındaki görsel, stil ve betik dosyaları. robots.txt ve sitemap.xml uygulamanın
+ * rotalarıdır (HomeController); adresleri APP_URL'den üretilir.
  * .env, .git, app/, database/ ve tests/ gibi her şey uygulamaya gider ve orada
  * rota olmadığı için 404 döner. Böylece gizli anahtar indirilemez, app/ veya
  * tests/ altındaki PHP dosyaları rota ve yetki kontrolü atlanarak çalıştırılamaz.
@@ -20,11 +21,10 @@ if (PHP_SAPI === 'cli-server') {
     $dosya = __DIR__ . $yol;
 
     $gizliParcaVar = preg_match('#(^|/)\.#', $yol) === 1;   // .env, .git/config, .htaccess ...
-    $kokDosyasi = in_array($yol, ['/robots.txt', '/sitemap.xml'], true);
     $publicStatik = str_starts_with($yol, '/public/')
         && in_array(strtolower(pathinfo($yol, PATHINFO_EXTENSION)), STATIK_UZANTILAR, true);
 
-    if (!$gizliParcaVar && ($kokDosyasi || $publicStatik) && is_file($dosya)) {
+    if (!$gizliParcaVar && $publicStatik && is_file($dosya)) {
         return false; // Yerleşik sunucu dosyayı kendisi gönderir
     }
 }

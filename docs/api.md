@@ -361,6 +361,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Endpoint:** `/api/v1/auth/me`
 - **Header:** `Authorization: Bearer <token>`
 - **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı.
+- **Davranış değişikliği (019, 2026-12-18):** Posta kodu il ve ilçeyi belirler; veritabanında ayrı `posta_kodu` tablosundadır (3NF). Aynı `zipcode` daha önce başka bir `city`/`district` ile kaydedildiyse (büyük-küçük harf ve Türkçe karakter farkı sayılmaz) kayıt `422` döner ve `errors.zipcode` "Bu posta kodu girdiğiniz il ve ilçeyle eşleşmiyor." olur; Auth hesabı açılmaz. İstek ve yanıt biçimi değişmedi.
 - **Yanıt değişikliği (2026-12-11):** Profil anahtarları İngilizcedir: `kirtasiye_id` → `store_id`, `kirtasiye_ids` → `store_ids`, `universite_id` → `university_id`, `il`/`ilce`/`mahalle`/`sokak`/`zipcode` → `city`/`district`/`neighborhood`/`street`/`zip_code`. Veritabanında karşılığı olmayan `status` (her zaman `active`) kaldırıldı; boş telefon ve adres alanları `null` döner.
 - **Yanıt değişikliği (2026-12-12):** `store_id` kaldırıldı (yalnızca `store_ids`); üye profilinde `store_ids` boş dizidir.
 
@@ -842,6 +843,15 @@ async function submitCampusOrder(storeId, cartItems) {
 **Değişen web adresi (2026-12-12):** `GET /` artık girişe veya panele yönlendirmez; herkese açık ana sayfayı (`HomeController::index`) **200** ile döndürür. Oturum açmış kullanıcı sayfada başlangıç sayfasının bağlantısını görür (öğrenci "Mağazaya git", yönetici "Panele git"). `/api/v1` uçlarında değişiklik yok.
 
 **Yeni web adresi (2026-12-13):** `GET /kvkk` kişisel verilerin işlenmesine ilişkin aydınlatma metnini (`HomeController::privacy`) herkese açık olarak **200** ile döndürür. Kayıt formundaki zorunlu onay kutusu ve ana sayfanın alt bilgisi buraya bağlanır. Kayıt ucunun yeni zorunlu alanı `privacy_consent` için bkz. 7.2.
+
+**Değişen web adresleri (2026-12-17), arama motoru dosyaları:** `GET /robots.txt` ve `GET /sitemap.xml` artık proje kökündeki statik dosyalar değil, `HomeController::robots` ve `HomeController::sitemap` rotalarıdır. Eski dosyalar `http://localhost:8000` adresini ve giriş gerektiren sayfaları taşıyordu; adresler artık `.env`'deki `APP_URL`'den üretilir.
+
+| Adres | Yanıt |
+|---|---|
+| `GET /robots.txt` | **200**, `text/plain`. `Disallow: /api/`; `APP_URL` `http(s)://` ile başlıyorsa `Sitemap: <APP_URL>/sitemap.xml` satırı da yazılır |
+| `GET /sitemap.xml` | **200**, `application/xml`: giriş gerektirmeyen sayfalar (`/`, `/login`, `/register`, `/kvkk`), tam adresle. `APP_URL` tanımlı değilse **404** ve boş gövde (adres uydurulmaz) |
+
+`robots.txt` bir güvenlik önlemi değildir; gizli dosyaları `.htaccess` ve `router.php` korur. `/api/v1` uçlarında değişiklik yok.
 
 **Değişen web adresleri (2026-12-13), öğrencinin panosu kaldırıldı:**
 

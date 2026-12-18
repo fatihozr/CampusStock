@@ -9,7 +9,7 @@ Testler PHPUnit ile çalışır ve Supabase'e bağlanmaz (`tests/Repositories/` 
 | Söz dizimi (`composer lint`) | 248 dosya temiz |
 | Biçim (`composer cs`, PSR-12) | Düzeltilecek dosya yok |
 | Statik analiz (`composer stan`, seviye 5) | Hata yok |
-| Testler (`composer test`) | 304 test, 1002 doğrulama, hepsi geçti |
+| Testler (`composer test`) | 310 test, 1101 doğrulama, hepsi geçti |
 
 Dört kontrol `vendor/bin` altındaki araçlarla tek tek çalıştırıldı (`composer check` ile aynı adımlar). Yerel PHP 8.4'tür; proje 8.2+ hedefler. CI sonucu ayrıca kontrol edilmelidir.
 
@@ -93,6 +93,9 @@ Dört kontrol `vendor/bin` altındaki araçlarla tek tek çalıştırıldı (`co
 | Güvenlik | CDN dosyaları | Her jsdelivr dosyası sabit sürümlü, `sha384` bütünlük kontrollü ve `crossorigin`; Chart.js yalnızca panoda |
 | Ekran | Flash, sayfa başlığı, boş durum, durum rozeti | Değerler kaçışlı; hata `role="alert"`, başarı `role="status"`; rozet rengi duruma göre; boş durumda "—" |
 | Kural | Kopya yok | Hiçbir sayfa flash mesajını kendisi basmaz; durum rozetleri ortak bileşenden gelir |
+| Başarılı | `GET /robots.txt`, `GET /sitemap.xml` | `HomeController`'ın herkese açık rotaları; kökte statik kopya ve `.htaccess`/`router.php` izin kaydı yok |
+| Başarılı | `APP_URL=https://campusstock.onrender.com` | robots.txt `Disallow: /api/` ve tam adresli `Sitemap`; site haritası geçerli XML, yalnızca `/`, `/login`, `/register`, `/kvkk`; `localhost` ve `dashboard` geçmez |
+| Hatalı durum | `APP_URL` boş | robots.txt `Sitemap` satırı yazmaz; sitemap.xml **404** ve boş gövde (adres uydurulmaz) |
 
 375 px ve 1280 px ekran görüntüleriyle elle bakıldı: ana sayfada yatay kaydırma yok, menü düğmeleri tek satırda.
 
@@ -105,6 +108,7 @@ Dört kontrol `vendor/bin` altındaki araçlarla tek tek çalıştırıldı (`co
 | Yetkisiz | Öğrenci `/dashboard` açar | Mağazaya yönlenir; öğrenci panosu (`dashboard/student.php`) yok; öğrencinin `dashboard` izni yok |
 | Ekran | Öğrenci sayfaları (mağaza, ürün detayı, siparişler, üniversite, e-posta, başvuru) | Üst çubuk var, kenar menü ve panoya bağlantı yok; bulunulan sayfa `aria-current="page"`; ad kaçışlı; çıkış CSRF'li form |
 | Ekran | Yönetici aynı sayfayı (`/account/email`) açar | Panel düzeni: kenar menü var, öğrenci üst çubuğu yok |
+| Hata düzeltmesi | Yönetim paneli telefonda (≤ 991 px) | Burger düğmesi `aria-controls="sidebar"` ve `aria-expanded` taşır; `app.js` kenar menüyü çekmece olarak açar (`#sidebar.show`); kapat düğmesi, karartma ve Esc kapatır; daraltma (yalnız ikonlar) yalnızca ≥ 992 px'te. Önceden düğme yalnızca masaüstü daraltma sınıfını değiştiriyordu, menü ekran dışında kalıyordu |
 | Ekran | Ürün kartı | Kartın tek bağlantısı ad (stretched-link); satıcı sayısı bağlantısız "N kırtasiyede"; sepet formu bağlantının dışında ve üstünde (`z-index`); sayfada ve `shop.js`'te "en düşük" ve "karşılaştır" yok |
 
 **Tarayıcıda elle denetim (13.12.2026).** Uygulama bellek içi test verisiyle yerelde çalıştırıldı (Supabase'e yazılmadı), Edge ile 28 madde denendi, hepsi geçti:
@@ -115,6 +119,14 @@ Dört kontrol `vendor/bin` altındaki araçlarla tek tek çalıştırıldı (`co
 - Öğrenci `/dashboard` → `/shop`; oturum açıkken `/login` öğrenciyi `/shop`'a, KAdmin'i `/dashboard`'a götürdü; KAdmin panosu ve kenar menüsü yerinde.
 - 375 px'te mağaza, ürün detayı, siparişler ve başvuru sayfasında yatay kaydırma yok; üst çubukta yalnız ikonlar.
 - Tarayıcı konsolunda JS hatası yok.
+
+**Yönetim menüsü, telefon taklidiyle denetim (17.12.2026).** Panel iskeleti bellek içi test verisiyle Genel Admin olarak çizildi (Supabase'e bağlanılmadı); Edge DevTools protokolüyle gerçek 375 px, dokunmatik:
+
+- Kapalıyken yatay kaydırma yok (`scrollWidth` 375); üst çubukta menü, tema, bildirim ve profil düğmelerinin hepsi ekranda.
+- Burger düğmesi menüyü açtı (`aria-expanded="true"`, karartma görünür); kayma bitince odak "Menüyü kapat" düğmesine geçti; marka adı kesilmeden sığdı.
+- Karartmaya dokunmak, kapat düğmesi ve Esc menüyü kapattı; üçünde de odak burger düğmesine döndü.
+- 1280 px'te kenar menü eskisi gibi tam açık; düğme menüyü ikonlara daraltıyor.
+- Daraltılmış masaüstü menüsünde "İade Talepleri" ve "Kritik Stoklar"ın ikonu artık görünüyor (ikon gizlenmeyen `.nav-label` kabında, yalnızca metin gizlenir).
 
 ## Adet seçimi, anında güncellenen sepet ve hesap menüsü (`tests/Feature/ShopViewTest.php`, `tests/Feature/StudentLandingTest.php`)
 

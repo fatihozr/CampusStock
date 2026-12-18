@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\University;
 use App\Models\User;
+use App\Repositories\UserRepository;
 use App\Services\AccountService;
 use App\Services\DashboardService;
 use App\Services\RegistrationRejected;
@@ -136,11 +137,18 @@ final class ServiceLayerTest extends TestCase
         $unknownUniversity = $rejection(['university_id' => '99999'] + $registrationBase);
         $firstRegistration = $rejection($registrationBase);
         $repeatRegistration = $rejection(['email' => 'DENIZ@kampus.test'] + $registrationBase);
+        // 3NF: posta kodu il ve ilçeyi belirler; aynı posta kodu başka il/ilçeyle yazılamaz, harf farkı sayılmaz.
+        $samePostalCode = $rejection(['email' => 'ayni.il@kampus.test', 'city' => 'ANKARA', 'district' => 'cankaya'] + $registrationBase);
+        $conflictingPostalCode = $rejection(['email' => 'celisen@kampus.test', 'city' => 'İzmir', 'district' => 'Konak'] + $registrationBase);
         $this->assertTrue(
             $missingFields?->getCode() === 422 && isset($missingFields->fieldErrors['first_name'], $missingFields->fieldErrors['email'])
                 && $unknownUniversity?->getCode() === 422 && array_keys($unknownUniversity->fieldErrors) === ['university_id']
                 && $firstRegistration === null
                 && $repeatRegistration?->getCode() === 409 && array_keys($repeatRegistration->fieldErrors) === ['email']
+                && $samePostalCode === null
+                && $conflictingPostalCode?->getCode() === 422 && array_keys($conflictingPostalCode->fieldErrors) === ['zipcode']
+                && $conflictingPostalCode->fieldErrors['zipcode'] === UserRepository::POSTAL_CODE_MISMATCH
+                && !array_key_exists('celisen@kampus.test', array_column($this->data->users, 'id', 'email'))
                 && !str_contains(self::source('app/Controllers/Api/AuthApiController.php'), 'Validator::make')
         );
     }

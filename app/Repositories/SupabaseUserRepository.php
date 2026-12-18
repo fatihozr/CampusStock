@@ -11,7 +11,8 @@ use Throwable;
 /**
  * Kullanıcılar Supabase'de: Auth hesabı (auth.users) + profil satırları. Yöneticiler yonetici
  * (ad, soyad, email), genel_admin ve kadmin (yonetici_id × kirtasiye_id) tablolarında; üyeler
- * kullanici tablosunda (telefon, il, ilce, mahalle, sokak, zipcode, universite_id).
+ * kullanici tablosunda (telefon, mahalle, sokak, zipcode, universite_id). Il ve ilçe posta kodunun
+ * bağımlısıdır (3NF): posta_kodu tablosunda durur, kullanici.zipcode ona bağlıdır (019).
  */
 final class SupabaseUserRepository implements UserRepository
 {
@@ -60,7 +61,7 @@ final class SupabaseUserRepository implements UserRepository
     public function findMembers(): array
     {
         $rows = $this->client()->selectAllPages('kullanici', [
-            'select' => 'kullanici_id,ad,soyad,email,telefon,il,ilce,mahalle,sokak,zipcode,universite_id',
+            'select' => 'kullanici_id,ad,soyad,email,telefon,mahalle,sokak,zipcode,universite_id,posta_kodu(il,ilce)',
             'order'  => 'kullanici_id.asc',
         ], 0, true);
         // Başvurusu onaylanıp KAdmin olan öğrencinin kullanici satırı eski siparişleri için kalır;
@@ -81,8 +82,8 @@ final class SupabaseUserRepository implements UserRepository
                 'last_name'     => $r['soyad'] ?? null,
                 'email'         => $r['email'] ?? null,
                 'phone'         => $r['telefon'] ?? null,
-                'city'          => $r['il'] ?? null,
-                'district'      => $r['ilce'] ?? null,
+                'city'          => self::postalPart($r, 'il'),
+                'district'      => self::postalPart($r, 'ilce'),
                 'neighborhood'  => $r['mahalle'] ?? null,
                 'street'        => $r['sokak'] ?? null,
                 'zip_code'      => $r['zipcode'] ?? null,
@@ -110,6 +111,10 @@ final class SupabaseUserRepository implements UserRepository
     public function create(array $user): string
     {
         $sb = $this->client();
+        // Posta kodu çelişkisi Auth hesabı açılmadan yakalanır; geri alınacak bir şey kalmaz.
+        if ($user['role_id'] !== 1 && $user['role_id'] !== 2) {
+            $this->ensurePostalCode($sb, $user);
+        }
         $authUser = $sb->authAdminCreateUser($user['email'], $user['password'], [
             'first_name' => $user['first_name'],
             'last_name'  => $user['last_name'],
@@ -162,13 +167,46 @@ final class SupabaseUserRepository implements UserRepository
             'soyad'         => $user['last_name'],
             'email'         => $user['email'],
             'telefon'       => $user['phone'],
-            'il'            => $user['city'],
-            'ilce'          => $user['district'],
             'mahalle'       => $user['neighborhood'],
             'sokak'         => $user['street'],
             'zipcode'       => $user['zip_code'],
             'universite_id' => $user['university_id'],
         ]);
+    }
+
+    /**
+     * Posta kodunu posta_kodu tablosuna ekler ya da kayıtlı il/ilçeyle eşleştirir (campusstock_ensure_posta_kodu).
+     * Tek RPC: aynı anda iki kayıt gelse de tablo tutarlı kalır.
+     *
+     * @param array<string, mixed> $user create() ile aynı biçim
+     */
+    private function ensurePostalCode(SupabaseClient $sb, array $user): void
+    {
+        try {
+            $sb->rpc('campusstock_ensure_posta_kodu', [
+                'p_zipcode' => $user['zip_code'],
+                'p_il'      => $user['city'],
+                'p_ilce'    => $user['district'],
+            ]);
+        } catch (Throwable $e) {
+            if (str_contains($e->getMessage(), 'posta_kodu_uyusmuyor')) {
+                throw new \DomainException(self::POSTAL_CODE_MISMATCH, 422, $e);
+            }
+            throw $e;
+        } finally {
+            $sb->clearCache('posta_kodu');
+        }
+    }
+
+    /**
+     * Gömülü posta_kodu satırından il veya ilçeyi okur (posta kodu boşsa null).
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function postalPart(array $row, string $column): ?string
+    {
+        $postal = $row['posta_kodu'] ?? null;
+        return is_array($postal) && isset($postal[$column]) ? (string)$postal[$column] : null;
     }
 
     /** Profil eklenemediğinde yarım kalan kayıtları ve Auth hesabını temizler; temizlik hatası asıl hatayı gizlemez. */
