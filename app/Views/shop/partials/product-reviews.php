@@ -28,7 +28,7 @@ declare(strict_types=1);
         <?php
         $emptyTitle = 'Henüz değerlendirme yok';
         $emptyText = 'Bu ürünü teslim alan öğrenciler "Siparişlerim" sayfasından puan verebilir.';
-        $emptyIcon = 'bi-star';
+        $emptyIcon = 'icon-star';
         include dirname(__DIR__, 2) . '/partials/empty-state.php';
         ?>
     <?php else: ?>

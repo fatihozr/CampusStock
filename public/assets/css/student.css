@@ -49,8 +49,13 @@
     gap: .55rem;
 }
 
+/* Hesap menüsü düğmenin 8px altında açılır. */
+.student-nav .dropdown-menu {
+    margin-top: .5rem;
+}
+
 .student-nav .btn {
-    --bs-btn-border-radius: 999px;
+    --btn-radius: 999px;
     display: inline-flex;
     align-items: center;
     gap: .4rem;
@@ -59,7 +64,7 @@
 }
 
 /* Bulunulan sayfa: renk tek başına değil, aria-current da işaretler. Hesap menüsü açıkken
-   (Bootstrap .show) düğme koyu gri yerine aynı açık yeşil stili alır. */
+   (ui.js .show ekler) düğme koyu gri yerine aynı açık yeşil stili alır. */
 .student-nav .btn[aria-current="page"],
 .student-nav .btn.is-active,
 .student-nav .dropdown-toggle.show,

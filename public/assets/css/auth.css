@@ -1,6 +1,6 @@
 /* ==========================================================================
    Kimlik sayfaları (kayıt) — giriş sayfasının görünümünü izler
-   Bootstrap 5.3 üzerine; satır içi stil yoktur. Boşluklar 8 px katları.
+   Temel stiller base.css'te; satır içi stil yoktur. Boşluklar 8 px katları.
    ========================================================================== */
 
 :root {
@@ -186,7 +186,7 @@
     padding-right: 3rem;
 }
 
-/* Bootstrap'in geçerli/geçersiz simgesi düğmenin altında kalmasın */
+/* Geçerli/geçersiz alan simgesi (base.css) düğmenin altında kalmasın */
 .parola-kutusu .form-control.is-valid,
 .parola-kutusu .form-control.is-invalid {
     background-position: right 3rem center;

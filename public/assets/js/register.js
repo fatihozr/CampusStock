@@ -94,7 +94,7 @@ for (const dugme of document.querySelectorAll("[data-parola-goster]")) {
         alan.type = gorunur ? "text" : "password";
         dugme.setAttribute("aria-pressed", String(gorunur));
         dugme.setAttribute("aria-label", gorunur ? "Parolayı gizle" : "Parolayı göster");
-        simge.className = gorunur ? "bi bi-eye-slash" : "bi bi-eye";
+        simge.className = gorunur ? "icon icon-eye-slash" : "icon icon-eye";
     });
 }
 

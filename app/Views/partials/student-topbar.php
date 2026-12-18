@@ -22,11 +22,11 @@ $topbarIsCurrent = static fn (string $prefix): bool => $topbarPath === $prefix |
 // Hesap menüsü iki grup: hesap ayarları ve kırtasiye başvurusu (ayrı iş). Çıkış en altta.
 $topbarMenuGroups = [
     [
-        ['/account/university', 'bi-mortarboard', 'Üniversitem'],
-        ['/account/email', 'bi-envelope', 'E-posta ayarları'],
+        ['/account/university', 'icon-mortarboard', 'Üniversitem'],
+        ['/account/email', 'icon-envelope', 'E-posta ayarları'],
     ],
     [
-        ['/store-application', 'bi-shop-window', 'Kırtasiye başvurusu'],
+        ['/store-application', 'icon-shop-window', 'Kırtasiye başvurusu'],
     ],
 ];
 $topbarMenuActive = false;
@@ -41,20 +41,20 @@ $topbarInitials = implode('', array_map($topbarInitial, array_slice(preg_split('
 ?>
 <header class="student-topbar">
     <a class="student-brand" href="<?= e(base_url('shop')) ?>" aria-label="CampusStock kampüs mağazası">
-        <span class="student-brand-mark" aria-hidden="true"><i class="bi bi-journal-richtext"></i></span>
+        <span class="student-brand-mark" aria-hidden="true"><i class="icon icon-journal-richtext"></i></span>
         <span class="student-brand-text">CampusStock<span class="student-brand-dot" aria-hidden="true">.</span></span>
     </a>
     <nav class="student-nav" aria-label="Öğrenci menüsü">
         <a class="btn btn-light border" href="<?= e(base_url('shop')) ?>"<?php if ($topbarIsCurrent('/shop')): ?> aria-current="page"<?php endif; ?>>
-            <i class="bi bi-bag" aria-hidden="true"></i><span class="student-nav-label">Mağaza</span>
+            <i class="icon icon-bag" aria-hidden="true"></i><span class="student-nav-label">Mağaza</span>
         </a>
         <a class="btn btn-light border" href="<?= e(base_url('account/orders')) ?>"<?php if ($topbarIsCurrent('/account/orders')): ?> aria-current="page"<?php endif; ?>>
-            <i class="bi bi-receipt" aria-hidden="true"></i><span class="student-nav-label">Siparişlerim</span>
+            <i class="icon icon-receipt" aria-hidden="true"></i><span class="student-nav-label">Siparişlerim</span>
         </a>
         <div class="dropdown">
             <button class="btn btn-light border dropdown-toggle<?= $topbarMenuActive ? ' is-active' : '' ?>" type="button"
-                    id="student-account-menu" data-bs-toggle="dropdown" data-bs-offset="0,8" aria-expanded="false">
-                <i class="bi bi-person-circle" aria-hidden="true"></i><span class="visually-hidden">Hesap menüsü: </span><span class="student-nav-label"><?= e($topbarName !== '' ? $topbarName : 'Hesabım') ?></span>
+                    id="student-account-menu" data-ui-toggle="dropdown" aria-expanded="false">
+                <i class="icon icon-person-circle" aria-hidden="true"></i><span class="visually-hidden">Hesap menüsü: </span><span class="student-nav-label"><?= e($topbarName !== '' ? $topbarName : 'Hesabım') ?></span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end student-menu" aria-labelledby="student-account-menu">
                 <li class="student-menu-header">
@@ -75,7 +75,7 @@ $topbarInitials = implode('', array_map($topbarInitial, array_slice(preg_split('
                             <?php else: ?>
                                 <a class="dropdown-item" href="<?= e(base_url(ltrim($topbarHref, '/'))) ?>">
                             <?php endif; ?>
-                                <i class="bi <?= e($topbarIcon) ?>" aria-hidden="true"></i><?= e($topbarLabel) ?>
+                                <i class="icon <?= e($topbarIcon) ?>" aria-hidden="true"></i><?= e($topbarLabel) ?>
                             </a>
                         </li>
                     <?php endforeach; ?>

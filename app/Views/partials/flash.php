@@ -12,17 +12,18 @@ declare(strict_types=1);
  * @var string|null $flashError
  */
 $flashMessages = [
-    ['text' => $flashSuccess ?? null, 'class' => 'alert-success', 'role' => 'status', 'icon' => 'bi-check-circle-fill'],
-    ['text' => $flashError ?? null, 'class' => 'alert-danger', 'role' => 'alert', 'icon' => 'bi-exclamation-triangle-fill'],
+    ['text' => $flashSuccess ?? null, 'class' => 'alert-success', 'role' => 'status', 'icon' => 'check-circle-fill'],
+    ['text' => $flashError ?? null, 'class' => 'alert-danger', 'role' => 'alert', 'icon' => 'exclamation-triangle-fill'],
 ];
 foreach ($flashMessages as $flashMessage):
     if (empty($flashMessage['text'])) {
         continue;
     } ?>
     <div class="alert <?= e($flashMessage['class']) ?> alert-dismissible fade show ds-flash" role="<?= e($flashMessage['role']) ?>">
-        <i class="bi <?= e($flashMessage['icon']) ?> ds-flash-icon" aria-hidden="true"></i>
+        <i class="<?= !empty($defterTheme) ? 'icon icon-' : 'bi bi-' ?><?= e($flashMessage['icon']) ?> ds-flash-icon" aria-hidden="true"></i>
         <div><?= e((string)$flashMessage['text']) ?></div>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Mesajı kapat"></button>
+        <?php // Satış sayfalarında kapatma ui.js'te (data-ui-dismiss), panelde Bootstrap betiğinde. ?>
+        <button type="button" class="btn-close" <?= !empty($defterTheme) ? 'data-ui-dismiss' : 'data-bs-dismiss' ?>="alert" aria-label="Mesajı kapat"></button>
     </div>
 <?php endforeach;
 unset($flashMessages, $flashMessage);

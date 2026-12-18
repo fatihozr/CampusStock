@@ -21,7 +21,7 @@ include dirname(__DIR__) . '/partials/header.php';
 <header class="home-ust">
     <nav class="home-nav container" aria-label="Ana menü">
         <a href="<?= e(base_url('/')) ?>" class="home-marka">
-            <span class="home-marka-ikon" aria-hidden="true"><i class="bi bi-bag-heart-fill"></i></span>
+            <span class="home-marka-ikon" aria-hidden="true"><i class="icon icon-bag-heart-fill"></i></span>
             CampusStock
         </a>
         <ul class="home-nav-baglantilar">

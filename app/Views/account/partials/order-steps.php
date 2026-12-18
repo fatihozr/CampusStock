@@ -17,12 +17,12 @@ $steps = $stepStatus?->studentSteps(($order['delivery_type'] ?? null) === Delive
 $stepStateText = ['done' => 'tamamlandı', 'current' => 'şu an', 'todo' => 'sırada'];
 ?>
 <?php if ($stepStatus === OrderStatus::Cancelled): ?>
-    <p class="order-cancelled mb-0" role="note"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Bu sipariş iptal edildi.</p>
+    <p class="order-cancelled mb-0" role="note"><i class="icon icon-x-circle me-1" aria-hidden="true"></i>Bu sipariş iptal edildi.</p>
 <?php elseif ($steps !== []): ?>
     <ol class="order-steps" aria-label="<?= e(($order['order_no'] ?? 'Sipariş') . ' adımları') ?>">
         <?php foreach ($steps as $step): ?>
             <li class="order-step order-step-<?= e($step['state']) ?>"<?= $step['state'] === 'current' ? ' aria-current="step"' : '' ?>>
-                <span class="order-step-dot" aria-hidden="true"><?php if ($step['state'] === 'done'): ?><i class="bi bi-check-lg"></i><?php endif; ?></span>
+                <span class="order-step-dot" aria-hidden="true"><?php if ($step['state'] === 'done'): ?><i class="icon icon-check-lg"></i><?php endif; ?></span>
                 <span class="order-step-label"><?= e($step['label']) ?><span class="visually-hidden"> (<?= e($stepStateText[$step['state']]) ?>)</span></span>
             </li>
         <?php endforeach; ?>

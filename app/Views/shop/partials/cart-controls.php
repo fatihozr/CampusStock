@@ -28,13 +28,13 @@ $pickerId = 'qty-' . (int)$productId . '-' . (int)$storeId;
         <input type="hidden" name="store_id" value="<?= (int)$storeId ?>" data-field="store-id">
         <input type="hidden" name="product_id" value="<?= (int)$productId ?>">
         <div class="shop-qty shop-qty-picker" role="group" aria-label="<?= e($productName) ?> için adet seçimi">
-            <button class="shop-qty-btn" type="button" data-picker="decrease" aria-label="<?= e($productName) ?>: seçilen adedi azalt" disabled><i class="bi bi-dash" aria-hidden="true"></i></button>
+            <button class="shop-qty-btn" type="button" data-picker="decrease" aria-label="<?= e($productName) ?>: seçilen adedi azalt" disabled><i class="icon icon-dash" aria-hidden="true"></i></button>
             <label class="visually-hidden" for="<?= e($pickerId) ?>"><?= e($productName) ?> için eklenecek adet</label>
             <input class="shop-qty-input" id="<?= e($pickerId) ?>" type="number" name="quantity" value="1" min="1" max="<?= max(1, $maxAdd) ?>" step="1" inputmode="numeric" data-field="pick-quantity" <?= $maxAdd <= 0 ? 'disabled' : '' ?>>
-            <button class="shop-qty-btn" type="button" data-picker="increase" aria-label="<?= e($productName) ?>: seçilen adedi artır" <?= $maxAdd <= 1 ? 'disabled' : '' ?>><i class="bi bi-plus" aria-hidden="true"></i></button>
+            <button class="shop-qty-btn" type="button" data-picker="increase" aria-label="<?= e($productName) ?>: seçilen adedi artır" <?= $maxAdd <= 1 ? 'disabled' : '' ?>><i class="icon icon-plus" aria-hidden="true"></i></button>
         </div>
         <button class="btn btn-primary js-stock-add" type="submit" <?= $maxAdd <= 0 ? 'disabled' : '' ?>>
-            <i class="bi bi-cart-plus me-1" aria-hidden="true"></i> Sepete ekle
+            <i class="icon icon-cart-plus me-1" aria-hidden="true"></i> Sepete ekle
         </button>
     </form>
     <small class="shop-in-cart" data-field="in-cart" <?= $inCart > 0 ? '' : 'hidden' ?>>

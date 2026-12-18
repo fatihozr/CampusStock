@@ -12,10 +12,10 @@ $cartQuantity = (int)($cart['quantity'] ?? 0);
 ?>
 <button class="shop-cart-fab btn btn-primary shadow d-lg-none"
         type="button"
-        data-bs-toggle="offcanvas"
-        data-bs-target="#cart"
+        data-ui-toggle="offcanvas"
+        data-ui-target="#cart"
         aria-controls="cart"
         aria-label="Sepeti aç, <?= $cartQuantity ?> ürün">
-    <i class="bi bi-bag" aria-hidden="true"></i>
+    <i class="icon icon-bag" aria-hidden="true"></i>
     <span id="cart-fab-count" class="shop-cart-count" aria-hidden="true" <?= $cartQuantity > 0 ? '' : 'hidden' ?>><?= $cartQuantity ?></span>
 </button>

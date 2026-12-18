@@ -17,7 +17,7 @@ declare(strict_types=1);
 <form id="checkout-form" action="<?= e(base_url('shop/checkout')) ?>" method="POST" class="modal-content">
     <div class="modal-header">
         <h2 class="modal-title h5" id="checkout-modal-title">Siparişi tamamla</h2>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+        <button type="button" class="btn-close" data-ui-dismiss="modal" aria-label="Kapat"></button>
     </div>
     <?= \App\Helpers\Csrf::field() ?>
     <?php if (!empty($returnProductId)): ?><input type="hidden" name="return_product_id" value="<?= (int)$returnProductId ?>"><?php endif; ?>
@@ -109,7 +109,7 @@ declare(strict_types=1);
     <div class="modal-footer justify-content-between">
         <div class="fw-bold">Ödenecek tutar: <span id="checkout-total" aria-live="polite"><?= e(number_format((float)($deliveryOptions[0]['total'] ?? 0), 2, ',', '.')) ?> ₺</span></div>
         <button id="checkout-submit" class="btn btn-primary" type="submit" <?= $canCheckout ? '' : 'disabled' ?>>
-            <i class="bi bi-bag-check me-1" aria-hidden="true"></i> Siparişi ver
+            <i class="icon icon-bag-check me-1" aria-hidden="true"></i> Siparişi ver
         </button>
     </div>
 </form>

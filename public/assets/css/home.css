@@ -198,7 +198,7 @@
     font-weight: 800;
 }
 
-.home-rol > .bi {
+.home-rol > .icon {
     display: block;
     margin-bottom: 0.75rem;
     font-size: 1.75rem;
@@ -230,15 +230,15 @@
 }
 
 .btn-accent {
-    --bs-btn-color: #fff;
-    --bs-btn-bg: #c4503b;
-    --bs-btn-border-color: #c4503b;
-    --bs-btn-hover-color: #fff;
-    --bs-btn-hover-bg: #a8412e;
-    --bs-btn-hover-border-color: #a8412e;
-    --bs-btn-active-bg: #a8412e;
-    --bs-btn-active-border-color: #a8412e;
-    --bs-btn-focus-shadow-rgb: 237, 106, 82;
+    --btn-color: #fff;
+    --btn-bg: #c4503b;
+    --btn-border-color: #c4503b;
+    --btn-hover-color: #fff;
+    --btn-hover-bg: #a8412e;
+    --btn-hover-border-color: #a8412e;
+    --btn-active-bg: #a8412e;
+    --btn-active-border-color: #a8412e;
+    --btn-focus-ring: rgb(237 106 82 / 50%);
     font-weight: 700;
     white-space: nowrap;
 }
@@ -250,7 +250,7 @@
     gap: 0.5rem;
 }
 
-.home-kampus h3 .bi {
+.home-kampus h3 .icon {
     color: var(--c-primary);
 }
 

@@ -4,6 +4,9 @@
 
 import { api } from './api.js';
 
+/** Satış sayfaları (body.defter) elle çizilmiş simgeleri (icons.css), panel Bootstrap Icons'u kullanır. */
+const iconClass = (name) => (document.body.classList.contains('defter') ? `icon icon-${name}` : `bi bi-${name}`);
+
 /** style.css'teki çekmece kırılımıyla aynı: bu genişlikte kenar menü soldan kayan çekmecedir. */
 const MOBILE_SIDEBAR = window.matchMedia('(max-width: 991.98px)');
 
@@ -210,7 +213,7 @@ function initAutocomplete() {
             if (filtered.length === 0) {
                 const noRes = document.createElement('div');
                 noRes.className = 'p-2 text-muted fs-8 text-center';
-                noRes.innerHTML = '<i class="bi bi-search me-1"></i> Eşleşen kayıt bulunamadı';
+                noRes.innerHTML = `<i class="${iconClass('search')} me-1" aria-hidden="true"></i> Eşleşen kayıt bulunamadı`;
                 dropdown.appendChild(noRes);
                 return;
             }
@@ -228,7 +231,7 @@ function initAutocomplete() {
                         <div class="fw-semibold">${escapeHtml(opt.text)}</div>
                         ${opt.subtext ? `<small class="text-muted d-block">${escapeHtml(opt.subtext)}</small>` : ''}
                     </div>
-                    ${opt.value === selectEl.value ? '<i class="bi bi-check2 text-primary"></i>' : ''}
+                    ${opt.value === selectEl.value ? `<i class="${iconClass('check2')} text-primary" aria-hidden="true"></i>` : ''}
                 `;
 
                 item.addEventListener('click', () => {

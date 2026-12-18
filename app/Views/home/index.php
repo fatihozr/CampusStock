@@ -27,7 +27,7 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
 <header class="home-ust">
     <nav class="home-nav container" aria-label="Ana menü">
         <a href="<?= e(base_url('/')) ?>" class="home-marka">
-            <span class="home-marka-ikon" aria-hidden="true"><i class="bi bi-bag-heart-fill"></i></span>
+            <span class="home-marka-ikon" aria-hidden="true"><i class="icon icon-bag-heart-fill"></i></span>
             CampusStock
         </a>
         <ul class="home-nav-baglantilar">
@@ -97,17 +97,17 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
             <h2 id="roller-baslik" class="home-bolum-baslik">Kimler kullanır?</h2>
             <div class="home-roller">
                 <article class="home-rol">
-                    <i class="bi bi-mortarboard" aria-hidden="true"></i>
+                    <i class="icon icon-mortarboard" aria-hidden="true"></i>
                     <h3>Öğrenci</h3>
                     <p>Kampüsündeki kırtasiyelerden sipariş verir, siparişlerini ve iadelerini izler.</p>
                 </article>
                 <article class="home-rol">
-                    <i class="bi bi-shop" aria-hidden="true"></i>
+                    <i class="icon icon-shop" aria-hidden="true"></i>
                     <h3>Kırtasiye yöneticisi</h3>
                     <p>Kendi kırtasiyesinin ürünlerini, fiyatlarını ve stoğunu yönetir; gelen siparişleri hazırlar.</p>
                 </article>
                 <article class="home-rol">
-                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    <i class="icon icon-shield-check" aria-hidden="true"></i>
                     <h3>Genel yönetici</h3>
                     <p>Üniversiteleri, kırtasiyeleri, kategorileri ve kullanıcıları yönetir; kırtasiye başvurularını değerlendirir.</p>
                 </article>
@@ -131,20 +131,20 @@ $hours = static fn (array $store): string => $store['opens_at'] !== null && $sto
                 <?php
                 $emptyTitle = 'Henüz kırtasiye eklenmedi';
                 $emptyText = 'İlk kırtasiye onaylandığında burada görünecek.';
-                $emptyIcon = 'bi-shop';
+                $emptyIcon = 'icon-shop';
                 include dirname(__DIR__) . '/partials/empty-state.php';
                 ?>
             <?php else: ?>
                 <div class="home-kampusler">
                     <?php foreach ($campuses as $campus): ?>
                         <section class="home-kampus" aria-labelledby="kampus-<?= e((string)$campus['id']) ?>">
-                            <h3 id="kampus-<?= e((string)$campus['id']) ?>"><i class="bi bi-building" aria-hidden="true"></i><?= e($campus['name']) ?></h3>
+                            <h3 id="kampus-<?= e((string)$campus['id']) ?>"><i class="icon icon-building" aria-hidden="true"></i><?= e($campus['name']) ?></h3>
                             <ul class="home-kirtasiyeler">
                                 <?php foreach ($campus['stores'] as $store): ?>
                                     <li>
                                         <span class="home-kirtasiye-ad"><?= e($store['name']) ?></span>
-                                        <span class="home-kirtasiye-bilgi"><i class="bi bi-geo-alt" aria-hidden="true"></i><?= e($store['address'] ?? '—') ?></span>
-                                        <span class="home-kirtasiye-bilgi"><i class="bi bi-clock" aria-hidden="true"></i><span class="visually-hidden">Çalışma saatleri: </span><?= e($hours($store)) ?></span>
+                                        <span class="home-kirtasiye-bilgi"><i class="icon icon-geo-alt" aria-hidden="true"></i><?= e($store['address'] ?? '—') ?></span>
+                                        <span class="home-kirtasiye-bilgi"><i class="icon icon-clock" aria-hidden="true"></i><span class="visually-hidden">Çalışma saatleri: </span><?= e($hours($store)) ?></span>
                                     </li>
                                 <?php endforeach; ?>
                             </ul>

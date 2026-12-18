@@ -10,7 +10,7 @@ if (toggleButton && passwordInput && toggleIcon) {
     toggleButton.addEventListener('click', () => {
         const isHidden = passwordInput.type === 'password';
         passwordInput.type = isHidden ? 'text' : 'password';
-        toggleIcon.className = isHidden ? 'bi bi-eye' : 'bi bi-eye-slash';
+        toggleIcon.className = isHidden ? 'icon icon-eye' : 'icon icon-eye-slash';
     });
 }
 

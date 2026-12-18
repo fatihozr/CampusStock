@@ -47,7 +47,7 @@ $parolaAlani = static function (string $ad, string $etiket, ?string $ipucu = nul
                            minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="<?= e($tanimlar) ?>">
                     <button class="parola-goster" type="button" data-parola-goster="<?= e($ad) ?>"
                             aria-label="Parolayı göster" aria-pressed="false">
-                        <i class="bi bi-eye" aria-hidden="true"></i>
+                        <i class="icon icon-eye" aria-hidden="true"></i>
                     </button>
                 </div>
 <?php if ($ipucu !== null): ?>
@@ -69,7 +69,7 @@ include dirname(__DIR__) . '/partials/header.php';
         <div class="auth-kart">
             <span class="defter-bant" aria-hidden="true"></span>
             <header class="auth-baslik">
-                <div class="auth-marka" aria-hidden="true"><i class="bi bi-book-half"></i></div>
+                <div class="auth-marka" aria-hidden="true"><i class="icon icon-book-half"></i></div>
                 <h1><mark>Kayıt</mark> Ol</h1>
                 <p>Üniversitenizdeki kampüs kırtasiyelerinden sipariş vermek için hesap oluşturun.</p>
             </header>

@@ -11,12 +11,14 @@ declare(strict_types=1);
  * - $pageStyles: sayfaya özel stiller, ör. ['css/shop.css'] (public/assets altına göre)
  * - $bodyClass: <body> sınıfı (varsayılan bg-light)
  * - $robots: arama motoru yönergesi (varsayılan index, follow)
- * - $defterTheme: true ise satış tarafının "Defter" teması açılır: Nunito ve Caveat yazı tipleri,
- *   sayfa stillerinden sonra css/defter.css ve <body>'de defter sınıfı. Yönetim paneli bunu kullanmaz.
+ * - $defterTheme: true ise satış tarafının "Defter" teması açılır: sayfa stillerinden sonra
+ *   css/defter.css ve <body>'de defter sınıfı. Yönetim paneli bunu kullanmaz.
  *
- * CDN dosyaları sabit sürümle ve SRI bütünlük kontrolüyle yüklenir: dosya değişirse tarayıcı çalıştırmaz.
- * Sürüm yükseltilirse integrity değeri de yeniden hesaplanır (dosyanın sha384 özeti, base64).
- * Google Fonts CSS'i tarayıcıya göre değiştiği için SRI alamaz; yalnızca yazı tipi indirir.
+ * Satış sayfaları (Defter teması) yalnızca bu sitenin dosyalarını yükler; dış bağlantı yoktur:
+ * temel stiller css/base.css, simgeler css/icons.css, davranışlar js/ui.js (elle yazıldı).
+ * Yazı tipleri (Nunito, Caveat) her sayfada projeden gelir: css/fonts.css.
+ * Yönetim paneli Bootstrap ve Bootstrap Icons'u CDN'den sabit sürüm ve SRI bütünlük kontrolüyle
+ * yükler: dosya değişirse tarayıcı çalıştırmaz. Sürüm yükseltilirse integrity de yeniden hesaplanır.
  */
 $versionedAsset = static fn (string $path): string => asset($path) . '?v=' . filemtime(dirname(__DIR__, 3) . '/public/assets/' . $path);
 $defterTheme = !empty($defterTheme);
@@ -47,16 +49,14 @@ $panelTheme = !$defterTheme && \App\Helpers\Auth::hasRole(['admin', 'kadmin']);
     <meta property="og:title" content="<?= e($pageTitle ?? 'CampusStock Kırtasiye') ?>">
     <meta property="og:description" content="<?= e($pageDescription ?? 'Üniversitelere özel kırtasiye stok ve sipariş platformu.') ?>">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="<?= e($versionedAsset('css/fonts.css')) ?>">
     <?php if ($defterTheme): ?>
-        <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="<?= e($versionedAsset('css/base.css')) ?>">
+        <link rel="stylesheet" href="<?= e($versionedAsset('css/icons.css')) ?>">
     <?php else: ?>
-        <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
     <?php endif; ?>
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
 
     <link rel="stylesheet" href="<?= e($versionedAsset('css/style.css')) ?>">
     <?php foreach ($pageStyles as $pageStyle): ?>

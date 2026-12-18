@@ -18,7 +18,7 @@ declare(strict_types=1);
 ?>
 <header class="ds-page-header">
     <?php if (!empty($backUrl)): ?>
-        <a href="<?= e(base_url($backUrl)) ?>" class="ds-page-back"><i class="bi bi-arrow-left" aria-hidden="true"></i><?= e($backLabel ?? 'Geri dön') ?></a>
+        <a href="<?= e(base_url($backUrl)) ?>" class="ds-page-back"><i class="<?= !empty($defterTheme) ? 'icon icon-arrow-left' : 'bi bi-arrow-left' ?>" aria-hidden="true"></i><?= e($backLabel ?? 'Geri dön') ?></a>
     <?php endif; ?>
     <h1 class="ds-page-title"><?= e($heading) ?></h1>
     <?php if (!empty($lead)): ?>

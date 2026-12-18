@@ -38,12 +38,12 @@ $detailUrl = base_url('shop/products/' . $productId);
                      decoding="async">
                 <div class="d-none w-100 h-100 align-items-center justify-content-center text-secondary js-product-image-fallback"
                      aria-hidden="true">
-                    <i class="bi bi-image fs-1"></i>
+                    <i class="icon icon-image fs-1"></i>
                 </div>
             <?php else: ?>
                 <div class="d-flex w-100 h-100 align-items-center justify-content-center text-secondary"
                      aria-hidden="true">
-                    <i class="bi bi-image fs-1"></i>
+                    <i class="icon icon-image fs-1"></i>
                 </div>
             <?php endif; ?>
         </div>
@@ -59,7 +59,7 @@ $detailUrl = base_url('shop/products/' . $productId);
                 <span class="badge shop-stock-status js-product-stock" data-sesli data-sesli-metin="Stok <?= $stock ?> adet">Stok: <?= $stock ?></span>
             </div>
             <p class="shop-offer-store mb-3">
-                <i class="bi bi-shop-window" aria-hidden="true"></i>
+                <i class="icon icon-shop-window" aria-hidden="true"></i>
                 <span class="js-product-store" data-sesli><?= e($product['store_name']) ?></span>
                 <br>
                 <span class="shop-offer-count js-product-sellers"><?= e($sellerCount . ' kırtasiyede') ?></span>
