@@ -37,20 +37,14 @@
         <mxCell id="att_k_adres" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="Adres" vertex="1">
           <mxGeometry height="45" width="100" x="380" y="210" as="geometry" />
         </mxCell>
-        <mxCell id="att_adr_il" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="İl" vertex="1">
-          <mxGeometry height="35" width="85" x="290" y="130" as="geometry" />
-        </mxCell>
-        <mxCell id="att_adr_ilce" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="İlçe" vertex="1">
-          <mxGeometry height="35" width="85" x="360" y="80" as="geometry" />
-        </mxCell>
         <mxCell id="att_adr_sokak" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="Sokak" vertex="1">
           <mxGeometry height="35" width="85" x="430" y="35" as="geometry" />
         </mxCell>
         <mxCell id="att_adr_mahalle" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="Mahalle" vertex="1">
           <mxGeometry height="35" width="85" x="460" y="90" as="geometry" />
         </mxCell>
-        <mxCell id="att_adr_zip" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="ZipCode" vertex="1">
-          <mxGeometry height="35" width="85" x="510" y="140" as="geometry" />
+        <mxCell id="att_adr_zip" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="ZipCode (FK)" vertex="1">
+          <mxGeometry height="35" width="110" x="510" y="140" as="geometry" />
         </mxCell>
         <mxCell id="l_k1" edge="1" parent="1" source="ent_kullanici" style="endArrow=none;html=1;" target="att_k_id">
           <mxGeometry relative="1" as="geometry" />
@@ -68,12 +62,6 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="l_k7" edge="1" parent="1" source="ent_kullanici" style="endArrow=none;html=1;" target="att_k_adres">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_adr1" edge="1" parent="1" source="att_k_adres" style="endArrow=none;html=1;" target="att_adr_il">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="l_adr2" edge="1" parent="1" source="att_k_adres" style="endArrow=none;html=1;" target="att_adr_ilce">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="l_adr3" edge="1" parent="1" source="att_k_adres" style="endArrow=none;html=1;" target="att_adr_sokak">
@@ -695,6 +683,36 @@
               <mxPoint x="1650" y="1540" />
             </Array>
           </mxGeometry>
+        </mxCell>
+              <mxCell id="ent_posta_kodu" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;" value="Posta Kodu" vertex="1">
+          <mxGeometry height="45" width="120" x="170.0" y="30.0" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pk_zip" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=4;" value="ZipCode" vertex="1">
+          <mxGeometry height="35" width="95" x="110.0" y="-60.0" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pk_il" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="İl" vertex="1">
+          <mxGeometry height="35" width="85" x="220.0" y="-60.0" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pk_ilce" parent="1" style="ellipse;whiteSpace=wrap;html=1;" value="İlçe" vertex="1">
+          <mxGeometry height="35" width="85" x="315.0" y="-60.0" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_k_posta" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;strokeColor=#000000;strokeWidth=2;" value="Bağlıdır" vertex="1">
+          <mxGeometry height="65" width="110" x="20.0" y="105.0" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pk1" edge="1" parent="1" source="ent_posta_kodu" style="endArrow=none;html=1;" target="att_pk_zip" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pk2" edge="1" parent="1" source="ent_posta_kodu" style="endArrow=none;html=1;" target="att_pk_il" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l_pk3" edge="1" parent="1" source="ent_posta_kodu" style="endArrow=none;html=1;" target="att_pk_ilce" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l_kp1" edge="1" parent="1" source="ent_kullanici" style="endArrow=none;html=1;" target="rel_k_posta" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l_kp2" edge="1" parent="1" source="rel_k_posta" style="endArrow=none;html=1;" target="ent_posta_kodu" value="1">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

@@ -361,6 +361,7 @@ API istemcileri bu uç üzerinden giriş yapar ve bir `Bearer` token alır. Bu u
 - **Endpoint:** `/api/v1/auth/me`
 - **Header:** `Authorization: Bearer <token>`
 - **200:** Token sahibinin profili. **401:** Token yok, geçersiz, süresi dolmuş veya çıkışla kapatılmış (oturum çereziyle çağrılırsa oturumdaki kullanıcı döner). **502:** Supabase Auth'a ulaşılamadı.
+- **Davranış değişikliği (019, 2026-12-18):** Posta kodu il ve ilçeyi belirler; veritabanında ayrı `posta_kodu` tablosundadır (3NF). Aynı `zipcode` daha önce başka bir `city`/`district` ile kaydedildiyse (büyük-küçük harf ve Türkçe karakter farkı sayılmaz) kayıt `422` döner ve `errors.zipcode` "Bu posta kodu girdiğiniz il ve ilçeyle eşleşmiyor." olur; Auth hesabı açılmaz. İstek ve yanıt biçimi değişmedi.
 - **Yanıt değişikliği (2026-12-11):** Profil anahtarları İngilizcedir: `kirtasiye_id` → `store_id`, `kirtasiye_ids` → `store_ids`, `universite_id` → `university_id`, `il`/`ilce`/`mahalle`/`sokak`/`zipcode` → `city`/`district`/`neighborhood`/`street`/`zip_code`. Veritabanında karşılığı olmayan `status` (her zaman `active`) kaldırıldı; boş telefon ve adres alanları `null` döner.
 - **Yanıt değişikliği (2026-12-12):** `store_id` kaldırıldı (yalnızca `store_ids`); üye profilinde `store_ids` boş dizidir.
 
