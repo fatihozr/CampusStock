@@ -53,8 +53,9 @@ final class PanelThemeTest extends TestCase
     {
         $html = self::headHtml(['id' => '1', 'email' => 'admin@kampus.test', 'role_slug' => 'admin']);
 
-        $this->assertStringContainsString('family=Nunito:', $html);
-        $this->assertStringNotContainsString('Nunito+Sans', $html);
+        // Yazı tipleri projedeki dosyalardan gelir; Google Fonts bağlantısı yoktur.
+        $this->assertStringContainsString('assets/css/fonts.css', $html);
+        $this->assertStringNotContainsString('fonts.googleapis.com', $html);
         $this->assertStringContainsString('<meta name="theme-color" content="#2b2a33">', $html);
     }
 
