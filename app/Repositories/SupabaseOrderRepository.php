@@ -129,7 +129,7 @@ final class SupabaseOrderRepository implements OrderRepository
             $totalMap[(int)$t['siparis_id']] = (float)($t['toplam_tutar'] ?? 0);
         }
         $userMap = [];
-        foreach ($this->client()->selectIn('kullanici', 'kullanici_id,ad,soyad,telefon,email,il,ilce,mahalle,sokak,zipcode', 'kullanici_id', $studentIds) as $u) {
+        foreach ($this->client()->selectIn('kullanici', 'kullanici_id,ad,soyad,telefon,email,mahalle,sokak,zipcode,posta_kodu(il,ilce)', 'kullanici_id', $studentIds) as $u) {
             $userMap[(string)$u['kullanici_id']] = $u;
         }
         $storeMap = [];
@@ -170,8 +170,8 @@ final class SupabaseOrderRepository implements OrderRepository
                 'shipping_address'  => $delivery === DeliveryType::Shipping && $u !== null ? [
                     'street'       => self::nonEmpty($u['sokak'] ?? null),
                     'neighborhood' => self::nonEmpty($u['mahalle'] ?? null),
-                    'district'     => self::nonEmpty($u['ilce'] ?? null),
-                    'city'         => self::nonEmpty($u['il'] ?? null),
+                    'district'     => self::nonEmpty(is_array($u['posta_kodu'] ?? null) ? ($u['posta_kodu']['ilce'] ?? null) : null),
+                    'city'         => self::nonEmpty(is_array($u['posta_kodu'] ?? null) ? ($u['posta_kodu']['il'] ?? null) : null),
                     'zip_code'     => self::nonEmpty($u['zipcode'] ?? null),
                 ] : null,
                 'store_id'          => $sid,

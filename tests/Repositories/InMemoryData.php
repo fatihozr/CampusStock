@@ -56,6 +56,14 @@ final class InMemoryData
      */
     public array $users = [];
 
+    /**
+     * Posta kodu tablosu (Supabase: posta_kodu): posta kodu => il ve ilçe. Aynı posta kodu iki farklı
+     * il/ilçeyle yazılamaz; il ve ilçe kullanıcı satırında değil burada tutulur (3NF).
+     *
+     * @var array<string, array{il: string, ilce: string}>
+     */
+    public array $postalCodes = [];
+
     public function __construct()
     {
         $this->reset();
@@ -64,6 +72,7 @@ final class InMemoryData
     /** Tohum veriye döner. */
     public function reset(): void
     {
+        $this->postalCodes = [];
         $this->universities = [];
         foreach (self::universitySeed() as [$id, $name, $city, $address, $phone]) {
             $this->universities[$id] = ['id' => $id, 'name' => $name, 'city' => $city, 'address' => $address, 'phone' => $phone];

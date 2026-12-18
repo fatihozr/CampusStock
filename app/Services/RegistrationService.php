@@ -8,6 +8,8 @@ use App\Helpers\Validator;
 use App\Models\Role;
 use App\Models\University;
 use App\Models\User;
+use App\Repositories\UserRepository;
+use DomainException;
 use Throwable;
 
 /**
@@ -112,7 +114,7 @@ final class RegistrationService
                 'title'         => 'Öğrenci / Müşteri',
             ]);
         } catch (Throwable $e) {
-            throw self::duplicateFrom($e) ?? $e;
+            throw self::postalMismatchFrom($e) ?? self::duplicateFrom($e) ?? $e;
         }
 
         return [
@@ -120,6 +122,15 @@ final class RegistrationService
             'email'      => $email,
             'first_name' => $newUser['first_name'] ?? $firstName,
         ];
+    }
+
+    /** Posta kodu kayıtlı il/ilçeyle çelişirse (UserRepository::POSTAL_CODE_MISMATCH) posta kodu alanına 422 verir. */
+    private static function postalMismatchFrom(Throwable $e): ?RegistrationRejected
+    {
+        if (!$e instanceof DomainException || $e->getMessage() !== UserRepository::POSTAL_CODE_MISMATCH) {
+            return null;
+        }
+        return new RegistrationRejected($e->getMessage(), 422, ['zipcode' => $e->getMessage()]);
     }
 
     /**

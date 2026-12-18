@@ -10,6 +10,9 @@ namespace App\Repositories;
  */
 interface UserRepository
 {
+    /** Kayıtta yazılan posta kodu, daha önce kayıtlı il/ilçeyle çelişirse create() bu mesajla 422 verir. */
+    public const POSTAL_CODE_MISMATCH = 'Bu posta kodu girdiğiniz il ve ilçeyle eşleşmiyor.';
+
     /**
      * Yöneticiler: Genel Admin kaydı ve KAdmin olarak atandıkları kırtasiyeler (artan sırada).
      *
@@ -36,7 +39,8 @@ interface UserRepository
 
     /**
      * Auth hesabını ve rolüne göre profil satırlarını oluşturur, yeni kimliği döndürür.
-     * Profil yazılamazsa Auth hesabı geri silinir.
+     * Profil yazılamazsa Auth hesabı geri silinir. Üyede il/ilçe, posta kodu tablosunda (posta_kodu) tutulur;
+     * posta kodu kayıtlı il/ilçeyle çelişirse Auth hesabı açılmadan DomainException(POSTAL_CODE_MISMATCH, 422) atılır.
      *
      * @param array{email: string, password: string, first_name: string, last_name: string, role_id: int,
      *     store_ids: list<int>, phone: string, city: string, district: string, neighborhood: string,
